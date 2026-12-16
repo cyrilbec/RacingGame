@@ -81,6 +81,18 @@ bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
 	Root->TryGetStringField(TEXT("steeringWheelGroup"), Out.SteeringWheelGroup);
 	ReadLamps(Root, Out.Lamps);
 	const TSharedPtr<FJsonObject>* Block = nullptr;
+	if (Root->TryGetObjectField(TEXT("liveries"), Block))
+	{
+		Out.Liveries.bValid = (*Block)->TryGetStringField(TEXT("material"), Out.Liveries.Material) && (*Block)->TryGetStringField(TEXT("default"), Out.Liveries.Default);
+		const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+		if ((*Block)->TryGetArrayField(TEXT("items"), Items))
+			for (const TSharedPtr<FJsonValue>& Value : *Items)
+			{
+				const TSharedPtr<FJsonObject>* Item = nullptr;
+				FString Id;
+				if (Value->TryGetObject(Item) && (*Item)->TryGetStringField(TEXT("id"), Id)) Out.Liveries.Ids.Add(Id);
+			}
+	}
 	if (Root->TryGetObjectField(TEXT("keychain"), Block))
 	{
 		(*Block)->TryGetBoolField(TEXT("enabled"), Out.bKeychain);

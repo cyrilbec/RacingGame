@@ -134,6 +134,11 @@ def paint_roles(description):
     return {role: list(names) for role, names in _vehicle_block(description, "paintRoles").items()}
 
 
+def liveries(description):
+    """Livrées publiées par l'hôte (liveries : material, default, selected, items [{id, texture}], textures relatives au contenu) ; None sans livrées."""
+    return description.get("liveries") or None
+
+
 def cabin_nodes(description):
     """Chemins des pièces de l'habitacle publiés par l'hôte (cabinNodes, relatifs à la racine du modèle)."""
     return list(_vehicle_block(description, "cabinNodes"))

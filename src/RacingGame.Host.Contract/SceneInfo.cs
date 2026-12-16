@@ -185,6 +185,15 @@ public readonly record struct KeychainSceneInfo(bool Enabled, string? Model);
 public readonly record struct TireDeformationSceneInfo(bool Enabled, IReadOnlyList<string?>? TireMeshes);
 
 /// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>
+/// <summary>Une livrée : identifiant et image, chemin relatif au contenu.</summary>
+public readonly record struct LiverySceneInfo(string Id, string Texture);
+
+/// <summary>
+/// Livrées d'un véhicule (<c>visual.liveries</c>) : <paramref name="Material"/> est le matériau glTF dont la texture de base est remplacée par
+/// celle de la livrée <paramref name="Selected"/> ; <paramref name="Items"/> est le catalogue complet.
+/// </summary>
+public sealed record VehicleLiveriesSceneInfo(string Material, string Default, string Selected, IReadOnlyList<LiverySceneInfo> Items);
+
 public sealed record VehicleSceneInfo
 {
     /// <summary>Modèle glTF de la voiture, chemin relatif au contenu ; vide si la scène n'en nomme pas.</summary>
@@ -217,4 +226,6 @@ public sealed record VehicleSceneInfo
     public TireDeformationSceneInfo TireDeformation { get; init; } = new(false, null);
     /// <summary>Feux de nuit ; nul sans bloc <c>lamps</c> (aucun feu de nuit).</summary>
     public VehicleLampsInfo? Lamps { get; init; }
+    /// <summary>Livrées et livrée choisie ; nul sans bloc <c>visual.liveries</c> (le modèle garde sa texture).</summary>
+    public VehicleLiveriesSceneInfo? Liveries { get; init; }
 }

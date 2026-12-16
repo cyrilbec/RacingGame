@@ -32,6 +32,8 @@ internal static class OptionsAndLinkChecks
         c.Run("options : commandes copiées (SeedControls)", OptionsScenarios.Copiees);
         c.Run("options : contenu hors moteur (DirectoryHostContent sur le client)", OptionsScenarios.ContenuHorsMoteur);
         c.Run("options : requête de session (JSON, ApplyTo, version, LoadLast)", OptionsScenarios.Requete);
+        c.Run("options : livrée (choix, mémorisation, description de scène)", OptionsScenarios.Livree);
+        c.Run("options : livrée dans l'hôte (joueur, adversaires, rejeu)", OptionsScenarios.LivreeHote);
         c.Run("options : verrou (TryAcquire, IsHeld, OwnsUserData)", OptionsScenarios.Verrou);
         c.Run("options : lecture seule (verrou tiers)", OptionsScenarios.LectureSeule);
         c.Run("options : lancement moteur (substitution des arguments)", OptionsScenarios.LancementMoteur);

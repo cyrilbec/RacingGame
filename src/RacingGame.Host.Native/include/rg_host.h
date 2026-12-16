@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 27
+#define RG_API_VERSION 28
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -404,6 +404,9 @@ typedef struct rg_vehicle_visual_info {
     int32_t dashboard_signal_count;
     const char* const* dashboard_light_nodes;   /* ordre de rg_dashboard_screen_view.lights */
     const char* const* dashboard_signal_names;  /* indice = position dans rg_dashboard_view.values */
+    /* Livree choisie ; API v28. Identifiant de visual.liveries (catalogue et textures : description de scene, rg_content_describe_vehicle,
+       bloc liveries) ; "" sans livrees. Lire seulement si struct_size couvre le champ. */
+    const char* livery_id;
 } rg_vehicle_visual_info;
 
 #if INTPTR_MAX == INT64_MAX
@@ -445,7 +448,7 @@ static_assert(sizeof(rg_dash_page_info) == 24, "rg_dash_page_info");
 static_assert(sizeof(rg_dash_notice_info) == 56, "rg_dash_notice_info");
 static_assert(sizeof(rg_display_screen) == 112, "rg_display_screen");
 static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-static_assert(sizeof(rg_vehicle_visual_info) == 456, "rg_vehicle_visual_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 464, "rg_vehicle_visual_info");
 #  else
 _Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 _Static_assert(sizeof(rg_dash_element_info) == 88, "rg_dash_element_info");
@@ -453,7 +456,7 @@ _Static_assert(sizeof(rg_dash_page_info) == 24, "rg_dash_page_info");
 _Static_assert(sizeof(rg_dash_notice_info) == 56, "rg_dash_notice_info");
 _Static_assert(sizeof(rg_display_screen) == 112, "rg_display_screen");
 _Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-_Static_assert(sizeof(rg_vehicle_visual_info) == 456, "rg_vehicle_visual_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 464, "rg_vehicle_visual_info");
 #  endif
 #endif
 

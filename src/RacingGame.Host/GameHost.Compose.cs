@@ -7,6 +7,7 @@ using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
 using RacingGame.Host.Features;
 using RacingGame.Host.Wildlife;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
@@ -97,7 +98,9 @@ public sealed partial class GameHost
         _controls.Arbiter = _pause;
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
-            composed.Rubber, composed.Water, _conditions, _store) with
+            composed.Rubber, composed.Water, _conditions, _store,
+            // Un rejeu porte la livrée de son enregistrement (vide : par défaut) ; la livrée du launcher ne vaut que pour une session vivante.
+            _replayFile is { } recorded ? recorded.Header.LiveryId : _options.LiveryId) with
         {
             LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
@@ -111,8 +114,12 @@ public sealed partial class GameHost
             {
                 VehicleSpecs opponentSpecs = _opponentVehicles[i].Specs;
                 _stage.GetSpawn(in opponentSpecs, out float sag);
-                infos[i] = SessionInfoBuilder.Vehicle(_opponentVehicles[i].Definition, in opponentSpecs,
-                    _opponentVehicles[i].Definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates, _store);
+                VehiclePackageDefinition opponentDefinition = _opponentVehicles[i].Definition;
+                // Livrée d'un adversaire : une autre que celle du joueur quand c'est la même voiture (grille variée, identique pour tous les clients).
+                string? opponentLivery = opponentDefinition.Visual.ResolveLiveries()?.OpponentLivery(
+                    opponentDefinition.Id == _definition.Id ? _info.Vehicle.Visual.LiveryId : null, i);
+                infos[i] = SessionInfoBuilder.Vehicle(opponentDefinition, in opponentSpecs,
+                    opponentDefinition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates, _store, opponentLivery);
             }
             _info = _info with { Opponents = infos };
         }

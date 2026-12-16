@@ -3,7 +3,7 @@ extends SceneTree
 const Verify := preload("verify_vehicle.gd")
 
 # Captures de rendu d'une voiture, avec affichage :
-# -- --capture <dossier> --vehicle <id> --state propre|sale|pluie|degats
+# -- --capture <dossier> --vehicle <id> --state propre|sale|pluie|degats [--livery <id>]
 # Ecrit <vue>.png (34avant, profil, 34arriere, roue, poursuite, capot, cockpit) et gpu.txt (temps GPU moyen en vue poursuite).
 # Les 4 vues exterieures utilisent une Camera3D dediee, placee exactement dans le repere du modele (la camera libre de ChaseCamera
 # ne pose que par orbite ou vol, sans position imposee) ; poursuite et cockpit passent par ToggleView de ChaseCamera.
@@ -21,17 +21,23 @@ func run() -> void:
 	var vehicle_id: String = parsed["vehicle"]
 	var output := ""
 	var state := "propre"
+	var livery := ""
 	for i in raw.size() - 1:
 		if raw[i] == "--capture":
 			output = raw[i + 1]
 		elif raw[i] == "--state":
 			state = raw[i + 1]
+		elif raw[i] == "--livery":
+			livery = raw[i + 1]
 	if output == "" or DisplayServer.get_name() == "headless":
 		fail("Attendu (avec affichage) : -- --capture <dossier> --vehicle <id> --state <etat>")
 		return
 	DirAccess.make_dir_recursive_absolute(output)
 	DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
-	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	var options := {"session.vehicle": vehicle_id}
+	if livery != "":
+		options["session.livery"] = livery
+	var error := Verify.start(root, options)
 	if error != "":
 		fail(error)
 		return

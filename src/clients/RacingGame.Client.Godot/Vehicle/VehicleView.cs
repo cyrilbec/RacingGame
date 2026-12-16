@@ -270,6 +270,7 @@ public partial class VehicleView : Node3D
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         BuildKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
+        VehicleLivery.Apply(_model, _info.Scene?.Liveries);
         if (_packageDirectory is not null && VehiclePackageLoader.SurfaceSettings(_info.Scene) is var (surfaceRoles, surfacePaint))
         {
             VehicleSurfaceMaterials? surfaceMaterials = Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint,

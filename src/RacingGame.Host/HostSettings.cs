@@ -247,6 +247,8 @@ public sealed partial class HostSettings : IHostSettings
 
     public void SetEngineMap(int index) => Cockpit.SetEngineMap(index);
 
+    internal void SetLivery(string? id) => Cockpit.SetLivery(id);
+
     public void SetViewMotion(float percent) => Cockpit.SetViewMotion(percent);
 
     public void SetDamageMode(HostDamageMode mode) => Cockpit.SetDamageMode((DamageMode)mode);
@@ -280,6 +282,7 @@ public sealed partial class HostSettings : IHostSettings
         ThrottleLevel = s.ThrottleLevel,
         EngineMap = s.EngineMap,
         SteeringWeight = s.SteeringWeight,
+        LiveryId = s.LiveryId,
         MirrorLeft = ViewOf(s.MirrorLeft),
         MirrorRight = ViewOf(s.MirrorRight),
         MirrorCenter = ViewOf(s.MirrorCenter),

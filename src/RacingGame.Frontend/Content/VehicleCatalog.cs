@@ -11,7 +11,11 @@ public static class VehicleCatalog
     /// <param name="ModelPath">Chemin relatif de la scène visuelle.</param>
     public readonly record struct Entry(string DisplayName, string ManifestPath, string ModelPath, int ForwardGearCount,
         float FuelCapacityKg, float DefaultFuelKg, float FuelDensityKgPerLiter, bool FuelSimulated, float DefaultDriverKg,
-        TireCompoundOption[] TireCompounds, string DefaultTireCompound);
+        TireCompoundOption[] TireCompounds, string DefaultTireCompound,
+        LiveryEntry[]? Liveries = null, string DefaultLivery = "");
+
+    /// <summary>Livrée du manifeste (<c>visual.liveries</c>) : identifiant enregistré et libellé du launcher.</summary>
+    public readonly record struct LiveryEntry(string Id, string DisplayName);
 
     /// <summary>Lit un manifeste ; renvoie la définition et le chemin relatif de la scène.</summary>
     public static (VehiclePackageDefinition Definition, string ModelPath) ReadManifest(IContentStore store, string manifestPath)
@@ -45,7 +49,9 @@ public static class VehicleCatalog
                 var physics = definition.Physics;
                 entries.Add(new Entry(definition.DisplayName, manifestPath, modelPath, physics.Gearbox.ForwardRatios.Count,
                     physics.FuelCapacityKg, physics.DefaultFuelLoadKg, physics.Fuel?.DensityKgPerLiter ?? 0.745f,
-                    physics.Fuel is not null, physics.DefaultDriverMassKg, [.. physics.TireCompoundOptions], physics.DefaultTireCompound));
+                    physics.Fuel is not null, physics.DefaultDriverMassKg, [.. physics.TireCompoundOptions], physics.DefaultTireCompound,
+                    definition.Visual.ResolveLiveries() is { } liveries ? [.. liveries.Items.Select(i => new LiveryEntry(i.Id, i.DisplayName))] : [],
+                    definition.Visual.ResolveLiveries()?.Default ?? ""));
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or JsonException)
             {

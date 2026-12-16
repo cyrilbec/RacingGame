@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 5;
+    public const int CurrentFormatVersion = 6;
     /// <summary>Plus ancienne version encore lue : la 3, sans signature du mode de calcul (lue <c>legacy</c>).</summary>
     public const int OldestReadableFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
@@ -190,6 +190,7 @@ public sealed class ReplayFile
         w.Write(h.StageConfigSha256);
         w.Write(h.SolverVersion);
         w.Write(h.PhysicsModelSignature);
+        w.Write(h.LiveryId);
         w.Write(h.PhysicsHz);
         w.Write((byte)h.Origin);
         w.Write((byte)h.Damage);
@@ -268,6 +269,8 @@ public sealed class ReplayFile
         string vehicleId = r.String(), stageId = r.String(), vehicleSha = r.String(), stageSha = r.String(), solver = r.String();
         // Version 3 : pas de signature du mode de calcul, lue « legacy » (l'historique).
         string modelSignature = version >= 4 ? r.String() : PhysicsModelSignature.Legacy;
+        // Versions 3 à 5 : pas de livrée enregistrée, lue vide (livrée par défaut, la seule qui existait).
+        string liveryId = version >= 6 ? r.String() : "";
         int hz = r.Int32();
         byte originByte = r.Byte();
         if (!Enum.IsDefined((ReplayOrigin)originByte))
@@ -304,7 +307,7 @@ public sealed class ReplayFile
         ReplayHeader header = new()
         {
             FormatVersion = version, VehicleId = vehicleId, StageId = stageId,
-            VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver, PhysicsModelSignature = modelSignature, PhysicsHz = hz,
+            VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver, PhysicsModelSignature = modelSignature, LiveryId = liveryId, PhysicsHz = hz,
             Origin = (ReplayOrigin)originByte, Damage = (DamageMode)damageByte, DriverParameters = parameters, Integrity = integrity
         };
         ValidateHeader(header, message => new InvalidDataException("Replay incohérent : " + message + "."));
@@ -375,7 +378,7 @@ public sealed class ReplayFile
     private static void ValidateHeader(ReplayHeader h, Func<string, Exception> fail)
     {
         if (h.VehicleId is null || h.StageId is null || h.SolverVersion is null || h.VehicleConfigSha256 is null ||
-            h.StageConfigSha256 is null || h.DriverParameters is null || h.PhysicsModelSignature is null)
+            h.StageConfigSha256 is null || h.DriverParameters is null || h.PhysicsModelSignature is null || h.LiveryId is null)
             throw fail("une chaîne de l'en-tête est absente");
         if (h.VehicleId.Length == 0) throw fail("identifiant de véhicule vide");
         if (h.StageId.Length == 0) throw fail("identifiant de circuit vide");
@@ -391,7 +394,7 @@ public sealed class ReplayFile
         foreach ((string key, string value) in h.DriverParameters)
             if (key is null || value is null || StrictUtf8.GetByteCount(key) > MaxStringBytes || StrictUtf8.GetByteCount(value) > MaxStringBytes)
                 throw fail("paramètre du pilote trop long ou absent");
-        foreach (string text in new[] { h.VehicleId, h.StageId, h.SolverVersion, h.PhysicsModelSignature })
+        foreach (string text in new[] { h.VehicleId, h.StageId, h.SolverVersion, h.PhysicsModelSignature, h.LiveryId })
             if (StrictUtf8.GetByteCount(text) > MaxStringBytes) throw fail($"chaîne de plus de {MaxStringBytes} octets");
     }
 

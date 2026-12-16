@@ -9,6 +9,8 @@ param(
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Resolution = '1920x1080',
     [string]$Vehicle = 'porsche_992_gt3_cup',
+    # Livree du joueur (identifiant de visual.liveries) ; vide = celle du vehicule.
+    [string]$Livery = '',
     # Forcage des adversaires : nombre, transmis a la requete de session (modeles de -OpponentVehicles en boucle).
     [ValidateRange(0, 31)][int]$Opponents = 0,
     # Overlay « Performances graphiques » forcé pour cette capture seule : 0 masqué, 1 affiché, -1 = réglage de l'hôte.
@@ -169,6 +171,7 @@ try {
             version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = $cond.rubberLevel; opponents = $listeAdversaires
             conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = $cond.initialWater; tireCompound = $null }
         }
+        if ($Livery) { $requete.liveryId = $Livery }
         if ($Replay) { $requete.replayPath = (Resolve-Path -LiteralPath $Replay).ProviderPath }
         $requete | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $session -Encoding ascii
 

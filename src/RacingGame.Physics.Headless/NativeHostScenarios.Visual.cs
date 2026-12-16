@@ -19,9 +19,9 @@ internal static unsafe partial class NativeHostScenarios
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
-            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 456,
+            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 464,
                 $"tailles : rg_wiper_blade_info {sizeof(RgWiperBladeInfo)} (32), rg_display_info {sizeof(RgDisplayInfo)} (72), " +
-                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (456)");
+                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (464)");
             SessionInfo session = reference.Host.Info;
             RgVehicleVisualInfo* info = null;
             Require(vehicleVisual(handle, 0, &info) == 0 && info != null, $"rg_host_vehicle_visual : {LastError()}");
@@ -49,6 +49,7 @@ internal static unsafe partial class NativeHostScenarios
                 LapTimerDisplay = new DashboardDisplayInfo("chrono", 320, 160, [0.1f, 0.2f], [0.3f, 0.4f], true, ["p1", "p2"], "p2", default, null,
                     [new DashboardPageInfo("p1", []), new DashboardPageInfo("p2", [])], [], null),
                 RainLight = new RainLightInfo("feu", true, 4f),
+                LiveryId = "livree_test",
             };
             VehicleDynamicsInfo dynamics = session.Vehicle.Dynamics with { EngineMapNames = ["pluie", "course"] };
             using (VehicleVisualBlock block = VehicleVisualBlock.Build(full, dynamics)) CheckVisual(block.Info, full, dynamics);
@@ -79,6 +80,7 @@ internal static unsafe partial class NativeHostScenarios
         RequireBits(v->StaticSagM, d.StaticSagMeters, "static_sag_m");
         RequireBits(v->SuspensionTravelFrontM, d.SuspensionTravelFrontMeters, "suspension_travel_front_m");
         RequireBits(v->SuspensionTravelRearM, d.SuspensionTravelRearMeters, "suspension_travel_rear_m");
+        RequireString(v->LiveryId, e.LiveryId, "livery_id");
         Require(v->StructSize == (uint)sizeof(RgVehicleVisualInfo), $"struct_size {v->StructSize}");
         RequireBits(v->ImportedWheelRadiusM, e.ImportedWheelRadiusMeters, "imported_wheel_radius_m");
         RequireBits(v->ImportedFrontWheelRadiusM, e.ImportedFrontWheelRadiusMeters, "imported_front_wheel_radius_m");

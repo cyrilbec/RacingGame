@@ -129,6 +129,12 @@ public sealed class VehicleVisualConfiguration
     /// <summary>The hood camera block, or null when absent (a method, so the JSON fingerprint of existing packages is unchanged).</summary>
     public VehicleHoodCameraConfiguration? ResolveHoodCamera() => HoodCamera;
 
+    /// <summary>Selectable liveries (<c>visual.liveries</c>); absent = a single fixed livery. Internal, read through <see cref="ResolveLiveries"/> for the same reason as <see cref="HoodCamera"/>.</summary>
+    [System.Text.Json.Serialization.JsonInclude] internal VehicleLiveriesConfiguration? Liveries { get; init; }
+
+    /// <summary>The liveries block, or null when absent.</summary>
+    public VehicleLiveriesConfiguration? ResolveLiveries() => Liveries;
+
     /// <summary>Role of the model materials (<c>paint</c>, <c>carbon</c>, <c>metal</c>, <c>rim</c>, <c>brakeDisc</c>, <c>glass</c>, <c>lampLens</c>, <c>trim</c>) to exact material names (glTF names); purely visual, absent = no material converted.</summary>
     public Dictionary<string, string[]>? Materials { get; init; }
 
@@ -167,6 +173,9 @@ public sealed class VehicleVisualConfiguration
         RainLight?.Validate();
         CabinLighting?.Validate();
         HoodCamera?.Validate();
+        Liveries?.Validate();
+        if (Liveries is not null && Materials is not null && Materials.Values.Any(names => names.Contains(Liveries.Material)))
+            throw new InvalidDataException($"visual.liveries.material \"{Liveries.Material}\" must not be in a visual.materials role (the converted material would ignore the livery).");
         Paint?.Validate();
         if (Materials is not null)
             foreach ((string role, string[] names) in Materials)

@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Tag,
     [string]$Compare,
     [string]$Vehicle = '2024_porsche_992_gt3_r',
+    [string]$Livery = '',
     [ValidateSet('propre', 'sale', 'pluie', 'degats')][string]$State = 'propre',
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
@@ -29,7 +30,7 @@ try {
     # Reglages isoles : .NET ignore APPDATA, seul RACINGGAME_USERDATA detourne le dossier de reglages.
     $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
     $log = Join-Path $env:APPDATA 'capture.log'
-    & $godot --path $client --max-fps 60 --quit-after 3600 --log-file $log --script (Join-Path $PSScriptRoot 'capture_car_render.gd') -- --capture $folder --vehicle $Vehicle --state $State
+    & $godot --path $client --max-fps 60 --quit-after 3600 --log-file $log --script (Join-Path $PSScriptRoot 'capture_car_render.gd') -- --capture $folder --vehicle $Vehicle --state $State $(if ($Livery) { '--livery'; $Livery })
     $code = $LASTEXITCODE
     $env:APPDATA = $previousAppData
     $env:RACINGGAME_USERDATA = $previousUserData

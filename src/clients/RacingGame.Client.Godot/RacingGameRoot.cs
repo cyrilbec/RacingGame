@@ -34,6 +34,8 @@ public partial class RacingGameRoot : Node3D
     /// <summary>See <see cref="FuelLoadKg"/>, for <see cref="DriverMass"/>.</summary>
     public float DriverMassKg => DriverMass ?? float.NaN;
     public float RubberLevel { get; set; }
+    /// <summary>Livery chosen at the launcher (id of the vehicle manifest); null keeps the vehicle's default livery.</summary>
+    internal string? LiveryId { get; set; }
     /// <summary>Weather, initial track water and tire compound chosen at the menu; a replay brings its own.</summary>
     internal HostConditions Conditions { get; set; } = HostConditions.Dry;
 
@@ -90,7 +92,7 @@ public partial class RacingGameRoot : Node3D
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
             ReplayCameras: OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
             OfflineStep: OS.GetCmdlineUserArgs().Contains("--offline-step", StringComparer.Ordinal), FuelLoad, DriverMass, RubberLevel, Conditions,
-            ReadOpponentIds() ?? _request?.Opponents);
+            ReadOpponentIds() ?? _request?.Opponents, LiveryId);
         HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry());
         if (loading is not null) await loading.Step("Préparation de la session…", 0.0);
         _host = ClientHost.Reopen(in launch).CreateSession(in start, in callbacks);
@@ -315,6 +317,7 @@ public partial class RacingGameRoot : Node3D
         _request = request;
         FuelLoad = request.FuelLoadKg;
         DriverMass = request.DriverMassKg;
+        LiveryId = request.LiveryId;
         RubberLevel = request.RubberLevel;
         Conditions = request.Conditions ?? HostConditions.Dry;
     }

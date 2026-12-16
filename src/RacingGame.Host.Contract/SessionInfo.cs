@@ -186,6 +186,8 @@ public sealed record VehicleVisualInfo
     public IReadOnlyList<string> DashboardLightNodes { get; init; } = [];
     /// <summary>Noms des signaux du tableau de bord, indice = position dans <c>DashboardView.Values</c>.</summary>
     public IReadOnlyList<string> DashboardSignals { get; init; } = [];
+    /// <summary>Livrée choisie pour ce véhicule (identifiant de <c>visual.liveries</c>) ; vide sans livrées. Catalogue et textures : <see cref="VehicleSceneInfo.Liveries"/>.</summary>
+    public string LiveryId { get; init; } = "";
 }
 
 /// <summary>Caméra capot, valeurs résolues (<c>visual.hoodCamera</c>) ; copie des valeurs, jamais de type de Physics.</summary>

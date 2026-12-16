@@ -29,6 +29,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 20 | 15 | 80 | `materials_look.json` version 2 en vocabulaire générique fermé : objet `look` du JSON de description (`StageSceneInfo.Look`), rôles et valeurs dérivés ; les clés de la version 1 ne sont plus lues |
 | 23 | 18 | 64 | oiseaux : `rg_host_birds` (`rg_bird`, capacité 256), `FrameView.BirdCount` ; option « Oiseaux » (None, Few, Normal), `BirdPublisher` dans `Wildlife/` |
 | 22 | 15 | 82 | réglages graphiques fins : `rg_host_render_setting`, `RG_RENDER_AUTO`, constantes `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*`, champ `settings` de `RenderSettingsFile` |
+| 28 | 25 | — | livrée choisie : `rg_vehicle_visual_info.livery_id` (champ ajouté en fin de structure, 456 → 464 octets) ; catalogue dans la description de scène (`visual.liveries`) |
 
 Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `RenderSettingsFile`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
 
@@ -117,7 +118,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (56 exports `rg_*`, `RG_API_VERSION` 20, `FrameView` version 15, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (60 exports `rg_*`, `RG_API_VERSION` 28, `FrameView` version 25, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 

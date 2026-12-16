@@ -13,7 +13,7 @@ public sealed partial class OptionCatalog
     private string[] _vehicleIds = [];
     private StageOption[] _stages = [];
     private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
-    private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [];
+    private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [], _liveryChoices = [];
     private int _vehicleIndex, _stageIndex, _opponents;
     private double? _fuelLiters, _driverKg;
     private string? _opponentVehicle;
@@ -46,6 +46,16 @@ public sealed partial class OptionCatalog
         }
     }
 
+    /// <summary>Livrée du véhicule : le choix enregistré s'il existe encore dans le manifeste, sinon la livrée par défaut ; vide sans livrées.</summary>
+    private string Livery
+    {
+        get
+        {
+            string? saved = _settings.Vehicle.LiveryId;
+            return Vehicle.Liveries?.Any(l => l.Id == saved) == true ? saved! : Vehicle.DefaultLivery;
+        }
+    }
+
     private void BuildSession()
     {
         _vehicles = HostSettings.Vehicles(_content);
@@ -66,6 +76,11 @@ public sealed partial class OptionCatalog
         Add(new(new("session.compound", "session", "Gommes", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(Compound), v => WriteWeather(w => w with { Compound = v.Choice! }))
         { Choices = () => _compoundChoices[VehicleId], InRequest = true });
+        for (int i = 0; i < _vehicles.Length; i++)
+            _liveryChoices[_vehicleIds[i]] = [.. (_vehicles[i].Liveries ?? []).Select(l => new OptionChoice(l.Id, l.Label))];
+        Add(new(new("session.livery", "session", "Livrée", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(Livery), v => { _settings.SetLivery(v.Choice == Vehicle.DefaultLivery ? null : v.Choice); return true; })
+        { Choices = () => _liveryChoices[VehicleId], Visible = () => Vehicle.Liveries is { Count: > 1 }, InRequest = true });
         Add(new(new("session.fuel", "session", "Carburant", OptionKind.Real, OptionApply.NextStart, 1, FuelMaxLiters(Vehicle), 1, "L"),
             () => OptionValue.Of(FuelLiters), v => { _fuelLiters = v.Number; return true; })
         { Enabled = () => Vehicle.FuelSimulated, InRequest = true });
@@ -110,6 +125,7 @@ public sealed partial class OptionCatalog
         StageId = Stage.Id,
         FuelLoadKg = Vehicle.FuelSimulated ? (float)(FuelLiters * Density(Vehicle)) : null,
         DriverMassKg = (float)DriverKg,
+        LiveryId = Vehicle.Liveries is { Count: > 0 } ? Livery : null,
         RubberLevel = _settings.RubberLevel(Stage.Id),
         Opponents = [.. Enumerable.Repeat(OpponentVehicleId, _opponents)],
         Conditions = _settings.Conditions(Compound),

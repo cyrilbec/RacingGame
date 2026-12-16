@@ -22,7 +22,7 @@ internal static class OptionsScenarios
 
     private static readonly string[] ExpectedIds =
     [
-        "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
+        "session.vehicle", "session.stage", "session.compound", "session.livery", "session.fuel", "session.driverMass", "session.rubber",
         "session.opponents", "session.opponentVehicle", "session.tireBlankets",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "weather.temperature", "weather.climate", "weather.propose",
@@ -106,20 +106,96 @@ internal static class OptionsScenarios
             "mêmes véhicules que le dossier");
     }
 
+    /// <summary>Livrée : choix du launcher (liste du manifeste, défaut, mémorisation par véhicule) jusqu'à la description de scène publiée.</summary>
+    public static void Livree()
+    {
+        const string vehicle = "indycar_2026_road", other = "5_pato_o_ward_arrow";
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        Require(catalog.Set("session.vehicle", OptionValue.Of(vehicle)).Status == OptionSetStatus.Applied, "véhicule à livrées choisi");
+        OptionState state = catalog.GetState("session.livery");
+        Require(state.Visible && state.Choices.Count > 1 && state.Choices.Any(c => c.Id == other), $"livrées proposées : {state.Choices.Count}");
+        string defaultId = state.Value.Choice!;
+        Require(catalog.BuildRequest().LiveryId == defaultId, "sans choix, la requête porte la livrée par défaut");
+        Require(catalog.Set("session.livery", OptionValue.Of("inconnue")).Status == OptionSetStatus.Rejected, "livrée inconnue refusée");
+        Require(catalog.Set("session.livery", OptionValue.Of(other)).Status == OptionSetStatus.Applied && catalog.BuildRequest().LiveryId == other, "choix dans la requête");
+        catalog.Flush();
+        Require(OptionCatalog.Open(content).GetState("session.livery").Value.Choice == other, "choix mémorisé pour le véhicule");
+
+        RacingGame.Frontend.Content.IContentStore store = content.AsContentStore();
+        VehicleSceneInfo chosen = SessionInfoBuilder.VehicleScene(store, vehicle, other)!;
+        VehicleLiveriesSceneInfo liveries = chosen.Liveries ?? throw new InvalidOperationException("description sans livrées");
+        Require(liveries.Selected == other && liveries.Default == defaultId && liveries.Items.Count == state.Choices.Count
+            && liveries.Items.All(i => i.Texture.StartsWith($"vehicles/{vehicle}/liveries/", StringComparison.Ordinal) && store.FileExists(i.Texture)),
+            "description : livrée choisie, défaut, catalogue et textures présentes");
+        Require(SessionInfoBuilder.VehicleScene(store, vehicle, "inconnue")!.Liveries!.Selected == defaultId
+            && SessionInfoBuilder.VehicleScene(store, vehicle)!.Liveries!.Selected == defaultId, "livrée inconnue ou absente : défaut");
+        Require(SessionInfoBuilder.VehicleScene(store, "mercedes_amg_gt3")!.Liveries is null, "véhicule sans livrées : aucune description");
+
+        // Adversaires : une livrée du catalogue autre que celle du joueur quand c'est la même voiture, déterministe et variée.
+        var (definition, _) = RacingGame.Frontend.Content.VehicleCatalog.ReadManifest(store, $"{RacingGame.Frontend.Content.VehicleCatalog.Root}/{vehicle}/vehicle.json");
+        RacingGame.Physics.Configuration.VehicleLiveriesConfiguration manifest = definition.Visual.ResolveLiveries() ?? throw new InvalidOperationException("manifeste sans livrées");
+        string[] grid = [.. Enumerable.Range(0, 5).Select(i => manifest.OpponentLivery(other, i))];
+        Require(grid.All(id => id != other) && grid.Distinct().Count() == grid.Length && grid.All(id => manifest.Items.Any(i => i.Id == id)),
+            $"adversaires : livrées distinctes de celle du joueur ({string.Join(", ", grid)})");
+        Require(grid.SequenceEqual(Enumerable.Range(0, 5).Select(i => manifest.OpponentLivery(other, i))) && manifest.OpponentLivery(null, 0) == manifest.Items[0].Id
+            && manifest.OpponentLivery(other, manifest.Items.Length - 1) == manifest.OpponentLivery(other, 0), "adversaires : attribution déterministe, bouclée sur le catalogue");
+    }
+
+    /// <summary>Livrée dans l'hôte : celle du joueur, une autre par adversaire, et celle enregistrée pour un rejeu (vide : par défaut).</summary>
+    public static void LivreeHote()
+    {
+        const string vehicle = "indycar_2026_road", other = "5_pato_o_ward_arrow", defaultId = "10_alex_palou_dhl";
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        string path = Path.Combine(scope.Root, "livree.rgreplay");
+        string path2 = Path.Combine(scope.Root, "sans-livree.rgreplay");
+        using (GameHost host = GameHost.Create(new HostOptions
+        {
+            Content = content, VehicleId = vehicle, StageId = ReferenceStage, LiveryId = other, Opponents = [vehicle, vehicle, vehicle, ReferenceVehicle],
+        }))
+        {
+            host.Compose();
+            SessionInfo info = host.Info;
+            Require(info.Vehicle.Visual.LiveryId == other && info.Vehicle.Scene?.Liveries?.Selected == other, "joueur : livrée choisie");
+            string[] worn = [.. info.Opponents.Take(3).Select(o => o.Visual.LiveryId)];
+            Require(worn.All(id => id.Length > 0 && id != other) && worn.Distinct().Count() == 3 && info.Opponents.Take(3).All(o => o.Scene?.Liveries?.Selected == o.Visual.LiveryId),
+                $"adversaires de la même voiture : livrées distinctes de celle du joueur ({string.Join(", ", worn)})");
+            Require(info.Opponents[3].Visual.LiveryId == "" && info.Opponents[3].Scene?.Liveries is null, "adversaire d'une voiture sans livrées : aucune livrée");
+            RacingGame.Session.Replay.ReplayHeader header = new() { VehicleId = vehicle, StageId = ReferenceStage, PhysicsHz = 1000, LiveryId = other };
+            RacingGame.Physics.Contracts.DriverInputs[] commands = [new(), new()];
+            new RacingGame.Session.Replay.ReplayFile(header, host.Spawn, commands).Save(path);
+            new RacingGame.Session.Replay.ReplayFile(header with { LiveryId = "" }, host.Spawn, commands).Save(path2);
+        }
+
+        // Rejeu : la livrée vient de l'en-tête, pas du launcher ; sans livrée enregistrée, celle par défaut.
+        using (GameHost replay = GameHost.Create(new HostOptions { Content = content, VehicleId = ReferenceVehicle, StageId = ReferenceStage, LiveryId = defaultId, ReplayPath = path }))
+        {
+            replay.Compose();
+            Require(replay.Info.Vehicle.Visual.LiveryId == other, $"rejeu : livrée de l'en-tête attendue ({replay.Info.Vehicle.Visual.LiveryId})");
+        }
+        using (GameHost replay = GameHost.Create(new HostOptions { Content = content, VehicleId = ReferenceVehicle, StageId = ReferenceStage, LiveryId = other, ReplayPath = path2 }))
+        {
+            replay.Compose();
+            Require(replay.Info.Vehicle.Visual.LiveryId == defaultId, $"rejeu sans livrée enregistrée : livrée par défaut attendue ({replay.Info.Vehicle.Visual.LiveryId})");
+        }
+    }
+
     public static void Requete()
     {
         using Scope scope = new();
         DirectoryHostContent content = scope.Content();
         SessionRequest request = new()
         {
-            VehicleId = ReferenceVehicle, StageId = ReferenceStage, FuelLoadKg = 55.5f, DriverMassKg = 82f, RubberLevel = .5f,
+            VehicleId = ReferenceVehicle, StageId = ReferenceStage, FuelLoadKg = 55.5f, DriverMassKg = 82f, RubberLevel = .5f, LiveryId = "livree_test",
             Opponents = ["mercedes_amg_gt3", "mercedes_amg_gt3"], Conditions = ReferenceConditions,
         };
         string path = Path.Combine(scope.Sub("req"), "session-request.json");
         request.Save(path);
         SessionRequest back = SessionRequest.Load(path);
         Require(back.VehicleId == request.VehicleId && back.StageId == request.StageId && back.FuelLoadKg == 55.5f && back.DriverMassKg == 82f
-            && back.RubberLevel == .5f && back.Opponents.SequenceEqual(request.Opponents) && back.Conditions == ReferenceConditions && back.Version == 1,
+            && back.RubberLevel == .5f && back.LiveryId == "livree_test" && back.Opponents.SequenceEqual(request.Opponents) && back.Conditions == ReferenceConditions && back.Version == 1,
             "aller-retour JSON exact");
         // Défauts du catalogue : premier véhicule et première spéciale, carburant et masse du pilote du véhicule, gomme 0, conditions par défaut.
         SessionRequest defaults = SessionRequest.LoadLast(content);
@@ -132,7 +208,7 @@ internal static class OptionsScenarios
             "LoadLast sans fichier = défauts du catalogue (premier véhicule et première spéciale, carburant et masse du véhicule)");
         HostOptions applied = request.ApplyTo(new HostOptions { Content = content, VehicleId = "x", StageId = "y" });
         Require(applied.VehicleId == ReferenceVehicle && applied.StageId == ReferenceStage && applied.FuelLoadKg == 55.5f && applied.DriverMassKg == 82f
-            && applied.RubberLevel == .5f && applied.Conditions == ReferenceConditions && applied.Opponents.SequenceEqual(request.Opponents), "ApplyTo = valeurs de référence");
+            && applied.RubberLevel == .5f && applied.LiveryId == "livree_test" && request.ToStart().LiveryId == "livree_test" && applied.Conditions == ReferenceConditions && applied.Opponents.SequenceEqual(request.Opponents), "ApplyTo = valeurs de référence");
         string future = Path.Combine(scope.Sub("req"), "v2.json");
         string written = File.ReadAllText(path);
         string bumped = System.Text.RegularExpressions.Regex.Replace(written, @"""version""\s*:\s*1", "\"version\": 2", System.Text.RegularExpressions.RegexOptions.IgnoreCase);

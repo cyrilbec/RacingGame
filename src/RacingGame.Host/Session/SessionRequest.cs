@@ -15,6 +15,8 @@ public sealed record SessionRequest
     public string? ReplayPath { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
+    /// <summary>Livrée du joueur ; absente (requête ancienne ou véhicule sans livrée) : celle par défaut du véhicule.</summary>
+    public string? LiveryId { get; init; }
     public float RubberLevel { get; init; }
     public IReadOnlyList<string> Opponents { get; init; } = [];
     public required HostConditions Conditions { get; init; }
@@ -65,6 +67,7 @@ public sealed record SessionRequest
         ReplayPath = ReplayPath,
         FuelLoadKg = FuelLoadKg,
         DriverMassKg = DriverMassKg,
+        LiveryId = LiveryId,
         RubberLevel = RubberLevel,
         Opponents = Opponents,
         Conditions = Conditions,

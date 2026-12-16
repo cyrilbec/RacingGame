@@ -161,6 +161,10 @@ Chaque moteur a son dossier sous le dossier de données utilisateur (`%APPDATA%/
 
 Pour remettre une action à zéro, utilisez **Restaurer cette commande** ; **Restaurer**, dans l'onglet **Profils**, remet tout le profil actif. [Modèle de profils et backend](../RacingGame.Controls/README.md)
 
+## Livrée
+
+L'option **Livrée** de la page **Partie** (`session.livery`, groupe `session`) liste les livrées du manifeste du véhicule choisi (`visual.liveries`, [guide des véhicules](../../content/vehicles/README.md#livrées-visualliveries)) ; elle n'apparaît que pour un véhicule qui en propose plusieurs. Le choix est enregistré par véhicule dans **vehicle-settings.json** (`liveryId`), écrit dans la requête de session et appliqué au prochain essai ; une livrée disparue du manifeste retombe sur la livrée par défaut.
+
 ## Réglages par véhicule
 
 Le FOV intérieur et capot, le siège, les mouvements de vue, les rétroviseurs, les niveaux de cockpit (ABS, antipatinage, répartition de freinage, pédale, cartographie moteur) et le mode de dégâts sont enregistrés par voiture (nom du dossier du paquet, par exemple `2024_porsche_992_gt3_r`) dans **vehicle-settings.json**, avec la même protection que les profils : écriture atomique, copie `.bak`, refus d’écraser une version plus récente, avertissement si le fichier est corrompu. Changer de profil de commandes ne modifie pas ces valeurs ; elles agissent directement sur le véhicule courant. La sauvegarde a lieu 0,5 s après le dernier changement et avant tout changement de véhicule. Une voiture revenue aux valeurs par défaut (49°, siège nul) n’a plus d’entrée. Une erreur d’écriture s’affiche dans l’avis du profil sans interrompre la conduite.

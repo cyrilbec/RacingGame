@@ -46,6 +46,8 @@ public sealed record HostOptions
     internal bool MeasureFeatures { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
+    /// <summary>Livrée du joueur (<c>visual.liveries</c> du manifeste) ; nulle ou inconnue : celle par défaut du véhicule.</summary>
+    public string? LiveryId { get; init; }
 
     public float RubberLevel { get; init; }
     public HostConditions Conditions { get; init; } = HostConditions.Dry;

@@ -122,6 +122,62 @@ def vehicle_glb(vehicle):
     return os.path.join(CONTENT, rg_scene.visual_model(rg_scene.describe_vehicle(vehicle)))
 
 
+LIVERY_COLOR_PARAMETERS = ("BaseColorMap", "BaseColorTexture")   # maître glTF d'Interchange (PBRSurfaceMaterial_MR), puis maîtres du jeu
+LIVERY_WEIGHT_PARAMETER = "BaseColorMapWeight"
+
+
+def import_liveries(vehicle):
+    """Livrées du véhicule (liveries de la description publiée par l'hôte) : une texture par livrée dans /Game/Imported/Vehicles/<id>/Liveries/<livrée>,
+    lue à l'exécution par ARacingCarPawn (identifiant de la livrée choisie : rg_vehicle_visual_info.livery_id). L'instance du matériau désigné reçoit la
+    texture de la livrée par défaut, qui est celle du modèle. Retourne le nombre de textures importées (0 sans livrées)."""
+    block = rg_scene.liveries(rg_scene.describe_vehicle(vehicle))
+    if block is None:
+        return 0
+    destination = f"/Game/Imported/Vehicles/{vehicle}/Liveries"
+    textures = {}
+    for item in block["items"]:
+        source = os.path.join(CONTENT, item["texture"])
+        if not os.path.exists(source):
+            log(f"livree {vehicle}:{item['id']} : {source} absent")
+            continue
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", source)
+        task.set_editor_property("destination_path", destination)
+        task.set_editor_property("destination_name", item["id"])
+        task.set_editor_property("automated", True)
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("save", False)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        texture = unreal.EditorAssetLibrary.load_asset(f"{destination}/{item['id']}")
+        if not isinstance(texture, unreal.Texture2D):
+            log(f"livree {vehicle}:{item['id']} : import impossible")
+            continue
+        texture.set_editor_property("srgb", True)
+        texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+        texture.set_editor_property("flip_green_channel", False)
+        unreal.EditorAssetLibrary.save_loaded_asset(texture)
+        textures[item["id"]] = texture
+    root = mesh_asset_folder(f"/Game/Imported/Vehicles/{vehicle}")
+    instance = unreal.EditorAssetLibrary.load_asset(f"{root}/Materials/{block['material']}")
+    applied = "instance absente"
+    base = textures.get(block["default"])
+    if instance is not None and base is not None:
+        mel = unreal.MaterialEditingLibrary
+        parent = instance.get_editor_property("parent")
+        names = {str(n) for n in mel.get_texture_parameter_names(parent)} if parent else set()
+        parameter = next((p for p in LIVERY_COLOR_PARAMETERS if p in names), None)
+        if parameter is None:
+            applied = f"aucun parametre de texture parmi {LIVERY_COLOR_PARAMETERS} (parent {parent.get_name() if parent else None})"
+        else:
+            mel.set_material_instance_texture_parameter_value(instance, parameter, base)
+            if LIVERY_WEIGHT_PARAMETER in {str(n) for n in mel.get_scalar_parameter_names(parent)}:
+                mel.set_material_instance_scalar_parameter_value(instance, LIVERY_WEIGHT_PARAMETER, 1.0)
+            unreal.EditorAssetLibrary.save_loaded_asset(instance)
+            applied = f"{parameter} = {block['default']}"
+    log(f"livrees {vehicle} : {len(textures)}/{len(block['items'])} textures, materiau {block['material']} : {applied}")
+    return len(textures)
+
+
 def import_keychain(vehicle):
     """Peluche de la voiture (keychain de la description publiée par l'hôte, rg_scene.describe_vehicle ; chemin relatif au dossier de la voiture) ; rien si absente ou désactivée.
 
@@ -836,6 +892,7 @@ def main():
         import_glb(car, f"/Game/Imported/Vehicles/{vehicle}", object_pipelines())
         out, doc = write_nodes(vehicle, car, import_damage_meshes(vehicle, car))
         reparent_car_materials(vehicle, doc)
+        import_liveries(vehicle)
         # Après le changement de parents : le mode de mélange décide de Nanite (translucides hors Nanite, 32 cartes Lumen).
         log_vehicle_lods(vehicle, configure_vehicle_meshes(vehicle), doc)
         voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc), "keychain": import_keychain(vehicle)}

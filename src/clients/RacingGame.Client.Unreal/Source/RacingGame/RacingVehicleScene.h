@@ -33,9 +33,19 @@ namespace RacingVehicleScene
 		float DashboardNightDim = 1.f;
 	};
 
+	/** Bloc liveries de la description du véhicule : matériau dont la texture de base est remplacée, livrée du modèle et identifiants proposés. Sans bloc, bValid faux. */
+	struct FLiveries
+	{
+		bool bValid = false;
+		FString Material;      // nom du matériau glTF (instance importée du même nom)
+		FString Default;       // livrée du modèle : sa texture est déjà posée par l'import
+		TArray<FString> Ids;   // identifiants du catalogue ; texture importée : /Game/Imported/Vehicles/<véhicule>/Liveries/<identifiant>
+	};
+
 	struct FScene
 	{
 		FLamps Lamps;
+		FLiveries Liveries;
 		FVector Dimensions = FVector::ZeroVector;   // targetDimensions : largeur, hauteur, longueur
 		FString SteeringWheelGroup;                 // steeringWheelGroup ; vide sans volant à rattacher
 		TMap<FString, FXform> Nodes;                // par chemin sous la racine (« DriverEye », « Asset/Body/WiperPivot »)

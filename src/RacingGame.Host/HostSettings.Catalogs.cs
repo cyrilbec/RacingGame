@@ -16,7 +16,8 @@ public sealed partial class HostSettings
         FrontendVehicleCatalog.Discover(content.AsContentStore(), sceneExists, warn)
             .Select(entry => new VehicleOption(entry.DisplayName, entry.ManifestPath, entry.ModelPath, entry.ForwardGearCount,
                 entry.FuelCapacityKg, entry.DefaultFuelKg, entry.FuelDensityKgPerLiter, entry.FuelSimulated, entry.DefaultDriverKg,
-                [.. entry.TireCompounds.Select(c => new TireCompoundView(c.Name, c.Label))], entry.DefaultTireCompound))
+                [.. entry.TireCompounds.Select(c => new TireCompoundView(c.Name, c.Label))], entry.DefaultTireCompound,
+                [.. (entry.Liveries ?? []).Select(l => new LiveryView(l.Id, l.DisplayName))], entry.DefaultLivery))
             .ToArray();
 
     /// <param name="sceneExists">Validation de la scène visuelle (chemin relatif au contenu) par le moteur.</param>

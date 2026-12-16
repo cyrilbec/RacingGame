@@ -41,6 +41,8 @@ public sealed record VehicleUserSettings
     /// <summary>Generous bounds of the stored cockpit values; the vehicle's own limits apply when they are used.</summary>
     public const int MaxCockpitLevel = 32;
     public const float MaxBrakeBiasOffsetPercent = 30f;
+    /// <summary>Longest stored livery id; a longer one is dropped on load.</summary>
+    public const int MaxLiveryIdLength = 64;
 
     /// <summary>Vertical field of view of the interior view, in degrees (same scale as Le Mans Ultimate).</summary>
     public float InteriorFovDegrees { get; set; } = DefaultInteriorFovDegrees;
@@ -62,6 +64,8 @@ public sealed record VehicleUserSettings
     public int? EngineMap { get; init; }
     /// <summary>Steering weight (force feedback, 0 to 1) chosen for this vehicle; null keeps the manifest default, then the profile's value.</summary>
     public float? SteeringWeight { get; init; }
+    /// <summary>Livery (<c>visual.liveries</c> id of the manifest) chosen for this vehicle; null keeps the manifest default.</summary>
+    public string? LiveryId { get; init; }
     /// <summary>Left door mirror turn from its default aim (degrees of glass).</summary>
     public MirrorAdjustment MirrorLeft { get; init; }
     /// <summary>Right door mirror turn from its default aim (degrees of glass).</summary>
@@ -86,7 +90,7 @@ public sealed record VehicleUserSettings
     /// <summary>Every field back to its default and nothing to preserve: the entry need not be stored.</summary>
     [JsonIgnore]
     public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && HoodFovDegrees is null && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
-        DamageMode == DamageMode.Full && AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && SteeringWeight is null && BrakeBiasOffsetPercent is null or 0f &&
+        DamageMode == DamageMode.Full && AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && SteeringWeight is null && LiveryId is null && BrakeBiasOffsetPercent is null or 0f &&
         MirrorLeft.IsZero && MirrorRight.IsZero && MirrorCenter.IsZero &&
         MirrorLeftCustom is null or false && MirrorRightCustom is null or false && MirrorCenterCustom is null or false;
 
@@ -109,6 +113,7 @@ public sealed record VehicleUserSettings
         ThrottleLevel = ThrottleLevel is { } throttle ? Math.Clamp(throttle, 0, MaxCockpitLevel) : null,
         EngineMap = EngineMap is { } map ? Math.Clamp(map, 0, MaxCockpitLevel) : null,
         SteeringWeight = SteeringWeight is { } weight && float.IsFinite(weight) ? Math.Clamp(weight, 0f, 1f) : null,
+        LiveryId = string.IsNullOrWhiteSpace(LiveryId) || LiveryId.Length > MaxLiveryIdLength ? null : LiveryId.Trim(),
         MirrorLeft = MirrorLeft.Clamped(),
         MirrorRight = MirrorRight.Clamped(),
         MirrorCenter = MirrorCenter.Clamped(),

@@ -44,7 +44,7 @@ internal static class ReplayScenarios
 
         ReplayHeader header = new()
         {
-            VehicleId = "essai_véhicule", StageId = "essai_circuit", PhysicsHz = 400, Origin = ReplayOrigin.VirtualDriver,
+            VehicleId = "essai_véhicule", StageId = "essai_circuit", PhysicsHz = 400, Origin = ReplayOrigin.VirtualDriver, LiveryId = "5_pato_o_ward_arrow",
             VehicleConfigSha256 = ReplayHash.Sha256Hex("véhicule"), StageConfigSha256 = ReplayHash.Sha256Hex("circuit"),
             DriverParameters = new Dictionary<string, string> { ["pace"] = "0.85", ["pilote"] = "IA é✓" },
             Integrity = new ReplayIntegrity(70.125, 4, new Vector3(1.5f, -2.25f, .125f), Quaternion.Normalize(new Quaternion(.1f, .2f, .3f, .9f)))
@@ -60,7 +60,7 @@ internal static class ReplayScenarios
                 !ReplayCommand.AreIdentical(commands[12], commands[13]),
             "AreIdentical doit distinguer un champ du cockpit à zéro d'un champ absent");
         ReplayHeader h = read.Header;
-        Require(h.FormatVersion == 5 && h.PhysicsModelSignature == "legacy" && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
+        Require(h.FormatVersion == 6 && h.PhysicsModelSignature == "legacy" && h.LiveryId == header.LiveryId && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
                 h.VehicleConfigSha256 == header.VehicleConfigSha256 && h.StageConfigSha256 == header.StageConfigSha256 &&
                 h.SolverVersion == header.SolverVersion && h.PhysicsHz == 400 && h.Origin == ReplayOrigin.VirtualDriver,
             "l'en-tête a changé à l'aller-retour");
@@ -219,7 +219,7 @@ internal static class ReplayScenarios
         byte[] wrongMagic = (byte[])bytes.Clone();
         wrongMagic[0] = (byte)'X';
         ExpectInvalid(wrongMagic, "signature fausse", "RGRP");
-        foreach (ushort version in new ushort[] { 0, 6, 999, ushort.MaxValue })
+        foreach (ushort version in new ushort[] { 0, 7, 999, ushort.MaxValue })
         {
             byte[] wrongVersion = (byte[])bytes.Clone();
             BitConverter.TryWriteBytes(wrongVersion.AsSpan(4), version);

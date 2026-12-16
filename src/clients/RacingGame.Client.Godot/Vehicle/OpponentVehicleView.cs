@@ -107,6 +107,7 @@ internal sealed partial class OpponentVehicleView : Node3D
         }
         // The cockpit pieces of the model stay out of the opponent.
         if (model.GetNodeOrNull<Node3D>("SteeringWheel") is { } steeringWheel) steeringWheel.Visible = false;
+        VehicleLivery.Apply(model, vehicle.Scene?.Liveries);
         // Surface materials once the wheels are built (rims and discs are found under the hubs).
         if (VehiclePackageLoader.SurfaceSettings(vehicle.Scene) is var (surfaceRoles, surfacePaint))
             _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(packagePath.GetBaseDir()),

@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 #include "RacingCarPawn.h"
 #include "RacingCarDamage.h"
+#include "RacingCarLivery.h"
 #include "RacingCarModel.h"
 #include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
@@ -409,6 +410,11 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;
 		});
+		{
+			TArray<USceneComponent*> LiveryNodes;
+			for (USceneComponent* Node : NodeComponents) LiveryNodes.Add(Node);
+			RacingCarLivery::Apply(this, LiveryNodes, Tscn, VehicleId, VisualInfo);
+		}
 		if (Lamps.Create(this, Model, Tscn.Lamps, Factor, Origin))
 			UE_LOG(LogRacingHost, Log, TEXT("RG_NIGHT voiture %s : %d projecteurs, %d lentilles"), *VehicleId, Lamps.NumSpots(), Lamps.NumLenses());
 		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))

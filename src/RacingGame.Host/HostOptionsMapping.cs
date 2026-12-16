@@ -26,6 +26,7 @@ internal static class HostOptionsMapping
         OfflineStep = start.OfflineStep,
         FuelLoadKg = start.FuelLoadKg,
         DriverMassKg = start.DriverMassKg,
+        LiveryId = start.LiveryId,
         RubberLevel = start.RubberLevel,
         Conditions = start.Conditions ?? HostConditions.Dry,
         Opponents = start.Opponents ?? [],
@@ -37,5 +38,5 @@ internal static class SessionRequestExtensions
 {
     public static SessionStart ToStart(this SessionRequest request) => new(request.VehicleId, request.StageId, request.ReplayPath,
         FuelLoadKg: request.FuelLoadKg, DriverMassKg: request.DriverMassKg, RubberLevel: request.RubberLevel,
-        Conditions: request.Conditions, Opponents: request.Opponents);
+        Conditions: request.Conditions, Opponents: request.Opponents, LiveryId: request.LiveryId);
 }

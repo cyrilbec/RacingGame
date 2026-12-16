@@ -1,5 +1,6 @@
 #include "RacingGameStrict.h"
 #include "RacingOpponentPawn.h"
+#include "RacingCarLivery.h"
 #include "RacingCarModel.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
@@ -181,6 +182,12 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 	if (AllBox.IsValid && AllBox.GetSize().X > 1.0 && const_cast<URacingHostSubsystem&>(Host).DescribeVehicle(VehicleId, Scene) && Scene.Dimensions.Z > 0.0
 		&& Lamps.Create(this, Model, Scene.Lamps, Scene.Dimensions.Z * 100.0 / AllBox.GetSize().X, FVector(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z)))
 		UE_LOG(LogRacingHost, Log, TEXT("RG_NIGHT adversaire %d %s : %d projecteurs, %d lentilles"), Index, *VehicleId, Lamps.NumSpots(), Lamps.NumLenses());
+	// Livrée de l'adversaire (choisie par l'hôte, autre que celle du joueur) : même remplacement de texture que pour le joueur.
+	{
+		TArray<USceneComponent*> LiveryNodes;
+		Body->GetChildrenComponents(true, LiveryNodes);
+		RacingCarLivery::Apply(this, LiveryNodes, Scene, VehicleId, Visual);
+	}
 	SetActorLocationAndRotation(FVector(Vehicle.spawn_position.x, Vehicle.spawn_position.y, Vehicle.spawn_position.z),
 		FQuat(Vehicle.spawn_rotation.x, Vehicle.spawn_rotation.y, Vehicle.spawn_rotation.z, Vehicle.spawn_rotation.w).GetNormalized());
 	UE_LOG(LogRacingHost, Log, TEXT("RG_OPPONENT %d %s construit : %d maillages, %d introuvables, echelle modele (%.4f, %.4f)"),

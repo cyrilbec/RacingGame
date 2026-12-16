@@ -162,7 +162,15 @@ internal sealed record VehicleSceneJson(int Version, float[] DriverEye, float[] 
     /// <summary>Champ ajouté (plan 89), version 1 inchangée : bloc <c>lamps</c> de <c>vehicle.json</c>, nul sans feux.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public VehicleLampsJson? Lamps { get; init; }
+    /// <summary>Champ ajouté (livrées), version 1 inchangée : bloc <c>visual.liveries</c> résolu pour la partie, nul sans livrées.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public VehicleLiveriesJson? Liveries { get; init; }
 }
+
+/// <summary>Livrées : <c>material</c> glTF dont la texture de base est remplacée, livrée <c>default</c> et <c>selected</c>, catalogue <c>items</c> (images relatives au contenu).</summary>
+internal sealed record VehicleLiveriesJson(string Material, string Default, string Selected, LiveryJson[] Items);
+
+internal sealed record LiveryJson(string Id, string Texture);
 
 /// <summary>Champ ajouté (plan 71, prompt 14), version 1 inchangée : <c>model</c> relatif au dossier de la voiture, nul sans peluche.</summary>
 internal sealed record KeychainJson(bool Enabled, string? Model);
@@ -265,7 +273,10 @@ internal static class SceneDescriptionJson
         [.. v.Nodes.Select(n => new VehicleNodeJson(n.Path, n.Placed, V(n.AxisX), V(n.AxisY), V(n.AxisZ), V(n.Origin)))],
         new KeychainJson(v.Keychain.Enabled, v.Keychain.Model),
         new TireDeformationJson(v.TireDeformation.Enabled, v.TireDeformation.TireMeshes is { Count: 4 } m ? new TireMeshesJson(m[0], m[1], m[2], m[3]) : null))
-        { VisualModel = v.VisualModel, CabinNodes = [.. v.CabinNodes], Lamps = Lamps(v.Lamps) },
+        {
+            VisualModel = v.VisualModel, CabinNodes = [.. v.CabinNodes], Lamps = Lamps(v.Lamps),
+            Liveries = v.Liveries is { } l ? new VehicleLiveriesJson(l.Material, l.Default, l.Selected, [.. l.Items.Select(i => new LiveryJson(i.Id, i.Texture))]) : null,
+        },
         SceneJsonContext.Default.VehicleSceneJson);
 
     private static LampAnchorJson[] Anchors(IReadOnlyList<LampAnchorInfo> a) => [.. a.Select(x => new LampAnchorJson(x.Name, V(x.PositionMeters)))];

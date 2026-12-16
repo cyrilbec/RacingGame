@@ -70,7 +70,7 @@ public sealed partial class GameHost
         {
             VehicleId = _vehicleId, StageId = _stageId, VehicleConfigSha256 = _vehicleSha, StageConfigSha256 = _stageSha,
             PhysicsHz = composed.Session.Rate.FrequencyHz, Origin = ReplayOrigin.Player, Damage = _recordedDamage,
-            PhysicsModelSignature = PhysicsModelSignatureOfGrid(),
+            PhysicsModelSignature = PhysicsModelSignatureOfGrid(), LiveryId = Info.Vehicle.Visual.LiveryId,
         }.With(in _conditions);
         VehicleSpawn spawn = composed.Spawn;
         string directory = ReplayDirectory;

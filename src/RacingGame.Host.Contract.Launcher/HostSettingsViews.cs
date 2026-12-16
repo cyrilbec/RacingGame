@@ -40,6 +40,8 @@ public sealed record UserSettingsView
     public int? EngineMap { get; init; }
     /// <summary>Poids de la direction choisi pour ce véhicule (0 à 1) ; null = défaut du manifeste, puis valeur du profil.</summary>
     public float? SteeringWeight { get; init; }
+    /// <summary>Livrée choisie pour ce véhicule (identifiant de <c>visual.liveries</c>) ; null = celle du manifeste.</summary>
+    public string? LiveryId { get; init; }
     public MirrorView MirrorLeft { get; init; }
     public MirrorView MirrorRight { get; init; }
     public MirrorView MirrorCenter { get; init; }

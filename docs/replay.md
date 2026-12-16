@@ -17,7 +17,7 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 5)
+## Format du fichier (version 6)
 
 Tous les entiers sont en petit-boutiste.
 
@@ -25,7 +25,7 @@ Tous les entiers sont en petit-boutiste.
 conteneur (48 octets)  "RGRP" | version u16 (=4) | compression u16 (=1, Brotli)
                        | longueur du contenu u32 | longueur compressée u32 | SHA-256 du contenu (32 octets)
 données                contenu compressé en Brotli (longueur compressée octets), rien ensuite
-contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur, signature du mode de calcul (version 4 seulement)
+contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur, signature du mode de calcul (version 4 et suivantes), livrée du joueur (version 6 seulement)
                        fréquence i32 | origine u8 | mode de dégâts u8 | nombre de paramètres i32 | (clé, valeur)* triés par clé
                        intégrité : présence u8, puis chrono f64, portes i32, position 3×f32, orientation 4×f32
                        état initial : position 3×f32, orientation 4×f32, rapport i32
@@ -42,7 +42,7 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ### Lecture et fichiers invalides
 
-Les versions 3, 4 et 5 sont lues (la 5 ajoute les commandes de push-to-pass et d'hybride). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 5.
+Les versions 3 à 6 sont lues (la 5 ajoute les commandes de push-to-pass et d'hybride, la 6 la livrée du joueur : `ReplayHeader.LiveryId`, présentation seulement, vide avant la 6, ce qui donne la livrée par défaut ; le rejeu la réapplique au véhicule). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 6.
 
 `ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 

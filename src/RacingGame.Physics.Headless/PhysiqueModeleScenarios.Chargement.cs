@@ -30,7 +30,7 @@ internal static partial class PhysiqueModeleScenarios
 
     private static void H2()
     {
-        Require(ReplayFile.CurrentFormatVersion == 5, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 5");
+        Require(ReplayFile.CurrentFormatVersion == 6, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 6");
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());
         ReplayHeader header = new()
         {
@@ -42,7 +42,7 @@ internal static partial class PhysiqueModeleScenarios
         byte[] current = Bytes(new ReplayFile(header, default, commands));
 
         ReplayFile read4 = ReplayFile.Read(new MemoryStream(current));
-        Require(read4.Header.FormatVersion == 5 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 5 et legacy");
+        Require(read4.Header.FormatVersion == 6 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 6 et legacy");
         string mixed = "m7|opp=550|a:1,b:0";
         ReplayFile signed = ReplayFile.Read(new MemoryStream(Bytes(new ReplayFile(header with { PhysicsModelSignature = mixed }, default, commands))));
         Require(signed.Header.PhysicsModelSignature == mixed, "H2 : la signature ne survit pas à l'aller-retour");
@@ -57,7 +57,7 @@ internal static partial class PhysiqueModeleScenarios
         ReplayVerdict verdict = ReplayCompatibility.Check(read3.Header, ReplayEnvironment.Current("v", "s", sha, stageSha, 1000));
         Require(verdict.Kind == ReplayVerdictKind.Exact, $"H2 : le rejeu d'avant le bloc doit être Exact sur une grille historique ({verdict.Kind} : {verdict.Message})");
 
-        foreach (ushort version in new ushort[] { 2, 6 })
+        foreach (ushort version in new ushort[] { 2, 7 })
         {
             byte[] wrong = (byte[])current.Clone();
             BitConverter.TryWriteBytes(wrong.AsSpan(4), version);
@@ -72,7 +72,7 @@ internal static partial class PhysiqueModeleScenarios
         return stream.ToArray();
     }
 
-    /// <summary>Réécrit un fichier de format 5 en format 3 : charge utile sans la chaîne de signature ni les plans du douzième mot (palette hybride, derniers octets ; une plage par pas ici), conteneur de version 3.</summary>
+    /// <summary>Réécrit un fichier de format 6 en format 3 : charge utile sans les chaînes de signature et de livrée ni les plans du douzième mot (palette hybride, derniers octets ; une plage par pas ici), conteneur de version 3.</summary>
     private static byte[] ToVersion3(byte[] current, int runs)
     {
         const int container = 48;
@@ -83,7 +83,8 @@ internal static partial class PhysiqueModeleScenarios
         using BinaryReader reader = new(new MemoryStream(payload), System.Text.Encoding.UTF8);
         for (int i = 0; i < 5; i++) reader.ReadString(); // véhicule, circuit, deux empreintes, révision du solveur
         int start = (int)reader.BaseStream.Position;
-        reader.ReadString();
+        reader.ReadString(); // signature du mode de calcul
+        reader.ReadString(); // livrée (format 6)
         int end = (int)reader.BaseStream.Position;
         byte[] old = [.. payload.AsSpan(0, start), .. payload.AsSpan(end, payload.Length - end - 4 * runs)];
         using MemoryStream packed = new();

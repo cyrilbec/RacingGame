@@ -123,6 +123,15 @@ public sealed record RainLampLook(IReadOnlyList<LampAnchor> Anchors, IReadOnlyLi
 /// <summary>Bloc <c>lamps</c> de <c>vehicle.json</c> (contrat-feux-voitures.md) ; absent : aucun feu de nuit.</summary>
 public sealed record VehicleLampsLook(HeadlightsLook? Headlights, TailLampsLook? Tail, RainLampLook? Rain, float DashboardNightDim);
 
+/// <summary>Une livrée du manifeste : identifiant et texture, chemin relatif au contenu (<c>vehicles/&lt;id&gt;/liveries/…</c>).</summary>
+public readonly record struct VehicleLiveryLook(string Id, string TexturePath);
+
+/// <summary>
+/// Bloc <c>visual.liveries</c> : matériau glTF dont la texture de base est remplacée, livrée par défaut, livrée choisie pour la partie
+/// (la défaut sans choix valide) et catalogue complet (l'import Unreal a besoin de toutes les textures).
+/// </summary>
+public sealed record VehicleLiveriesLook(string Material, string Default, string Selected, IReadOnlyList<VehicleLiveryLook> Items);
+
 public sealed class VehicleSceneDescription
 {
     private static readonly string[] WheelNames = ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"];
@@ -154,8 +163,11 @@ public sealed class VehicleSceneDescription
     public VehicleTireDeformationLook TireDeformation { get; init; } = new(false, null);
     /// <summary>Feux de nuit (plan 89) ; nul sans bloc <c>lamps</c>.</summary>
     public VehicleLampsLook? Lamps { get; init; }
+    /// <summary>Livrées (<c>visual.liveries</c>) ; nul sans bloc : une seule livrée, celle du modèle.</summary>
+    public VehicleLiveriesLook? Liveries { get; init; }
 
-    public static VehicleSceneDescription Describe(IContentStore store, string vehicleId)
+    /// <param name="liveryId">Livrée choisie ; inconnue ou nulle : celle par défaut du manifeste.</param>
+    public static VehicleSceneDescription Describe(IContentStore store, string vehicleId, string? liveryId = null)
     {
         string manifestPath = $"{VehicleCatalog.Root}/{vehicleId}/vehicle.json";
         var (definition, modelPath) = VehicleCatalog.ReadManifest(store, manifestPath);
@@ -228,6 +240,10 @@ public sealed class VehicleSceneDescription
             Keychain = keychain,
             TireDeformation = tires,
             Lamps = lamps,
+            Liveries = definition.Visual.ResolveLiveries() is { } liveries
+                ? new VehicleLiveriesLook(liveries.Material, liveries.Default, liveries.Resolve(liveryId).Id,
+                    [.. liveries.Items.Select(i => new VehicleLiveryLook(i.Id, $"{VehicleCatalog.Root}/{vehicleId}/{i.Texture}"))])
+                : null,
         };
     }
 

@@ -16,16 +16,16 @@ internal static class SessionInfoBuilder
 {
     public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
         float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, string stageId, StageSetup stage,
-        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions, IContentStore store) =>
-        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates, store),
+        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions, IContentStore store, string? liveryId = null) =>
+        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates, store, liveryId),
             Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions))
         { StageScene = StageScene(store, stageId) };
 
     /// <summary>Véhicule du joueur ou d'un adversaire : identité, dynamique, pose de départ, zones de dégâts, section visuelle.</summary>
     public static VehicleInfo Vehicle(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
-        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, IContentStore store)
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, IContentStore store, string? liveryId = null)
     {
-        VehicleSceneInfo? scene = VehicleScene(store, definition.Id);
+        VehicleSceneInfo? scene = VehicleScene(store, definition.Id, liveryId);
         return new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
             new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
             DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
@@ -33,7 +33,8 @@ internal static class SessionInfoBuilder
                 DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Displays(definition).Main,
                 LapTimerDisplay = VehicleConfigurationInfo.Displays(definition).LapTimer,
                 DashboardLightNodes = DashboardLightNodes(definition),
-                DashboardSignals = RacingGame.Physics.Dashboard.DashboardSignal.All
+                DashboardSignals = RacingGame.Physics.Dashboard.DashboardSignal.All,
+                LiveryId = scene?.Liveries?.Selected ?? ""
             })
         {
             Scene = scene,
@@ -43,11 +44,11 @@ internal static class SessionInfoBuilder
     }
 
     /// <summary>Copie en types de l'hôte de la description du cœur ; absente si le contenu est illisible.</summary>
-    internal static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId)
+    internal static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId, string? liveryId = null)
     {
         try
         {
-            VehicleSceneDescription d = VehicleSceneDescription.Describe(store, vehicleId);
+            VehicleSceneDescription d = VehicleSceneDescription.Describe(store, vehicleId, liveryId);
             return new VehicleSceneInfo
             {
                 TargetDimensionsMeters = d.TargetDimensionsMeters, SteeringWheelGroupPath = d.SteeringWheelGroupPath,
@@ -59,6 +60,9 @@ internal static class SessionInfoBuilder
                 Keychain = new KeychainSceneInfo(d.Keychain.Enabled, d.Keychain.Model),
                 TireDeformation = new TireDeformationSceneInfo(d.TireDeformation.Enabled, d.TireDeformation.TireMeshes),
                 Lamps = Lamps(d.Lamps),
+                Liveries = d.Liveries is { } l
+                    ? new VehicleLiveriesSceneInfo(l.Material, l.Default, l.Selected, [.. l.Items.Select(i => new LiverySceneInfo(i.Id, i.TexturePath))])
+                    : null,
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)

@@ -197,6 +197,16 @@ public sealed class VehicleSettingsSession
         SteeringWeightChanged?.Invoke();
     }
 
+    /// <summary>Livery chosen for the current vehicle; null keeps the manifest default.</summary>
+    public string? LiveryId => Current.LiveryId;
+
+    /// <summary>Stores the livery of the current vehicle (<paramref name="id"/> null: the manifest default).</summary>
+    public void SetLivery(string? id)
+    {
+        if (_vehicleId.Length == 0) return;
+        Commit((Current with { LiveryId = id }).Normalized(), id is null ? "Livrée par défaut" : $"Livrée {id}");
+    }
+
     private static string MirrorLabel(MirrorId mirror) => mirror switch
     {
         MirrorId.Left => "gauche", MirrorId.Right => "droit", _ => "central"

@@ -117,6 +117,8 @@ internal unsafe struct RgVehicleVisualInfo
     // API v19 : voyants et signaux du tableau de bord.
     public int DashboardLightCount, DashboardSignalCount;
     public byte** DashboardLightNodes, DashboardSignalNames;
+    // API v28 : livrée choisie.
+    public byte* LiveryId;
 }
 
 /// <summary>
@@ -310,6 +312,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             DashboardLightNodes = Strings(v.DashboardLightNodes),
             DashboardSignalCount = v.DashboardSignals.Count,
             DashboardSignalNames = Strings(v.DashboardSignals),
+            LiveryId = Str(v.LiveryId),
         };
         if (v.CabinLighting is { } cabin)
         {
