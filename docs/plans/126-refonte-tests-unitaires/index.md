@@ -34,13 +34,14 @@ emporte.
 - Prompt 01 : `inventaire.py` est relançable (`python -I`) et reconstruit le `.tsv` et le `.md` ; les cas tranchés à la lecture sont dans `TRANCHES`.
 - Prompt 02 : socle en place (xunit.v3 4.0.4, Microsoft.NET.Test.Sdk 18.13.0, Analyzer.Testing 1.1.4, Roslyn Workspaces 4.14.0 et Pkcs 10.0.16 pour les analyseurs ; Support : TestPaths, TestVehicles, SeededOrder, InvariantCultureFixture) ; `global.json` impose Microsoft.Testing.Platform ; paliers `./tools/test.ps1 -Palier unit,architecture [-Only <fragment>]` ; `vocabulaire : équivalence` en échec, rattaché à « gel », non démontré préexistant.
 - Prompt 03 : tests des règles RG2001 à RG2009 en place (SimpleRules 12, Determinism 12, PhysicsDirection 13) ; cas retirés de la sonde : RG2001, RG2002, RG2006, RG2009, RG2003 à RG2005 ; restent dans la sonde les témoins, RG2007, RG2008, RG2010, RG2011, RS0030 ; banc maison `BancAnalyseur` à la place de `CSharpAnalyzerTest`.
+- Prompt 04 : tests SourceText 14, ContractLogic 7, NativeParity 10 ; `BancAnalyseur` gagne `AnalyserFichiers` et `contrat:` (contrat d''hôte minimal compilé à part). - Prompt 04 : cas RG1003, RG1004, RG1005, RG2007, RG2008, RG2010 et RG2011 retirés de la sonde ; aucune règle créée, aucune ligne de l''inventaire changée de cible.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire et classement des contrôles](prompt-01.md) — Fait
 - [Prompt 02 — Socle des projets de tests](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Tests des règles RG2001 à RG2009](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Tests des règles de contrat, de saisie et de parité](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Tests des règles de contrat, de saisie et de parité](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Tests d'architecture : projets, contrat d'hôte, état statique](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Tests d'architecture : frontière client et présentation](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Unitaires de Physics, lot A](prompt-07.md) — À faire — dépend de 02
