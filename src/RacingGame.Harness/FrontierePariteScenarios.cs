@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Host;
@@ -5,13 +6,13 @@ using RacingGame.Host.Presentation;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Scénarios du plan 71 (prompt 01) : valeurs publiées par l'hôte pour la parité Unreal. Valeurs attendues recalculées ici depuis les règles de Godot
 /// citées en commentaire ; elles échouent tant que les sous-vues de <see cref="FrameView"/> restent vides.
 /// </summary>
-internal static class FrontierePariteScenarios
+public static class FrontierePariteScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "sebring";

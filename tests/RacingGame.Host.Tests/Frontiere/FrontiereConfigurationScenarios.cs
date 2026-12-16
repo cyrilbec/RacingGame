@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
 using RacingGame.Host;
@@ -5,7 +6,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Dashboard;
 using RacingGame.Physics.Presentation;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence de la configuration et du tableau de bord : <see cref="WipersInfo"/> et <see cref="DashboardDisplayInfo"/>

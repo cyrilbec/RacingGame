@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Host;
@@ -5,7 +6,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence des pneus : sur 600 images pilotées (gaz, braquage sinusoïdal, freinage appuyé), chaque grandeur

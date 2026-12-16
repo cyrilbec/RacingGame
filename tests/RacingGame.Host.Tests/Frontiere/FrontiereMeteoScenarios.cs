@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Frontend.Weather;
 using RacingGame.Host;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence de la météo : sur trois chronologies (sèche, pluie montante, pluie décroissante) et 20 s simulées,

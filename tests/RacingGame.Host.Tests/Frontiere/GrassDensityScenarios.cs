@@ -1,9 +1,10 @@
+using RacingGame.Physics;
 using System.Text.Json;
 using RacingGame.Frontend.Content;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 // Contrôle « densité de l'herbe » : le cœur est seul à porter la loi (paliers de distance) ; le contrat et le JSON de description la publient
 // en table (GrassInfo.DensityByDistance) que les clients ne font qu'interpoler.

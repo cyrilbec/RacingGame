@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Host.Features;
 using System.Numerics;
 using System.Text;
@@ -8,7 +9,7 @@ using RacingGame.Session;
 using DashboardScreenLayout = RacingGame.Host.Presentation.DashboardScreenLayout;
 using DashExpandedScreen = RacingGame.Host.Presentation.DashExpandedScreen;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Plan 68, prompt 02 : équivalence des six publieurs de présentation avec les règles aujourd'hui dans le client Godot (et Unreal pour

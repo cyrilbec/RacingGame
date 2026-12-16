@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
 using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence du chargement véhicule : chaque nombre de <see cref="VehicleInfo"/> égale la valeur que le client

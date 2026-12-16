@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence des dégâts et des essuie-glaces : <see cref="WipersView"/> égale

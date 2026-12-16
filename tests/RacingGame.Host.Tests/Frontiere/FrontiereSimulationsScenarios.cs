@@ -1,8 +1,9 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Host.Presentation;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence des simulations de présentation : une trajectoire par simulation (corps du pilote, peluche,

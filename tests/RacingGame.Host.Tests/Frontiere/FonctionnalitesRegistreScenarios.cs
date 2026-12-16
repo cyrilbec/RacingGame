@@ -1,9 +1,10 @@
+using RacingGame.Physics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using RacingGame.Host.Features;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// « fonctionnalités : complètes » (plan 118) : chaque entrée de <see cref="HostFeatures.All"/> déclare des données, une lecture Godot
@@ -18,7 +19,7 @@ internal static partial class FonctionnalitesRegistreScenarios
     {
         string root = RepositoryRoot();
         string godot = Path.Combine(root, "src", "clients", "RacingGame.Client.Godot");
-        string[] runNames = RunNames(Path.GetDirectoryName(SourceFile())!);
+        string[] runNames = RunNames(Path.Combine(root, "src", "RacingGame.Physics.Headless"));
         List<string> errors = [];
         int exemptions = 0;
         foreach (HostFeatureEntry entry in HostFeatures.All)

@@ -32,7 +32,6 @@ src/RacingGame.Audio/**	pluie : son
 src/RacingGame.Controls.DirectInput/**	runtime DirectInput
 src/RacingGame.Controls/**	commandes|clavier|transmission
 src/RacingGame.ForceFeedback/**	retour de force|FFB :
-src/RacingGame.Frontend/**	frontend :
 src/RacingGame.Host/Controls/**	contrôles :|frontière
 src/RacingGame.Host/Link/**	lien :|pause :|options :|frontière
 src/RacingGame.Host/Session/EngineSession*.cs	lien :|pause :|options :|frontière
@@ -43,5 +42,5 @@ src/RacingGame.Host/Options/**	options :|frontière
 src/RacingGame.Host/Session/**	options :|frontière
 src/RacingGame.Host/**	host :|frontière
 src/RacingGame.Session/**	composition de session|adversaires|Replay :
-content/**	options : contenu|frontière|frontend :
-src/clients/RacingGame.Client.Godot/**	frontière|frontend :
+content/**	options : contenu|frontière
+src/clients/RacingGame.Client.Godot/**	frontière

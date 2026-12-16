@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Reflection;
 using RacingGame.Controls;
 using RacingGame.Frontend.Content;
@@ -8,7 +9,7 @@ using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence des réglages et menus : lecture et écriture par <see cref="HostSettings"/> égalent l'état des magasins

@@ -1,9 +1,10 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Controls;
 using RacingGame.Frontend;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence de la caméra et du rejeu : pour chaque vue (poursuite, capot, intérieure, libre en orbite et en vol,

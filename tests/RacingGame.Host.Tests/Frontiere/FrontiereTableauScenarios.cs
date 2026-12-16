@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
 using RacingGame.Frontend;
@@ -8,7 +9,7 @@ using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Équivalence du tableau de bord, du chrono et des entrées : sur 600 images pilotées, les 29 valeurs et le masque de
