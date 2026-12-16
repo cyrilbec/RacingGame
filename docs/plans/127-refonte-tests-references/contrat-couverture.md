@@ -1,4 +1,4 @@
-Mesures autorisées : non
+Mesures autorisées : oui
 
 # Contrat — preuve de couverture, sensibilité et mesures
 
