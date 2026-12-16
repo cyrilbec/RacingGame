@@ -90,38 +90,12 @@ internal static partial class GardeFousScenarios
                 Write(src, $"{Godot}/{file}.cs", $"public static class {file} {{ {member} }}\n");
         }, BannedGodot.Select(b => b.File + ".cs").ToArray());
 
-        yield return new("G3 membre de contrat sans export", "RG1003", Native,
-            src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic interface IRgPreuve { void RgSansExport(); }\n"), "RgSansExport");
-        // L'export et sa déclaration changent ensemble (G4 reste satisfait) : seul le nom porté par le contrat ne correspond plus.
-        yield return new("G3 export renommé", "RG1003", Native, src =>
-        {
-            foreach (string path in Directory.GetFiles(Path.Combine(src, Native), "Exports*.cs"))
-                File.WriteAllText(path, File.ReadAllText(path).Replace("\"rg_host_tick\"", "\"rg_host_tick_renomme\""));
-            string header = Path.Combine(src, Native, "include", "rg_host.h");
-            File.WriteAllText(header, Regex.Replace(File.ReadAllText(header), @"\brg_host_tick\(", "rg_host_tick_renomme("));
-        }, "rg_host_tick");
-
-        yield return new("G4 déclaration sans export", "RG1004", Native, src =>
-        {
-            string header = Path.Combine(src, Native, "include", "rg_host.h");
-            string text = File.ReadAllText(header);
-            int at = text.IndexOf("RG_API int32_t rg_last_error", StringComparison.Ordinal);
-            Require(at >= 0, "rg_last_error absent de rg_host.h : cas G4 à adapter");
-            File.WriteAllText(header, text.Insert(at, "RG_API int32_t rg_declare_sans_export(void);\n"));
-        }, "rg_declare_sans_export");
-        yield return new("G4 export non déclaré", "RG1004", Native, src => Write(src, $"{Native}/RgPreuve.cs",
-            "using System.Runtime.CompilerServices;\nusing System.Runtime.InteropServices;\n\ninternal static class RgPreuve\n{\n"
-            + "    [UnmanagedCallersOnly(EntryPoint = \"rg_export_non_declare\", CallConvs = [typeof(CallConvCdecl)])]\n"
-            + "    public static int Export() => 0;\n}\n"), "rg_export_non_declare");
         yield return new("G4 rg_frame_view.h différent du généré", "RG0004", Native,
             src => File.AppendAllText(Path.Combine(src, Native, "include", "rg_frame_view.h"), "/* preuve */\n"), "rg_frame_view.h");
 
         foreach (Case contournement in ContournementCases()) yield return contournement;
         foreach (Case regle in ReglesCases()) yield return regle;
         foreach (Case analyseur in AnalyseurCases()) yield return analyseur;
-
-        yield return new("G5 logique dans le contrat", "RG1005", Contract,
-            src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic static class RgLogique { public static int Double(int x) => x * 2; }\n"), "RgLogique");
     }
 
     public static void Verify()

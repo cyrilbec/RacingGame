@@ -23,12 +23,26 @@ internal static class BancAnalyseur
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))]);
 
     public static ImmutableArray<Diagnostic> Analyser(DiagnosticAnalyzer analyseur, string assemblage, string[] sources,
-        (string Nom, string Texte)[]? additionnels = null, string? dossierProjet = null)
+        (string Nom, string Texte)[]? additionnels = null, string? dossierProjet = null, string? contrat = null) =>
+        AnalyserFichiers(analyseur, assemblage, [.. sources.Select((s, i) => ($"Source{i}.cs", s))], additionnels, dossierProjet, contrat);
+
+    /// <summary>Comme <see cref="Analyser"/> avec des fichiers nommés (chemin relatif au dossier du projet, « /projet »).</summary>
+    public static ImmutableArray<Diagnostic> AnalyserFichiers(DiagnosticAnalyzer analyseur, string assemblage, (string Chemin, string Texte)[] fichiers,
+        (string Nom, string Texte)[]? additionnels = null, string? dossierProjet = null, string? contrat = null)
     {
         CSharpParseOptions parse = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Latest);
+        ImmutableArray<MetadataReference> references = References.Value;
+        if (contrat is not null)
+        {
+            // Contrat d'hôte minimal compilé à part et référencé par l'assemblage analysé (NativeParityAnalyzer le cherche par son nom).
+            CSharpCompilation compilationContrat = CSharpCompilation.Create("RacingGame.Host.Contract",
+                [CSharpSyntaxTree.ParseText(contrat, parse, "/contrat/Contrat.cs")], References.Value,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+            references = references.Add(compilationContrat.ToMetadataReference());
+        }
         CSharpCompilation compilation = CSharpCompilation.Create(assemblage,
-            sources.Select((s, i) => CSharpSyntaxTree.ParseText(s, parse, $"/projet/Source{i}.cs")),
-            References.Value,
+            fichiers.Select(f => CSharpSyntaxTree.ParseText(f.Texte, parse, "/projet/" + f.Chemin)),
+            references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, nullableContextOptions: NullableContextOptions.Enable));
 
         Diagnostic[] erreurs = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error && !ErreursTolerees.Contains(d.Id))];
