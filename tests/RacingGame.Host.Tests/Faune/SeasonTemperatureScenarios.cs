@@ -2,7 +2,7 @@ using RacingGame.Host;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Température saisonnière dans la physique (<c>docs/plans/91-saisons-road-atlanta/contrat-temperature-physique.md</c>) : clés des préréglages,

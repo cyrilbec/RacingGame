@@ -2,11 +2,11 @@ using System.Numerics;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class TrackWaterScenarios
+public static class TrackWaterScenarios
 {
-    internal const float Dt = 1f / 400f, HalfWidth = 6f, CrossSlope = .02f;
+    public const float Dt = 1f / 400f, HalfWidth = 6f, CrossSlope = .02f;
 
     public static void Verify()
     {
@@ -42,15 +42,15 @@ internal static class TrackWaterScenarios
         Require(allocated == 0 && wheelAllocated == 0 && thrown > 0f, $"0 octet alloué : Step {allocated}, ApplyWheelPass {wheelAllocated}");
     }
 
-    internal static RoadAlignment StraightRoad(float length) => new(
+    public static RoadAlignment StraightRoad(float length) => new(
         [new RoadFrame(0, Vector3.Zero, Vector2.UnitX, 0, 0), new RoadFrame(length, new(length, 0, 0), Vector2.UnitX, 0, 0)], []);
 
-    internal static WeatherTimeline Constant(float intensity) => WeatherPresets.Create(WeatherPreset.Constant, intensity, 0, 1);
+    public static WeatherTimeline Constant(float intensity) => WeatherPresets.Create(WeatherPreset.Constant, intensity, 0, 1);
 
     private static TrackWaterState Create(WeatherTimeline weather, float length = 1000f, float halfWidth = HalfWidth, float crossSlope = CrossSlope, TrackDrainageMap? map = null)
         => new(StraightRoad(length), map ?? TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(length, halfWidth), crossSlope), new TrackWaterSettings(), weather);
 
-    internal static double Advance(TrackWaterState state, double from, double seconds)
+    public static double Advance(TrackWaterState state, double from, double seconds)
     {
         long ticks = (long)Math.Round(seconds / Dt);
         for (long k = 0; k < ticks; k++) state.Step(from + k * Dt, Dt);

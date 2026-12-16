@@ -13,4 +13,7 @@
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
     <ProjectReference Include="..\clients\RacingGame.Client.Probe\RacingGame.Client.Probe.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+  </ItemGroup>
 </Project>

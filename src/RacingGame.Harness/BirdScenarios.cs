@@ -4,18 +4,18 @@ using RacingGame.Host;
 using RacingGame.Host.Wildlife;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Plan 64, prompt 02 : comportement des oiseaux (<c>contrat-comportement.md</c>) sur des définitions construites en code, échantillons de trafic
 /// à 20 Hz. Les oiseaux d'un groupe sont lus à l'indice de leur point (un seul groupe : <c>Evaluate</c> les rend dans l'ordre des points).
 /// </summary>
-internal static class BirdScenarios
+public static class BirdScenarios
 {
-    internal const double Dt = .05;
+    public const double Dt = .05;
     private const float Speed = 55f;
     private const int Ibis = 0, Vulture = 1;
-    internal static readonly Vector3 Viewer = new(0f, 0f, 1.5f);
+    public static readonly Vector3 Viewer = new(0f, 0f, 1.5f);
 
     private static readonly BirdSpecies[] Species =
     [
@@ -379,7 +379,7 @@ internal static class BirdScenarios
         Require(bytes == 0, $"Step et Evaluate allouent {bytes} octets (attendu 0)");
     }
 
-    internal static void Require(bool condition, string message)
+    public static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }
