@@ -30,6 +30,8 @@ Objectif : l'hôte décide les préréglages de rendu de la campagne perf-affich
 - Prompt 02 : le code de retour 1 de Godot vient des erreurs connues « Resource file not found: res://res: » à la fermeture (préexistantes) : il ne fait pas échouer une mesure dont les lignes PASS/FIL/PERF sont présentes.
 - Prompt 03 : rangs 111 à 116, table de préréglages unique `RenderSettingTable.Preset` (`IsDecidedByHost`, moteur porté par `HostSettings.Open(dossier, moteur)`), export `rg_host_render_setting_effective` (API C 29 ; `-1` si l'hôte ne décide pas ou réglage de l'autre moteur, `-2` en erreur), `MirrorCadence` appliqué par l'hôte (29c0fbf7).
 - Prompt 03 : cases neutres Godot et Unreal pour `MirrorContent`, `MirrorShadows`, `StaticShadows`, `SunShadowCascades`, `SunShadowDistance` ; dérogations de couverture de l'export (`FrontiereCouvertureScenarios`) à retirer aux prompts 05 (Godot) et 06 (Unreal) ; exports natifs 61 ; `RoadApiTest.cpp` attend l'API 29 ; compilation Unreal non vérifiée (au 06).
+- Prompt 04 : `FrameView.RenderSchedule` (v26 : `MirrorsDue`, `ProbeDue`, `Frame`) publié par `RenderScheduleFeature` ; Godot lit `RenderScheduleState` (sonde sur `ProbeDue`, compteur local supprimé, `GodotBodyReflectionRefresh` dans `AppliedByHost`) ; Unreal `RacingRenderSchedule` (non compilé, au 06) ; `SmallSceneryMeters` = 10 publié (`SceneRules`, `RG_SMALL_SCENERY_METERS`) (5a9e75af).
+- Prompt 04 : `MirrorsDue` pas encore lu par les clients (plan 130) ; `Frame` non déterministe : exclu des comparaisons au bit près (déjà fait pour « oiseaux : désactivés ») ; taille `FrameView` = 36 616 octets.
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -40,7 +42,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : netteté de FSR 2 et T
 - [Prompt 01 — Outil de mesure Unreal et référence avant](prompt-01.md) — Fait — exclusif machine
 - [Prompt 02 — Référence Godot avant](prompt-02.md) — Fait — dépend de 01 — exclusif machine
 - [Prompt 03 — Préréglages décidés par l'hôte et nouveaux réglages](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Client Godot : valeurs décidées par l'hôte](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Client Unreal : valeurs décidées par l'hôte](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Mesures après](prompt-07.md) — À faire — dépend de 06 — exclusif machine
