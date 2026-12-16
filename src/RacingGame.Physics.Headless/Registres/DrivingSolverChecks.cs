@@ -24,7 +24,6 @@ internal static class DrivingSolverChecks
         c.Run("aide clavier selon la surface et fronts du volant", DrivingScenarios.KeyboardSurfaceAndWheelEdges);
         c.Run("direction clavier progressive à haute vitesse", DrivingScenarios.KeyboardSteeringIsProgressive);
         c.Run("plage de rotation base et angle mécanique par véhicule", DrivingScenarios.WheelRotationRangeAdaptsPerVehicle);
-        c.Run("calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)", () => EngineStallScenarios.BrakedWithClutchReleased(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("changement de rapport au volant avec convertisseur", DrivingScenarios.TorqueConverterShift);
         c.Run("commandes normalisées et transmission séquentielle", DrivingScenarios.ConfiguredSequential);
         c.Run("rétrogradage séquentiel jusqu’au neutre et à la marche arrière", DrivingScenarios.SequentialDownshiftToReverse);

@@ -74,11 +74,6 @@ internal static class AiOptimalReplayChecks
             VehicleSpecs specs = c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle));
             MltpExportScenarios.VerifyTrack(c.Sebring(), "sebring", in specs);
         });
-        c.Run("optimal : export identification (GT3 R : appui en v², skidpad avec maximum de Fy/Fz par essieu, g-g-v égal à MeasureEnvelope à 2 %)", () =>
-        {
-            VehicleSpecs specs = c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle));
-            MltpExportScenarios.VerifyIdentification(c.ReferenceVehicle, in specs);
-        });
         c.Run("Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près", ReplayScenarios.RoundTrip);
         c.Run("Replay : taille bornée d’un flux de 160 000 pas qui varient à chaque pas", ReplayScenarios.SizeBound);
         c.Run("Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)", () =>

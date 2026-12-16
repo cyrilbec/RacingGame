@@ -9,17 +9,16 @@ src/RacingGame.Session/MobileObjectWorld*.cs	mobiles bord de piste
 src/RacingGame.Session/PhysicsSession.MobileObjects.cs	mobiles bord de piste
 src/Directory.Build.props	*
 src/RacingGame.Physics.Headless/Runner/**	*
-src/RacingGame.Physics.Headless/VirtualClock.cs	*
+src/RacingGame.Harness/VirtualClock.cs	*
 tools/native/bench/rg_win_keys.h	natif :
 src/RacingGame.Host.Native/include/**	natif :|client de référence :
 tools/reference_client/**	client de référence :
 src/RacingGame.Host.Native/**	natif :
 **/*.csproj	*
 src/RacingGame.Physics/VehicleSimulator.Tires.cs	pneu|émissions :|plats de pneu|déformations de pneus|dévers
-src/RacingGame.Physics.Headless/TireContactSlopeScenarios.cs	dévers
 src/RacingGame.Physics/*Tire*.cs	pneu|émissions :|plats de pneu|déformations de pneus
-src/RacingGame.Physics/*Brush*.cs	pneu|déformations de pneus|brosses
-src/RacingGame.Physics/Surfaces/**	surfaces :|gomme :|débris
+src/RacingGame.Physics/*Brush*.cs	pneu|déformations de pneus
+src/RacingGame.Physics/Surfaces/**	gomme :|débris
 src/RacingGame.Physics/Suspension/**	suspension
 src/RacingGame.Physics/Weather/**	météo|eau sur la piste|pare-brise
 src/RacingGame.Physics/Track/**	drainage|eau sur la piste|sebring

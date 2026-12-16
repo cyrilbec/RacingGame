@@ -42,12 +42,10 @@ internal static class ControlsCockpitChecks
         c.Run("commandes hors client : réglages du véhicule", CommandMappingScenarios.VehicleSettings);
         c.Run("commandes hors client : commande de conduite", CommandMappingScenarios.DrivingCommand);
         c.Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
-        c.Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Packages(c.PorscheConfigPath));
         c.Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(c.VehicleManifest("mercedes_amg_gt3")));
         c.Run("tableau de bord : écran gt3 de la 992 Cup", () => DashboardScenarios.CupPackage(c.VehicleManifest("porsche_992_gt3_cup")));
         c.Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("point de passage optimal selon la courbe de couple", () => DashboardScenarios.UpshiftPoint(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("tableau de bord : seuils de l'état de piste et tendance de pluie", () => DashboardScenarios.RainHudThresholds());
         c.Run("limiteur de vitesse de stand", () => DashboardScenarios.PitLimiter(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("tableau de bord : signal rainLight", () => DashboardScenarios.RainLightSignal(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
@@ -56,12 +54,7 @@ internal static class ControlsCockpitChecks
             CockpitScenarios.PorscheConfiguration(c.PorscheConfigPath);
             CockpitScenarios.Signals(c.LoadSpecs(c.PorscheConfigPath));
         });
-        c.Run("cockpit : 992 Cup sans ABS ni TC", () => CockpitScenarios.CupWithoutAids(c.VehicleManifest("porsche_992_gt3_cup")));
-        c.Run("cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3", () => CockpitScenarios.AmgConfiguration(c.VehicleManifest(c.SecondVehicle)));
-        c.Run("cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)", () => CockpitScenarios.Aids(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle)), c.VehicleManifest(c.SecondVehicle), cycleRateTolerance: .25f));
-        c.Run("cockpit : répartition de freinage (Mercedes-AMG GT3)", () => CockpitScenarios.BrakeBias(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
-        c.Run("cockpit : cartographie de pédale (Mercedes-AMG GT3)", () => CockpitScenarios.ThrottleShape(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("cockpit : cartographies moteur (Mercedes-AMG GT3)", () => CockpitScenarios.EngineMaps(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("cockpit : signaux (Mercedes-AMG GT3)", () => CockpitScenarios.Signals(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)", () =>
@@ -73,19 +66,10 @@ internal static class ControlsCockpitChecks
             DashboardScenarios.Fuel(amgSpecs, c.LoadConfiguration(c.VehicleManifest(c.SecondVehicle)));
             DashboardScenarios.EngineThermal(amgSpecs);
         });
-        c.Run("cockpit : ABS et antipatinage réglables (Porsche 992)", () => CockpitScenarios.Aids(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("cockpit : modulateur ABS à cycles (Porsche 992)", () => AbsModulatorScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath), c.PorscheConfigPath, cycleRateTolerance: .17f)); // Porsche guidée par cinématique : mesuré 16,4 %, tolérance ±17 %
-        c.Run("cockpit : répartition de freinage (Porsche 992)", () => CockpitScenarios.BrakeBias(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("cockpit : cartographie de pédale (Porsche 992)", () => CockpitScenarios.ThrottleShape(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("cockpit : cartographies moteur (Porsche 992)", () => CockpitScenarios.EngineMaps(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("cockpit : commandes, réglages par véhicule et transmission au solveur", CockpitScenarios.ControlsAndSettings);
         c.Run("consommation de carburant et voyant de réserve", () => DashboardScenarios.Fuel(c.LoadSpecs(c.PorscheConfigPath), c.LoadConfiguration(c.PorscheConfigPath)));
-        (string, VehicleConfiguration)[] FuelCars() => [("Porsche", c.LoadConfiguration(c.PorscheConfigPath)), ("Mercedes-AMG GT3", c.LoadConfiguration(c.VehicleManifest(c.SecondVehicle)))];
-        c.Run("essence : charge par défaut au demi-plein", () => FuelScenarios.DefaultLoad(FuelCars()));
-        c.Run("essence : FuelTankSpecs.At cohérent avec Combine", () => FuelScenarios.TankMatchesCombine(FuelCars()));
-        c.Run("essence : charge variable, pilote combiné et refus", () => FuelScenarios.VariableLoad(FuelCars()));
-        c.Run("essence : masses de la Porsche à vide et à plein", () => FuelScenarios.Porsche(FuelCars()[0].Item2));
-        c.Run("essence : masses de la Mercedes-AMG GT3 à vide et à plein", () => FuelScenarios.Amg(FuelCars()[1].Item2));
         c.Run("températures moteur et alarme", () => DashboardScenarios.EngineThermal(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(c.Sebring().Course));
     }

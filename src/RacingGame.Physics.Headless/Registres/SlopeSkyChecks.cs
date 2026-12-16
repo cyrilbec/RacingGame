@@ -20,12 +20,6 @@ internal static class SlopeSkyChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("dévers : A, sans drapeau, 31° en travers (hauteurs de bande)", () => TireContactSlopeScenarios.CaseA(c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
-        c.Run("dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseB(c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
-        c.Run("dévers : C1, sans drapeau, 31° en long (hauteurs de bande)", () => TireContactSlopeScenarios.CaseC1(c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
-        c.Run("dévers : C2, avec drapeau, 31° en long (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseC2(c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
-        c.Run("dévers : D, 5° avec et sans drapeau (inchangé)", () => TireContactSlopeScenarios.CaseD(c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
-        c.Run("dévers : E, marche sur sol plat avec et sans drapeau (inchangé)", () => TireContactSlopeScenarios.CaseE(c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
         c.Run("json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)", () => JsonContextScenarios.Verify(c.PackagesDirectory, c.StagesDirectory));
         c.Run("frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour", EngineCoordinatesScenarios.Verify);
         c.Run("frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)", CameraRigScenarios.Verify);

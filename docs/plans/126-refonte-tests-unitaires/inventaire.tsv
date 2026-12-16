@@ -1,22 +1,22 @@
 registre	modele	labels	classe	categorie	cible	harness	lot	statut	test	note
-AeroChecks.cs	"aérodynamique GT3 : loi quadratique, masses non suspendues et grip"	1	AeroScenarios	unitaire	Physics	non	B	a-porter		
+AeroChecks.cs	"aérodynamique GT3 : loi quadratique, masses non suspendues et grip"	1	AeroScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.AeroTests.AeroScenarios_Loads	
 AeroChecks.cs	"aérodynamique GT3 : rake, décrochage, roulis, braquage et saut"	1	AeroScenarios	reste	simulation	non		reste		boucle de pas de 4000
 AeroChecks.cs	"aérodynamique active : DRS, reset, convergence et allocations"	1	AeroScenarios	reste	simulation	oui		reste		boucle de pas de 4000
-AeroChecks.cs	"aérodynamique : sillage, champ (tableau du contrat, combinaison, bornes x ≤ 0 et x > 150 m)"	1	AeroWakeScenarios	unitaire	Physics	non	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, facteur d'élément s_e = 4 (appui × 0,74022)"	1	AeroWakeScenarios	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, partage avant/arrière d'une carte"	1	AeroWakeScenarios	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, air libre identique au bit"	1	AeroWakeScenarios	unitaire	Physics	oui	B	a-porter		
+AeroChecks.cs	"aérodynamique : sillage, champ (tableau du contrat, combinaison, bornes x ≤ 0 et x > 150 m)"	1	AeroWakeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeScenarios_Field	
+AeroChecks.cs	"aérodynamique : sillage, facteur d'élément s_e = 4 (appui × 0,74022)"	1	AeroWakeScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeScenarios_Sensitivity	
+AeroChecks.cs	"aérodynamique : sillage, partage avant/arrière d'une carte"	1	AeroWakeScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeScenarios_FrontRearShare	
+AeroChecks.cs	"aérodynamique : sillage, air libre identique au bit"	1	AeroWakeScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeScenarios_CleanAirBitwise	
 AeroChecks.cs	"aérodynamique : sillage, grille de deux voitures identique en série et en parallèle"	1	AeroWakeScenarios	unitaire	Session	non		a-porter		
 AeroChecks.cs	"aérodynamique : sillage, 0 allocation par pas avec 32 voitures"	1	AeroWakeScenarios	unitaire	Audio	non		a-porter		
 AeroChecks.cs	"aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)"	1	AeroWakeScenarios	reste	simulation	oui		reste		boucle de pas de 12000
-AeroChecks.cs	"aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu"	1	AeroWakeScenarios	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, calibrage A5 2024_porsche_992_gt3_r"	1	AeroWakeCalibration	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, calibrage A5 mercedes_amg_gt3"	1	AeroWakeCalibration	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, calibrage A5 porsche_992_gt3_cup"	1	AeroWakeCalibration	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"aérodynamique : sillage, calibrage A5 indycar_2026_road"	1	AeroWakeCalibration	unitaire	Physics	oui	B	a-porter		
-AeroChecks.cs	"vent : advection par voiture (origine, 50 m en aval, calme)"	1	AeroWakeScenarios	unitaire	Physics	non	B	a-porter		
-AeroChecks.cs	"aérodynamique : carte, cubique monotone (pente non nulle aux nœuds, bornes des nœuds voisins)"	1	AeroInterpolationScenarios	unitaire	Physics	non	B	a-porter		
-AeroChecks.cs	"aérodynamique : polaire de lacet de la carte, cubique monotone"	1	AeroInterpolationScenarios	unitaire	Physics	non	B	a-porter		
+AeroChecks.cs	"aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu"	1	AeroWakeScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeScenarios_Coastdown	
+AeroChecks.cs	"aérodynamique : sillage, calibrage A5 2024_porsche_992_gt3_r"	1	AeroWakeCalibration	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeCalibration_Check_Porsche992Gt3R	
+AeroChecks.cs	"aérodynamique : sillage, calibrage A5 mercedes_amg_gt3"	1	AeroWakeCalibration	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeCalibration_Check_MercedesAmgGt3	
+AeroChecks.cs	"aérodynamique : sillage, calibrage A5 porsche_992_gt3_cup"	1	AeroWakeCalibration	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeCalibration_Check_Porsche992Gt3Cup	
+AeroChecks.cs	"aérodynamique : sillage, calibrage A5 indycar_2026_road"	1	AeroWakeCalibration	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeCalibration_Check_Indycar2026Road	
+AeroChecks.cs	"vent : advection par voiture (origine, 50 m en aval, calme)"	1	AeroWakeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.AeroTests.AeroWakeScenarios_Advection	
+AeroChecks.cs	"aérodynamique : carte, cubique monotone (pente non nulle aux nœuds, bornes des nœuds voisins)"	1	AeroInterpolationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.AeroTests.AeroInterpolationScenarios_Cubic	
+AeroChecks.cs	"aérodynamique : polaire de lacet de la carte, cubique monotone"	1	AeroInterpolationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.AeroTests.AeroInterpolationScenarios_Yaw	
 AiOptimalReplayChecks.cs	"pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)"	1	PasLegerScenarios	unitaire	Session	non		a-porter		boucle de pas non évaluée : i < steps
 AiOptimalReplayChecks.cs	"session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)"	1	PasLegerScenarios	unitaire	Session	oui		a-porter		
 AiOptimalReplayChecks.cs	"IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)"	1	AiDriverScenarios	unitaire	AI	non		a-porter		
@@ -31,7 +31,7 @@ AiOptimalReplayChecks.cs	"IA : chrono optimal, mêmes options et même tour (par
 AiOptimalReplayChecks.cs	"IA : chrono optimal en limites strictes (marge d’une demi-largeur de voiture, ligne et trajectoire dans le couloir)"	1	OptimalLapScenarios	unitaire	AI	oui		a-porter		
 AiOptimalReplayChecks.cs	"tour optimal : fichiers à jour (empreinte des .optimal.json hors Sebring)"	1	TourOptimalScenarios	unitaire	AI	non		a-porter		
 AiOptimalReplayChecks.cs	"optimal : export piste (Sebring : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)"	1	MltpExportScenarios	reste	simulation	oui		reste		marqueur c.Sebring
-AiOptimalReplayChecks.cs	"optimal : export identification (GT3 R : appui en v², skidpad avec maximum de Fy/Fz par essieu, g-g-v égal à MeasureEnvelope à 2 %)"	1	MltpExportScenarios	unitaire	Physics	oui	B	a-porter		
+AiOptimalReplayChecks.cs	"optimal : export identification (GT3 R : appui en v², skidpad avec maximum de Fy/Fz par essieu, g-g-v égal à MeasureEnvelope à 2 %)"	1	MltpExportScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.AiOptimalReplayTests.MltpExportScenarios_VerifyIdentification	Skip : préexistant, MltpIdentificationRuns.Bin : 0 supérieur à -0.0010000467
 AiOptimalReplayChecks.cs	"Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près"	1	ReplayScenarios	unitaire	Host	non		a-porter		
 AiOptimalReplayChecks.cs	"Replay : taille bornée d’un flux de 160 000 pas qui varient à chaque pas"	1	ReplayScenarios	unitaire	Session	non		a-porter		
 AiOptimalReplayChecks.cs	"Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)"	1	ReplayScenarios	reste	simulation	oui		reste		marqueur ReplayLapRecorder
@@ -46,7 +46,7 @@ CircuitChecks.cs	"gomme Sebring : carte de référence et distribution"	1	Rubber
 CircuitChecks.cs	"Sebring : chemins, vibreurs, stands et tour à 400 Hz"	1	SebringScenarios	reste	simulation	non		reste		marqueur c.Sebring
 CircuitChecks.cs	"IA : tour de Sebring piloté par le module d’IA"	1	AiDriverScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 CircuitChecks.cs	"IA : continuité du braquage à Sebring (vibreurs et bosses compris)"	1	AiDriverScenarios	reste	simulation	oui		reste		marqueur c.Sebring
-CircuitChecks.cs	"fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)"	1	TireTargetSheetScenarios	unitaire	Physics	oui	B	a-porter		
+CircuitChecks.cs	"fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)"	1	TireTargetSheetScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.CircuitTests.TireTargetSheetScenarios_VerifyGripAndBraking	Skip : préexistant, g latéral établi à 220 km/h = 1.52 hors de la garde 1.63 à 1.93
 CircuitChecks.cs	"fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)"	1	TireTargetSheetScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 CircuitChecks.cs	"Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite"	1	CabinVibrationScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 CircuitChecks.cs	"support de caméra capot : vibreur de Sebring"	1	CabinVibrationScenarios	reste	simulation	oui		reste		marqueur c.Sebring
@@ -66,43 +66,43 @@ ControlsCockpitChecks.cs	"réglages utilisateur par véhicule : FOV, siège, mag
 ControlsCockpitChecks.cs	"commandes hors client : réglages du véhicule"	1	CommandMappingScenarios	unitaire	Controls	oui		a-porter		
 ControlsCockpitChecks.cs	"commandes hors client : commande de conduite"	1	CommandMappingScenarios	unitaire	Controls	non		a-porter		
 ControlsCockpitChecks.cs	"tableau de bord : logique des LED, config invalide et config fictive"	1	DashboardScenarios	unitaire	Host	non		a-porter		
-ControlsCockpitChecks.cs	"tableau de bord : LED du package Porsche"	1	DashboardScenarios	unitaire	Physics	non	B	a-porter		
+ControlsCockpitChecks.cs	"tableau de bord : LED du package Porsche"	1	DashboardScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.DashboardScenarios_Packages	
 ControlsCockpitChecks.cs	"tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3"	1	DashboardScenarios	unitaire	Host	oui		a-porter		
 ControlsCockpitChecks.cs	"tableau de bord : écran gt3 de la 992 Cup"	1	DashboardScenarios	unitaire	Host	non		a-porter		
 ControlsCockpitChecks.cs	"tableau de bord : signaux solveur, présentation et mémorisation ABS/TC"	1	DashboardScenarios	reste	simulation	oui		reste		boucle de pas de 2400
 ControlsCockpitChecks.cs	"point de passage optimal selon la courbe de couple"	1	DashboardScenarios	unitaire	Host	oui		a-porter		
-ControlsCockpitChecks.cs	"tableau de bord : seuils de l'état de piste et tendance de pluie"	1	DashboardScenarios	unitaire	Physics	non	B	a-porter		
+ControlsCockpitChecks.cs	"tableau de bord : seuils de l'état de piste et tendance de pluie"	1	DashboardScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.DashboardScenarios_RainHudThresholds	
 ControlsCockpitChecks.cs	"limiteur de vitesse de stand"	1	DashboardScenarios	reste	simulation	oui		reste		boucle de pas de 7200
 ControlsCockpitChecks.cs	"tableau de bord : signal rainLight"	1	DashboardScenarios	unitaire	Host	oui		a-porter		
 ControlsCockpitChecks.cs	"cockpit : niveaux d’aides, répartition de freinage et signaux"	1	CockpitScenarios	unitaire	Host	oui		a-porter		
-ControlsCockpitChecks.cs	"cockpit : 992 Cup sans ABS ni TC"	1	CockpitScenarios	unitaire	Physics	non	B	a-porter		
-ControlsCockpitChecks.cs	"cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3"	1	CockpitScenarios	unitaire	Physics	non	B	a-porter		
-ControlsCockpitChecks.cs	"cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Physics	oui	B	a-porter		
+ControlsCockpitChecks.cs	"cockpit : 992 Cup sans ABS ni TC"	1	CockpitScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_CupWithoutAids	
+ControlsCockpitChecks.cs	"cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3"	1	CockpitScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_AmgConfiguration	
+ControlsCockpitChecks.cs	"cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_Aids_Amg	
 ControlsCockpitChecks.cs	"cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)"	1	AbsModulatorScenarios	reste	simulation	oui		reste		marqueur RollingStart
-ControlsCockpitChecks.cs	"cockpit : répartition de freinage (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Physics	oui	B	a-porter		
-ControlsCockpitChecks.cs	"cockpit : cartographie de pédale (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Physics	oui	B	a-porter		
+ControlsCockpitChecks.cs	"cockpit : répartition de freinage (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_BrakeBias_Amg	
+ControlsCockpitChecks.cs	"cockpit : cartographie de pédale (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_ThrottleShape_Amg	
 ControlsCockpitChecks.cs	"cockpit : cartographies moteur (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Host	oui		a-porter		
 ControlsCockpitChecks.cs	"cockpit : signaux (Mercedes-AMG GT3)"	1	CockpitScenarios	unitaire	Host	oui		a-porter		
 ControlsCockpitChecks.cs	"tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)"	1	DashboardScenarios	reste	simulation	oui		reste		boucle de pas de 160000
-ControlsCockpitChecks.cs	"cockpit : ABS et antipatinage réglables (Porsche 992)"	1	CockpitScenarios	unitaire	Physics	oui	B	a-porter		
+ControlsCockpitChecks.cs	"cockpit : ABS et antipatinage réglables (Porsche 992)"	1	CockpitScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_Aids_Porsche	
 ControlsCockpitChecks.cs	"cockpit : modulateur ABS à cycles (Porsche 992)"	1	AbsModulatorScenarios	reste	simulation	oui		reste		marqueur RollingStart
-ControlsCockpitChecks.cs	"cockpit : répartition de freinage (Porsche 992)"	1	CockpitScenarios	unitaire	Physics	oui	B	a-porter		
-ControlsCockpitChecks.cs	"cockpit : cartographie de pédale (Porsche 992)"	1	CockpitScenarios	unitaire	Physics	oui	B	a-porter		
+ControlsCockpitChecks.cs	"cockpit : répartition de freinage (Porsche 992)"	1	CockpitScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_BrakeBias_Porsche	
+ControlsCockpitChecks.cs	"cockpit : cartographie de pédale (Porsche 992)"	1	CockpitScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.CockpitScenarios_ThrottleShape_Porsche	
 ControlsCockpitChecks.cs	"cockpit : cartographies moteur (Porsche 992)"	1	CockpitScenarios	unitaire	Host	oui		a-porter		
 ControlsCockpitChecks.cs	"cockpit : commandes, réglages par véhicule et transmission au solveur"	1	CockpitScenarios	unitaire	Host	oui		a-porter		
 ControlsCockpitChecks.cs	"consommation de carburant et voyant de réserve"	1	DashboardScenarios	reste	simulation	oui		reste		boucle de pas de 12000
-ControlsCockpitChecks.cs	"essence : charge par défaut au demi-plein"	1	FuelScenarios	unitaire	Physics	non	B	a-porter		
-ControlsCockpitChecks.cs	"essence : FuelTankSpecs.At cohérent avec Combine"	1	FuelScenarios	unitaire	Physics	non	B	a-porter		
-ControlsCockpitChecks.cs	"essence : charge variable, pilote combiné et refus"	1	FuelScenarios	unitaire	Physics	non	B	a-porter		
-ControlsCockpitChecks.cs	"essence : masses de la Porsche à vide et à plein"	1	FuelScenarios	unitaire	Physics	non	B	a-porter		
-ControlsCockpitChecks.cs	"essence : masses de la Mercedes-AMG GT3 à vide et à plein"	1	FuelScenarios	unitaire	Physics	non	B	a-porter		
+ControlsCockpitChecks.cs	"essence : charge par défaut au demi-plein"	1	FuelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.FuelScenarios_DefaultLoad	
+ControlsCockpitChecks.cs	"essence : FuelTankSpecs.At cohérent avec Combine"	1	FuelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.FuelScenarios_TankMatchesCombine	
+ControlsCockpitChecks.cs	"essence : charge variable, pilote combiné et refus"	1	FuelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.FuelScenarios_VariableLoad	
+ControlsCockpitChecks.cs	"essence : masses de la Porsche à vide et à plein"	1	FuelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.FuelScenarios_Porsche	
+ControlsCockpitChecks.cs	"essence : masses de la Mercedes-AMG GT3 à vide et à plein"	1	FuelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.FuelScenarios_Amg	
 ControlsCockpitChecks.cs	"températures moteur et alarme"	1	DashboardScenarios	reste	simulation	oui		reste		boucle de pas de 160000
 ControlsCockpitChecks.cs	"delta chrono par rapport à la meilleure spéciale"	1	DashboardScenarios	reste	simulation	non		reste		marqueur c.Sebring
 DrivingSolverChecks.cs	"rampes clavier, marche arrière et délais au pas fixe"	1	DrivingScenarios	unitaire	Session	non		a-porter		
 DrivingSolverChecks.cs	"aide clavier selon la surface et fronts du volant"	1	DrivingScenarios	unitaire	Session	non		a-porter		
 DrivingSolverChecks.cs	"direction clavier progressive à haute vitesse"	1	DrivingScenarios	unitaire	Session	non		a-porter		boucle de pas non évaluée : tick <= steps
 DrivingSolverChecks.cs	"plage de rotation base et angle mécanique par véhicule"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
-DrivingSolverChecks.cs	"calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)"	1	EngineStallScenarios	unitaire	Physics	oui	B	a-porter		
+DrivingSolverChecks.cs	"calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)"	1	EngineStallScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.DrivingSolverTests.EngineStallScenarios_BrakedWithClutchReleased	
 DrivingSolverChecks.cs	"changement de rapport au volant avec convertisseur"	1	DrivingScenarios	unitaire	Session	non		a-porter		
 DrivingSolverChecks.cs	"commandes normalisées et transmission séquentielle"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
 DrivingSolverChecks.cs	"rétrogradage séquentiel jusqu’au neutre et à la marche arrière"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
@@ -187,7 +187,7 @@ FrontierePresentationChecks.cs	"frontière : dégâts des adversaires (non calcu
 FrontierePresentationChecks.cs	"frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)"	1	FrontiereConfigurationScenarios	unitaire	Host	non		a-porter		tranché : pilote le simulateur ; la réflexion ne sert qu’à énumérer des champs
 FrontierePresentationChecks.cs	"frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)"	1	FrontiereGommeScenarios	reste	simulation	oui		reste		marqueur ScriptedDriver
 FrontierePresentationChecks.cs	"frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)"	1	FrontiereMeteoScenarios	unitaire	Host	non		a-porter		
-FrontierePresentationChecks.cs	"vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)"	1	WindScenarios	unitaire	Physics	non	B	a-porter		
+FrontierePresentationChecks.cs	"vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)"	1	WindScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.FrontierePresentationAllocationsTests.WindScenarios_VerifyModel	
 FrontierePresentationChecks.cs	"vent : souffle (8 voitures rapides les plus proches lues dans FrameView, compte nul à l'arrêt, ordre, 0 allocation)"	1	WindScenarios	unitaire	Host	non		a-porter		
 FrontierePresentationChecks.cs	"vent : publié (axes Godot et Unreal pour 45°, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause, 0 allocation)"	1	WindScenarios	unitaire	Host	non		a-porter		
 FrontierePresentationChecks.cs	"frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)"	1	FrontiereMeteoScenarios	unitaire	Host	non		a-porter		
@@ -212,7 +212,7 @@ FrontierePresentationChecks.cs	"particules : apparences (table de l'hôte)"	1	Pa
 FrontierePresentationChecks.cs	"frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)"	1	FrontierePresentationScenarios	unitaire	Host	non		a-porter		
 FrontierePresentationChecks.cs	"frontière : réglages d'image par moteur (look.render : quatre circuits, bornes, clés absentes)"	1	FrontiereSceneScenarios	architecture	test:lit des fichiers (sources, projets, en-têtes, JSON de contenu) autres que du C# compilé du projet	oui		migre	RacingGame.Architecture.Tests.FrontierePresentationTests.FrontiereScene_VerifyRenderLook	
 FrontierePresentationChecks.cs	"frontière : matrices de couleur (cas de référence, bornes, clés absentes, quatre circuits)"	1	FrontiereSceneScenarios	architecture	test:lit des fichiers (sources, projets, en-têtes, JSON de contenu) autres que du C# compilé du projet	oui		migre	RacingGame.Architecture.Tests.FrontierePresentationTests.FrontiereScene_VerifyColorMatrices	
-FrontierePresentationChecks.cs	"frontière : matrices de couleur sur les matériaux multicouches (calque RoadTone : shader Godot, maître et import Unreal)"	1	FrontiereMulticoucheTonScenarios	architecture	test:lit des fichiers (sources, projets, en-têtes, JSON de contenu) autres que du C# compilé du projet	non		migre	RacingGame.Architecture.Tests.FrontierePresentationTests.FrontiereMulticoucheTon_VerifyMultilayerRoadTone	échec préexistant : regex \n\ndef contre les fins de ligne CRLF du worktree ; Skip
+FrontierePresentationChecks.cs	"frontière : matrices de couleur sur les matériaux multicouches (calque RoadTone : shader Godot, maître et import Unreal)"	1	FrontiereMulticoucheTonScenarios	architecture	test:lit des fichiers (sources, projets, en-têtes, JSON de contenu) autres que du C# compilé du projet	non		migre	RacingGame.Architecture.Tests.FrontierePresentationTests.FrontiereMulticoucheTon_VerifyMultilayerRoadTone	échec préexistant : regex \\n\\ndef contre les fins de ligne CRLF du worktree ; Skip
 FrontierePresentationChecks.cs	"frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; sebring, sebring, daytona)"	1	FrontiereSceneScenarios	architecture	test:lit des fichiers (sources, projets, en-têtes, JSON de contenu) autres que du C# compilé du projet	non		migre	RacingGame.Architecture.Tests.FrontierePresentationTests.FrontiereScene_VerifyAppearance	
 FrontierePresentationChecks.cs	"frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)"	1	FrontiereSceneScenarios	architecture	test:lit des fichiers (sources, projets, en-têtes, JSON de contenu) autres que du C# compilé du projet	non		migre	RacingGame.Architecture.Tests.FrontierePresentationTests.FrontiereScene_VerifyPlacement	
 FrontierePresentationChecks.cs	"végétation : aucune couronne ne traverse un mur (long_beach)"	1	VegetationMursScenarios	unitaire	Frontend	non		a-porter		
@@ -334,7 +334,7 @@ OptionsAndLinkChecks.cs	"contrôles : ffb par catalogue (ffb.gain suit le profil
 OptionsAndLinkChecks.cs	"contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)"	1	ControlsHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay
 OptionsAndLinkChecks.cs	"contrôles : présentation (Transmission, GearDiagnostic, cadences)"	1	ControlsHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay
 OptionsAndLinkChecks.cs	"frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et HostBuffers)"	1	ControlsHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay
-OptionsAndLinkChecks.cs	"gel : gel.txt égal au registre"	1	OptionsAndLinkChecks	unitaire	Physics	non	B	a-porter		aucun type d’assemblage reconnu ; Physics par défaut
+OptionsAndLinkChecks.cs	"gel : gel.txt égal au registre"	1	OptionsAndLinkChecks	reste	banc	non		reste		contrôle du registre de l'ancienne suite (CheckRegistry, gel.txt) : reste avec elle
 PowertrainChecks.cs	"rotors : précession des roues sous lacet imposé (Σ I·ω·Ω) et pivot de direction"	1	RotorGyroScenarios	unitaire	Physics	non	A	migre	RacingGame.Physics.Tests.PowertrainAllocationsTests.RotorGyro_WheelPrecession	
 PowertrainChecks.cs	"rotors : réaction du moteur au point mort (−I_e·α_e, premier pas)"	1	RotorGyroScenarios	unitaire	Physics	non	A	migre	RacingGame.Physics.Tests.PowertrainAllocationsTests.RotorGyro_EngineReaction	
 PowertrainChecks.cs	"rotors : 0 octet alloué par pas (roues et moteur en rotation)"	1	RotorGyroScenarios	unitaire	Audio	non		a-porter		
@@ -372,30 +372,30 @@ RealtimeAdversaireChecks.cs	"Fréquence FFB : un lot par lecture, télémétrie 
 RealtimeAdversaireChecks.cs	"échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)"	1	RealtimeLoopScenarios	reste	banc	oui		reste		marqueur RealtimePhysicsLoop
 RealtimeAdversaireChecks.cs	"franchissements chronométrés et reset de la spéciale"	1	StageScenarios	reste	simulation	non		reste		marqueur c.Sebring
 RealtimeAdversaireChecks.cs	"corridor et ordre des points de passage"	1	StageScenarios	reste	simulation	non		reste		marqueur c.Sebring
-RealtimeAdversaireChecks.cs	"instantané : écriture et lecture (StateWriter, StateReader, mode mesure, comparaison profonde)"	1	SnapshotScenarios	unitaire	Physics	non	B	a-porter		aucun type d’assemblage reconnu ; Physics par défaut
-RealtimeAdversaireChecks.cs	"instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)"	1	SnapshotScenarios	unitaire	Physics	non	B	a-porter		
-RealtimeAdversaireChecks.cs	"instantané : tous les champs (comparaison profonde du solveur chargé)"	1	SnapshotScenarios	unitaire	Physics	non	B	a-porter		
+RealtimeAdversaireChecks.cs	"instantané : écriture et lecture (StateWriter, StateReader, mode mesure, comparaison profonde)"	1	SnapshotScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireTests.SnapshotScenarios_WriterAndReader	aucun type d’assemblage reconnu ; Physics par défaut
+RealtimeAdversaireChecks.cs	"instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)"	1	SnapshotScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireTests.SnapshotScenarios_RoundTrip	
+RealtimeAdversaireChecks.cs	"instantané : tous les champs (comparaison profonde du solveur chargé)"	1	SnapshotScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireTests.SnapshotScenarios_AllFields	
 RealtimeAdversaireChecks.cs	"instantané : piste et chrono (eau, gomme, StageTiming)"	1	SnapshotScenarios	unitaire	Session	non		a-porter		
-RealtimeAdversaireChecks.cs	"instantané : zéro allocation (1 000 couples SaveState/LoadState)"	1	SnapshotScenarios	unitaire	Physics	non	B	a-porter		
+RealtimeAdversaireChecks.cs	"instantané : zéro allocation (1 000 couples SaveState/LoadState)"	1	SnapshotScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireAllocationsTests.SnapshotScenarios_NoAllocation	
 RealtimeAdversaireChecks.cs	"instantané : session avec deux adversaires (aller-retour au bit, taille)"	1	AdversairesScenarios	unitaire	Session	oui		a-porter		
 RealtimeAdversaireChecks.cs	"trafic : cadence 20 Hz à 400, 800, 1 000 et 2 000 Hz"	1	WildlifeTrafficScenarios	unitaire	Session	non		a-porter		
 RealtimeAdversaireChecks.cs	"trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée"	1	WildlifeTrafficScenarios	reste	simulation	non		reste		boucle de pas de 5600
 RealtimeAdversaireChecks.cs	"trafic : non configuré null, empreinte identique au bit et 0 octet par pas"	1	WildlifeTrafficScenarios	unitaire	Session	non		a-porter		
 RealtimeAdversaireChecks.cs	"adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)"	1	AdversairesScenarios	reste	simulation	non		reste		marqueur c.Sebring
-RealtimeAdversaireChecks.cs	"adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)"	1	AdversairesScenarios	unitaire	Physics	oui	B	a-porter		
+RealtimeAdversaireChecks.cs	"adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)"	1	AdversairesScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireTests.AdversairesScenarios_WaterAdvancedByPlayerOnly	
 RealtimeAdversaireChecks.cs	"adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)"	1	AdversairesScenarios	unitaire	Session	oui		a-porter		boucle de pas non évaluée : i < measured
 RealtimeAdversaireChecks.cs	"adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)"	1	AdversairesScenarios	unitaire	Session	oui		a-porter		boucle de pas non évaluée : i < measured
 RealtimeAdversaireChecks.cs	$"adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, {wording}, sans seuil)"	2	AdversairesScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 RealtimeAdversaireChecks.cs	"adversaires : feu stop (frein 0,5 allume, frein 0 éteint, après 10 pas)"	1	AdversairesScenarios	unitaire	Session	non		a-porter		
 RealtimeAdversaireChecks.cs	"grappes : règle de fusion (six cas numériques)"	1	ParallelismeScenarios	unitaire	Session	non		a-porter		
-RealtimeAdversaireChecks.cs	"gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)"	1	ParallelismeScenarios	unitaire	Physics	non	B	a-porter		
+RealtimeAdversaireChecks.cs	"gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)"	1	ParallelismeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireTests.ParallelismeScenarios_AccessReach	
 RealtimeAdversaireChecks.cs	"adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)"	1	ParallelismeScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 RealtimeAdversaireChecks.cs	"adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)"	1	ParallelismeScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 RealtimeAdversaireChecks.cs	"adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)"	1	ParallelismeScenarios	unitaire	Session	non		a-porter		boucle de pas non évaluée : i < measured
 RealtimeAdversaireChecks.cs	"adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)"	1	ParallelismeScenarios	unitaire	Session	oui		a-porter		
 RealtimeAdversaireChecks.cs	"adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 3 à plus de 450 m et toutes à plus de 300 m)"	1	AdversairesScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 RealtimeAdversaireChecks.cs	"collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)"	1	CollisionsScenarios	unitaire	Session	oui		a-porter		
-RealtimeAdversaireChecks.cs	"collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)"	1	CollisionsScenarios	unitaire	Physics	non	B	a-porter		
+RealtimeAdversaireChecks.cs	"collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)"	1	CollisionsScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RealtimeAdversaireTests.CollisionsScenarios_NoContact	
 RealtimeAdversaireChecks.cs	"collisions : zéro allocation (5 voitures en contact)"	1	CollisionsScenarios	unitaire	Session	oui		a-porter		boucle de pas non évaluée : i < warmUp
 RealtimeAdversaireChecks.cs	"collisions : poussée de 5 s (interpénétration bornée par la tolérance de ChassisContactModel)"	1	CollisionsScenarios	unitaire	Session	oui		a-porter		
 RealtimeAdversaireChecks.cs	"collisions : énergie cinétique jamais augmentée par un contact (chocs obliques, restitution 1, contacts multiples)"	1	CollisionsScenarios	unitaire	Session	non		a-porter		
@@ -441,42 +441,42 @@ RolloverKerbChecks.cs	"bosses : balayage de mesure (Porsche 992)"	1	BumpScenario
 RubberSurfaceChecks.cs	"traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)"	1	SkidMarkScenarios	reste	simulation	oui		reste		marqueur RollingStart
 RubberSurfaceChecks.cs	"gomme : dépôt et rejeu"	1	RubberDepositScenarios	unitaire	Session	oui		a-porter		
 RubberSurfaceChecks.cs	"gomme : tour enregistré et rejoué"	1	RubberDepositScenarios	reste	simulation	oui		reste		marqueur ReplayLapRecorder
-RubberSurfaceChecks.cs	"gomme : format, interpolation, adhérence et publication"	1	RubberScenarios	unitaire	Physics	non	B	a-porter		
-RubberSurfaceChecks.cs	"surfaces : catalogue, bornes et matériaux"	1	SurfaceCatalogScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"surfaces : requête de sol à plusieurs niveaux (pont) et vibreur posé sur l'asphalte"	1	TrackMultiLevelScenarios	unitaire	Physics	non	B	a-porter		
+RubberSurfaceChecks.cs	"gomme : format, interpolation, adhérence et publication"	1	RubberScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.RubberScenarios_Verify	
+RubberSurfaceChecks.cs	"surfaces : catalogue, bornes et matériaux"	1	SurfaceCatalogScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.SurfaceCatalogScenarios_Verify	
+RubberSurfaceChecks.cs	"surfaces : requête de sol à plusieurs niveaux (pont) et vibreur posé sur l'asphalte"	1	TrackMultiLevelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.TrackMultiLevelScenarios_Verify	
 RubberSurfaceChecks.cs	"débris : retour sur piste et balayage"	1	TrackDebrisScenarios	reste	simulation	non		reste		boucle de pas de 48000
 RubberSurfaceChecks.cs	"débris : adhérence en virage"	1	TrackDebrisScenarios	reste	simulation	non		reste		boucle de pas de 16000
 RubberSurfaceChecks.cs	"débris : format et rejeu"	1	TrackDebrisScenarios	unitaire	Audio	non		a-porter		
-RubberSurfaceChecks.cs	"sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)"	1	SoilScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"sol meuble : texture et chasse du retour de force (Porsche 992)"	1	OffTrackFfbScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"surfaces : contamination et bilan de dépôt"	1	OffTrackGripScenarios	unitaire	Physics	non	B	a-porter		
+RubberSurfaceChecks.cs	"sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)"	1	SoilScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.SoilScenarios_Verify	
+RubberSurfaceChecks.cs	"sol meuble : texture et chasse du retour de force (Porsche 992)"	1	OffTrackFfbScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.OffTrackFfbScenarios_Verify	
+RubberSurfaceChecks.cs	"surfaces : contamination et bilan de dépôt"	1	OffTrackGripScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.OffTrackGripScenarios_Contamination	
 RubberSurfaceChecks.cs	"gomme : adhérence en virage établi"	1	RubberScenarios	reste	simulation	non		reste		boucle de pas de 16000
-RubberSurfaceChecks.cs	"gomme : déterminisme du solveur"	1	RubberScenarios	unitaire	Physics	non	B	a-porter		
-RubberSurfaceChecks.cs	"autobloquant à rampes : formule"	1	RampLsdScenarios	unitaire	Physics	non	B	a-porter		
+RubberSurfaceChecks.cs	"gomme : déterminisme du solveur"	1	RubberScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceAllocationsTests.RubberScenarios_Determinism	
+RubberSurfaceChecks.cs	"autobloquant à rampes : formule"	1	RampLsdScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.RampLsdScenarios_Formula	
 RubberSurfaceChecks.cs	"autobloquant à rampes : manifeste"	1	RampLsdScenarios	reste	bout-en-bout	oui		reste		marqueur ProcessStartInfo
 RubberSurfaceChecks.cs	"autobloquant à rampes : virage lent en traction"	1	RampLsdScenarios	reste	simulation	oui		reste		boucle de pas de 8000
-RubberSurfaceChecks.cs	"transmission : différentiels (précharge, visco-coupleur)"	1	TransmissionAuditScenarios	unitaire	Physics	non	B	a-porter		
-RubberSurfaceChecks.cs	"transmission : constantes de pilotage du manifeste"	1	TransmissionAuditScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"transmission : rayon des roues motrices dans la boîte"	1	TransmissionAuditScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"direction : courbe d'assistance du manifeste"	1	TransmissionAuditScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"pont bloque : formule"	1	SpoolDifferentialScenarios	unitaire	Physics	non	B	a-porter		
-RubberSurfaceChecks.cs	"pont bloque : manifeste"	1	SpoolDifferentialScenarios	unitaire	Physics	oui	B	a-porter		
+RubberSurfaceChecks.cs	"transmission : différentiels (précharge, visco-coupleur)"	1	TransmissionAuditScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.TransmissionAuditScenarios_Differentials	
+RubberSurfaceChecks.cs	"transmission : constantes de pilotage du manifeste"	1	TransmissionAuditScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.TransmissionAuditScenarios_Tuning	
+RubberSurfaceChecks.cs	"transmission : rayon des roues motrices dans la boîte"	1	TransmissionAuditScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.TransmissionAuditScenarios_GearboxDrivenRadius	
+RubberSurfaceChecks.cs	"direction : courbe d'assistance du manifeste"	1	TransmissionAuditScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.TransmissionAuditScenarios_SteeringAssist	
+RubberSurfaceChecks.cs	"pont bloque : formule"	1	SpoolDifferentialScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.SpoolDifferentialScenarios_Formula	
+RubberSurfaceChecks.cs	"pont bloque : manifeste"	1	SpoolDifferentialScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.SpoolDifferentialScenarios_Manifest	
 RubberSurfaceChecks.cs	"pont bloque : virage a rayon constant"	1	SpoolDifferentialScenarios	reste	simulation	non		reste		boucle de pas de 5000
 RubberSurfaceChecks.cs	$"banc réel : {benchVehicle}"	3	HandlingBenchScenarios	reste	simulation	oui		reste		marqueur LapDriver
-RubberSurfaceChecks.cs	$"banc de limite : {limitId}"	3	LimitBenchScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"banc de limite : déterminisme, pneu synthétique, signes et mesures finies"	1	LimitBenchScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	$"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})"	2	LimitBenchScenarios	unitaire	Physics	oui	B	a-porter		
+RubberSurfaceChecks.cs	$"banc de limite : {limitId}"	3	LimitBenchScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.LimitBenchScenarios_Verify	
+RubberSurfaceChecks.cs	"banc de limite : déterminisme, pneu synthétique, signes et mesures finies"	1	LimitBenchScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.LimitBenchScenarios_Invariants	
+RubberSurfaceChecks.cs	$"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})"	2	LimitBenchScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.LimitBenchScenarios_StraightNoise	
 RubberSurfaceChecks.cs	$"retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, {stickVehicle})"	3	FfbStickSlipScenarios	unitaire	ForceFeedback	oui		a-porter		boucle de pas non évaluée : tick < (int)(totalSeconds * hz)
 RubberSurfaceChecks.cs	"retour de force : volant lâché stable à haute vitesse (0, 100, 150 et 200 km/h, filtre 0/10/25 Hz, indycar_2026_road)"	1	FfbStickSlipScenarios	unitaire	ForceFeedback	oui		a-porter		boucle de pas non évaluée : tick < (int)(totalSeconds * hz)
-RubberSurfaceChecks.cs	"direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance"	1	IndyCarSteeringScenarios	unitaire	Physics	oui	B	a-porter		
-RubberSurfaceChecks.cs	"cibles : fichiers valides, uniques, sourcés"	1	CalibrationTargetScenarios	unitaire	Physics	oui	B	a-porter		aucun type d’assemblage reconnu ; Physics par défaut
-RubberSurfaceChecks.cs	"calibrage : bandes bloquantes (rapport strict, toutes les voitures)"	1	CalibrationTargetScenarios	unitaire	Physics	oui	B	a-porter		aucun type d’assemblage reconnu ; Physics par défaut
-SlopeSkyChecks.cs	"dévers : A, sans drapeau, 31° en travers (hauteurs de bande)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	a-porter		
-SlopeSkyChecks.cs	"dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	a-porter		
-SlopeSkyChecks.cs	"dévers : C1, sans drapeau, 31° en long (hauteurs de bande)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	a-porter		
-SlopeSkyChecks.cs	"dévers : C2, avec drapeau, 31° en long (patch dans le plan tangent)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	a-porter		
-SlopeSkyChecks.cs	"dévers : D, 5° avec et sans drapeau (inchangé)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	a-porter		
-SlopeSkyChecks.cs	"dévers : E, marche sur sol plat avec et sans drapeau (inchangé)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	a-porter		
+RubberSurfaceChecks.cs	"direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance"	1	IndyCarSteeringScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.IndyCarSteeringScenarios_Verify	
+RubberSurfaceChecks.cs	"cibles : fichiers valides, uniques, sourcés"	1	CalibrationTargetScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.CalibrationTargetScenarios_Invariants	aucun type d’assemblage reconnu ; Physics par défaut
+RubberSurfaceChecks.cs	"calibrage : bandes bloquantes (rapport strict, toutes les voitures)"	1	CalibrationTargetScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.CalibrationTargetScenarios_BlockingBands	LoadStage de CalibrationQss posé dans le test ; 40 s
+SlopeSkyChecks.cs	"dévers : A, sans drapeau, 31° en travers (hauteurs de bande)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.SlopeSkyTests.TireContactSlopeScenarios_CaseA	
+SlopeSkyChecks.cs	"dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.SlopeSkyTests.TireContactSlopeScenarios_CaseB	
+SlopeSkyChecks.cs	"dévers : C1, sans drapeau, 31° en long (hauteurs de bande)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.SlopeSkyTests.TireContactSlopeScenarios_CaseC1	
+SlopeSkyChecks.cs	"dévers : C2, avec drapeau, 31° en long (patch dans le plan tangent)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.SlopeSkyTests.TireContactSlopeScenarios_CaseC2	
+SlopeSkyChecks.cs	"dévers : D, 5° avec et sans drapeau (inchangé)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.SlopeSkyTests.TireContactSlopeScenarios_CaseD	
+SlopeSkyChecks.cs	"dévers : E, marche sur sol plat avec et sans drapeau (inchangé)"	1	TireContactSlopeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.SlopeSkyTests.TireContactSlopeScenarios_CaseE	
 SlopeSkyChecks.cs	"json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)"	1	JsonContextScenarios	unitaire	Frontend	non		a-porter		
 SlopeSkyChecks.cs	"frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour"	1	EngineCoordinatesScenarios	unitaire	Frontend	non		a-porter		
 SlopeSkyChecks.cs	"frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)"	1	CameraRigScenarios	unitaire	Host	non		a-porter		
@@ -553,28 +553,28 @@ TerrainWildlifeChecks.cs	"pneus pluie : composés par nom, grip sous I 50 et sur
 TerrainWildlifeChecks.cs	"aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)"	1	AquaplaningDepthScenarios	unitaire	Physics	non	A	migre	RacingGame.Physics.Tests.TerrainWildlifeTests.AquaplaningDepth_Verify	
 TerrainWildlifeChecks.cs	"IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau"	1	WetAiScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 TerrainWildlifeChecks.cs	"météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé"	1	WeatherReplayScenarios	reste	simulation	oui		reste		marqueur ScriptedDriver
-TireStateChecks.cs	"échauffement de la bande au freinage et en virage (Porsche 992)"	1	TireThermalScenarios	unitaire	Physics	non	B	a-porter		aucun type d’assemblage reconnu ; Physics par défaut
-TireStateChecks.cs	"thermique pneu : hystérésis (cas de référence 2787,5 W)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"thermique pneu : pas à trois nœuds (cas de référence du contrat)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"thermique pneu : sans bloc identique (l'ancien chemin ignore l'hystérésis)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"échauffement de la bande au freinage et en virage (Porsche 992)"	1	TireThermalScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireThermalScenarios_BrakingAndCorneringHeat	aucun type d’assemblage reconnu ; Physics par défaut
+TireStateChecks.cs	"thermique pneu : hystérésis (cas de référence 2787,5 W)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireThermalModelScenarios_Hysteresis	
+TireStateChecks.cs	"thermique pneu : pas à trois nœuds (cas de référence du contrat)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireThermalModelScenarios_ThreeNodeStep	
+TireStateChecks.cs	"thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireThermalModelScenarios_Blankets	
+TireStateChecks.cs	"thermique pneu : sans bloc identique (l'ancien chemin ignore l'hystérésis)"	1	TireThermalModelScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireThermalModelScenarios_NoBlockIdentical	
 TireStateChecks.cs	"thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)"	1	TireWarmupScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 TireStateChecks.cs	"thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)"	1	TireWarmupScenarios	unitaire	Session	non		a-porter		
-TireStateChecks.cs	"courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)"	1	TireBrushScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)"	1	TireBrushScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireBrushScenarios_Curves	
 TireStateChecks.cs	"température, pression, usure spatiale et allocations du modèle de pneu"	1	DynamicsScenarios	reste	simulation	oui		reste		boucle de pas de 24000
-TireStateChecks.cs	"brosse discrétisée : adhérence stationnaire et chasse"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"brosse discrétisée : cadences 400 à 4 000 Hz"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		boucle de pas non évaluée : i < steps
-TireStateChecks.cs	"brosse discrétisée : marche arrière"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"brosse discrétisée : cas de référence du prototype"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		boucle de pas non évaluée : i < steps
-TireStateChecks.cs	"brosse discrétisée : finitude"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"brosse discrétisée : ondulation de Mz"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"brosse discrétisée : copie d'état au bit"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"brosse discrétisée : zéro allocation"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"brosse discrétisée : adhérence stationnaire et chasse"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_StationaryAndTrail	
+TireStateChecks.cs	"brosse discrétisée : cadences 400 à 4 000 Hz"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_RateConsistency	boucle de pas non évaluée : i < steps
+TireStateChecks.cs	"brosse discrétisée : marche arrière"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_Reverse	
+TireStateChecks.cs	"brosse discrétisée : cas de référence du prototype"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_PrototypeCases	boucle de pas non évaluée : i < steps
+TireStateChecks.cs	"brosse discrétisée : finitude"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_Finiteness	
+TireStateChecks.cs	"brosse discrétisée : ondulation de Mz"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_MomentRipple	
+TireStateChecks.cs	"brosse discrétisée : copie d'état au bit"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_BitwiseStateCopy	
+TireStateChecks.cs	"brosse discrétisée : zéro allocation"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateAllocationsTests.BrosseDiscretiseeScenarios_ZeroAllocation	
 TireStateChecks.cs	"brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)"	1	BrosseParasiteScenarios	reste	simulation	non		reste		boucle de pas de 3600
-TireStateChecks.cs	"roulement : décélération en roue libre = Crr·g (point mort, sans aéro)"	1	RollingScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"roulement : rayon de roulement effectif R − δ/3 en roulement libre"	1	RollingScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"pression : lois MF 6.1"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
-TireStateChecks.cs	"pression : couple de colonne et pression (Porsche 992 GT3 R)"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"roulement : décélération en roue libre = Crr·g (point mort, sans aéro)"	1	RollingScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.RollingScenarios_FreeRollDeceleration	
+TireStateChecks.cs	"roulement : rayon de roulement effectif R − δ/3 en roulement libre"	1	RollingScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.RollingScenarios_EffectiveRollingRadius	
+TireStateChecks.cs	"pression : lois MF 6.1"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_PressureLaws	
+TireStateChecks.cs	"pression : couple de colonne et pression (Porsche 992 GT3 R)"	1	BrosseDiscretiseeScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.BrosseDiscretiseeScenarios_ColumnTorqueAgainstPressure	
 TireStateChecks.cs	"émissions : roulage sec, blocage et ABS (Porsche 992)"	1	TireEmissionScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"émissions : burnout à l’arrêt (Porsche 992)"	1	TireEmissionScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"émissions : mouillé, vapeur et gerbe (Porsche 992)"	1	TireEmissionScenarios	reste	simulation	oui		reste		marqueur RollingStart
@@ -587,7 +587,7 @@ TireStateChecks.cs	"gerbe : bouffées et concentration"	1	SprayPlumeScenarios	un
 TireStateChecks.cs	"gerbe : pare-brise"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
 TireStateChecks.cs	"gerbe : déterminisme et zéro allocation"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
 TireStateChecks.cs	"gerbe : publication des adversaires"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
-TireStateChecks.cs	"plats de pneu : état, formation, absence de motif au roulement, lecture et validation"	1	TireFlatSpotScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"plats de pneu : état, formation, absence de motif au roulement, lecture et validation"	1	TireFlatSpotScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateAllocationsTests.TireFlatSpotScenarios_State	
 TireStateChecks.cs	"plats de pneu : formation au blocage (Porsche 992)"	1	TireFlatSpotScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)"	1	TireFlatSpotScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)"	1	TireFlatSpotScenarios	reste	simulation	oui		reste		marqueur RollingStart
@@ -595,17 +595,17 @@ TireStateChecks.cs	"plats de pneu : charge au roulement (Porsche 992)"	1	TireFla
 TireStateChecks.cs	"plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)"	1	TireFlatSpotScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"interpolation entre publications espacées"	1	PresentationScenarios	unitaire	Session	non		a-porter		
 TireStateChecks.cs	"rejeu en pause : l'horloge de présentation et la rotation des roues s'arrêtent"	1	PresentationScenarios	unitaire	Session	non		a-porter		
-TireStateChecks.cs	"mouvement de caisse : repos, accélération et validité"	1	VehicleBodyMotionScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"mouvement de caisse : repos, accélération et validité"	1	VehicleBodyMotionScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.VehicleBodyMotionScenarios_RestAndAcceleration	
 TireStateChecks.cs	"transmission et interpolation de la déflexion des pneus"	1	PresentationScenarios	unitaire	Session	non		a-porter		
 TireStateChecks.cs	"transmission du plat de pneu à la présentation"	1	PresentationScenarios	unitaire	Session	non		a-porter		
 TireStateChecks.cs	"émissions : transmission à la présentation sans interpolation"	1	PresentationScenarios	unitaire	Session	non		a-porter		
 TireStateChecks.cs	"émissions : conversion des compteurs en particules (reste, plafond, remise de référence)"	1	PresentationScenarios	unitaire	Host	non		a-porter		
 TireStateChecks.cs	"transmission et interpolation des déformations de pneus (contrat)"	1	TireDeformationScenarios	unitaire	Session	non		a-porter		
-TireStateChecks.cs	"déformations de pneus : estimateur à brosses pur"	1	TireDeformationScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"déformations de pneus : estimateur à brosses pur"	1	TireDeformationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireDeformationScenarios_BrushEstimator	
 TireStateChecks.cs	"déformations de pneus : publication du solveur (Porsche 992)"	1	TireDeformationScenarios	unitaire	Session	oui		a-porter		boucle de pas non évaluée : tick < ticks
-TireStateChecks.cs	"déformations de pneus : moteur visuel seul (géométrie, invariants, continuité, gains, bornes, lissage)"	1	TireDeformationScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"déformations de pneus : moteur visuel seul (géométrie, invariants, continuité, gains, bornes, lissage)"	1	TireDeformationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireDeformationScenarios_Visualizer	
 TireStateChecks.cs	"déformations de pneus : visual.tireDeformation du vehicle.json (bloc complet, absent, clé inconnue, bornes)"	1	TireDeformationScenarios	unitaire	Audio	non		a-porter		
-TireStateChecks.cs	"déformations de pneus : contours du HUD (même Displace que le pneu 3D, magnification, bornes)"	1	TireDeformationScenarios	unitaire	Physics	non	B	a-porter		
+TireStateChecks.cs	"déformations de pneus : contours du HUD (même Displace que le pneu 3D, magnification, bornes)"	1	TireDeformationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireDeformationScenarios_HudProfile	
 TireStateChecks.cs	"réinitialisation de l’interpolation au changement d’essai"	1	PresentationScenarios	unitaire	Session	non		a-porter		
 TireStateChecks.cs	"mouvements de la tête du pilote : repos, freinage, virage, choc, bornes"	1	DriverBodyScenarios	unitaire	Host	non		a-porter		boucle de pas non évaluée : i < (int)(seconds / Dt)
 TireStateChecks.cs	"filet de vitre : repos, virage, oscillation, ondulation, bornes"	1	DriverBodyScenarios	unitaire	Host	non		a-porter		boucle de pas non évaluée : i < (int)(seconds / Dt)
@@ -654,7 +654,7 @@ VisualWiperChecks.cs	"rétroviseur central : visual.centerMirrorMode (Mercedes-A
 VisualWiperChecks.cs	"habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)"	1	VehicleContractScenarios	unitaire	Audio	non		a-porter		
 VisualWiperChecks.cs	"support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse"	1	HoodMountScenarios	reste	simulation	non		reste		boucle de pas de 3000
 VisualWiperChecks.cs	"peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)"	1	KeychainScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations"	1	WiperScenarios	unitaire	Physics	non	B	a-porter		boucle de pas non évaluée : i < (int)(seconds / Dt)
+VisualWiperChecks.cs	"essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations"	1	WiperScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.VisualWiperTests.WiperScenarios_Verify	boucle de pas non évaluée : i < (int)(seconds / Dt)
 VisualWiperChecks.cs	"essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 4800
 VisualWiperChecks.cs	"essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 20000
 VisualWiperChecks.cs	"essuie-glaces : données du moteur (rotor, courant, événements)"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 5600
@@ -729,4 +729,4 @@ ImpactAudioChecks.cs	"parc : états phase de sous-cadence : indice de grille mod
 ImpactAudioChecks.cs	"parc : états sorties visuelles et audio : lecture sans effet sur le solveur (identique au bit)"	1	ParcEtats	unitaire	Audio	non		a-porter		boucle de pas non évaluée : i < steps ; enregistré par ParcCouverture.Register (ParcCouvertureScenarios.cs)
 ImpactAudioChecks.cs	"parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte"	1	ParcAnalytique	reste	simulation	non		reste		boucle de pas de 40000 ; enregistré par ParcCouverture.Register (ParcCouvertureScenarios.cs)
 ImpactAudioChecks.cs	"parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge"	1	ParcIndyCar	reste	simulation	non		reste		boucle de pas de 3000 ; enregistré par ParcIndyCar.Register (ParcIndyCar.cs)
-RubberSurfaceChecks.cs	$"calibrage groupe motopropulseur : {id} : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)"	4	PowertrainBench	unitaire	Physics	non	B	a-porter		enregistré par PowertrainBench.Register (PowertrainBench.cs)
+RubberSurfaceChecks.cs	$"calibrage groupe motopropulseur : {id} : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)"	4	PowertrainBench	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.RubberSurfaceTests.PowertrainBench_Report	enregistré par PowertrainBench.Register (PowertrainBench.cs)

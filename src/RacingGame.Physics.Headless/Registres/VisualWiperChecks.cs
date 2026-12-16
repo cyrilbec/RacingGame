@@ -37,13 +37,6 @@ internal static class VisualWiperChecks
         c.Run("support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse", HoodMountScenarios.Verify);
         c.Run("peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)", () =>
             KeychainScenarios.Configuration(c.VehicleManifest(c.SecondVehicle)));
-        c.Run("essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations", () =>
-        {
-            WiperScenarios.ParkedAndStationary();
-            WiperScenarios.StaysOnGlass();
-            WiperScenarios.CrosswindAndLateralForce();
-            WiperScenarios.BumpAndDeterminism();
-        });
         c.Run("essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif", WiperSystemScenarios.MotorAndLinkage);
         c.Run("essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)", WiperSystemScenarios.Friction);
         c.Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSystemScenarios.MotorData);
