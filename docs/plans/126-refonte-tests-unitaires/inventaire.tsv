@@ -582,11 +582,11 @@ TireStateChecks.cs	"émissions : patinage mouillé, vapeur (Porsche 992)"	1	Tire
 TireStateChecks.cs	"émissions : gravier et terre (Porsche 992)"	1	TireEmissionScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)"	1	TireEmissionScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"émissions : publication des compteurs (Porsche 992)"	1	TireEmissionScenarios	reste	simulation	oui		reste		marqueur RollingStart
-TireStateChecks.cs	"gerbe : répartition"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
-TireStateChecks.cs	"gerbe : bouffées et concentration"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
-TireStateChecks.cs	"gerbe : pare-brise"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
-TireStateChecks.cs	"gerbe : déterminisme et zéro allocation"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
-TireStateChecks.cs	"gerbe : publication des adversaires"	1	SprayPlumeScenarios	unitaire	Host	non		a-porter		
+TireStateChecks.cs	"gerbe : répartition"	1	SprayPlumeScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateTests.SprayPlumeScenarios_Split	
+TireStateChecks.cs	"gerbe : bouffées et concentration"	1	SprayPlumeScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateTests.SprayPlumeScenarios_PuffsAndConcentration	
+TireStateChecks.cs	"gerbe : pare-brise"	1	SprayPlumeScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateTests.SprayPlumeScenarios_Windscreen	
+TireStateChecks.cs	"gerbe : déterminisme et zéro allocation"	1	SprayPlumeScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateAllocationsTests.SprayPlumeScenarios_DeterminismAndAllocation	
+TireStateChecks.cs	"gerbe : publication des adversaires"	1	SprayPlumeScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateAllocationsTests.SprayPlumeScenarios_Publication	
 TireStateChecks.cs	"plats de pneu : état, formation, absence de motif au roulement, lecture et validation"	1	TireFlatSpotScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateAllocationsTests.TireFlatSpotScenarios_State	
 TireStateChecks.cs	"plats de pneu : formation au blocage (Porsche 992)"	1	TireFlatSpotScenarios	reste	simulation	oui		reste		marqueur RollingStart
 TireStateChecks.cs	"plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)"	1	TireFlatSpotScenarios	reste	simulation	oui		reste		marqueur RollingStart
@@ -599,7 +599,7 @@ TireStateChecks.cs	"mouvement de caisse : repos, accélération et validité"	1	
 TireStateChecks.cs	"transmission et interpolation de la déflexion des pneus"	1	PresentationScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.TireStateTests.PresentationScenarios_TireDeflectionPresentation	
 TireStateChecks.cs	"transmission du plat de pneu à la présentation"	1	PresentationScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.TireStateTests.PresentationScenarios_TireFlatSpotPresentation	
 TireStateChecks.cs	"émissions : transmission à la présentation sans interpolation"	1	PresentationScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.TireStateTests.PresentationScenarios_TireEmissionPresentation	
-TireStateChecks.cs	"émissions : conversion des compteurs en particules (reste, plafond, remise de référence)"	1	PresentationScenarios	unitaire	Host	non		a-porter		
+TireStateChecks.cs	"émissions : conversion des compteurs en particules (reste, plafond, remise de référence)"	1	PresentationScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateTests.PresentationScenarios_EmissionParticleBudget	
 TireStateChecks.cs	"transmission et interpolation des déformations de pneus (contrat)"	1	TireDeformationScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.TireStateTests.TireDeformationScenarios_ContractInterpolation	
 TireStateChecks.cs	"déformations de pneus : estimateur à brosses pur"	1	TireDeformationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireDeformationScenarios_BrushEstimator	
 TireStateChecks.cs	"déformations de pneus : publication du solveur (Porsche 992)"	1	TireDeformationScenarios	unitaire	Session	oui		migre	RacingGame.Session.Tests.TireStateTests.TireDeformationScenarios_SolverPublishes	boucle de pas non évaluée : tick < ticks
@@ -607,8 +607,8 @@ TireStateChecks.cs	"déformations de pneus : moteur visuel seul (géométrie, in
 TireStateChecks.cs	"déformations de pneus : visual.tireDeformation du vehicle.json (bloc complet, absent, clé inconnue, bornes)"	1	TireDeformationScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.TireStateTests.TireDeformationScenarios_Configuration	
 TireStateChecks.cs	"déformations de pneus : contours du HUD (même Displace que le pneu 3D, magnification, bornes)"	1	TireDeformationScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.TireStateTests.TireDeformationScenarios_HudProfile	
 TireStateChecks.cs	"réinitialisation de l’interpolation au changement d’essai"	1	PresentationScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.TireStateTests.PresentationScenarios_AttemptChange	
-TireStateChecks.cs	"mouvements de la tête du pilote : repos, freinage, virage, choc, bornes"	1	DriverBodyScenarios	unitaire	Host	non		a-porter		boucle de pas non évaluée : i < (int)(seconds / Dt)
-TireStateChecks.cs	"filet de vitre : repos, virage, oscillation, ondulation, bornes"	1	DriverBodyScenarios	unitaire	Host	non		a-porter		boucle de pas non évaluée : i < (int)(seconds / Dt)
+TireStateChecks.cs	"mouvements de la tête du pilote : repos, freinage, virage, choc, bornes"	1	DriverBodyScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateTests.DriverBodyScenarios_RestAndDirectionsBumpLimitAndSafety	boucle de pas non évaluée : i < (int)(seconds / Dt)
+TireStateChecks.cs	"filet de vitre : repos, virage, oscillation, ondulation, bornes"	1	DriverBodyScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.TireStateTests.DriverBodyScenarios_WindowNetSway	boucle de pas non évaluée : i < (int)(seconds / Dt)
 TireStateChecks.cs	"mouvement caméra : calcul (repos, directions, choc, intensité, cadence, zéro allocation)"	1	CameraMotionScenarios	unitaire	Frontend	non		migre	RacingGame.Frontend.Tests.TireStateAllocationsTests.CameraMotionScenarios_Verify	boucle de pas non évaluée : i < steps
 TireStateChecks.cs	"mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)"	1	CameraMotionScenarios	reste	simulation	oui		reste		marqueur ScriptedDriver
 TireStateChecks.cs	"peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité"	1	KeychainScenarios	reste	simulation	non		reste		boucle de pas de 7200

@@ -35,11 +35,6 @@ internal static class TireStateChecks
             foreach (int costHz in new[] { 1000, 2000 })
                 c.Bench($"coût du pas par voiture : moyenne et 99e centile, {costVehicle}, {costHz} Hz", () => CostBench.StepCostPerCar(c.LoadSpecs(c.VehicleManifest(costVehicle)), costHz));
         c.Bench("émissions : coût à 4 000 Hz (Porsche 992)", () => CostBench.Emissions(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("gerbe : répartition", SprayPlumeScenarios.Split);
-        c.Run("gerbe : bouffées et concentration", SprayPlumeScenarios.PuffsAndConcentration);
-        c.Run("gerbe : pare-brise", SprayPlumeScenarios.Windscreen);
-        c.Run("gerbe : déterminisme et zéro allocation", SprayPlumeScenarios.DeterminismAndAllocation);
-        c.Run("gerbe : publication des adversaires", () => SprayPlumeScenarios.Publication(c.LoadSpecs(c.PorscheConfigPath)));
 
         c.Run("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(c.LoadSpecs(c.PorscheConfigPath)));
@@ -47,13 +42,6 @@ internal static class TireStateChecks
         c.Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => CostBench.FlatSpot(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("émissions : conversion des compteurs en particules (reste, plafond, remise de référence)", PresentationScenarios.EmissionParticleBudget);
-        c.Run("mouvements de la tête du pilote : repos, freinage, virage, choc, bornes", () =>
-        {
-            DriverBodyScenarios.RestAndDirections();
-            DriverBodyScenarios.BumpLimitAndSafety();
-        });
-        c.Run("filet de vitre : repos, virage, oscillation, ondulation, bornes", DriverBodyScenarios.WindowNetSway);
         c.Run("mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)", CameraMotionScenarios.VerifyHost);
         c.Run("peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité", () =>
         {

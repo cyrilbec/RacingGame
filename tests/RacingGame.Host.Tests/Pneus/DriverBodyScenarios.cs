@@ -2,7 +2,7 @@ using System.Numerics;
 using RacingGame.Host.Presentation;
 using RacingGame.Physics.Presentation;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>Driver head motion in the vehicle model axes: +X right, +Y up, +Z backwards.</summary>
 internal static class DriverBodyScenarios

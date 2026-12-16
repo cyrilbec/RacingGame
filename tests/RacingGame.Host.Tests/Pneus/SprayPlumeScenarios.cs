@@ -2,12 +2,13 @@ using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
+using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>Spray plume scenarios: split, puffs, concentration, windscreen intake, determinism.</summary>
 internal static class SprayPlumeScenarios

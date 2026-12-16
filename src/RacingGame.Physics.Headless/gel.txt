@@ -124,7 +124,6 @@ essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, i
 essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
 essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)
 fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)
-filet de vitre : repos, virage, oscillation, ondulation, bornes
 filtrage du reset et arrêt du thread temps réel
 filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec
 fonctionnalités : désactivées (adversaires, eau, saisons, billes, oiseaux, audio, traces, dégâts éteints : aucun module composé, 0 octet par Tick, blocs à default, solveur identique à la session aux modules de présentation allumés)
@@ -144,12 +143,7 @@ frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène vi
 fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause
 garde-fous : builds négatifs de G1 à G7 et témoins conformes
 gel : gel.txt égal au registre
-gerbe : bouffées et concentration
-gerbe : déterminisme et zéro allocation
-gerbe : pare-brise
 gerbe : pare-brise reçu
-gerbe : publication des adversaires
-gerbe : répartition
 glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)
 glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)
 gomme : adhérence en virage établi
@@ -177,7 +171,6 @@ mobiles bord de piste : rupture et réinitialisation
 mobiles bord de piste : sommeil réveil et snapshot
 mode photo : optique et état
 mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)
-mouvements de la tête du pilote : repos, freinage, virage, choc, bornes
 météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
 natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)
 natif : ancrages de caméra (rg_host_set_anchors = HostCommands.SetAnchors, vue intérieure atteinte par un client natif)
@@ -276,7 +269,6 @@ virage à grand rayon avec appui aéro (Mercedes-AMG GT3)
 virage à grand rayon avec appui aéro (Porsche 992)
 échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
 émissions : burnout à l’arrêt (Porsche 992)
-émissions : conversion des compteurs en particules (reste, plafond, remise de référence)
 émissions : coût à 4 000 Hz (Porsche 992)
 émissions : gravier et terre (Porsche 992)
 émissions : mouillé, vapeur et gerbe (Porsche 992)
