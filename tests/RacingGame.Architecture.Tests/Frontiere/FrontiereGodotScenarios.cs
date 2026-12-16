@@ -1,4 +1,6 @@
-namespace RacingGame.Physics.Headless;
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 83 prompt 04 : le client Godot est soumis à la même interdiction que le client Unreal (<see cref="FrontiereUnrealScenarios"/>) : aucun nom
@@ -54,7 +56,7 @@ internal static class FrontiereGodotScenarios
     public static void VerifyNoContentFile()
     {
         Require(FileHits("Probe.cs", "var route = \"route.json\";").Count > 0, "auto-test : « route.json » hors liste non rejeté");
-        string sources = GameHostScenarios.FindClientSources();
+        string sources = Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot");
         foreach (string key in AdmittedNames.Keys.Concat(AdmittedJson.Keys))
             Require(File.Exists(Path.Combine(sources, key.Replace('/', Path.DirectorySeparatorChar))), $"fichier admis absent du client : {key} (liste périmée)");
         List<string> found = [];

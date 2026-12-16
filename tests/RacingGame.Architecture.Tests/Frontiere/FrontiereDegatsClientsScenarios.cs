@@ -1,9 +1,11 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Reflection;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 75 : chaque champ du bloc <c>Damage</c> de la vue est lu par tous les clients du registre ou figure dans une liste
@@ -22,7 +24,7 @@ internal static class FrontiereDegatsClientsScenarios
         (string Name, IClientReader Reader)[] clients = [.. ClientRegistry.All.Select(c => (c.Name, ClientReader.For(c)))];
         List<string> missing = [], stale = [];
         HashSet<string> seen = [];
-        foreach (FrontiereClientScenarios.Leaf leaf in FrontiereClientScenarios.Leaves(typeof(FrameView)))
+        foreach (FrameViewLeaves.Leaf leaf in FrameViewLeaves.Leaves(typeof(FrameView)))
         {
             if (leaf.Segments[0] != nameof(FrameView.Damage) || !seen.Add(leaf.Path)) continue;
             string[] unread = [.. clients.Where(c => !c.Reader.ReadsViewField(leaf.Path)).Select(c => c.Name)];
@@ -32,7 +34,7 @@ internal static class FrontiereDegatsClientsScenarios
                 if (unread.Length == 0) stale.Add($"{leaf.Path} (lu par tous les clients : retirer la décision)");
                 continue;
             }
-            if (FrontiereClientScenarios.ReadElsewhere.ContainsKey(leaf.Path)) missing.Add($"{leaf.Path} (exception ReadElsewhere à retirer)");
+            if (FrameViewLeaves.ReadElsewhere.ContainsKey(leaf.Path)) missing.Add($"{leaf.Path} (exception ReadElsewhere à retirer)");
             missing.AddRange(unread.Where(name => !ClientRegistry.NotRead[name].ContainsKey(leaf.Path)).Select(name => $"{leaf.Path} ({name})"));
         }
         if (missing.Count > 0) throw new InvalidOperationException($"{missing.Count} lecture(s) manquante(s) du bloc Damage : {string.Join(", ", missing)}");
@@ -52,7 +54,7 @@ internal static class FrontiereDegatsClientsScenarios
             if ((type == typeof(DamageState) || member.Name.Contains("Damage", StringComparison.Ordinal)) && !published.Contains(member.Name))
                 broken.Add($"OpponentState.{member.Name} calculé mais non publié par OpponentExtraView (src/RacingGame.Session/OpponentState.cs)");
         }
-        string path = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "docs", "degats.md");
+        string path = Path.Combine(TestPaths.Repository, "docs", "degats.md");
         string[] lines = File.Exists(path) ? File.ReadAllLines(path) : [];
         int start = Array.FindIndex(lines, l => l.TrimEnd() == "## Adversaires");
         string section = "";

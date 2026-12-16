@@ -133,15 +133,15 @@ internal static class RenduReglagesScenarios
 
     public static void VerifyBothClients()
     {
-        string repo = FrontiereMateriauxScenarios.RepoRoot();
+        string repo = MateriauxLecture.RepoRoot();
         string godot = string.Join('\n', Directory.GetFiles(GameHostScenarios.FindClientSources(), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/"))
-            .SelectMany(f => FrontiereMateriauxScenarios.CodeLines(f, "//")));
+            .SelectMany(f => MateriauxLecture.CodeLines(f, "//")));
         string unrealSource = Path.Combine(repo, "src", "clients", "RacingGame.Client.Unreal", "Source");
         string unreal = Directory.Exists(unrealSource)
             ? string.Join('\n', Directory.GetFiles(unrealSource, "*", SearchOption.AllDirectories)
                 .Where(f => f.EndsWith(".cpp", StringComparison.Ordinal) || f.EndsWith(".h", StringComparison.Ordinal))
-                .SelectMany(f => FrontiereMateriauxScenarios.CodeLines(f, "//")))
+                .SelectMany(f => MateriauxLecture.CodeLines(f, "//")))
             : "";
         string header = File.ReadAllText(Path.Combine(repo, "src", "RacingGame.Host.Native", "include", "rg_frame_view.h"));
 

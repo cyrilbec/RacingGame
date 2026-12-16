@@ -1,4 +1,6 @@
-namespace RacingGame.Physics.Headless;
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 72 : ce qui empêche une règle de présentation de revenir dans un client autre que Godot. « client Unreal sans règle » parcourt les sources
@@ -51,7 +53,7 @@ internal static class FrontiereUnrealScenarios
         ["RacingHostSubsystem.cpp"] = "requête de session recopiée dans le journal, telle que l'hôte la lit",
     };
 
-    private static string RepoRoot() => Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+    private static string RepoRoot() => TestPaths.Repository;
 
     private static string UnrealSources() => Path.Combine(RepoRoot(), "src", "clients", "RacingGame.Client.Unreal", "Source");
 

@@ -1,6 +1,8 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Text.RegularExpressions;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 79 : « le client applique, il ne calcule pas ». Analyse des sources seulement, commentaires ôtés : Godot ne cite plus les services de
@@ -44,14 +46,14 @@ internal static class HoteCalculeScenarios
         ("tirage de l'herbe", ["HashParameters", "ARacingGrass::Hash", "FRandomStream Random(5)"]),
     ];
 
-    private static string RepoRoot() => Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+    private static string RepoRoot() => TestPaths.Repository;
 
     private static string StripComments(string text) =>
         Regex.Replace(Regex.Replace(text, @"/\*.*?\*/", m => new string('\n', m.Value.Count(c => c == '\n')), RegexOptions.Singleline), @"//[^\n]*", "");
 
     public static void VerifyGodot()
     {
-        string root = GameHostScenarios.FindClientSources();
+        string root = Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot");
         string[] files = [.. new[] { "*.cs", "*.gd" }.SelectMany(pattern => Directory.GetFiles(root, pattern, SearchOption.AllDirectories))
             .Where(f => !Regex.IsMatch(f.Replace('\\', '/'), "/(obj|bin|\\.godot)/"))];
         Require(files.Length > 20, $"sources Godot introuvables sous {root}");

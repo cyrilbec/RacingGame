@@ -28,8 +28,6 @@ internal static class FrontierePresentationChecks
         c.Run("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("frontière : équivalence tableau de bord (29 signaux et masque, identifiants jumeaux par réflexion, chrono, entrées ; 600 images)", () => FrontiereTableauScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet et aileron, quatre lames ; 200 images)", FrontiereDegatsScenarios.Verify);
-        c.Run("frontière : dégâts lus par tous les clients (bloc Damage, décisions en attente)", FrontiereDegatsClientsScenarios.VerifyRead);
-        c.Run("frontière : dégâts des adversaires (non calculés par la session, documentés)", FrontiereDegatsClientsScenarios.VerifyOpponents);
         c.Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)", () => FrontiereConfigurationScenarios.Verify(c.PorscheConfigPath, c.VehicleManifest(c.SecondVehicle)));
         c.Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
         c.Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
@@ -56,13 +54,7 @@ internal static class FrontierePresentationChecks
         c.Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
         c.Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
         c.Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
-        c.Run("frontière : réglages d'image par moteur (look.render : quatre circuits, bornes, clés absentes)", FrontiereSceneScenarios.VerifyRenderLook);
-        c.Run("frontière : matrices de couleur (cas de référence, bornes, clés absentes, quatre circuits)", FrontiereSceneScenarios.VerifyColorMatrices);
-        c.Run("frontière : matrices de couleur sur les matériaux multicouches (calque RoadTone : shader Godot, maître et import Unreal)", FrontiereMulticoucheTonScenarios.VerifyMultilayerRoadTone);
-        c.Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; sebring, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
-        c.Run("frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)", FrontiereSceneScenarios.VerifyPlacement);
         c.Run("végétation : aucune couronne ne traverse un mur (long_beach)", () => VegetationMursScenarios.Verify("long_beach"));
         c.Run("frontière : densité de l'herbe (table publiée = loi de référence à 0,01 près, bornes et paliers, JSON de description)", () => GrassDensityScenarios.Verify(c.StagesDirectory));
-        c.Run("frontière : équivalence scène de véhicule(œil du pilote, pivot du volant, nœuds de roue ; chaque voiture)", FrontiereSceneScenarios.VerifyVehicle);
     }
 }

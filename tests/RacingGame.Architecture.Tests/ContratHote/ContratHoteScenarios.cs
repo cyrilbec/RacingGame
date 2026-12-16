@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using RacingGame.Harness;
 using RacingGame.Tests.Support;
 
 namespace RacingGame.Architecture.Tests;
@@ -16,6 +17,24 @@ internal static class ContratHoteScenarios
     private const string ContractName = "RacingGame.Host.Contract";
     private const string LoaderName = "RacingGame.Host.Loader";
     private const string LauncherContractName = "RacingGame.Host.Contract.Launcher";
+
+    private static readonly Regex PlanTag = new(@"^(?:\[plan (\d+-[a-z0-9-]+)\]|plan (\d+), prompt \d+ : )");
+
+    public static void VerifyNoException()
+    {
+        string src = TestPaths.Source;
+        string plans = Path.Combine(Path.GetDirectoryName(src)!, "docs", "plans");
+        HashSet<string> existing = Directory.GetDirectories(plans).Select(Path.GetFileName).Where(n => n is not null && n != "archives").ToHashSet()!;
+        List<string> failures = [];
+        foreach ((string table, IReadOnlyDictionary<string, string> entries) in FrontiereClientScenarios.ExceptionTables())
+            foreach ((string key, string reason) in entries)
+            {
+                Match m = PlanTag.Match(reason);
+                bool planned = m.Success && (m.Groups[1].Success ? existing.Contains(m.Groups[1].Value) : existing.Any(p => p.StartsWith(m.Groups[2].Value + "-", StringComparison.Ordinal)));
+                if (!planned) failures.Add($"{table}[{key}]");
+            }
+        Require(failures.Count == 0, $"{failures.Count} exception(s) sans plan : {string.Join(", ", failures.Take(20))}");
+    }
 
     // Références de projet attendues (fermeture comprise exclue : voir Closure) par projet, d'après contrat-regles.md.
     private static readonly (string Project, string Path, string[] Closure)[] Table =

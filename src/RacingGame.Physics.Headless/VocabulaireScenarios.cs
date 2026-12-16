@@ -232,7 +232,7 @@ internal static class VocabulaireScenarios
     internal static string Text(object? value) => value switch
     {
         null => "-",
-        float f => FrontiereMateriauxScenarios.N(f),
+        float f => MateriauxLecture.N(f),
         Vector2 v => $"{Text(v.X)},{Text(v.Y)}",
         Vector3 v => $"{Text(v.X)},{Text(v.Y)},{Text(v.Z)}",
         ColorMatrix m => string.Join(",", new[] { m.M00, m.M01, m.M02, m.M10, m.M11, m.M12, m.M20, m.M21, m.M22 }.Select(f => Text(f))),

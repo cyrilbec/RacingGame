@@ -85,7 +85,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    private static string Floats(JsonElement array) => string.Join(",", array.EnumerateArray().Select(e => FrontiereMateriauxScenarios.N(e.GetSingle())));
+    private static string Floats(JsonElement array) => string.Join(",", array.EnumerateArray().Select(e => MateriauxLecture.N(e.GetSingle())));
 
     private static string Tunings(JsonElement array) => string.Join(" ", array.EnumerateArray().Select(e => e.GetProperty("material").GetString() + "{"
         + string.Join(";", e.GetProperty("values").EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => p.Name + "=" + Floats(p.Value))) + "}"));

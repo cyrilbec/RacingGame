@@ -1,9 +1,9 @@
 // Valeurs attendues du plan 74 : relevées par un script jetable qui applique aux noms du GLB de chaque circuit les expressions et
 // les bornes du client Godot d'avant le plan (Track/SurfaceFamilies.cs, StageMaterials.*.cs, Assembly/WorldEnvironmentBuilder.cs,
 // VegetationField.Look.cs). Figées au prompt 02 du plan 74 ; ne pas les modifier ensuite.
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class FrontiereMateriauxAttendus
+public static class FrontiereMateriauxAttendus
 {
     /// <summary>Rôles : circuit, rôle, liste ordonnée de noms ; l'eau est « matériau|genre ».</summary>
     public static readonly Dictionary<string, Dictionary<string, string[]>> Roles = new()

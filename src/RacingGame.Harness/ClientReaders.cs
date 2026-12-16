@@ -1,11 +1,12 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using RacingGame.HeaderGenerator;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Ce qu'un client fait du contrat d'hôte, établi sur ses sources (plan 84).</summary>
-internal interface IClientReader
+public interface IClientReader
 {
     /// <summary>Le champ feuille de <see cref="FrameView"/> (chemin depuis le bloc) est lu.</summary>
     bool ReadsViewField(string path);
@@ -21,15 +22,15 @@ internal interface IClientReader
 }
 
 /// <summary>Fichiers d'un client du registre et lecteur de son langage.</summary>
-internal abstract class ClientReader : IClientReader
+public abstract class ClientReader : IClientReader
 {
-    private static readonly Dictionary<string, FrontiereClientScenarios.Leaf> ViewLeaves =
-        FrontiereClientScenarios.Leaves(typeof(FrameView)).DistinctBy(l => l.Path).ToDictionary(l => l.Path);
+    private static readonly Dictionary<string, FrameViewLeaves.Leaf> ViewLeaves =
+        FrameViewLeaves.Leaves(typeof(FrameView)).DistinctBy(l => l.Path).ToDictionary(l => l.Path);
 
     // Valeur constante : un littéral seul jusqu'à la fin de l'affectation.
     protected const string Constant = @"(?:true|false|null|nullptr|default|-?\d[\w.]*|""[^""]*"")\s*(?:[,;}]|$)";
 
-    internal static IClientReader For(ClientSource client) => client.Language switch
+    public static IClientReader For(ClientSource client) => client.Language switch
     {
         "cs" => new CsClientReader(client),
         "cpp" => new CppClientReader(client),
@@ -37,9 +38,9 @@ internal abstract class ClientReader : IClientReader
     };
 
     /// <summary>Fichiers des racines du client, hors <c>obj</c>, <c>bin</c>, jonctions de contenu et fichiers exclus.</summary>
-    internal static string[] Files(ClientSource client, params string[] extensions)
+    public static string[] Files(ClientSource client, params string[] extensions)
     {
-        string repository = Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+        string repository = FrameViewLeaves.Repository();
         List<string> found = [];
         foreach (string root in client.Roots) Walk(new DirectoryInfo(Path.Combine(repository, root)));
         return [.. found];
@@ -56,11 +57,11 @@ internal abstract class ClientReader : IClientReader
 
     public bool ReadsViewField(string path)
     {
-        FrontiereClientScenarios.Leaf leaf = ViewLeaves[path];
+        FrameViewLeaves.Leaf leaf = ViewLeaves[path];
         return leaf.Segments.Length == 1 || Reads(leaf);
     }
 
-    protected abstract bool Reads(FrontiereClientScenarios.Leaf leaf);
+    protected abstract bool Reads(FrameViewLeaves.Leaf leaf);
 
     public abstract bool UsesEntryPoint(string entryPoint);
 
@@ -73,7 +74,7 @@ internal abstract class ClientReader : IClientReader
 }
 
 /// <summary>Client .NET : lit le contrat <c>RacingGame.Host.Contract</c> en C#.</summary>
-internal sealed class CsClientReader : ClientReader
+public sealed class CsClientReader : ClientReader
 {
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
     private static readonly Dictionary<string, string[]> Accessors = new()
@@ -105,9 +106,9 @@ internal sealed class CsClientReader : ClientReader
         _groups = [.. _files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)) + "\n" + inherited)];
     }
 
-    protected override bool Reads(FrontiereClientScenarios.Leaf leaf) =>
-        FrontiereClientScenarios.IsReadScoped(_text, _groups, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives)
-            && alternatives.Any(a => FrontiereClientScenarios.IsReadScoped(_text, _groups, leaf with { Segments = a.Split('.') })));
+    protected override bool Reads(FrameViewLeaves.Leaf leaf) =>
+        FrameViewLeaves.IsReadScoped(_text, _groups, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives)
+            && alternatives.Any(a => FrameViewLeaves.IsReadScoped(_text, _groups, leaf with { Segments = a.Split('.') })));
 
     public override bool UsesEntryPoint(string entryPoint)
     {
@@ -125,7 +126,7 @@ internal sealed class CsClientReader : ClientReader
     /// <summary>Un <c>case Enum.Valeur</c> par valeur.</summary>
     public override IReadOnlyList<string> VocabularyErrors(IReadOnlyList<(string Name, string[] Values)> vocabulary)
     {
-        string code = string.Join('\n', _files.SelectMany(f => FrontiereMateriauxScenarios.CodeLines(f, "//")));
+        string code = string.Join('\n', _files.SelectMany(f => MateriauxLecture.CodeLines(f, "//")));
         string[] noCase =
         [
             .. vocabulary.SelectMany(e => e.Values.Where(v => !Regex.IsMatch(code, $@"\bcase\b[^:\n]*\b{e.Name}\.{v}\b")).Select(v => $"{e.Name}.{v}")),
@@ -135,7 +136,7 @@ internal sealed class CsClientReader : ClientReader
 }
 
 /// <summary>Client natif : lit l'API C (<c>rg_host.h</c>) en C++, importe le contenu par des scripts Python.</summary>
-internal sealed class CppClientReader : ClientReader
+public sealed class CppClientReader : ClientReader
 {
     private const string ApiFile = "RacingHostApi.cpp";
 
@@ -151,7 +152,7 @@ internal sealed class CppClientReader : ClientReader
     {
         _sources = Files(client, ".h", ".cpp");
         _scripts = Files(client, ".py");
-        _requests = string.Join('\n', Files(client, ".ps1").Select(f => string.Join('\n', FrontiereMateriauxScenarios.CodeLines(f, "#"))));
+        _requests = string.Join('\n', Files(client, ".ps1").Select(f => string.Join('\n', MateriauxLecture.CodeLines(f, "#"))));
         _code = string.Join('\n', _sources.Where(f => !f.Replace('\\', '/').Contains("/Tests/", StringComparison.Ordinal))
             .Select(f => StripComments(File.ReadAllText(f))));
     }
@@ -163,7 +164,7 @@ internal sealed class CppClientReader : ClientReader
     /// (<c>const rg_keychain_view&amp; K</c>) ou initialisée par le chemin du niveau (<c>const auto&amp; K = View->keychain</c>) suivie du reste du chemin.
     /// Jamais le nom seul.
     /// </summary>
-    protected override bool Reads(FrontiereClientScenarios.Leaf leaf)
+    protected override bool Reads(FrameViewLeaves.Leaf leaf)
     {
         string[] segments = [.. leaf.Segments.Select(NativeHeaderWriter.Snake)];
         if (Regex.IsMatch(_code, Chain(segments))) return true;
@@ -217,11 +218,11 @@ internal sealed class CppClientReader : ClientReader
         const string VocabFile = "rg_vocab.py";
         string? vocabFile = _scripts.FirstOrDefault(f => Path.GetFileName(f) == VocabFile);
         string handlers = string.Join('\n', _scripts.Where(f => f != vocabFile)
-            .Select(f => string.Join('\n', FrontiereMateriauxScenarios.CodeLines(f, "#")))
+            .Select(f => string.Join('\n', MateriauxLecture.CodeLines(f, "#")))
             .Where(code => code.Contains("HANDLERS", StringComparison.Ordinal)));
         Dictionary<string, string[]> listed = [];
         if (vocabFile is not null)
-            foreach (Match entry in Regex.Matches(string.Join('\n', FrontiereMateriauxScenarios.CodeLines(vocabFile, "#")), @"[""'](\w+)[""']\s*:\s*[\(\[]([^\)\]]*)[\)\]]"))
+            foreach (Match entry in Regex.Matches(string.Join('\n', MateriauxLecture.CodeLines(vocabFile, "#")), @"[""'](\w+)[""']\s*:\s*[\(\[]([^\)\]]*)[\)\]]"))
                 listed[entry.Groups[1].Value] = [.. Regex.Matches(entry.Groups[2].Value, @"\w+").Select(m => m.Value)];
 
         List<string> errors = [], noHandler = [];

@@ -20,10 +20,6 @@ internal static class MateriauxNativeChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("frontière : Godot ne lit pas materials_look.json (jetons hors liste justifiée, chaque propriété de Roles et Values lue par Godot)", FrontiereMateriauxScenarios.VerifyGodotDoesNotRead);
-        c.Run("frontière : rôles de la description (listes égales aux anciennes expressions de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyRoles);
-        c.Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyValues);
-        c.Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
         c.Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
         c.Run("vocabulaire : drapeaux au vent (chaque nœud animé est un seul drapeau, 10 m au plus)", VocabulaireScenarios.VerifyFlagSize);
         c.Run("rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)", RenduReglagesScenarios.VerifyCatalog);
@@ -31,7 +27,6 @@ internal static class MateriauxNativeChecks
         c.Run("rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)", RenduReglagesScenarios.VerifyPerfOverlay);
         c.Run("rendu : particules réglées par l'hôte (densité, portée des gerbes, capacité, éclairage, Auto en Haut)", ParticuleScenarios.Reglages);
         c.Run("vocabulaire : tous les clients (chaque valeur traitée par chaque client du registre, vocabulaire importé à jour)", VocabulaireScenarios.VerifyAllClients);
-        c.Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
         c.Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
         c.Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)", NativeHostScenarios.VerifyParticles);
         c.Run("natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)", NativeHostScenarios.VerifyGroundFields);

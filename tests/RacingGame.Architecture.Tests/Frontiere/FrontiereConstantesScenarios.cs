@@ -1,8 +1,10 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 83 prompt 06 : chaque constante de <c>PresentationConstants</c> est lue par les deux clients (Godot : <c>PresentationConstants.&lt;Nom&gt;</c> ;
@@ -39,9 +41,9 @@ internal static class FrontiereConstantesScenarios
 
     public static void Verify()
     {
-        string godot = ReadAll(GameHostScenarios.FindClientSources(), ".cs");
-        string unrealRoot = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "clients", "RacingGame.Client.Unreal");
-        string unreal = ReadAll(Path.Combine(unrealRoot, "Source"), ".cpp", ".h") + ReadAll(Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "tools", "unreal"), ".py");
+        string godot = ReadAll(Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot"), ".cs");
+        string unrealRoot = Path.Combine(TestPaths.Repository, "src", "clients", "RacingGame.Client.Unreal");
+        string unreal = ReadAll(Path.Combine(unrealRoot, "Source"), ".cpp", ".h") + ReadAll(Path.Combine(TestPaths.Repository, "tools", "unreal"), ".py");
         FieldInfo[] fields = typeof(PresentationConstants).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToArray();
         Require(fields.Length == 40, $"{fields.Length} constantes de PresentationConstants (attendu 40)");
         List<string> missing = [];

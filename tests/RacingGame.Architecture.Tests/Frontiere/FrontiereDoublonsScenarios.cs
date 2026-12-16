@@ -1,8 +1,10 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Garde-fous contre une règle ou une formule de présentation recopiée d'un client à l'autre (loi de phase de la lune, température de couleur, courbe de
@@ -14,7 +16,7 @@ internal static class FrontiereDoublonsScenarios
 {
     private static ClientSource Client(string name) => ClientRegistry.All.Single(c => c.Name == name);
 
-    private static string Repository() => Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+    private static string Repository() => TestPaths.Repository;
 
     private static bool IsOutput(string file)
     {
@@ -119,7 +121,7 @@ internal static class FrontiereDoublonsScenarios
             $"auto-test : l'ancienne loi de la lune (0.026, 4e-9) n'est pas signalée : {string.Join(" ; ", probe)}");
         Require(Duplicates([("Probe.cs", "x = 0.5; // 0.026 4e-9")], [("Probe.cpp", "y = 0.5; /* 0.026 */")]).Count == 0, "auto-test : un commentaire ou une valeur courte est signalé");
 
-        string path = Path.Combine(Repository(), "src", "RacingGame.Physics.Headless", BaselineFile);
+        string path = Path.Combine(TestPaths.Repository, "tests", "RacingGame.Architecture.Tests", "Data", BaselineFile);
         Dictionary<string, string> baseline = [];
         foreach (string line in File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#'))
         {
@@ -215,7 +217,7 @@ internal static class FrontiereDoublonsScenarios
     public static void VerifyGrassTableSize()
     {
         int samples = SceneConstants.GrassDensitySamples;
-        string shader = Directory.GetFiles(GameHostScenarios.FindClientSources(), "GrassBlades.gdshader", SearchOption.AllDirectories).Single(f => !IsOutput(f));
+        string shader = Directory.GetFiles(Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot"), "GrassBlades.gdshader", SearchOption.AllDirectories).Single(f => !IsOutput(f));
         string code = StripComments(shader, File.ReadAllText(shader));
         Match size = Regex.Match(code, @"uniform\s+float\s+density_table\s*\[\s*(\d+)\s*\]");
         Require(size.Success && int.Parse(size.Groups[1].Value, CultureInfo.InvariantCulture) == samples, $"GrassBlades.gdshader : taille de density_table {(size.Success ? size.Groups[1].Value : "absente")} (SceneConstants.GrassDensitySamples = {samples})");

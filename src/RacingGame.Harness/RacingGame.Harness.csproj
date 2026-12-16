@@ -5,6 +5,7 @@
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
     <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
+    <ProjectReference Include="..\RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" />
     <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
   </ItemGroup>

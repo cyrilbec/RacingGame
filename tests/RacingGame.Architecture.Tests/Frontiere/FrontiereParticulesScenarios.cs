@@ -1,6 +1,8 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Text.RegularExpressions;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 81 : les rendus des deux clients (émissions des pneus, gerbes, flux Niagara) sont alimentés par <c>ParticleSpawns</c> seul : un client
@@ -16,7 +18,7 @@ internal static class FrontiereParticulesScenarios
     /// <summary>Jetons qu'un fichier de rendu doit porter : <c>ParticleSpawns</c> (Godot), <c>rg_host_particle_spawns</c> (Unreal), <c>ParticleLooks</c> et <c>rg_host_particle_looks</c>.</summary>
     private const string GodotSpawns = "ParticleSpawns", GodotLooks = "ParticleLooks", UnrealSpawns = "rg_host_particle_spawns", UnrealLooks = "rg_host_particle_looks";
 
-    private static string RepoRoot() => Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+    private static string RepoRoot() => TestPaths.Repository;
 
     /// <summary>Fichiers de rendu des deux clients, relatifs à la racine du dépôt, avec le chemin de lecture (<c>/</c>).</summary>
     private static string[] RenderFiles(string root)

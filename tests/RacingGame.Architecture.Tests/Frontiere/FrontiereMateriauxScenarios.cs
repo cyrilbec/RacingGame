@@ -1,3 +1,6 @@
+using static RacingGame.Harness.MateriauxLecture;
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
@@ -6,7 +9,7 @@ using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Scene;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 74 : rôles et valeurs de <c>materials_look.json</c> publiés par la description de scène (A : Godot ne relit plus le fichier ;
@@ -29,19 +32,14 @@ internal static class FrontiereMateriauxScenarios
     private static readonly string[] Tokens =
         ["materials_look", "SurfaceFamilies.FileName", "ReadLookObject", "materials.json", "road_materials.json", "species.json", "assets.json"];
 
-    private static IContentStore Store() => new DirectoryContentStore(GameHostScenarios.FindClientRoot());
-
-    internal static string RepoRoot() => Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
-
-    internal static IEnumerable<string> CodeLines(string file, string commentPrefix) =>
-        File.ReadLines(file).Where(l => !l.TrimStart().StartsWith(commentPrefix, StringComparison.Ordinal));
+    private static IContentStore Store() => new DirectoryContentStore(TestPaths.Content);
 
     // ---- A ----
 
     /// <summary>Godot ne lit <c>materials_look.json</c>, <c>materials.json</c>, <c>road_materials.json</c>, <c>species.json</c> ni <c>assets.json</c> que dans les fichiers de la table (vide) ; chaque propriété de Roles, de Values et du vocabulaire (<c>Look</c>) est lue par Godot.</summary>
     public static void VerifyGodotDoesNotRead()
     {
-        string sources = GameHostScenarios.FindClientSources();
+        string sources = Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot");
         string[] files = [.. Directory.GetFiles(sources, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/"))];
         List<string> reads = [];
@@ -114,12 +112,6 @@ internal static class FrontiereMateriauxScenarios
         }
         Require(errors.Count == 0, string.Join(" ; ", errors));
         Console.WriteLine($"    valeurs : {Stages.Length} circuits, {ValueKeys.Length} champs chacun, écart zéro");
-    }
-
-    internal static string N(float v)
-    {
-        if (v == 0f) v = 0f;
-        return v.ToString("0.####", CultureInfo.InvariantCulture);
     }
 
     private static string Floats(IEnumerable<float> v) => string.Join(",", v.Select(N));

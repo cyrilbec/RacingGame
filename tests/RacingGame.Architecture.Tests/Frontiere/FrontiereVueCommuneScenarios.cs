@@ -1,6 +1,9 @@
+using RacingGame.HeaderGenerator;
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Text.RegularExpressions;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 73 : Godot et Unreal lisent la même vue. Trois scénarios sur les tables d'exceptions de
@@ -20,7 +23,7 @@ internal static class FrontiereVueCommuneScenarios
 
     private static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> Tables() =>
     [
-        ("ReadElsewhere", FrontiereClientScenarios.ReadElsewhere),
+        ("ReadElsewhere", FrameViewLeaves.ReadElsewhere),
     ];
 
     /// <summary>A : aucune valeur de table ne contient « transitoire » et aucune table PendingPlan* n'existe.</summary>
@@ -39,7 +42,7 @@ internal static class FrontiereVueCommuneScenarios
     /// <summary>B : toute exception de lecture hors [hôte] et [contrat] n'est lue par Unreal sous aucun nom ; une clé [hôte] a sa feuille dans le fichier cité.</summary>
     public static void VerifyBothClients()
     {
-        string src = Path.GetDirectoryName(Path.GetDirectoryName(GameHostScenarios.FindClientSources()))!;
+        string src = Path.GetDirectoryName(Path.GetDirectoryName(Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot")))!;
         string hostDirectory = Path.Combine(src, "RacingGame.Host");
         string unrealSources = Path.Combine(src, "clients", "RacingGame.Client.Unreal", "Source");
         List<string> problems = [];
@@ -50,7 +53,7 @@ internal static class FrontiereVueCommuneScenarios
                 string normalized = file.Replace("\\", "/");
                 if ((file.EndsWith(".h") || file.EndsWith(".cpp")) && !normalized.Contains("/Tests/")) unreal.Add((file, File.ReadAllText(file)));
             }
-        foreach ((string field, string reason) in FrontiereClientScenarios.ReadElsewhere)
+        foreach ((string field, string reason) in FrameViewLeaves.ReadElsewhere)
         {
             string[] segments = field.Split('.');
             string leaf = segments[^1];
@@ -85,7 +88,7 @@ internal static class FrontiereVueCommuneScenarios
     public static void VerifyGodotSettings()
     {
         List<string> found = [];
-        foreach (string file in Directory.GetFiles(GameHostScenarios.FindClientSources(), "*.cs", SearchOption.AllDirectories))
+        foreach (string file in Directory.GetFiles(Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot"), "*.cs", SearchOption.AllDirectories))
         {
             string normalized = file.Replace("\\", "/");
             if (normalized.Contains("/obj/") || normalized.Contains("/bin/")) continue;

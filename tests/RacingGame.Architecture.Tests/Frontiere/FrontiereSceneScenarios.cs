@@ -1,8 +1,10 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Numerics;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Scene;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Équivalence de la description de scène du cœur (<c>RacingGame.Frontend.Scene</c>) avec les règles de Godot. Les valeurs attendues sont
@@ -173,7 +175,7 @@ internal static class FrontiereSceneScenarios
         foreach (string id in new[] { "sebring", "long_beach", "daytona", "road_atlanta" })
         {
             using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(
-                File.ReadAllBytes(Path.Combine(GameHostScenarios.FindClientRoot(), StageCatalog.PackageDirectory(id), "materials_look.json")));
+                File.ReadAllBytes(Path.Combine(TestPaths.Content, StageCatalog.PackageDirectory(id), "materials_look.json")));
             System.Text.Json.JsonElement json = document.RootElement;
             RacingGame.Host.StageSceneInfo scene = RacingGame.Host.SessionInfoBuilder.StageScene(store, id) ?? throw new InvalidOperationException($"{id} : description illisible");
             RacingGame.Host.SurfaceLayer[] published = [.. scene.Look!.Layers.Where(l => l.Kind == RacingGame.Host.SurfaceLayerKind.RoadTone)];
@@ -280,7 +282,7 @@ internal static class FrontiereSceneScenarios
         }
     }
 
-    private static IContentStore Store() => new DirectoryContentStore(GameHostScenarios.FindClientRoot());
+    private static IContentStore Store() => new DirectoryContentStore(TestPaths.Content);
 
     private static bool Equal(float? actual, float? expected) =>
         actual is null ? expected is null : expected is not null && MathF.Abs(actual.Value - expected.Value) < 1e-6f;

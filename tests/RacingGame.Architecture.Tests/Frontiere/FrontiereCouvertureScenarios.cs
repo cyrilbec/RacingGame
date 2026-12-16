@@ -1,6 +1,8 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 ﻿using System.Text.RegularExpressions;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>Plan 84, prompt 02 : chaque client du registre utilise chaque export de <c>rg_host.h</c> et affecte chaque option de session.</summary>
 internal static class FrontiereCouvertureScenarios
@@ -23,7 +25,7 @@ internal static class FrontiereCouvertureScenarios
 
     public static void Verify(ClientSource client)
     {
-        string header = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "RacingGame.Host.Native", "include", "rg_host.h");
+        string header = Path.Combine(TestPaths.Repository, "src", "RacingGame.Host.Native", "include", "rg_host.h");
         string[] exports = [.. Regex.Matches(File.ReadAllText(header), @"\b(rg_\w+)\s*\(").Select(m => m.Groups[1].Value).Distinct()];
         Require(exports.Length > 40, $"{exports.Length} exports lus dans rg_host.h");
         IClientReader reader = ClientReader.For(client);

@@ -1,8 +1,10 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Numerics;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Scene;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Données de <c>model.tscn</c> que le client Unreal lisait lui-même (<c>RacingTscn</c>) et que la description de véhicule porte désormais :
@@ -90,7 +92,7 @@ internal static class FrontiereSceneVehiculeScenarios
 
     public static void Verify()
     {
-        IContentStore store = new DirectoryContentStore(GameHostScenarios.FindClientRoot());
+        IContentStore store = new DirectoryContentStore(TestPaths.Content);
         foreach (string id in store.ListDirectories("vehicles"))
         {
             Require(Vehicles.TryGetValue(id, out VehicleExpected? expected), $"voiture inattendue : {id}");

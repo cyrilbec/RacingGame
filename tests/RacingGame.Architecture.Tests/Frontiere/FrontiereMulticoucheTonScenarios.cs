@@ -1,6 +1,8 @@
+using RacingGame.Harness;
+using RacingGame.Tests.Support;
 using System.Text.RegularExpressions;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 124 : un calque <c>RoadTone</c> dont le <c>match</c> désigne un matériau multicouche (<c>ac_ml_*</c> : asphalte de Sebring, Daytona,
@@ -9,14 +11,14 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class FrontiereMulticoucheTonScenarios
 {
-    private static string Repository() => Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+    private static string Repository() => TestPaths.Repository;
 
     /// <summary>Texte d'un fichier sans commentaires de ligne.</summary>
     private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"(?m)^\s*(//|#).*$|\s(//|#)\s.*$", "");
 
     public static void VerifyMultilayerRoadTone()
     {
-        string godot = GameHostScenarios.FindClientSources();
+        string godot = Path.Combine(TestPaths.Source, "clients", "RacingGame.Client.Godot");
         string shader = Code(Path.Combine(godot, "Track", "AcMultilayer.gdshader"));
         Require(Regex.IsMatch(shader, @"uniform\s+mat3\s+color_tone\s*=\s*mat3\(\s*1\.0\s*\)"), "AcMultilayer.gdshader : uniform mat3 color_tone (identité par défaut) absent");
         Require(Regex.IsMatch(shader, @"max\(\s*color_tone\s*\*\s*albedo\b"), "AcMultilayer.gdshader : la matrice color_tone n'est pas appliquée à l'albédo (c' = max(M x c, 0))");
