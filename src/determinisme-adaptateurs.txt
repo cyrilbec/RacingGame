@@ -6,6 +6,7 @@
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.SuiteRunner;lanceur : durées affichées, ordre de lancement, délai de garde
 RacingGame.Harness;RacingGame.Harness.HeadlessEnvironment;banc : fixe la culture, attente avec délai de garde
 RacingGame.DevTools;RacingGame.DevTools.DrainageMapTool;outil hors suite (--build-drainage-map)
+RacingGame.DevTools;RacingGame.DevTools.ReferenceRecordTool;outil hors suite : date du journal des références (--reference-record)
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.CostBench;banc : coût des pas
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.BirdBench;banc : coût des oiseaux
 RacingGame.DevTools;RacingGame.DevTools.FfbPhysicsBenchmark;banc : coût du retour de force

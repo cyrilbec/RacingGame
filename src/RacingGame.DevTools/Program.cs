@@ -14,6 +14,10 @@ HeadlessEnvironment.Apply();
 if (args.FirstOrDefault() == SessionWriter.Flag)
     return SessionWriter.Run(args[1..]);
 
+// --reference-record : réécriture des courses de référence (plan 127).
+if (args.Contains(ReferenceRecordTool.Flag, StringComparer.Ordinal))
+    return ReferenceRecordTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 

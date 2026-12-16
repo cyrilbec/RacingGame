@@ -15,5 +15,5 @@ public static class ReferenceCatalog
     /// <summary>Vide jusqu'au prompt 05.</summary>
     public static IReadOnlyList<IReferenceCourse> All { get; } = [];
 
-    public static IReferenceCourse Get(string id) => throw new NotImplementedException();
+    public static IReferenceCourse Get(string id) => All.FirstOrDefault(c => c.Id == id) ?? throw new ArgumentException($"Course de référence inconnue : {id}.");
 }
