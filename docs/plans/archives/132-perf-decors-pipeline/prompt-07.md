@@ -1,0 +1,12 @@
+# Prompt 07 — Unreal : regroupement à l'import
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-decor.md](contrat-decor.md), [contrat-preuves.md](contrat-preuves.md).
+
+- Objectif : l'import Unreal applique le plan publié (section « Unreal » du contrat) : fusion des petits objets par zone, instances pour les maillages répétés. Aucune règle recopiée : le script lit `sceneryPlan`.
+- Fichiers de départ (symboles Python, cherchés par grep dans `tools/unreal/` : le contrôle `--symboles` ne lit que `src/`, ses `ABSENT` sont attendus) : `tools/unreal/rg_scene.py` (nouvel accesseur `scenery_plan(scene)` sur le modèle de `trackside_models` et `_stage_block`), `tools/unreal/import_content.py` (`build_map` : la pose des `StaticMeshActor`, `configure_stage_mesh`, `ground.nom_asset` ; appel de `rg_scenery.apply` après la pose des maillages et avant `look.lights`), nouveau `tools/unreal/rg_scenery.py` (`members(group, assets)` pur, `import unreal` seulement dans `apply`), nouveau `tools/unreal/test_rg_scenery.py` (pytest, sans Unreal ; modèle : `tools/content/test_check_flore.py`).
+- API Unreal (à vérifier, repli = groupe compté `ignores`, jamais d'exception qui arrête l'import) : `unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).merge_static_mesh_actors(actors, options)` (options : détruire les sources, paquet `/Game/Imported/Stages/<stage>/Merged/<id>`) ; instances : `actor.add_component_by_class(unreal.InstancedStaticMeshComponent, …)` puis `add_instances`.
+- Tests d'abord (`test_rg_scenery.py`) : groupe `Merge` de 3 noms dont un introuvable dans `assets` -> 2 membres et 1 ignoré ; groupe `Instance` dont les noms résolvent des assets différents -> membres ignorés ; `nom_asset` appliqué aux noms (`a.b c` -> `a_b_c`) ; plan vide -> aucune action. Écrire, constater l'échec, puis coder.
+- Contrôles : `./tools/test.ps1 -Palier python` (preuve 10), `./tools/unreal/prepare.ps1` puis `./tools/unreal/build.ps1` et `./tools/unreal/test.ps1`, puis `./tools/unreal/import-content.ps1 -Stage sebring` (preuve 11 ; `qwinsta` `>console`, aucune autre instance Godot ou Unreal). Plantage de démarrage D3D12 (EXCEPTION_ACCESS_VIOLATION, préexistant) : consigner, ne pas diagnostiquer, preuve 11 parquée ; le prompt reste `Fait` si 10 et la compilation passent.
+- Critère de sortie : preuve 10 ; preuve 11 (ou son parcage consigné) ; ligne `RG_IMPORT decor` relevée dans « Acquis ».

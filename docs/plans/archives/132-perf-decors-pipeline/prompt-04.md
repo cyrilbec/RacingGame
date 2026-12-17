@@ -1,0 +1,11 @@
+# Prompt 04 — Description de scène : lecture du GLB et publication du plan
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-decor.md](contrat-decor.md), [contrat-preuves.md](contrat-preuves.md).
+
+- Objectif : le cœur lit les nœuds de décor du GLB, calcule le plan et le publie (`StageSceneInfo.Scenery`, JSON `sceneryPlan`). Version du JSON inchangée.
+- Fichiers de départ : `src/RacingGame.Frontend/Scene/GlbInfo.cs` (ajouter `SceneryNodes()` : nœuds, maillages, accesseurs `POSITION` `min`/`max` et d'indices, matériaux `alphaMode`, matrice ou TRS composés avec les parents ; section « Entrées du cœur »), `src/RacingGame.Frontend/Scene/StageSceneDescription.cs` (`Describe` : propriété `SceneryNodes` avec le drapeau `Excluded` calculé depuis `Roles`, `MaterialClasses`, `ReplacedMaterials`, `Look.Nodes`, `NightLights` ; repérer par grep les nœuds de visuels mobiles à exclure), `src/RacingGame.Host/SessionInfoBuilder.cs` (appeler `SceneryPlanner.Plan(d.SceneryNodes, SceneRules.SmallSceneryMeters)`), `src/RacingGame.Host.Contract/SceneInfo.cs` (`StageSceneryInfo`, `SceneryGroupInfo`, champ `Scenery` en fin de `StageSceneInfo` ; membres publics conformes à `RG1003`, modèle `RibbonInfo`), `src/RacingGame.Host.Native/SceneDescriptionJson.cs` (clé `sceneryPlan`, `kind` en `"merge"`/`"instance"`).
+- Scénario natif : dans `src/RacingGame.Harness/NativeHostScenarios.Scene.cs`, libellé exact « décor : plan de regroupement publié » (Sebring) : clé présente, `zoneMeters` 120, aucun nom dans deux groupes, tout groupe `merge` d'au moins 2 nœuds ; ajouter `sceneryPlan` à la liste de clés vérifiées de la description. Si un contrôle de couverture du client de référence (`tools/reference_client/besoins.json`) échoue, compléter l'entrée voisine.
+- Contrôles : `RG_ONLY="décor : plan de regroupement"` (preuve 3 ; commande de lancement ciblé : `docs/regles-agents.md`, section « Validation »), `./tools/test.ps1 -Palier unit,architecture`. Consigner la taille du JSON de `sceneryPlan` et la durée d'une description de Sebring (mesure d'un seul appel) ; plus de 5 Mo ou plus de 5 s ajoutées = `Bloqué (échec : taille ou durée du plan)`.
+- Critère de sortie : preuves 3 et 4 (hors ligne du réglage 117, prompt 05). « Acquis » : taille, durée, nombre de groupes `merge` et `instance` de Sebring.

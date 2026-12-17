@@ -1,0 +1,12 @@
+# Prompt 05 — Client Unreal : cache statique d'ombres et retrait du motif « Sans effet »
+
+Modèle : Sonnet, thinking low
+
+Contrats à lire : [contrat-precalcul.md](contrat-precalcul.md), [contrat-preuves.md](contrat-preuves.md).
+
+- Résultat attendu : sous Unreal, `StaticShadows` décidé à 1 pose le cache statique séparé des ombres virtuelles ; l'option n'est plus annoncée « Sans effet ». Comportements existants touchés : `ApplyQuality`, ombres virtuelles du soleil. Aucune table, aide, contrat ni en-tête C modifiés.
+- Fichiers de départ : `src/clients/RacingGame.Client.Unreal/Source/RacingGame/RacingRenderSettings.cpp` (`case` neutre de `StaticShadows`, accès `RacingRender::Decided`), `Source/RacingGame/Tests/RenderSettingsTest.cpp`, `tools/unreal/rg_scene.py` et `tools/unreal/import_content.py` (mobilité des composants du décor), `src/RacingGame.Host/Options/OptionCatalog.RenderRules.cs` (ligne `StaticShadows`), `tests/RacingGame.Host.Tests/Rendu/RenduReglagesScenarios.cs` (assertion éventuelle sur la ligne).
+- Écrire d'abord l'assertion de `RenderSettingsTest.cpp` (preuve 8 : décidé 1 donne `r.Shadow.Virtual.Cache.StaticSeparate` = 1, 0 donne 0, la variable existe dans cette version d'Unreal : `FindConsoleVariable` non nul), la voir échouer, puis implémenter le `case` (un commentaire « lu par … » n'est pas suffisant : le contrôle « rendu : réglages traités par les deux clients » exige l'application effective).
+- Mobilité : par `Select-String`, vérifier si les composants du décor sont créés `Static` ou `Movable` à l'import (`rg_scene.py`) ; `Movable` pour des objets fixes : les passer à `Static` dans le seul chemin d'import du décor de spéciale (pas les voitures, pas les fonctions de fusion du plan 132) et le consigner dans `contrat-precalcul.md`.
+- Hôte : supprimer la ligne `StaticShadows` de `OptionCatalog.RenderRules.cs` (suppression pure) et corriger l'assertion de test qui l'attendait, avec la raison dans le commit.
+- Contrôle : `./tools/unreal/prepare.ps1`, `./tools/native/publish-host.ps1` si le script de build l'exige, `./tools/unreal/build.ps1` (G6 compris), `./tools/unreal/test.ps1` (`RacingGame.Render.Settings`) ; `./tools/test.ps1 -Palier unit,architecture`. Unreal ne démarre pas en fenêtre sur cette machine : planter à la création de fenêtre n'est pas un échec du prompt, mais un test `-nullrhi` qui ne démarre pas est signalé comme `non exécuté`, build et palier restent obligatoires.
