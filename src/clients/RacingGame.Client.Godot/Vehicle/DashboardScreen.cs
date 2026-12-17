@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Godot;
+using RacingGame.Client.Godot.Gameplay;
 using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
@@ -24,6 +25,7 @@ internal sealed partial class DashboardScreen : Control
     private bool _noticeDrawn;
     // Cases lues par chaque page (calques compris), la dernière entrée pour une page sans mise en page : seules elles décident d'un redessin.
     private int[]?[]? _slots;
+    private readonly Utf8TextCache[] _texts = new Utf8TextCache[DashElements.MaxElements];
 
     /// <param name="lapTimer">Second écran : sa page est <c>LapTimerPage</c> au lieu de <c>Page</c>.</param>
     /// <param name="packageDirectory">Dossier du paquet du véhicule, base des chemins de police et d'images.</param>
@@ -150,7 +152,7 @@ internal sealed partial class DashboardScreen : Control
                 if (e.StrokeWidth > 0f && secondary.A > 0f) DrawRect(box, secondary, false, e.StrokeWidth);
                 break;
             case DashboardPrimitiveKind.Text:
-                DrawText(e, e.FixedText ?? view.Text.Text(), color);
+                DrawText(e, e.FixedText ?? _texts[e.Slot].Read(in view.Text), color);
                 break;
             case DashboardPrimitiveKind.Bar:
                 DrawBar(box, e.Direction, view.Value, color, secondary);

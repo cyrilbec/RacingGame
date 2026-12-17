@@ -1,7 +1,11 @@
 // Shared by CarSurface and CarGlass: car frame, surface state uniforms, noise, dirt and rain droplets.
 // Car frame: model positions and normals (X right, Y up, Z back), in metres.
 
-uniform mat4 car_world_to_local = mat4(1.0);
+// World-to-car transform (affine), as three rows: a vec4 uniform costs no managed allocation on the C# side, a mat4 does.
+uniform vec4 car_world_to_local_row0 = vec4(1.0, 0.0, 0.0, 0.0);
+uniform vec4 car_world_to_local_row1 = vec4(0.0, 1.0, 0.0, 0.0);
+uniform vec4 car_world_to_local_row2 = vec4(0.0, 0.0, 1.0, 0.0);
+#define car_world_to_local transpose(mat4(car_world_to_local_row0, car_world_to_local_row1, car_world_to_local_row2, vec4(0.0, 0.0, 0.0, 1.0)))
 uniform float ground_y = 0.0;
 uniform vec3 wheel_center[4];
 uniform float wheel_radius = 0.0;

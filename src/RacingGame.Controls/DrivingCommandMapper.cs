@@ -51,6 +51,13 @@ public sealed class DrivingCommandMapper
     private readonly List<GearRequest> _gearRequests = [];
     private readonly List<DrivingSideAction> _sideActions = [];
     private readonly DrivingFrame _frame;
+    // Tampons conservés d'une image à l'autre : Map n'alloue rien en régime établi.
+    private readonly ResolvedControls _resolved = new();
+    private readonly List<ControlAction> _gates2 = [];
+    private readonly List<int> _heldGears = [];
+    private readonly HashSet<DeviceIdentity> _heldGearDevices = [];
+    private static readonly string[] WiperNotices =
+        [.. Enum.GetValues<WiperMode>().Select(mode => $"Essuie-glace : {WiperModeName(mode)}")];
 
     public DrivingCommandMapper(CommandGates gates)
     {
@@ -71,15 +78,21 @@ public sealed class DrivingCommandMapper
     {
         var profile = input.Profile;
         _available.Clear();
-        foreach (var sample in input.Samples)
+        IReadOnlyList<DeviceSample> samples = input.Samples;
+        for (int i = 0; i < samples.Count; i++)
+        {
+            DeviceSample sample = samples[i];
             if (sample.Device.IsAvailable) _available[sample.Device.Identity] = sample;
+        }
         _gates.ReleaseUnheld(_available);
-        var resolved = BindingResolver.Resolve(profile, _gates.GatePedals(profile, input.Samples));
-        var gates = profile.Transmission == TransmissionMode.HPattern ? CommandGates.HeldGateActions(profile).ToArray() : [];
-        var heldGearDevices = CommandGates.ConnectedGearDevices(resolved, gates);
-        int[] heldGears = _gates.HeldGears(resolved, gates);
+        var resolved = BindingResolver.Resolve(profile, _gates.GatePedals(profile, samples), _resolved);
+        if (profile.Transmission == TransmissionMode.HPattern) CommandGates.HeldGateActions(profile, _gates2);
+        else _gates2.Clear();
+        CommandGates.ConnectedGearDevices(resolved, _gates2, _heldGearDevices);
+        _gates.HeldGears(resolved, _gates2, _heldGears);
+        List<int> heldGears = _heldGears;
         HPatternStatus hStatus = input.GearConfirmationRequired ? HPatternStatus.AwaitingConfirmation
-            : heldGears.Length > 1 ? HPatternStatus.Conflict : HPatternStatus.None;
+            : heldGears.Count > 1 ? HPatternStatus.Conflict : HPatternStatus.None;
 
         bool left = _gates.IsDown(resolved.Get(ControlActionKind.SteerLeft));
         bool right = _gates.IsDown(resolved.Get(ControlActionKind.SteerRight));
@@ -107,7 +120,7 @@ public sealed class DrivingCommandMapper
                 _gates.IsBlocked(press.Device, press.Input)) continue;
             foreach (var row in profile.Bindings)
             {
-                if (!ControlCatalog.Get(row.Action).IsAvailable(profile.Transmission)) continue;
+                if (!ControlCatalog.IsAvailable(row.Action, profile.Transmission)) continue;
                 var action = resolved.Get(row.Action);
                 var binding = CommandGates.SlotMatches(action.Primary, press.Device, press.Input) ? action.Primary
                     : CommandGates.SlotMatches(action.Secondary, press.Device, press.Input) ? action.Secondary : null;
@@ -146,7 +159,7 @@ public sealed class DrivingCommandMapper
                     case ControlActionKind.WiperModeCycle:
                         // Off → Intermittent → Low → High → Off (bouclage).
                         Wipers = (WiperMode)(((int)Wipers + 1) % 4);
-                        _sideActions.Add(new(row.Action.Kind, $"Essuie-glace : {WiperModeName(Wipers)}"));
+                        _sideActions.Add(new(row.Action.Kind, WiperNotices[(int)Wipers]));
                         break;
                     case ControlActionKind.WiperSweep:
                         wiperSweep = true;
@@ -196,10 +209,10 @@ public sealed class DrivingCommandMapper
             DigitalThrottle = throttle.Digital,
             DigitalBrake = brake.Digital,
             DigitalClutch = clutch.Digital,
-            HeldGear = heldGears.Length == 1 && hStatus == HPatternStatus.None ? heldGears[0] : null,
+            HeldGear = heldGears.Count == 1 && hStatus == HPatternStatus.None ? heldGears[0] : null,
             HStatus = hStatus
         };
-        _frame.HeldGearDevices = heldGearDevices;
+        _frame.HeldGearDevices = _heldGearDevices;
         _frame.ResetRequested = resetRequested;
         _frame.ToggleInputHud = toggleInputHud;
         return _frame;
@@ -231,8 +244,9 @@ public sealed class DrivingCommandMapper
     private void SortPresses(IReadOnlyList<DevicePress> presses)
     {
         _sorted.Clear();
-        foreach (var press in presses)
+        for (int i = 0; i < presses.Count; i++)
         {
+            DevicePress press = presses[i];
             int index = _sorted.Count;
             while (index > 0 && _sorted[index - 1].Timestamp > press.Timestamp) index--;
             _sorted.Insert(index, press);

@@ -29,6 +29,9 @@ public partial class MinimalHud : CanvasLayer
     private Label? _notice;
     private double _noticeRemaining;
     private SuspensionHubView? _suspensionHub;
+    private Utf8TextCache _weatherText, _speedText, _rpmText, _gearText, _stageText, _fuelText, _steeringText, _roadWheelsText;
+    private string? _weatherShown, _speedShown, _rpmShown, _gearShown, _fuelShown, _stageSource, _steeringSource, _roadWheelsSource;
+    private int _stageClockMinutes = -1;
 
     /// <summary>Suspension hub drawing: shown only on request, and then fed with the pose published by the solver. Hidden, nothing is read.</summary>
     internal void PresentSuspensionHub(bool visible, in RacingGame.Host.FrameView view, double delta)
@@ -217,14 +220,16 @@ public partial class MinimalHud : CanvasLayer
     {
         if (_weather is null) return;
         _weather.Visible = hud.WeatherVisible != 0;
-        if (hud.WeatherVisible != 0) _weather.Text = hud.Weather.Text();
+        if (hud.WeatherVisible == 0) return;
+        string weather = _weatherText.Read(in hud.Weather);
+        if (Utf8TextCache.Changed(ref _weatherShown, weather)) _weather.Text = weather;
     }
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
     {
         // The steering bar shows the angle applied to the car (PresentSteering), not the raw axis.
         if (_inputBars is not null) _inputBars.Visible = visible;
-        float[] values = [throttle, brake, clutch, handbrake];
+        ReadOnlySpan<float> values = [throttle, brake, clutch, handbrake];
         for (int i = 0; i < values.Length; i++)
         {
             _pedals[i].Value = Math.Clamp(values[i], 0f, 1f) * 100f;
@@ -237,7 +242,11 @@ public partial class MinimalHud : CanvasLayer
         float fraction = hud.SteeringFraction * 100f;
         if (_steeringLeft is not null) _steeringLeft.Value = Math.Max(0f, fraction);
         if (_steeringRight is not null) _steeringRight.Value = Math.Max(0f, -fraction);
-        if (_steeringAngle is not null) _steeringAngle.Text = $"{hud.Steering.Text()} · {hud.RoadWheels.Text()}";
+        string steering = _steeringText.Read(in hud.Steering), roadWheels = _roadWheelsText.Read(in hud.RoadWheels);
+        if (_steeringAngle is null || (ReferenceEquals(steering, _steeringSource) && ReferenceEquals(roadWheels, _roadWheelsSource))) return;
+        _steeringSource = steering;
+        _roadWheelsSource = roadWheels;
+        _steeringAngle.Text = $"{steering} · {roadWheels}";
     }
 
     private static StyleBoxFlat Flat(Color color) => new() { BgColor = color, CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 };
@@ -251,91 +260,41 @@ public partial class MinimalHud : CanvasLayer
         return $"{minutes / 60:00}:{minutes % 60:00}";
     }
 
+    private Color? _fuelColor;
+
     /// <summary>Fuel line published by the host; hidden when empty, orange while the low-fuel signal is active.</summary>
     internal void PresentFuel(in HudView hud)
     {
         if (_fuel is null) return;
-        string text = hud.Fuel.Text();
+        string text = _fuelText.Read(in hud.Fuel);
         _fuel.Visible = text.Length > 0;
         if (text.Length == 0) return;
-        _fuel.Text = text;
-        _fuel.AddThemeColorOverride("font_color", ToColor(hud.FuelColor));
+        if (Utf8TextCache.Changed(ref _fuelShown, text)) _fuel.Text = text;
+        // Nom en StringName conservé, couleur réécrite au changement seulement : aucune allocation par image.
+        Color color = ToColor(hud.FuelColor);
+        if (color == _fuelColor) return;
+        _fuelColor = color;
+        _fuel.AddThemeColorOverride(FontColor, color);
     }
 
     internal void Present(in FrameView view, string transmission, string? diagnostic)
     {
-        ref readonly TyresView tyres = ref view.Tyres;
-        ref readonly StageView stage = ref view.Stage;
-        // Absent data (presence bit at 0) reads as unavailable, like the null of the solver publication.
-        bool hasMeans = (tyres.Presence & 1) != 0, hasWear = (tyres.Presence & (1 << 2)) != 0;
-        bool hasCells = (tyres.Presence & (1 << 4)) != 0, hasFlatSpot = (tyres.Presence & (1 << 5)) != 0;
-        System.Numerics.Vector4 tireTemperaturesC = tyres.TemperatureC, tireWear01 = tyres.Wear01, optimalTemperatureC = tyres.OptimalTemperatureC,
-            tireFlatSpotDepthMm = tyres.FlatSpotDepthMm;
-
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
         ref readonly HudView hud = ref view.Hud;
-        _speed.Text = hud.Speed.Text();
-        _rpm.Text = hud.Rpm.Text();
-        _gear.Text = hud.Gear.Text();
-        _stageLine.Text = view.Sky.Mode == 1 ? $"{hud.Stage.Text()}  {LocalClock(in view.Sky)}" : hud.Stage.Text();
-        _status.Text = (stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
-        if (_activeAero is not null)
+        string speed = _speedText.Read(in hud.Speed), rpm = _rpmText.Read(in hud.Rpm), gear = _gearText.Read(in hud.Gear);
+        if (Utf8TextCache.Changed(ref _speedShown, speed)) _speed.Text = speed;
+        if (Utf8TextCache.Changed(ref _rpmShown, rpm)) _rpm.Text = rpm;
+        if (Utf8TextCache.Changed(ref _gearShown, gear)) _gear.Text = gear;
+        string stageName = _stageText.Read(in hud.Stage);
+        int clockMinutes = view.Sky.Mode == 1 ? (int)MathF.Round(view.Sky.LocalMinutes) % 1440 : -1;
+        if (!ReferenceEquals(stageName, _stageSource) || clockMinutes != _stageClockMinutes)
         {
-            _activeAero.Visible = tyres.AeroCount > 0;
-            if (tyres.AeroCount > 0)
-            {
-                string text = $"AÉRO  {tyres.AeroOpenings.X:P0}";
-                for (int index = 1; index < tyres.AeroCount; index++)
-                    text += $"  ·  {tyres.AeroOpenings[index]:P0}";
-                _activeAero.Text = text;
-            }
+            _stageSource = stageName;
+            _stageClockMinutes = clockMinutes;
+            _stageLine.Text = clockMinutes < 0 ? stageName : $"{stageName}  {LocalClock(in view.Sky)}";
         }
-        PresentPowertrain(in view.Powertrain);
-        System.Numerics.Vector4 windowValues = optimalTemperatureC;
-        bool frontWindowValid = hasCells && float.IsFinite(windowValues.X) &&
-            float.IsFinite(windowValues.Y) && windowValues.X < windowValues.Y;
-        bool rearWindowValid = hasCells && float.IsFinite(windowValues.Z) &&
-            float.IsFinite(windowValues.W) && windowValues.Z < windowValues.W;
-        for (int i = 0; i < _tireDrawings.Length; i++)
-        {
-            _tireDrawings[i].SetTireBands(in hud, i);
-            float mean = hasMeans ? tireTemperaturesC[i] : float.NaN;
-            bool validMean = float.IsFinite(mean);
-            Color meanColor = ToColor(hud.TireTiles[i]);
-            _tireTempLabels[i].Text = validMean ? $"{mean:0}°" : "—°";
-            _tireTempLabels[i].AddThemeColorOverride("font_color", meanColor);
-            float normalizedWear = hasWear && float.IsFinite(tireWear01[i]) ? Math.Clamp(tireWear01[i], 0f, 1f) : float.NaN;
-            // Plat au-delà de 0,1 mm : suffixe orange sur la ligne d'usure, rien sans donnée.
-            float flatMm = hasFlatSpot && float.IsFinite(tireFlatSpotDepthMm[i]) ? tireFlatSpotDepthMm[i] : float.NaN;
-            bool showFlat = flatMm > 0.1f;
-            string wearText = float.IsFinite(normalizedWear) ? $"{MathF.Round(normalizedWear * 100f):0}%" : "—%";
-            if (showFlat) wearText += string.Create(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), $" · plat {flatMm:0.0}");
-            _tireWearLabels[i].Text = wearText;
-            _tireWearLabels[i].AddThemeColorOverride("font_color", showFlat ? new Color(1f, 0.55f, 0.15f) : new Color(0.93f, 0.70f, 0.36f));
-        }
-        if (_tireOptimalLabel is not null)
-            _tireOptimalLabel.Text = $"AV {(frontWindowValid ? $"{windowValues.X:0}–{windowValues.Y:0}" : "—")} · " +
-                $"AR {(rearWindowValid ? $"{windowValues.Z:0}–{windowValues.W:0}" : "—")} °C";
-    }
-
-    /// <summary>Push-to-pass quota and hybrid charge published by the host (<see cref="PowertrainView"/>); hidden without either block.</summary>
-    private void PresentPowertrain(in PowertrainView powertrain)
-    {
-        if (_powertrain is null) return;
-        bool p2p = powertrain.PushToPassPresent != 0, hybrid = powertrain.HybridPresent != 0;
-        _powertrain.Visible = p2p || hybrid;
-        if (!_powertrain.Visible) return;
-        System.Globalization.CultureInfo fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
-        string text = "";
-        if (p2p)
-        {
-            string state = powertrain.PushToPassActive != 0 ? "ACTIF" : powertrain.PushToPassCooldownSeconds > 0f
-                ? string.Create(fr, $"attente {powertrain.PushToPassCooldownSeconds:0.0} s") : "prêt";
-            text = string.Create(fr, $"P2P  {powertrain.PushToPassRemainingSeconds:0.0} s · {state}");
-        }
-        if (hybrid)
-            text += (text.Length > 0 ? "   " : "") + string.Create(fr, $"CHARGE  {powertrain.HybridEnergy01 * 100f:0} % ({powertrain.HybridEnergyKj:0} kJ) · {powertrain.HybridPowerKw:+0;-0;0} kW");
-        _powertrain.Text = text;
+        PresentStatus(in view, transmission, diagnostic);
+        PresentTyreTexts(in view);
     }
 
     /// <summary>

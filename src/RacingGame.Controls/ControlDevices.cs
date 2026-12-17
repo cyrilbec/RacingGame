@@ -91,6 +91,45 @@ public static class DeviceMatcher
         return Match(candidates, oneIsCertain: false);
     }
 
+    /// <summary>
+    /// Même sélection que <see cref="Resolve"/> quand le résultat est <see cref="DeviceMatchStatus.Exact"/>, sans allocation :
+    /// l'échantillon de l'unique appareil reconnu, sinon <c>null</c> (absent ou à confirmer).
+    /// </summary>
+    internal static DeviceSample? ResolveExact(DeviceIdentity stored, IReadOnlyList<DeviceSample> samples)
+    {
+        int count = samples.Count;
+        bool hasPersistent = !string.IsNullOrWhiteSpace(stored.PersistentId);
+        if (hasPersistent)
+        {
+            DeviceSample? found = null;
+            int matches = 0;
+            for (int i = 0; i < count; i++)
+            {
+                DeviceSample sample = samples[i];
+                DeviceIdentity identity = sample.Device.Identity;
+                if (!DeviceIdentity.Same(identity.Backend, stored.Backend) ||
+                    !DeviceIdentity.Same(identity.PersistentId, stored.PersistentId)) continue;
+                if (matches++ == 0) found = sample;
+            }
+            if (matches != 0) return matches == 1 ? found : null;
+        }
+
+        DeviceSample? exact = null;
+        int exactCount = 0;
+        for (int i = 0; i < count; i++)
+        {
+            DeviceSample sample = samples[i];
+            DeviceIdentity identity = sample.Device.Identity;
+            if (!DeviceIdentity.Same(identity.Backend, stored.Backend) ||
+                !DeviceIdentity.Same(identity.InstanceId, stored.InstanceId) ||
+                !(!hasPersistent || string.IsNullOrWhiteSpace(identity.PersistentId)) ||
+                !(string.IsNullOrWhiteSpace(stored.ProductId) || string.IsNullOrWhiteSpace(identity.ProductId) ||
+                    DeviceIdentity.Same(identity.ProductId, stored.ProductId))) continue;
+            if (exactCount++ == 0) exact = sample;
+        }
+        return exactCount == 1 ? exact : null;
+    }
+
     private static DeviceMatch Match(ControlDevice[] candidates, bool oneIsCertain) => candidates.Length switch
     {
         0 => new(DeviceMatchStatus.Missing, null, candidates),

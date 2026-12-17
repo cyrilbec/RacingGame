@@ -129,22 +129,58 @@ public sealed partial class HostSettings : IHostSettings
 
     public bool HasRenderFile => File.Exists(Path.Combine(_directory, RenderSettingsFile.FileName));
 
-    public HostRenderQuality RenderQuality => RenderSettingsFile.Load(_directory).QualityValue;
+    public HostRenderQuality RenderQuality => RenderFile().QualityValue;
 
-    public HostDisplayMode DisplayMode => RenderSettingsFile.Load(_directory).DisplayValue;
+    public HostDisplayMode DisplayMode => RenderFile().DisplayValue;
 
-    public bool SetRenderQuality(HostRenderQuality quality) => RenderSettingsFile.Load(_directory).With(quality: quality).Save(_directory);
+    public bool SetRenderQuality(HostRenderQuality quality) => SaveRender(RenderSettingsFile.Load(_directory).With(quality: quality));
 
-    public bool SetDisplayMode(HostDisplayMode mode) => RenderSettingsFile.Load(_directory).With(display: mode).Save(_directory);
+    public bool SetDisplayMode(HostDisplayMode mode) => SaveRender(RenderSettingsFile.Load(_directory).With(display: mode));
+
+    private static readonly int AllRenderEffects = Enum.GetValues<HostRenderEffect>().Aggregate(0, (mask, e) => mask | 1 << (int)e);
+
+    private sealed record RenderCache(DateTime Stamp, long Length, RenderSettingsFile File);
+
+    /// <summary>Lectures servies par la copie entre deux interrogations du disque, pour une écriture venue d'un autre processus (sans horloge : RG2009).</summary>
+    private const int RenderCheckInterval = 120;
+
+    private RenderCache? _renderCache;
+    private string? _renderPath;
+    private int _renderReadsSinceCheck;
+    private int _renderGeneration;
+
+    /// <summary>
+    /// <c>render-settings.json</c>, relu seulement si le fichier a changé (date et taille) : les lectures par image ou par sondage
+    /// (rayon des billes) ne rouvrent plus le fichier. Toute écriture du processus invalide la copie aussitôt ; une écriture d'un autre
+    /// processus est vue au plus tard après <see cref="RenderCheckInterval"/> lectures (le disque n'est interrogé, avec allocation, qu'à cette cadence).
+    /// </summary>
+    private RenderSettingsFile RenderFile()
+    {
+        int generation = RenderSettingsFile.Generation;
+        if (_renderCache is { } fresh && generation == _renderGeneration && ++_renderReadsSinceCheck < RenderCheckInterval) return fresh.File;
+        _renderReadsSinceCheck = 0;
+        _renderGeneration = generation;
+        FileInfo info = new(_renderPath ??= Path.Combine(_directory, RenderSettingsFile.FileName));
+        (DateTime stamp, long length) = info.Exists ? (info.LastWriteTimeUtc, info.Length) : (default, -1L);
+        RenderCache? cache = _renderCache;
+        if (cache is not null && cache.Stamp == stamp && cache.Length == length) return cache.File;
+        RenderSettingsFile file = RenderSettingsFile.Load(_directory);
+        _renderCache = new RenderCache(stamp, length, file);
+        return file;
+    }
+
+    private bool SaveRender(RenderSettingsFile file)
+    {
+        _renderCache = null;
+        return file.Save(_directory);
+    }
 
     /// <summary>Masque des effets graphiques actifs (bit = <see cref="HostRenderEffect"/>), indépendant du préréglage.</summary>
     public int RenderEffects
     {
         get
         {
-            int all = 0;
-            foreach (HostRenderEffect e in Enum.GetValues<HostRenderEffect>()) all |= 1 << (int)e;
-            return ~RenderSettingsFile.Load(_directory).DisabledEffects & all;
+            return ~RenderFile().DisabledEffects & AllRenderEffects;
         }
     }
 
@@ -155,12 +191,12 @@ public sealed partial class HostSettings : IHostSettings
     {
         RenderSettingsFile file = RenderSettingsFile.Load(_directory);
         int bit = 1 << (int)effect;
-        return (file with { DisabledEffects = enabled ? file.DisabledEffects & ~bit : file.DisabledEffects | bit }).Save(_directory);
+        return SaveRender(file with { DisabledEffects = enabled ? file.DisabledEffects & ~bit : file.DisabledEffects | bit });
     }
 
     /// <summary>Valeur choisie ; <see cref="HostRenderSettingValues.Auto"/> si absente ou hors des choix proposés.</summary>
     public int RenderSetting(HostRenderSetting setting) =>
-        RenderSettingsFile.Load(_directory).Settings is { } settings && settings.TryGetValue(setting.ToString(), out int value)
+        RenderFile().Settings is { } settings && settings.TryGetValue(setting.ToString(), out int value)
         && RenderSettingTable.IsAllowed(setting, value) ? value : HostRenderSettingValues.Auto;
 
     /// <summary>
@@ -184,7 +220,7 @@ public sealed partial class HostSettings : IHostSettings
         Dictionary<string, int> settings = file.Settings is null ? [] : new(file.Settings);
         if (auto) settings.Remove(setting.ToString());
         else settings[setting.ToString()] = value;
-        return (file with { Settings = settings.Count > 0 ? settings : null }).Save(_directory);
+        return SaveRender(file with { Settings = settings.Count > 0 ? settings : null });
     }
 
     /// <summary>Importe le préréglage de qualité de l'ancien <c>render_quality.cfg</c>, sans toucher au mode d'affichage.</summary>

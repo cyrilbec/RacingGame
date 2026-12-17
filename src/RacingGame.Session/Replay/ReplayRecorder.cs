@@ -27,7 +27,7 @@ public sealed class ReplayRecorder : IDriverCommandSource
 
     private const int SpareArrays = 2;
     private const int CompletedCapacity = 4;
-    private const int ReserveCap = 16;
+    private const int DefaultReserveCap = 16;
 
     private readonly IDriverCommandSource _inner;
     private readonly bool _growOnDemand;
@@ -35,6 +35,7 @@ public sealed class ReplayRecorder : IDriverCommandSource
     private readonly ConcurrentQueue<DriverInputs[][]> _spareArrays = new();
     private readonly RecordedAttempt[] _completed = new RecordedAttempt[CompletedCapacity];
     private int _head, _tail;
+    private int _reserveCap = DefaultReserveCap;
 
     private DriverInputs[][] _blocks = new DriverInputs[MaxBlocks][];
     private int _blockCount;
@@ -84,6 +85,16 @@ public sealed class ReplayRecorder : IDriverCommandSource
     public void Replenish(int minimumFree = 4)
     {
         while (_reserve.Count < minimumFree) _reserve.Enqueue(new DriverInputs[BlockLength]);
+    }
+
+    /// <summary>
+    /// Nombre de blocs que <see cref="Return"/> garde dans la réserve (16 par défaut). L'hôte le porte au nombre de blocs préremplis
+    /// pour que les essais écrits rendent leurs blocs au lieu de les abandonner au ramasse-miettes.
+    /// </summary>
+    public int ReserveCap
+    {
+        get => Volatile.Read(ref _reserveCap);
+        set => Volatile.Write(ref _reserveCap, Math.Max(DefaultReserveCap, value));
     }
 
     /// <summary>Relaie le reset à la source enveloppée, remet l'essai fini au thread principal et démarre un nouvel enregistrement.</summary>
@@ -174,9 +185,10 @@ public sealed class ReplayRecorder : IDriverCommandSource
     public void Return(in RecordedAttempt attempt)
     {
         DriverInputs[][] blocks = attempt.Blocks;
+        int cap = ReserveCap;
         for (int i = 0; i < attempt.BlockCount; i++)
         {
-            if (_reserve.Count < ReserveCap) _reserve.Enqueue(blocks[i]);
+            if (_reserve.Count < cap) _reserve.Enqueue(blocks[i]);
         }
         Array.Clear(blocks, 0, attempt.BlockCount);
         _spareArrays.Enqueue(blocks);
