@@ -1,0 +1,19 @@
+# Prompt 09 — Correctif de recette : reflet de carrosserie figé et allocations résiduelles
+
+Modèle : Sonnet, thinking high
+
+Contrats à lire : [contrat-conception.md](contrat-conception.md) (section B), [contrat-preuves.md](contrat-preuves.md) (preuves 2, 5, 9, 15), [contrat-mesures.md](contrat-mesures.md). Rapport de la recette : `artifacts/campagne/perf-affichage/recette-130/` (`probe.log`, `probe2.log`, `spikes-plan.txt`, `spikes-plan2.txt`, `planche-murs.png`, script de capture `C:\Users\Cyril\AppData\Local\Temp\claude\s\384970901849\scratchpad\cap_drive.gd` + `cap-drive.ps1`, hors dépôt : à copier en l'adaptant).
+
+## Constat de la recette (Refusé)
+
+1. **Sonde, technique T1 en défaut.** Le code applique T1 (`UpdateMode` reste `Once`, seul le déplacement relance). Rejouée deux fois, `perf-ablation.ps1 -Probe -NoBuild` donne `T1 p2 = libre = masquée` à 0,1 ms près (la sonde ne rend rien à la relance) ; la capture (voiture en métal poli, murs rouge/bleu/vert le long de la route) montre sur la base le reflet des trois murs, sur le plan un seul jaune vers la 18e image puis un reflet sombre et figé. Les preuves 5 et 15 ne le voient pas : elles comptent des écritures côté C#, pas des rendus (`idle_writes` est une constante 0).
+2. **Allocations.** Deux traces de 59 s donnent encore des lignes `ALLOC` de `VehicleMirrors.Update` au fil principal (4 + 2 + 2 Ko/s, puis 5 + 4 Ko/s : wrappers Godot `WeakReference`, `Node`, `Disposer`) ; critère 9 : aucune ligne ≥ 2 Ko/s.
+
+## À faire
+
+- Objectif 1 : la sonde se **re-rend réellement** à chaque `ProbeDue` et le reflet suit la route. Adopter la technique **T0** (`UpdateMode = Always` sur l'image due, `Once` à la suivante) ou toute autre technique dont le rendu est **prouvé** ; ne plus choisir par le verdict de `-Probe` seul (il bascule sous Bureau à distance). Mettre à jour la section B du contrat si la technique change (une phrase) et la doc client.
+- Test d'abord (preuve 2 bis, falsifiable) : `tests/godot/verify_probe_refresh.gd` (+ cas dans `tools/test.ps1`, job `probe-refresh`) : porter la capture de la recette (murs colorés, voiture en mouvement, sonde p = 1 et p = 2) ; comparer la zone de carrosserie de deux images séparées par un déplacement : l'image doit **changer** (différence moyenne > seuil posé d'après la base), et p = 6 doit se rafraîchir environ N/6 fois. Il doit échouer sur le code actuel (T1) puis passer. Garder `ProbeState` ; remplacer `idle_writes` constant par un vrai compteur (écritures de `UpdateMode` hors image due et hors image de calage).
+- Objectif 2 : supprimer les allocations de `VehicleMirrors.Update` au fil principal : repérer les appels qui créent des wrappers (`GetViewport`, `GetNode`, accès de propriété renvoyant un objet Godot, lambdas) et les mettre en cache à la création (comme les StringNames du plan 129). Contrôle : trace de 59 s de `tools/godot/nettrace_spikes.cs` (voir `contrat-mesures.md`), aucune ligne `VehicleMirrors` ≥ 2 Ko/s ; enregistrer la sortie dans `artifacts/perf-retro-reflet/apres-correctif.md`.
+- Contrôle : `./tools/test.ps1 -Palier unit,architecture` (7 `ImpactAudioTests` préexistants, « oiseaux : désactivés » instable : rejouer seul avec `-Only`) ; `-Only verify_mirror_schedule` et `-Only verify_probe_refresh` ; `verify_center_mirror`. Pas de suite complète. Ne pas élargir de seuil.
+- Mesure : ne pas relancer la série A/B (critères 10 et 11 restent « manqués, décision utilisateur ») ; une seule exécution de `perf-ablation.ps1 -Probe -NoBuild` pour noter le coût réel de la sonde avec la technique retenue (RDP : relatif seulement), dans `apres-correctif.md`.
+- Commit : `git add <chemins explicites>` puis `git commit` (jamais `GIT_INDEX_FILE`), terminé par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Pas de push, ne pas écrire l'index.

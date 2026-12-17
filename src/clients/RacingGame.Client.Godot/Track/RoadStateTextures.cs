@@ -14,9 +14,12 @@ internal sealed class RoadStateTextures
 {
     public const string RubberParameter = "rg_road_rubber", WaterParameter = "rg_road_water", GridParameter = "rg_road_grid",
         GridBParameter = "rg_road_grid_b", WaterLookParameter = "rg_road_water_look", FlagsParameter = "rg_road_flags";
+    // Noms conservés : convertir une chaîne en StringName à chaque envoi alloue.
+    private static readonly StringName GridName = GridParameter, GridBName = GridBParameter, WaterLookName = WaterLookParameter, FlagsName = FlagsParameter;
 
     private readonly StageInfo? _stage;
     private ImageTexture? _texture, _waterTexture;
+    private Image? _rubberImage, _waterImage;
     private int _version = -1, _waterVersion = -1;
     private double _elapsed = .25, _waterElapsed = .25;
     private Vector4 _grid, _gridB, _look, _flags;
@@ -32,9 +35,9 @@ internal sealed class RoadStateTextures
     public bool RubberShown { get; private set; }
     public bool WaterShown { get; private set; }
 
-    public float Wetness { get => _wetness; set { _wetness = Mathf.Clamp(value, 0, 1); _look.Y = _wetness; Publish(WaterLookParameter, _look); } }
+    public float Wetness { get => _wetness; set { _wetness = Mathf.Clamp(value, 0, 1); _look.Y = _wetness; Publish(WaterLookName, _look); } }
     /// <summary>Densité de pluie de 0 à 1 (intensité météo / 100).</summary>
-    public float RainDensity01 { get => _rainDensity; set { _rainDensity = Mathf.Clamp(value, 0, 1); _look.W = _rainDensity; Publish(WaterLookParameter, _look); } }
+    public float RainDensity01 { get => _rainDensity; set { _rainDensity = Mathf.Clamp(value, 0, 1); _look.W = _rainDensity; Publish(WaterLookName, _look); } }
 
     public RoadStateTextures(StageInfo stage)
     {
@@ -48,7 +51,7 @@ internal sealed class RoadStateTextures
     }
 
     /// <summary>Mode de diagnostic de la route : 0 aucun, 1 coordonnées, 2 classement.</summary>
-    public void SetDebugMode(int mode) { _flags.Z = mode; Publish(FlagsParameter, _flags); }
+    public void SetDebugMode(int mode) { _flags.Z = mode; Publish(FlagsName, _flags); }
 
     /// <summary>Remet les uniformes à zéro (sortie de la scène) : un autre circuit ne reprend pas ces données.</summary>
     public void Clear()
@@ -89,7 +92,7 @@ internal sealed class RoadStateTextures
                 }
             }
         }
-        else if (RubberShown) { _flags.X = 0; Publish(FlagsParameter, _flags); RubberShown = false; _version = -1; }
+        else if (RubberShown) { _flags.X = 0; Publish(FlagsName, _flags); RubberShown = false; _version = -1; }
         if (_stage.WaterTexture is { } waterInfo)
         {
             if (view.Ground.WaterRevision != 0 && _waterElapsed >= .25 && (int)view.Ground.WaterRevision != _waterVersion)
@@ -100,7 +103,7 @@ internal sealed class RoadStateTextures
                     UploadWater(layout, waterInfo.Width, waterInfo.Height, pixels, (int)view.Ground.WaterRevision);
             }
         }
-        else if (WaterShown) { _flags.Y = 0; Publish(FlagsParameter, _flags); WaterShown = false; _waterVersion = -1; }
+        else if (WaterShown) { _flags.Y = 0; Publish(FlagsName, _flags); WaterShown = false; _waterVersion = -1; }
     }
 
     /// <summary>Envoi immédiat d'une carte RGB8 (outils de vérification) ; le jeu passe par <see cref="Present"/>, élargissement en tâche de fond.</summary>
@@ -133,9 +136,17 @@ internal sealed class RoadStateTextures
                 (rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2], rgba[4 * i + 3]) = (rgb[j], rgb[j + 1], rgb[j + 2], 255);
     }
 
+    private static Image Refill(ref Image? image, int width, int height, Image.Format format, byte[] data)
+    {
+        if (image is null) image = Image.CreateFromData(width, height, false, format, data);
+        else image.SetData(width, height, false, format, data);
+        return image;
+    }
+
     private void UploadExpandedRubber(int stationCells, int lateralCells, float halfWidthMeters, int width, int height, int version)
     {
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, _rubberRgba);
+        // Image conservée et remplie en place : en créer une par envoi créerait aussi son enveloppe gérée.
+        Image image = Refill(ref _rubberImage, width, height, Image.Format.Rgba8, _rubberRgba);
         if (_texture == null || _texture.GetWidth() != width || _texture.GetHeight() != height)
         {
             _texture = ImageTexture.CreateFromImage(image);
@@ -145,9 +156,9 @@ internal sealed class RoadStateTextures
         _grid.X = stationCells; _grid.Y = lateralCells; _grid.Z = width;
         _gridB.X = halfWidthMeters;
         _flags.X = 1;
-        Publish(GridParameter, _grid);
-        Publish(GridBParameter, _gridB);
-        Publish(FlagsParameter, _flags);
+        Publish(GridName, _grid);
+        Publish(GridBName, _gridB);
+        Publish(FlagsName, _flags);
         _version = version;
         RubberShown = true;
     }
@@ -157,7 +168,7 @@ internal sealed class RoadStateTextures
     {
         if (_waterBytes.Length != width * height) _waterBytes = new byte[width * height];
         pixels[..(width * height)].CopyTo(_waterBytes);
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.R8, _waterBytes);
+        Image image = Refill(ref _waterImage, width, height, Image.Format.R8, _waterBytes);
         if (_waterTexture == null || _waterTexture.GetWidth() != width || _waterTexture.GetHeight() != height)
         {
             _waterTexture = ImageTexture.CreateFromImage(image);
@@ -168,20 +179,20 @@ internal sealed class RoadStateTextures
         _look.X = layout.HalfWidthMeters;
         _look.Z = layout.WetnessReferenceMeters;
         _flags.Y = 1;
-        Publish(GridBParameter, _gridB);
-        Publish(WaterLookParameter, _look);
-        Publish(FlagsParameter, _flags);
+        Publish(GridBName, _gridB);
+        Publish(WaterLookName, _look);
+        Publish(FlagsName, _flags);
         _waterVersion = version;
         WaterShown = true;
     }
 
     private void PublishAll()
     {
-        Publish(GridParameter, _grid);
-        Publish(GridBParameter, _gridB);
-        Publish(WaterLookParameter, _look);
-        Publish(FlagsParameter, _flags);
+        Publish(GridName, _grid);
+        Publish(GridBName, _gridB);
+        Publish(WaterLookName, _look);
+        Publish(FlagsName, _flags);
     }
 
-    private static void Publish(string name, Vector4 value) => RenderingServer.GlobalShaderParameterSet(name, value);
+    private static void Publish(StringName name, Vector4 value) => RenderingServer.GlobalShaderParameterSet(name, value);
 }

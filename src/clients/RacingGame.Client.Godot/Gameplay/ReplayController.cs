@@ -20,6 +20,8 @@ internal partial class ReplayController : CanvasLayer
     private ReplayView _status = new() { TimeScale = 1d };
     private HudView _hud;
     private bool _hasFrame;
+    private Utf8TextCache _replayStatusText, _replayWarningText, _replayHelpText;
+    private string? _statusShown, _warningShown, _helpShown;
     private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
@@ -130,10 +132,13 @@ internal partial class ReplayController : CanvasLayer
     private void Refresh()
     {
         if (_statusLabel is null) return;
-        _statusLabel.Text = _hud.ReplayStatus.Text();
+        string status = _replayStatusText.Read(in _hud.ReplayStatus);
+        if (Utf8TextCache.Changed(ref _statusShown, status)) _statusLabel.Text = status;
         // Avant la première trame publiée par l'hôte (la boucle physique n'a pas encore produit de pas), le verdict vient du fichier.
-        _warning.Text = _hasFrame ? _hud.ReplayWarning.Text() : _playback.ReplayVerdictMessage;
-        _helpLabel.Text = _hud.ReplayHelp.Text();
+        string warning = _hasFrame ? _replayWarningText.Read(in _hud.ReplayWarning) : _playback.ReplayVerdictMessage;
+        if (Utf8TextCache.Changed(ref _warningShown, warning)) _warning.Text = warning;
+        string help = _replayHelpText.Read(in _hud.ReplayHelp);
+        if (Utf8TextCache.Changed(ref _helpShown, help)) _helpLabel.Text = help;
         bool ended = _hud.ReplayEnded != 0;
         _endLabel.Visible = ended;
         if (ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";

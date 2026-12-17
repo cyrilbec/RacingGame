@@ -180,8 +180,8 @@ class Binding:
     def appel(self, nom, *args, brut=False):
         f, ret = self._fonctions[nom]
         r = f(*args)
-        # rg_host_render_setting : -1 (RG_RENDER_AUTO) est une valeur, l'erreur est -2.
-        negatif = ret == "int32_t" and r < 0 and not (nom == "rg_host_render_setting" and r == -1)
+        # rg_host_render_setting et rg_host_render_setting_effective : -1 (RG_RENDER_AUTO) est une valeur, l'erreur est -2.
+        negatif = ret == "int32_t" and r < 0 and not (nom in ("rg_host_render_setting", "rg_host_render_setting_effective") and r == -1)
         if not negatif:
             self.appeles[nom] = self.appeles.get(nom, 0) + 1
         if not brut and negatif and nom != "rg_last_error":

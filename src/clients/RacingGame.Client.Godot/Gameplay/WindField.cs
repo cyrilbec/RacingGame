@@ -12,6 +12,11 @@ internal sealed class WindField
     internal const string WindParameter = "rg_wind";
     internal const string ScrollParameter = "rg_wind_scroll";
 
+    private static readonly StringName WindName = WindParameter, ScrollName = ScrollParameter;
+
+    private Vector4 _publishedWind = new(float.NaN, 0f, 0f, 0f);
+    private Vector2 _publishedScroll = new(float.NaN, 0f);
+
     /// <summary>Direction horizontale unitaire (x, z) ; repli 45° sans vent.</summary>
     internal Vector2 Direction { get; private set; } = CloudField.WindDirection;
 
@@ -28,7 +33,18 @@ internal sealed class WindField
         if (speed > 1e-4f) Direction = horizontal / speed;
         SpeedMps = speed;
         MeanMps = weather.WindMeanMps;
-        RenderingServer.GlobalShaderParameterSet(WindParameter, new Vector4(Direction.X, Direction.Y, SpeedMps, MeanMps));
-        RenderingServer.GlobalShaderParameterSet(ScrollParameter, new Vector2(weather.WindScrollMeters.X, weather.WindScrollMeters.Z));
+        // Noms en StringName conservés, valeurs écrites au changement seulement : aucune allocation par image.
+        Vector4 wind = new(Direction.X, Direction.Y, SpeedMps, MeanMps);
+        if (wind != _publishedWind)
+        {
+            _publishedWind = wind;
+            RenderingServer.GlobalShaderParameterSet(WindName, wind);
+        }
+        Vector2 scroll = new(weather.WindScrollMeters.X, weather.WindScrollMeters.Z);
+        if (scroll != _publishedScroll)
+        {
+            _publishedScroll = scroll;
+            RenderingServer.GlobalShaderParameterSet(ScrollName, scroll);
+        }
     }
 }

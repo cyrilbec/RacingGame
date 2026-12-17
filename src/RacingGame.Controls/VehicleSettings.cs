@@ -137,6 +137,10 @@ public sealed class VehicleSettingsLibrary
         !string.IsNullOrWhiteSpace(vehicleId) && Vehicles.TryGetValue(vehicleId, out var settings)
             ? settings.Normalized() : new();
 
+    /// <summary>L'entrée stockée telle quelle (sans copie ni normalisation), ou null : sert à reconnaître un changement sans allouer.</summary>
+    internal VehicleUserSettings? Stored(string vehicleId) =>
+        !string.IsNullOrWhiteSpace(vehicleId) && Vehicles.TryGetValue(vehicleId, out var settings) ? settings : null;
+
     /// <summary>Stores normalized settings; an entry back to its defaults is removed.</summary>
     public void Set(string vehicleId, VehicleUserSettings settings)
     {

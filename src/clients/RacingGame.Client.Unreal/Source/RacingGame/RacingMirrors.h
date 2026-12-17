@@ -12,6 +12,21 @@ class USceneComponent;
 class UStaticMeshComponent;
 class UTextureRenderTarget2D;
 
+/** Décisions pures du plan 130 (contrat-conception.md, section E), testées sans rendu. */
+namespace RacingMirrorPlan
+{
+	/** Capturer ce rétroviseur cette image : premier affichage, ou image due sans rotation déjà servie. */
+	inline bool ShouldCapture(bool bShown, bool bDue, bool bRotate, bool bRefreshed)
+	{
+		return !bShown || (bDue && !(bRotate && bRefreshed));
+	}
+	/** Petit décor : plus long côté (cm) au plus égal au seuil publié par l'hôte (m). */
+	inline bool IsSmallDecor(double LongestCm, double SmallMeters)
+	{
+		return LongestCm <= SmallMeters * 100.0;
+	}
+}
+
 /** Un rétroviseur : maillage de la glace (ou de l'écran), sa capture et sa cible. */
 USTRUCT()
 struct FRacingMirror
@@ -85,4 +100,5 @@ private:
 	bool bRotate = true;
 	bool bEnabled = true;
 	bool bHidden = false;
+	int32 SmallCount = 0;   // petits décors masqués dans les captures (journal RG_MIRROR)
 };

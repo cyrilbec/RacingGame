@@ -35,6 +35,8 @@ internal sealed class VehicleHarness
             """
     };
 
+    private static readonly StringName TorsoOffsetName = "torso_offset";
+
     private readonly List<(ShaderMaterial Material, Basis ModelToMesh)> _meshes = [];
 
     private VehicleHarness() { }
@@ -72,7 +74,7 @@ internal sealed class VehicleHarness
     public void Present(Vector3 torsoOffset)
     {
         foreach (var (material, modelToMesh) in _meshes)
-            material.SetShaderParameter("torso_offset", modelToMesh * torsoOffset);
+            material.SetShaderParameter(TorsoOffsetName, modelToMesh * torsoOffset);
     }
 
     public void Reset() => Present(Vector3.Zero);

@@ -5,7 +5,8 @@ namespace RacingGame.Client.Godot;
 /// <summary>
 /// Chaîne de post-traitement : un <see cref="Compositor"/> posé sur la caméra de jeu seule (jamais sur les
 /// rétroviseurs ni l'environnement), dont les effets sont ajoutés selon <see cref="RenderQualitySettings.Has"/>. Ordre fixe :
-/// 1. <see cref="CloudShadowEffect"/> (ombres de nuages et ombres lointaines) ; 2. mirage ; 3. flou de mouvement.
+/// 1. <see cref="CloudShadowEffect"/> (ombres de nuages et ombres lointaines) ; 2. mirage ; 3. flou de mouvement. Chaque effet est appelé
+/// par un relais GDScript (<see cref="RenderCallbackRelay"/>), qui évite une enveloppe C# par image des données de rendu.
 /// </summary>
 internal sealed class PostChain
 {
@@ -45,15 +46,15 @@ internal sealed class PostChain
             _cloudShadows = new CloudShadowEffect(_field, RenderQualitySettings.Has(RenderFeature.CloudShadows), far ? Track.FarHeightField.Current : null,
                 RenderQualitySettings.FarShadowSteps);
             _cloudShadows.SetFarDebug(_farDebug);
-            effects.Add(_cloudShadows);
+            effects.Add(RenderCallbackRelay.Create(_cloudShadows));
         }
         if (RenderQualitySettings.Has(RenderFeature.HeatHaze))
         {
             _heatHaze = new HeatHazeEffect();
-            effects.Add(_heatHaze);
+            effects.Add(RenderCallbackRelay.Create(_heatHaze));
         }
         // Le flou de mouvement lit la vitesse de FSR2 : sans FSR2 (Bas), l'effet est absent.
-        if (RenderQualitySettings.Has(RenderFeature.MotionBlur)) effects.Add(new MotionBlurEffect(RenderQualitySettings.MotionBlurSamples));
+        if (RenderQualitySettings.Has(RenderFeature.MotionBlur)) effects.Add(RenderCallbackRelay.Create(new MotionBlurEffect(RenderQualitySettings.MotionBlurSamples)));
         _camera.Compositor = effects.Count == 0 ? null : new Compositor { CompositorEffects = effects };
     }
 

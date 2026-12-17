@@ -1,0 +1,14 @@
+# Prompt 06 — Client Unreal : valeurs décidées par l'hôte
+
+Modèle : Sonnet, thinking low
+
+Contrats à lire : [contrat-reglages.md](contrat-reglages.md), [contrat-preuves.md](contrat-preuves.md).
+
+- Objectif : Unreal lit les valeurs décidées par l'hôte (échelle, plafond, résolution des rétroviseurs, cascades et distance des ombres du soleil) ; plus de préréglage de ces réglages dans le client.
+- Fichiers de départ : `src/clients/RacingGame.Client.Unreal/Source/RacingGame/RacingHostApi.h` et `RacingHostApi.cpp` (`RenderSetting`, `Resolve`), `RacingHostSubsystem.cpp` (boucles de `SetSetting`), `RacingRenderSettings.cpp` et `.h` (`SetSetting`, `Setting`, `ApplySettings`), `RacingRenderQuality.cpp` (`Rows`, `ApplyQuality`), `RacingMirrors.cpp` (`ResolutionPercent`), `RacingEnvironment.cpp` (`Sun`), `Tests/RenderSettingsTest.cpp`, `src/clients/RacingGame.Client.Unreal/README.md`.
+- API : lier `rg_host_render_setting_effective` (même signature que `rg_host_render_setting`) ; `RacingRender::SetDecided(id, valeur)` et `Decided(id)` (`-1` si absent), chargés dans `RacingHostSubsystem.cpp` pour les rangs `RESOLUTION_SCALE`, `FRAME_RATE_LIMIT`, `UNREAL_MIRROR_RESOLUTION` et `MIRROR_CONTENT` à `SUN_SHADOW_DISTANCE`. Un export absent journalise un avertissement et laisse `Decided` à `-1` ; aucune valeur de repli recopiée.
+- `ApplyQuality` : `r.ScreenPercentage` = `Decided(RESOLUTION_SCALE)` (supprimer la colonne `ScreenPercentage` de `Rows`) ; `t.MaxFPS` = `Decided(FRAME_RATE_LIMIT)`, ou 0 hors ligne (`RacingPerf::IsOffline`). `RacingMirrors` lit `Decided(UNREAL_MIRROR_RESOLUTION)` à la place de `Percent`.
+- Ombres du soleil (après la boucle de `ApplySettings`, Auto compris) : `r.Shadow.CSM.MaxCascades` et la propriété de cascades du soleil = `Decided(SUN_SHADOW_CASCADES)` ; distance de la lumière du soleil = `Decided(SUN_SHADOW_DISTANCE)` en mètres, converti en centimètres comme ailleurs dans le client. Vérifier dans le source du moteur que ces propriétés valent avec les ombres virtuelles actives ; sinon s'en tenir aux variables console et le noter dans le README.
+- Les `case` de `MIRROR_CONTENT`, `MIRROR_SHADOWS`, `STATIC_SHADOWS` restent neutres (« lu par RacingMirrors, plan 130 ; cache d'ombres, plan 131 ») ; ceux de `SUN_SHADOW_*` s'appliquent comme ci-dessus.
+- Test : adapter `Tests/RenderSettingsTest.cpp` (les valeurs viennent de `SetDecided`, qui simule l'hôte) : 67 en Haut, 77 imposé, plafond 120, 2 cascades et 150 m ; ses assertions de résolution dynamique gardent leurs seuils, sauf le plafond (valeur décidée).
+- Contrôle : `./tools/unreal/prepare.ps1`, `./tools/unreal/build.ps1` (G6 `check-boundary.ps1`), `./tools/unreal/test.ps1` ; puis `./tools/test.ps1 -Palier unit,architecture`. Aucune fenêtre, pas de Godot. Preuves 3, 6, 7, 9. Tout `AVERT` d'Unreal absent est signalé, pas ignoré.

@@ -7,6 +7,7 @@
 #include "RacingVolumetricSmoke.h"
 #include "RacingEnvironment.h"
 #include "Components/PostProcessComponent.h"
+#include "Components/DirectionalLightComponent.h"
 #include "RacingVegetationLook.h"
 #include "RacingGroundLook.h"
 #include "RacingTracksideScatter.h"
@@ -16,11 +17,20 @@ namespace RacingRender
 	namespace
 	{
 		TMap<int32, int32> GSettings;
+		TMap<int32, int32> GDecided;
 
 		bool Has(int32 Value) { return Value >= 0; }
 	}
 
 	void SetSetting(int32 SettingId, int32 Value) { GSettings.Add(SettingId, Value); }
+
+	void SetDecided(int32 SettingId, int32 Value) { GDecided.Add(SettingId, Value); }
+
+	int32 Decided(int32 SettingId)
+	{
+		const int32* Found = GDecided.Find(SettingId);
+		return Found ? *Found : -1;
+	}
 
 	int32 Setting(int32 SettingId)
 	{
@@ -132,6 +142,11 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE, TEXT("UNREAL_INSTANCE_UPDATE") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS, TEXT("UNREAL_SHARPNESS") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL, TEXT("UNREAL_DLSS_MODEL") },
+			{ RG_HOST_RENDER_SETTING_MIRROR_CONTENT, TEXT("MIRROR_CONTENT") },
+			{ RG_HOST_RENDER_SETTING_MIRROR_SHADOWS, TEXT("MIRROR_SHADOWS") },
+			{ RG_HOST_RENDER_SETTING_STATIC_SHADOWS, TEXT("STATIC_SHADOWS") },
+			{ RG_HOST_RENDER_SETTING_SUN_SHADOW_CASCADES, TEXT("SUN_SHADOW_CASCADES") },
+			{ RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE, TEXT("SUN_SHADOW_DISTANCE") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -143,13 +158,13 @@ namespace RacingRender
 			{
 				switch (Id)
 				{
-				case RG_HOST_RENDER_SETTING_RESOLUTION_SCALE: SetCVar(TEXT("r.ScreenPercentage"), F); break;
+				case RG_HOST_RENDER_SETTING_RESOLUTION_SCALE: break;   // valeur décidée par l'hôte, appliquée par ApplyQuality
 				case RG_HOST_RENDER_SETTING_SHADOW_QUALITY: SetCVar(TEXT("sg.ShadowQuality"), F); break;
 				case RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION: SetCVar(TEXT("sg.GlobalIlluminationQuality"), F); break;
 				case RG_HOST_RENDER_SETTING_REFLECTION_QUALITY: SetCVar(TEXT("sg.ReflectionQuality"), F); break;
 				case RG_HOST_RENDER_SETTING_VEGETATION_DISTANCE: SetCVar(TEXT("foliage.LODDistanceScale"), F / 100.f); break;
 				case RG_HOST_RENDER_SETTING_GRASS_DENSITY: break;   // RacingRender::GrassDensity() : préréglage × Percent / 100
-				case RG_HOST_RENDER_SETTING_FRAME_RATE_LIMIT: SetCVar(TEXT("t.MaxFPS"), F); break;
+				case RG_HOST_RENDER_SETTING_FRAME_RATE_LIMIT: break;   // valeur décidée par l'hôte, appliquée par ApplyQuality
 				case RG_HOST_RENDER_SETTING_VERTICAL_SYNC: SetCVar(TEXT("r.VSync"), F); break;
 				case RG_HOST_RENDER_SETTING_UNREAL_ANTI_ALIASING: SetCVar(TEXT("r.AntiAliasingMethod"), F); break;
 				case RG_HOST_RENDER_SETTING_UNREAL_DLSS: SetCVarOptional(TEXT("r.NGX.DLSS.Enable"), F); break;
@@ -221,6 +236,11 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE: break;   // RacingRender::PushInstanceChanges
 				case RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS:
 				case RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL: break;   // après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_MIRROR_CONTENT:
+				case RG_HOST_RENDER_SETTING_MIRROR_SHADOWS: break;   // lu par RacingMirrors (plan 130)
+				case RG_HOST_RENDER_SETTING_STATIC_SHADOWS: break;   // cache d'ombres, plan 131
+				case RG_HOST_RENDER_SETTING_SUN_SHADOW_CASCADES:
+				case RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE: break;   // appliqués après la boucle (Auto compris), valeurs décidées
 				default: break;
 				}
 			}
@@ -233,7 +253,16 @@ namespace RacingRender
 		// Auto : 0 (aucune accentuation, modèle choisi par NVIDIA), posé pour qu'un retour à Auto efface le choix précédent.
 		SetCVar(TEXT("r.Tonemapper.Sharpen"), float(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS, 0)) / 100.f);
 		SetCVarOptional(TEXT("r.NGX.DLSS.Preset"), float(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL, 0)));
-		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s"), *Journal);
+		// Ombres du soleil : valeurs décidées par l'hôte (Auto compris) ; -1 = absentes, rien n'est posé.
+		const int32 Cascades = Decided(RG_HOST_RENDER_SETTING_SUN_SHADOW_CASCADES);
+		const int32 ShadowMeters = Decided(RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE);
+		if (Cascades > 0)
+		{
+			SetCVar(TEXT("r.Shadow.CSM.MaxCascades"), float(Cascades));
+			if (Env && Env->Sun) Env->Sun->DynamicShadowCascades = Cascades;
+		}
+		if (ShadowMeters > 0 && Env && Env->Sun) Env->Sun->DynamicShadowDistanceMovableLight = float(ShadowMeters) * 100.f;
+		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s decide(cascades=%d distance_m=%d)"), *Journal, Cascades, ShadowMeters);
 		(void)Env;
 	}
 }

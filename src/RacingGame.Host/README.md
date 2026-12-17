@@ -30,6 +30,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 23 | 18 | 64 | oiseaux : `rg_host_birds` (`rg_bird`, capacité 256), `FrameView.BirdCount` ; option « Oiseaux » (None, Few, Normal), `BirdPublisher` dans `Wildlife/` |
 | 22 | 15 | 82 | réglages graphiques fins : `rg_host_render_setting`, `RG_RENDER_AUTO`, constantes `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*`, champ `settings` de `RenderSettingsFile` |
 | 28 | 25 | — | livrée choisie : `rg_vehicle_visual_info.livery_id` (champ ajouté en fin de structure, 456 → 464 octets) ; catalogue dans la description de scène (`visual.liveries`) |
+| 29 | 25 | 128 | `rg_host_render_setting_effective` (valeur décidée par l'hôte : choix, sinon préréglage de la qualité pour le moteur ; `-1` si l'hôte ne décide pas, `-2` erreur), rangs 111 à 116 de `HostRenderSetting` |
 
 Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `RenderSettingsFile`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
 
@@ -38,7 +39,7 @@ Sans changer ces versions (champs ajoutés en fin de structure, testés par `str
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` (24 actuellement) si la disposition change.
+2. Incrémenter `FrameView.CurrentVersion` (26 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; il n'existe aucune exception d'écriture : des sessions factices (`FrontiereClientSessions*.cs`) provoquent chaque état, véhicule de test sous `testdata/vehicules/` compris ; les exceptions de lecture sont la table `ReadElsewhere` de `FrontiereClientScenarios.cs`. Une exception de lecture est `[hôte]` (lue par un publieur, fichier cité) ou `[contrat]` ; toute autre est transitoire, nomme le plan qui la supprime et fait échouer le scénario « frontière : aucune exception transitoire » (plan 73).
 5. Relancer `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write` et versionner `rg_frame_view.h` (le build de `Host.Native` échoue sinon, `RG0004`).
@@ -62,6 +63,7 @@ Une fonctionnalité de présentation est un module `IHostFeature` ajouté par **
 - FMOD : `HostOptions.Audio = HostAudio.Fmod` fait créer le backend par l'hôte (`Host` référence `Audio.Fmod`).
 - `ReplayDirector` : rejeu par `SessionRequest` et par ligne de commande.
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
+- `RenderSettingTable` (`Options/`) : catalogue des réglages graphiques fins par moteur et valeurs de préréglage par qualité (`IsDecidedByHost`). `rg_host_render_setting_effective` renvoie la valeur décidée : le choix enregistré s'il existe, sinon le préréglage du moteur et de la qualité. `FrameView.RenderSchedule` (`RenderScheduleFeature`) publie `MirrorsDue`, `ProbeDue` et `Frame` pour que les clients rafraîchissent rétroviseurs et sonde sans compteur propre.
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
 - `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : constantes de la scène statique (bas-côtés, rubans, bord de piste), jumelles de `SceneConstants`. `SessionInfo.StageScene.Look` (`StageLook`) : `materials_look.json` v2 en vocabulaire générique (plan 80). `.Roles` et `.Values` (`StageRolesInfo`, `StageValuesInfo`, plan 74) : mêmes données en listes de noms et réglages, dérivées du vocabulaire, encore lues par Godot et Unreal.
@@ -118,7 +120,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (60 exports `rg_*`, `RG_API_VERSION` 28, `FrameView` version 25, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (60 exports `rg_*`, `RG_API_VERSION` 28, `FrameView` version 26, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 
@@ -169,6 +171,11 @@ Ordre d'un pas : sous-pas `SubstepSeconds` avec angles de balai interpolés, pui
 | `BeadMobilitySeconds` | s | 0,01 | mobilité du bourrelet sous transport centrifuge |
 
 Scénarios `pare-brise simulé : …` (`src/RacingGame.Physics.Headless/WindscreenDropScenarios.cs`) : impacts, adhérence et gravité, traînée et écoulement, inertie et vibrations, coalescence, budget (mesure seulement), film et sillages, balai.
+## Enregistrement des tours du joueur (GameHost.Recording)
+
+- L'enregistreur est réapprovisionné et préremplis sur le thread principal. Le préremplissage couvre 300 s de commandes à la fréquence de la session, borné à 64 Mo et à au moins 16 blocs ; la réserve de blocs reste égale à ce nombre.
+- Le thread principal reprend les essais finis et écrit les tours utiles en tâche de fond. Tant qu'aucun tour n'est écrit, `Tick` ne fait aucune allocation.
+
 ## Voir aussi
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.

@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 28
+#define RG_API_VERSION 29
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -138,6 +138,7 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 
 /* Constantes de la scene statique et des champs de sol (miroirs de SceneConstants et HostBufferLimits du contrat, comparees par Â« natif : constantes (rg_host.h = enumerations de Host) Â»). */
 #define RG_RIBBON_CELL_METERS    100   /* cote d'une cellule de regroupement des rubans (m) */
+#define RG_SMALL_SCENERY_METERS  10    /* plus long cote (m) d'un petit decor, coupe plus tot */
 #define RG_GROUND_FIELD_TEXELS   512   /* herbe ecrasee : texels par cote */
 #define RG_GRASS_TEXEL_MILLIMETERS 80  /* herbe ecrasee : cote d'un texel (mm) */
 #define RG_SOIL_RUT_TEXELS       1024  /* ornieres : texels par cote */
@@ -640,6 +641,11 @@ RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif =
 /* Reglage graphique fin, setting = RG_HOST_RENDER_SETTING_*. Valeur >= 0, RG_RENDER_AUTO (-1) = prereglage,
    -2 = erreur (poignee nulle, rang hors enumeration). */
 RG_API int32_t rg_host_render_setting(rg_host* h, int32_t setting);
+/* Valeur a appliquer, decidee par l'hote : le choix enregistre, sinon le prereglage de la qualite pour le moteur
+   (sous Godot, RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE rend la valeur finale). Meme forme que rg_host_render_setting :
+   -1 = RG_RENDER_AUTO (reglage que l'hote ne decide pas ou propre a l'autre moteur : le client garde son prereglage),
+   -2 = erreur (poignee nulle, rang hors enumeration). A lire une fois au chargement, jamais par image. */
+RG_API int32_t rg_host_render_setting_effective(rg_host* h, int32_t setting);
 /* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
    forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */
 RG_API int32_t rg_host_road_frame(rg_host* h, float station_m, rg_vec3* center, rg_vec3* forward);

@@ -2,6 +2,8 @@
 #include "RacingMirrors.h"
 #include "RacingRenderSettings.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSchedule.h"
+#include "Engine/StaticMeshActor.h"
 #include "RacingGrass.h"
 #include "RacingHostSettings.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -148,7 +150,7 @@ int32 URacingMirrors::Build(const rg_vehicle_visual_info& Visual, TFunctionRef<U
 	Master->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 	Quality = FMath::Clamp(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_QUALITY, FittedQuality), 0, FittedQuality);
-	ResolutionPercent = RacingRender::Percent(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_RESOLUTION);
+	ResolutionPercent = FMath::Clamp(RacingRender::Decided(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_RESOLUTION), 1, 100);   // -1 absent : 1 % visible plutôt qu'un repli copié
 	bRotate = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_REFRESH) != 1;
 	NextMirror = 0;
 	bHidden = false;
@@ -304,6 +306,7 @@ void URacingMirrors::ConfigureCapture(USceneCaptureComponent2D& Capture) const
 	Capture.ShowFlags.SetBloom(Glow > 0);
 	S.bOverride_BloomIntensity = Glow == 1;
 	S.BloomIntensity = 0.35f;
+	Capture.ShowFlags.SetDynamicShadows(RacingRender::Decided(RG_HOST_RENDER_SETTING_MIRROR_SHADOWS) != 0);
 	Capture.ShowFlags.SetVolumetricFog(Fog == 1 || (Fog == 2 && RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_FOG)));
 }
 
@@ -318,6 +321,24 @@ void URacingMirrors::HideInCaptures()
 		// Brins d'herbe : invisibles à l'échelle d'un rétroviseur.
 		for (TActorIterator<ARacingGrass> It(GetWorld()); It; ++It) Mirror.Capture->HiddenActors.AddUnique(*It);
 	}
+	// Petit décor (plan 130) : classé une fois, masqué dans toutes les captures si l'hôte le décide.
+	SmallCount = 0;
+	if (RacingRender::Decided(RG_HOST_RENDER_SETTING_MIRROR_CONTENT) == 1)
+	{
+		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Primitives;
+			It->GetComponents(Primitives);
+			for (UPrimitiveComponent* Primitive : Primitives)
+			{
+				if (!RacingMirrorPlan::IsSmallDecor(2.0 * Primitive->Bounds.BoxExtent.GetMax(), RG_SMALL_SCENERY_METERS)) continue;
+				for (FRacingMirror& Mirror : Mirrors) Mirror.Capture->HideComponent(Primitive);
+				++SmallCount;
+			}
+		}
+	}
+	UE_LOG(LogRacingHost, Log, TEXT("RG_MIRROR cadence_due=%d petits=%d ombres=%d"),
+		RacingRender::MirrorsDue() ? 1 : 0, SmallCount, RacingRender::Decided(RG_HOST_RENDER_SETTING_MIRROR_SHADOWS) != 0 ? 1 : 0);
 }
 
 void URacingMirrors::Show(FRacingMirror& Mirror, bool bOn)
@@ -350,7 +371,7 @@ void URacingMirrors::Present(const FRacingMirrorFrame& Frame)
 		FRacingMirror& Mirror = Mirrors[Index];
 		if (Quality == 0 && !Mirror.bCenter) continue;
 		// Première image immédiate. Entre captures, garder la projection de l'image affichée.
-		if (bRotate && bRefreshed && Mirror.bShown) continue;
+		if (!RacingMirrorPlan::ShouldCapture(Mirror.bShown, RacingRender::MirrorsDue(), bRotate, bRefreshed)) continue;
 		const bool bOk = Mirror.bScreen ? UpdateScreen(Mirror, Frame) : UpdateReflection(Mirror, Frame);
 		if (bOk)
 		{

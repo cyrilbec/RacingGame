@@ -9,6 +9,8 @@ public static class SceneConstants
     public const int MaxUnderpasses = 16;
     public const float RibbonCellMeters = 100f, RibbonLiftMeters = 0.002f, MinJointMeshMeters = 0.12f;
     public const float TracksideCellMeters = 25f, TracksideNearLodMeters = 30f, TracksideFarLodMeters = 90f;
+    /// <summary>Petit décor : plus long côté (m) en deçà duquel un objet de décor est coupé plus tôt.</summary>
+    public const float SmallSceneryMeters = 10f;
     public const int VergeTexels = 512;
     public const float VergeTexelMeters = 0.25f, VergeMaxMeters = 5f, VergeWindowMeters = VergeTexels * VergeTexelMeters;
     public const float GrassTexelMeters = 0.08f, RutTexelMeters = 0.04f;

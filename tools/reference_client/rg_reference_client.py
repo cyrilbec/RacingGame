@@ -203,7 +203,9 @@ class Partie:
     def reglages(self):
         """Lectures des reglages courants de l'hote (qualite, effets actifs, mode d'affichage, reglages fins)."""
         b = self.b
-        fins = tuple(b.appel("rg_host_render_setting", self.h, rang) for nom, rang in sorted(b.const.items()) if nom.startswith("RG_HOST_RENDER_SETTING_"))
+        rangs = [rang for nom, rang in sorted(b.const.items()) if nom.startswith("RG_HOST_RENDER_SETTING_")]
+        fins = tuple(b.appel("rg_host_render_setting", self.h, rang) for rang in rangs)
+        fins += tuple(b.appel("rg_host_render_setting_effective", self.h, rang) for rang in rangs)
         return (b.appel("rg_host_render_quality", self.h), b.appel("rg_host_render_effects", self.h), b.appel("rg_host_display_mode", self.h)) + fins
 
     def tick(self, dt):
