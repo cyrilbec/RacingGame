@@ -30,6 +30,7 @@ Objectif : les rétroviseurs et la sonde de carrosserie (Godot) se rafraîchisse
 - Prompt 04 : sonde en `Once` permanent, relancée par déplacement à la création puis sur `ProbeDue` (verdict T1, `_probePending`) ; `VehicleView.ProbeState()` ; `verify_mirror_schedule` rouge avant (idle_writes 1, 40, 120), vert après (p=0 : 1 relance ; p=1 : 120/120 ; p=2 : 60 ; p=6 : 20 ; idle_writes 0, mode Once) ; cas `2 0` dans `tools/test.ps1` (bf78b483). Reflet sans bavure à la relance : essai final ; coût : 07.
 - Prompt 05 : calque 13 = petits décors (≤ 10 m, `MarkSmallScenery`, 172 maillages sur Sebring), retirés des rétroviseurs si `MirrorContent` = 1 (masque calculé une fois dans `Create`) ; adversaires au bit 14 (`OpponentRenderLayer`), visibles dans les rétroviseurs ; preuves 6 et 16 rouges puis vertes ; `MirrorShadows` sans effet sous Godot (aucun réglage d'ombre par vue, verdict `ClassDB` dans `artifacts/perf-retro-reflet/ombres-api.md`) ; cas `2 6 1 1` et `1 1 0` dans `tools/test.ps1` (2ab92364).
 - Prompt 07 (session RDP, rapports valides) : série A (après, Haut) moyenne 7,52 / médiane 7,03 / p99 11,37 ms ; série B (équivalent avant) 8,19 / 7,39 / 12,56 ; A/B 0,918 / 0,951 / 0,905. Postes : rétroviseurs 0,65 ms moy, 1,59 ms p99 (2,9 avant) ; sonde −0,13 moy, 0,30 p99 (2,7 avant). Aucune ligne ALLOC `VehicleMirrors` ≥ 2 Ko/s. **Critère 9 atteint ; critères 10 (p99 rétroviseurs 1,59 > 1,5) et 11 (A−B −0,67 ms > −1,5) MANQUÉS**, seuils non élargis → question à l'utilisateur à l'essai final. Code de retour 1 = `ERROR: WASAPI` (pas d'audio sous RDP), pas de `res://res:`. Sorties : `artifacts/perf-retro-reflet/apres.md`.
+- Prompt 08 : doc de la frontière et du README Godot (cadence 20 Hz par rétroviseur en Haut, `MirrorCadence=1` pour 40 Hz ; contenu et ombres décidés par l'hôte) (c387182e) ; paliers unit, architecture, docs verts hors 7 `ImpactAudioTests` préexistants ; check_plans et check_docs 0 erreur ; suite headless complète non lancée. Preuve 8 : `RacingGame.Render.MirrorPlan` Success au 06 (rejouée par la recette). Plan non archivé (critères 10-11 soumis à l'utilisateur).
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -44,4 +45,4 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 - [Prompt 05 — Godot : contenu allégé et ombres des rétroviseurs](prompt-05.md) — Fait — dépend de 04 — exclusif machine
 - [Prompt 06 — Unreal : rétroviseurs, contenu et ombres](prompt-06.md) — Fait — dépend de 01
 - [Prompt 07 — Mesures après et allocations](prompt-07.md) — Fait — dépend de 05, 06 — exclusif machine
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 07
