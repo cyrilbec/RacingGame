@@ -25,3 +25,26 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Un seul niveau (pas de variantes de pipeline) ; deux images de retard ou plus : hors périmètre.
 - Aucun sous-agent Opus : la mesure et la conception tiennent dans Sonnet ; prompt 05 en `high` pour les invariants, prompt 06 de revue en `high`.
 - Abandon : `Fait` du prompt 02 avec `Conclusion : abandon` (ou liste Worker vide) ; le prompt 02 réécrit lui-même les prompts 03 à 07 en `Abandonné` (seule écriture d'index permise à un prompt, révision après contre-lecture), le 08 archive sans code. Sans code, pas d'essai en jeu ni de fusion de code (la fusion du seul dossier de plan archivé suit la procédure de `/launch-plan`).
+
+## Mesure (prompt 02)
+
+
+Session Bureau à distance (RDP, `qwinsta` sans `>console`) : écart accepté ; temps absolus de trace peu fiables, décision prise sur `G_banc` (banc headless) avec `G_trace` en contrôle. Charge CPU au départ : 1 %. Plans intégrés : 128, 129, 130 ; 131 et 132 parqués (non fusionnés). Sebring sec Haut, 1920x1080, écran 32 Hz, 40 s ; `FIL image` médiane 8,16 ms (122,5 i/s), `FIL process` médiane 1,09 ms (p99 5,01).
+
+## Banc « hôte : coût par module » (µs, moyenne / p99)
+
+tyres 2,34/7,8 ; opponents 5,91/14,6 ; spray 1,96/7,0 ; weather 1,76/10,1 ; surface 0,31/2,5 ; hud 3,30/15,2 ; dashboard 12,91/69,6 ; camera 0,57/3,7 ; weather-fx 0,31/2,4 ; effects 2,54/5,3 ; sky 2,00/12,1 ; seasons 0,14/0,6 ; lamps 0,44/2,3 ; render-schedule 0,08/0,4 ; effects-textures 0,62/0,4 ; particles 1,35/6,2 ; verge 0,20/1,4 ; scatter 9,75/376,8 ; birds 2,34/8,1 ; wake 0,14/0,4 ; driver 1,91/5,5 ; wipers 0,18/0,8 ; windscreen 0,05/0,1.
+
+**Somme des 23 modules : ΣB = 51 µs** (tous modules confondus).
+
+## Trace (`<Classe>.Publish` inclusif, ms par seconde de trace -> T en µs par image = ms/s x 1000 / 122,5)
+
+windscreen 49 -> 400 (écrit `HostBuffers` : Main, B1) ; lamps 22 -> 180 ; dashboard 15 -> 122 ; wipers 13 -> 106 ; scatter 12 -> 98 (`HostBuffers` : Main) ; tyres 1 -> 8 ; effects 1 -> 8 ; autres 0. `GameHost.Tick` inclusif : 195 ms/s (inclut physique, audio, etc.) ; `RacingGameRoot._Process` : 650 ms/s (CPU échantillonné, non comparable à la médiane `FIL process`).
+**Somme des Publish, tous modules confondus : ΣT = 113 ms/s = 922 µs par image.**
+
+## Décision
+
+Borne supérieure (tous les modules supposés Worker, ce qui est faux : windscreen, scatter, particles, verge, effects-textures, birds écrivent `HostBuffers`, critère B1) : `G_banc = 51 - 50 = 1 µs`, `G_trace = 922 - 50 = 872 µs`. Le classement fin B1 à B4 ne peut donc que réduire `G` : `G = min(...) = 1 µs` au plus, très inférieur à 1 000 µs. Les deux estimations concordent (pas de divergence RDP).
+
+Conclusion : abandon
+Modules Worker : (liste vide)

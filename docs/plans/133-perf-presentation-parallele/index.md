@@ -29,9 +29,9 @@ Objectif : mesurer ce que le C# de présentation de l'hôte coûte encore sur le
 
 - [Prompt 01 — Synchro avec la campagne](prompt-01.md) — Fait
 - [Prompt 02 — Mesure du coût de présentation et décision](prompt-02.md) — À faire — dépend de 01 — exclusif machine
-- [Prompt 03 — Tests du pipeline (rouges) et squelette](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Réglage PresentationThreading](prompt-04.md) — À faire — dépend de 03
-- [Prompt 05 — Pipeline de présentation de l'hôte](prompt-05.md) — À faire — dépend de 04
-- [Prompt 06 — Revue du pipeline](prompt-06.md) — À faire — dépend de 05
-- [Prompt 07 — Mesure A/B et banc de cadence](prompt-07.md) — À faire — dépend de 06 — exclusif machine
+- [Prompt 03 — Tests du pipeline (rouges) et squelette](prompt-03.md) — Abandonné — gain estimé < 1 ms
+- [Prompt 04 — Réglage PresentationThreading](prompt-04.md) — Abandonné — gain estimé < 1 ms
+- [Prompt 05 — Pipeline de présentation de l'hôte](prompt-05.md) — Abandonné — gain estimé < 1 ms
+- [Prompt 06 — Revue du pipeline](prompt-06.md) — Abandonné — gain estimé < 1 ms
+- [Prompt 07 — Mesure A/B et banc de cadence](prompt-07.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
