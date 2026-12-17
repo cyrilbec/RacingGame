@@ -113,8 +113,12 @@ internal sealed partial class DashboardScreen : Control
     {
         DrawRect(new Rect2(Vector2.Zero, Size), ToColor(_info.Background));
         if (_page < _info.PageLayouts.Count)
-            foreach (DashboardElementInfo element in _info.PageLayouts[_page].Elements) DrawElement(element);
-        foreach (DashboardElementInfo element in _info.Layers) DrawElement(element);
+        {
+            IReadOnlyList<DashboardElementInfo> page = _info.PageLayouts[_page].Elements;
+            for (int i = 0; i < page.Count; i++) DrawElement(page[i]);
+        }
+        IReadOnlyList<DashboardElementInfo> layers = _info.Layers;
+        for (int i = 0; i < layers.Count; i++) DrawElement(layers[i]);
         _noticeDrawn = _info.Notice is not null && _clock < _noticeUntil;
         if (_noticeDrawn) DrawNotice(_info.Notice!);
     }
