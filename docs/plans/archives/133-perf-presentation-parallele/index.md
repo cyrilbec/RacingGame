@@ -35,4 +35,4 @@ Objectif : mesurer ce que le C# de présentation de l'hôte coûte encore sur le
 - [Prompt 05 — Pipeline de présentation de l'hôte](prompt-05.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 06 — Revue du pipeline](prompt-06.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 07 — Mesure A/B et banc de cadence](prompt-07.md) — Abandonné — gain estimé < 1 ms
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 02
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 02
