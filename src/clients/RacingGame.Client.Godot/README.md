@@ -18,9 +18,9 @@ Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) 
 
 ## Réglages décidés par l'hôte
 
-Échelle, mode de mise à l'échelle, plafond d'images, résolution des rétroviseurs, cascades et distance des ombres du soleil sont lus tels que l'hôte les décide (`RenderSettingsApply.Decided`) ; le client ne porte aucun préréglage de ces valeurs. La cadence des rétroviseurs est décidée par l'hôte (`RenderScheduleState.MirrorsDue`) : `VehicleMirrors` redessine un miroir par image due et garde caméra et projection entre deux redessins. La sonde de reflet de la carrosserie reste en mode `Once` et n'est relancée (déplacée) qu'à sa création puis sur `RenderScheduleState.ProbeDue` (technique T1 du verdict de sonde), sans écriture de propriété par image.
+Échelle, mode de mise à l'échelle, plafond d'images, résolution des rétroviseurs, cascades et distance des ombres du soleil sont lus tels que l'hôte les décide (`RenderSettingsApply.Decided`) ; le client ne porte aucun préréglage de ces valeurs. La cadence des rétroviseurs est décidée par l'hôte (`RenderScheduleState.MirrorsDue`) : `VehicleMirrors` redessine un miroir par image due et garde caméra et projection entre deux redessins. Avec `MirrorCadence` = 2 (Haut), chaque rétroviseur est redessiné 20 fois par seconde à 120 i/s ; `MirrorCadence` = 1 rend les 40 Hz. La sonde de reflet de la carrosserie reste en mode `Once` et n'est relancée (déplacée) qu'à sa création puis sur `RenderScheduleState.ProbeDue` (technique T1 du verdict de sonde), sans écriture de propriété par image.
 
-Le réglage `MirrorShadows` est sans effet sous Godot : pas de coupure d'ombre par vue (ni `Viewport`, ni `Camera3D`, ni `Compositor` n'en portent ; les ombres sont celles de la lumière, communes à toutes les vues) ; la ligne `RenderRules` reste.
+Le réglage `MirrorShadows` est sans effet sous Godot : pas de coupure d'ombre par vue (ni `Viewport`, ni `Camera3D`, ni `Compositor` n'en portent ; les ombres sont celles de la lumière, communes à toutes les vues) ; la ligne du catalogue de rendu (`OptionCatalog.RenderRules.cs`) reste.
 
 ## Bandeau de pause
 
