@@ -20,11 +20,13 @@ Objectif : rapprocher comportement et retour de direction de rFactor 2 avec les 
 ## Acquis
 
 - Prompt 01 : `FfbPhysicsScenarios.TextureReport` à 1 000 Hz, R98 Cup 96,088 %, IndyCar 92,715 %, inchangés. Lâcher à 50 km/h de 0,026407 et 0,095062 rad. Avant/après dans `docs/force-feedback.md`. Mesures à 243 km/h indisponibles.
+- Prompt 02 : `FfbColumnTests` et `FfbPhysicsScenarios.ColumnReport` sur 24 m à chaud, 1 000 Hz. R98 Cup 96,372 %, IndyCar 92,859 %. Erreur maximale de somme 0,0000066 N·m.
+- Prompt 02 : Entre le pic de colonne et R98, la contribution latérale extérieure compense la baisse de Mz de 1,80 N·m sur la Cup et 0,87 N·m sur l’IndyCar. Détails et débraquage dans `docs/force-feedback.md`.
 
 ## Prompts
 
 - [Prompt 01 — Mesurer les deux directions](prompt-01.md) — Fait
-- [Prompt 02 — Décomposer le couple en virage](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Décomposer le couple en virage](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Caler la Cup](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Caler l’IndyCar](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Contrôler la restitution](prompt-05.md) — À faire — dépend de 04 — essai en jeu
