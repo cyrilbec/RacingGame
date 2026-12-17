@@ -257,6 +257,23 @@ Historique antérieur au plan 134
 - Direction : frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
 - Masse de bande (partie C′) abandonnée par décision de l'utilisateur : aucun changement de solveur.
 
+### Couple de colonne en virage et au débraquage
+
+Le test `FfbColumnTests` lance un passage par voiture à 1 000 Hz sur asphalte sec et plat, pneus préchauffés à leur optimum, air à 20 °C. Après 4 s sur un cercle gauche de 24 m, la consigne passe de 11,5 m/s vers la limite à 0,6 m/s². Le pilote ouvre ensuite la direction linéairement en 1 s à pédales fixes. Les vitesses diffèrent entre voitures et les conditions thermiques diffèrent du rapport de texture. Les chiffres ci-dessous décrivent la version de départ du plan 134 après réglage du frottement.
+
+Couples signés à la colonne en N·m, avant traitement. Chaque roue utilise sa démultiplication instantanée. Mz désigne le moment propre en roulement et Fy la contribution de la force latérale au pivot. Le rapport détaillé donne aussi les contributions verticale, longitudinale, de torsion et gyroscopique (ces deux dernières regroupées). La somme sur les deux roues reproduit la colonne à moins de 0,000007 N·m sur les 15 307 pas Cup et 15 367 pas IndyCar.
+
+| Voiture et phase | m/s | Mz total | Fy intérieur | Fy extérieur | Colonne |
+|---|---:|---:|---:|---:|---:|
+| Cup au pic de colonne | 17,82 | −3,20 | −2,88 | −14,42 | −21,42 |
+| Cup à 98 % de force avant | 18,81 | −1,03 | −2,39 | −16,23 | −20,64 |
+| Cup après 0,5 s de débraquage | 19,94 | −2,71 | −2,21 | −14,90 | −20,35 |
+| IndyCar au pic de colonne | 17,53 | −2,06 | −2,51 | −4,34 | −9,66 |
+| IndyCar à 98 % de force avant | 19,12 | −0,40 | −2,48 | −5,21 | −8,97 |
+| IndyCar après 0,5 s de débraquage | 19,94 | −2,74 | −1,82 | −4,07 | −9,01 |
+
+Sur la rampe, la force latérale de la roue extérieure agit par la géométrie de direction et compense une grande partie de la baisse de Mz. Le couple restant atteint 96,372 % sur la Cup et 92,859 % sur l’IndyCar. Entre le début et la moitié du débraquage, la valeur absolue du couple remonte de 18,98 à 20,35 N·m sur la Cup et de 8,56 à 9,01 N·m sur l’IndyCar. Ces mesures n’impliquent aucune cible externe.
+
 ## Configurer et essayer sous Windows
 
 Dans le launcher, la page **Partie** propose la fréquence de simulation (400, 800, 1 000 Hz par défaut, 2 000 Hz) et la page **Retour de force** la cadence FFB (360 Hz par défaut, 500, 1 000 Hz), limitée par la cadence des publications physiques. Ces choix sont enregistrés dans simulation-settings.json et prennent effet au prochain lancement du jeu.
