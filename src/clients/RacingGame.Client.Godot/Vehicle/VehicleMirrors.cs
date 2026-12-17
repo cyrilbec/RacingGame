@@ -21,6 +21,8 @@ internal sealed partial class VehicleMirrors : Node3D
 {
     /// <summary>Visual layer 2: the mirror quads are hidden from the mirror cameras so they never see themselves.</summary>
     private const uint MirrorLayer = 1u << 1;
+    private static readonly StringName MirrorViewProjection = "mirror_view_projection", ScreenCenter = "screen_center",
+        AxisU = "axis_u", AxisV = "axis_v", ScreenTexture = "screen_texture", MirrorTexture = "mirror_texture";
     // Les brins d'herbe (invisibles à l'échelle d'un rétroviseur) ne sont pas redessinés par les caméras des miroirs.
     private const uint MirrorCameraCullMask = 0xFFFFFu & ~MirrorLayer & ~Track.GrassBlades.RenderLayer;
     private const int TextureHeight = 320;
@@ -112,6 +114,12 @@ internal sealed partial class VehicleMirrors : Node3D
     public string? CenterKind => _mirrors.FirstOrDefault(mirror => mirror.Role == MirrorRole.Center) is { } center
         ? center.IsScreen ? "camera" : "mirror" : null;
 
+    /// <summary>Images présentées avec <c>active</c> vrai (preuve du planning).</summary>
+    public int PresentedFrames;
+
+    /// <summary>Nombre de fois qu'un viewport de miroir est mis à <c>Once</c> (preuve du planning).</summary>
+    public int RedrawRequests;
+
     /// <summary>True while the mirrors are rendered.</summary>
     public bool IsActive { get; private set; }
 
@@ -156,7 +164,7 @@ internal sealed partial class VehicleMirrors : Node3D
             Camera3D camera = new() { Name = "Camera", CullMask = MirrorCameraCullMask, Far = distance, Current = true };
             viewport.AddChild(camera);
             ShaderMaterial material = new() { Shader = isScreen ? ScreenShader : MirrorShader };
-            material.SetShaderParameter(isScreen ? "screen_texture" : "mirror_texture", viewport.GetTexture());
+            material.SetShaderParameter(isScreen ? ScreenTexture : MirrorTexture, viewport.GetTexture());
             rig.AddChild(viewport);
 
             Vector3[] corners = new Vector3[8];
@@ -198,33 +206,49 @@ internal sealed partial class VehicleMirrors : Node3D
     public void Present(Vector3 eye, bool active, Transform3D screenCamera, Vector3? aimEye = null)
     {
         IsActive = active;
-        foreach (Mirror mirror in _mirrors)
+        if (active) PresentedFrames++;
+        if (!active || !_rotate)
         {
-            bool render = active && (mirror.IsScreen ? UpdateScreen(mirror, eye, screenCamera) : Update(mirror, eye, aimEye ?? eye));
-            if (render == mirror.Active) continue;
-            mirror.Active = render;
-            // À tour de rôle : une première image à l'activation, puis RotateMirrors.
-            mirror.Viewport.RenderTargetUpdateMode = !render ? SubViewport.UpdateMode.Disabled
-                : _rotate ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Always;
-            mirror.Mesh.MaterialOverride = render ? mirror.Material : mirror.OriginalOverride;
+            foreach (Mirror mirror in _mirrors)
+            {
+                bool render = active && (mirror.IsScreen ? UpdateScreen(mirror, eye, screenCamera) : Update(mirror, eye, aimEye ?? eye));
+                if (render == mirror.Active) continue;
+                mirror.Active = render;
+                mirror.Viewport.RenderTargetUpdateMode = !render ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always;
+                mirror.Mesh.MaterialOverride = render ? mirror.Material : mirror.OriginalOverride;
+            }
+            return;
         }
-        if (_rotate && active) RotateMirrors();
+
+        // Cadence décidée par l'hôte : un seul miroir redessiné par image due (chaque rendu de miroir refait les cascades d'ombre
+        // du soleil). Texture, caméra et projection restent celles du dernier redessin entre deux images dues. Un miroir inactif
+        // est réévalué à chaque image jusqu'à son activation.
+        bool due = RenderScheduleState.MirrorsDue, refreshed = false;
+        int count = _mirrors.Count;
+        for (int k = 0; k < count; k++)
+        {
+            int index = (_turn + k) % count;
+            Mirror mirror = _mirrors[index];
+            if (mirror.Active && (!due || refreshed)) continue;
+            bool render = mirror.IsScreen ? UpdateScreen(mirror, eye, screenCamera) : Update(mirror, eye, aimEye ?? eye);
+            if (render != mirror.Active)
+            {
+                mirror.Active = render;
+                mirror.Mesh.MaterialOverride = render ? mirror.Material : mirror.OriginalOverride;
+                if (!render) mirror.Viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+            }
+            if (!render) continue;
+            mirror.Viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            RedrawRequests++;
+            if (!refreshed)
+            {
+                refreshed = true;
+                _turn = (index + 1) % count;
+            }
+        }
     }
 
     private int _turn;
-
-    /// <summary>Un seul miroir actif redessiné par image (chaque rendu de miroir refait les cascades d'ombre du soleil).</summary>
-    private void RotateMirrors()
-    {
-        for (int i = 0; i < _mirrors.Count; i++)
-        {
-            Mirror mirror = _mirrors[(_turn + i) % _mirrors.Count];
-            if (!mirror.Active) continue;
-            mirror.Viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
-            _turn = (_turn + i + 1) % _mirrors.Count;
-            return;
-        }
-    }
 
     /// <summary>Centres of the door mirrors in the vehicle frame (left = negative X), or null when the model has none.</summary>
     public (Vector3 Left, Vector3 Right)? SideMirrorCenters(Transform3D worldToVehicle)
@@ -257,9 +281,9 @@ internal sealed partial class VehicleMirrors : Node3D
         camera.Fov = ScreenCameraFovDegrees;
         camera.Near = 0.05f;
         camera.GlobalTransform = cameraTransform;
-        mirror.Material.SetShaderParameter("screen_center", center);
-        mirror.Material.SetShaderParameter("axis_u", u / halfU);
-        mirror.Material.SetShaderParameter("axis_v", v / halfV);
+        mirror.Material.SetShaderParameter(ScreenCenter, center);
+        mirror.Material.SetShaderParameter(AxisU, u / halfU);
+        mirror.Material.SetShaderParameter(AxisV, v / halfV);
         return true;
     }
 
@@ -360,7 +384,7 @@ internal sealed partial class VehicleMirrors : Node3D
         camera.GlobalTransform = cameraTransform;
 
         Projection viewProjection = camera.GetCameraProjection() * new Projection(cameraTransform.AffineInverse());
-        mirror.Material.SetShaderParameter("mirror_view_projection", viewProjection);
+        mirror.Material.SetShaderParameter(MirrorViewProjection, viewProjection);
         return true;
     }
 

@@ -18,7 +18,7 @@ Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) 
 
 ## Réglages décidés par l'hôte
 
-Échelle, mode de mise à l'échelle, plafond d'images, résolution des rétroviseurs, cascades et distance des ombres du soleil sont lus tels que l'hôte les décide (`RenderSettingsApply.Decided`) ; le client ne porte aucun préréglage de ces valeurs.
+Échelle, mode de mise à l'échelle, plafond d'images, résolution des rétroviseurs, cascades et distance des ombres du soleil sont lus tels que l'hôte les décide (`RenderSettingsApply.Decided`) ; le client ne porte aucun préréglage de ces valeurs. La cadence des rétroviseurs est décidée par l'hôte (`RenderScheduleState.MirrorsDue`) : `VehicleMirrors` redessine un miroir par image due et garde caméra et projection entre deux redessins.
 
 ## Bandeau de pause
 

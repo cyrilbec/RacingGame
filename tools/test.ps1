@@ -464,6 +464,9 @@ try {
             Add-GodotJob $jobs 'sebring-stage-test' 'verify_sebring_stage.gd' @('--sebring', '--porsche')
             Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
             Add-GodotJob $jobs 'center-mirror-overrides-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror', '--mirror-overrides')
+            Add-GodotJob $jobs 'mirror-schedule-1' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('1', '1')
+            Add-GodotJob $jobs 'mirror-schedule-2' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('2', '6')
+            Add-GodotJob $jobs 'mirror-schedule-3' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('3', '2')
 
             if ($filtered -and $jobs.Count -eq 0 -and -not $needDevTools) {
                 throw "-Only $($Only -join ', ') : aucun test Godot ne correspond."

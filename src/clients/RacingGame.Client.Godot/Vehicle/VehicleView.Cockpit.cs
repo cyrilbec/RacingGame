@@ -136,6 +136,8 @@ public partial class VehicleView
     {
         ["count"] = _mirrors?.Count ?? 0,
         ["active"] = _mirrors?.IsActive ?? false,
+        ["frames"] = _mirrors?.PresentedFrames ?? 0,
+        ["redraws"] = _mirrors?.RedrawRequests ?? 0,
         ["doors"] = SideMirrorCenters is not null
     };
 
