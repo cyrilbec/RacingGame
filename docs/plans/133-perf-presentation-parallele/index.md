@@ -24,14 +24,15 @@ Objectif : mesurer ce que le C# de présentation de l'hôte coûte encore sur le
 ## Acquis
 
 - Prompt 01 : campagne (40f0f775, plans 128 à 130 intégrés ; 131 et 132 parqués) fusionnée sans conflit (befc007f) ; 8 symboles attendus présents ; build Debug 0 erreur, 0 avertissement ; check_plans 0 erreur ; note `artifacts/perf-presentation/synchro.md`.
+- Prompt 02 (0d0534d1) : **Conclusion : abandon**, `G` au plus 1 µs (banc 1 µs, trace 872 µs), liste Worker vide ; ΣB = 51 µs pour 23 modules, ΣT des `Publish` = 922 µs par image (windscreen 400, lamps 180, dashboard 122, wipers 106, scatter 98) ; windscreen, scatter, particles, verge, effects-textures et birds écrivent des `HostBuffers` ; trace en jeu (RDP) : FIL image médiane 8,16 ms, FIL process médiane 1,09 ms ; mesure sous Bureau à distance, banc et trace concordent sous 1 ms.
 
 ## Prompts
 
 - [Prompt 01 — Synchro avec la campagne](prompt-01.md) — Fait
-- [Prompt 02 — Mesure du coût de présentation et décision](prompt-02.md) — À faire — dépend de 01 — exclusif machine
+- [Prompt 02 — Mesure du coût de présentation et décision](prompt-02.md) — Fait — dépend de 01 — exclusif machine
 - [Prompt 03 — Tests du pipeline (rouges) et squelette](prompt-03.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 04 — Réglage PresentationThreading](prompt-04.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 05 — Pipeline de présentation de l'hôte](prompt-05.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 06 — Revue du pipeline](prompt-06.md) — Abandonné — gain estimé < 1 ms
 - [Prompt 07 — Mesure A/B et banc de cadence](prompt-07.md) — Abandonné — gain estimé < 1 ms
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 02
