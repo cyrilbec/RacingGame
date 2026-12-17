@@ -136,15 +136,25 @@ public sealed partial class HostSettings : IHostSettings
 
     private sealed record RenderCache(DateTime Stamp, long Length, RenderSettingsFile File);
 
+    /// <summary>Lectures servies par la copie entre deux interrogations du disque, pour une écriture venue d'un autre processus (sans horloge : RG2009).</summary>
+    private const int RenderCheckInterval = 120;
+
     private RenderCache? _renderCache;
     private string? _renderPath;
+    private int _renderReadsSinceCheck;
+    private int _renderGeneration;
 
     /// <summary>
     /// <c>render-settings.json</c>, relu seulement si le fichier a changé (date et taille) : les lectures par image ou par sondage
-    /// (rayon des billes) ne rouvrent plus le fichier. Toute écriture par cette instance invalide la copie.
+    /// (rayon des billes) ne rouvrent plus le fichier. Toute écriture du processus invalide la copie aussitôt ; une écriture d'un autre
+    /// processus est vue au plus tard après <see cref="RenderCheckInterval"/> lectures (le disque n'est interrogé, avec allocation, qu'à cette cadence).
     /// </summary>
     private RenderSettingsFile RenderFile()
     {
+        int generation = RenderSettingsFile.Generation;
+        if (_renderCache is { } fresh && generation == _renderGeneration && ++_renderReadsSinceCheck < RenderCheckInterval) return fresh.File;
+        _renderReadsSinceCheck = 0;
+        _renderGeneration = generation;
         FileInfo info = new(_renderPath ??= Path.Combine(_directory, RenderSettingsFile.FileName));
         (DateTime stamp, long length) = info.Exists ? (info.LastWriteTimeUtc, info.Length) : (default, -1L);
         RenderCache? cache = _renderCache;

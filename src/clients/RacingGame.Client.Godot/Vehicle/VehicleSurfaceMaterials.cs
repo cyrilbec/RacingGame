@@ -24,7 +24,8 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     private const string RimShaderPath = "res://Vehicle/CarSurfaceRim.gdshader", RimDoubleShaderPath = "res://Vehicle/CarSurfaceRimDouble.gdshader";
     private const string GlassShaderPath = "res://Vehicle/CarGlass.gdshader";
     private static readonly string[] ConvertedRoles = ["paint", "carbon", "metal", "trim", "rim", "brakeDisc", "glass", "lampLens"];
-    private static readonly StringName UniformWorldToLocal = "car_world_to_local";
+    private static readonly StringName UniformWorldToLocalRow0 = "car_world_to_local_row0", UniformWorldToLocalRow1 = "car_world_to_local_row1",
+        UniformWorldToLocalRow2 = "car_world_to_local_row2";
     private static readonly List<ShaderMaterial> NoMaterials = [];
     private static Shader? s_shader, s_doubleShader, s_rimShader, s_rimDoubleShader, s_glassShader;
 
@@ -320,13 +321,23 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         for (int i = 0; i < list.Count; i++) list[i].SetShaderParameter(UniformGlow, glow);
     }
 
-    /// <summary>Feeds the world-to-car transform to every material (no allocation).</summary>
+    /// <summary>
+    /// Feeds the world-to-car transform to every material (no allocation): three rows as <see cref="Vector4"/>, the shader rebuilds the
+    /// same mat4. A <see cref="Projection"/> or <see cref="Transform3D"/> Variant would allocate a managed disposer per image.
+    /// </summary>
     internal void Update()
     {
         if (!_model.IsInsideTree()) return;
-        // Converted once: the Projection -> Variant conversion is the per-image cost, not the call per material.
-        Variant worldToLocal = new Projection(_model.GlobalTransform.AffineInverse());
-        for (int i = 0; i < _materials.Count; i++) _materials[i].SetShaderParameter(UniformWorldToLocal, worldToLocal);
-        worldToLocal.Dispose();
+        Transform3D t = _model.GlobalTransform.AffineInverse();
+        Variant row0 = new Vector4(t.Basis.Row0.X, t.Basis.Row0.Y, t.Basis.Row0.Z, t.Origin.X);
+        Variant row1 = new Vector4(t.Basis.Row1.X, t.Basis.Row1.Y, t.Basis.Row1.Z, t.Origin.Y);
+        Variant row2 = new Vector4(t.Basis.Row2.X, t.Basis.Row2.Y, t.Basis.Row2.Z, t.Origin.Z);
+        for (int i = 0; i < _materials.Count; i++)
+        {
+            ShaderMaterial material = _materials[i];
+            material.SetShaderParameter(UniformWorldToLocalRow0, row0);
+            material.SetShaderParameter(UniformWorldToLocalRow1, row1);
+            material.SetShaderParameter(UniformWorldToLocalRow2, row2);
+        }
     }
 }
