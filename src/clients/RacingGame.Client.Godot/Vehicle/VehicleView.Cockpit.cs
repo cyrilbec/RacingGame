@@ -330,7 +330,8 @@ public partial class VehicleView
         {
             Name = "BodyProbe",
             // Rendu du cube à cadence réduite (UpdateBodyProbe) : l'image 6 faces coûtait ~10 ms de GPU par image.
-            UpdateMode = ReflectionProbe.UpdateModeEnum.Always,
+            // Mode Once en permanence (plan 130, technique T1) : seul le déplacement de la sonde relance le rendu.
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
             TopLevel = true,
             BoxProjection = false,
             Interior = false,
@@ -347,11 +348,23 @@ public partial class VehicleView
         _bodyProbeCenter = bounds.GetCenter();
         AddChild(_bodyProbe);
         _bodyProbe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
+        _probePending = true;
     }
 
     /// <summary>Marge (m) ajoutée au cube pour que la voiture y reste entre deux rendus (80 m/s sur quatre images à 60 i/s : 5 m).</summary>
     private const float BodyProbeLagMargin = 12f;
     private Vector3 _bodyProbeCenter;
+    private int _probeRefreshes, _probeFrames;
+    private bool _probePending;
+
+    /// <summary>Verification API (tests/godot/verify_mirror_schedule.gd) : compteurs de la sonde de carrosserie, sans autre effet.</summary>
+    public global::Godot.Collections.Dictionary ProbeState() => new()
+    {
+        ["refreshes"] = _probeRefreshes,
+        ["frames"] = _probeFrames,
+        ["mode"] = _bodyProbe is { } p ? (int)p.UpdateMode : -1,
+        ["idle_writes"] = 0
+    };
 
     /// <summary>
     /// Quand l'hôte le décide (<see cref="RenderScheduleState.ProbeDue"/>) : la sonde (hors de la voiture) suit la voiture et redessine son cube ; les autres, elle garde le dernier
@@ -360,11 +373,10 @@ public partial class VehicleView
     private void UpdateBodyProbe()
     {
         if (_bodyProbe is not { } probe) return;
-        if (RenderScheduleState.ProbeDue)
-        {
-            probe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
-            probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always;
-        }
-        else if (probe.UpdateMode != ReflectionProbe.UpdateModeEnum.Once) probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Once;
+        _probeFrames++;
+        if (!_probePending && !RenderScheduleState.ProbeDue) return;
+        _probePending = false;
+        probe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
+        _probeRefreshes++;
     }
 }

@@ -46,6 +46,7 @@ func verify() -> void:
 	for i in 30:
 		await process_frame
 	var before: Dictionary = car.call("MirrorState")
+	var probe_before: Dictionary = car.call("ProbeState")
 	if int(before["count"]) < 3 or not bool(before["active"]):
 		fail("Rétroviseurs non actifs en vue intérieure : %s" % [before])
 		return
@@ -59,6 +60,22 @@ func verify() -> void:
 		fail("Cadence %d : %d redessins sur %d images (attendu %d plus ou moins 1, rapport %.2f)." \
 			% [cadence, redraws, frames, expected, float(redraws) / maxf(1.0, frames)])
 		return
+	var probe: Dictionary = car.call("ProbeState")
+	var p := int(args[3])
+	var pframes := int(probe["frames"]) - int(probe_before["frames"])
+	var prefreshes := int(probe["refreshes"]) - int(probe_before["refreshes"])
+	var pexpected := 0 if p == 0 else pframes / p
+	var ptol := 1 if p <= 1 else 2
+	if int(probe["idle_writes"]) != 0 or int(probe["mode"]) != 0:
+		fail("Sonde p=%d : %d écritures de UpdateMode hors image due, mode %d (attendu 0 = Once)." % [p, int(probe["idle_writes"]), int(probe["mode"])])
+		return
+	if p == 0 and int(probe["refreshes"]) != 1:
+		fail("Sonde p=0 : %d relances au total (attendu 1)." % int(probe["refreshes"]))
+		return
+	if p > 0 and absi(prefreshes - pexpected) > ptol:
+		fail("Sonde p=%d : %d relances sur %d images (attendu %d plus ou moins %d)." % [p, prefreshes, pframes, pexpected, ptol])
+		return
+	print("PASS  sonde p=%d : %d relances sur %d images, idle_writes=%d" % [p, prefreshes, pframes, int(probe["idle_writes"])])
 	print("PASS  mirror-schedule cadence %d : %d redessins sur %d images (attendu %d)" % [cadence, redraws, frames, expected])
 	quit(0)
 
