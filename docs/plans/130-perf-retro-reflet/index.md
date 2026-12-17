@@ -46,4 +46,4 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 - [Prompt 06 — Unreal : rétroviseurs, contenu et ombres](prompt-06.md) — Fait — dépend de 01
 - [Prompt 07 — Mesures après et allocations](prompt-07.md) — Fait — dépend de 05, 06 — exclusif machine
 - [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Correctif de recette : reflet de carrosserie figé, allocations](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Correctif de recette : reflet de carrosserie figé et allocations résiduelles](prompt-09.md) — À faire — dépend de 08
