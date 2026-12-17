@@ -61,6 +61,9 @@ func run() -> void:
 		var parts := pair.split("=")
 		if parts.size() == 2:
 			options["render.set." + parts[0].strip_edges()] = int(parts[1])
+	var probe_modes := raw.has("--probe-modes")
+	if probe_modes:
+		options["render.set.godot_body_reflection_refresh"] = 0 # la sonde est pilotée par le script
 	var birds := arg(raw, "--birds", "")
 	if birds != "":
 		options["wildlife.birds"] = birds
@@ -117,7 +120,9 @@ func run() -> void:
 
 	var shadow_casters := raw.has("--shadow-casters")
 	var main_thread := raw.has("--main-thread")
-	if shadow_casters:
+	if probe_modes:
+		await measure_probe_modes(car)
+	elif shadow_casters:
 		await measure_shadow_casters(game, cam, arg(raw, "--only", "").to_lower().split("|", false))
 	elif raw.has("--grass-jump"):
 		await measure_grass_jump(game)
@@ -140,7 +145,8 @@ func run() -> void:
 		await measure("base vue cockpit (fin)", true)
 
 	log_line("PASS  Mesure des postes de rendu")
-	var suffix := ("-miroirs-reference" if mirror_reference else "") + ("-ombres" if shadow_casters else "") + ("-fil" if main_thread else "") + ("-herbe" if raw.has("--grass-jump") else "")
+	var suffix := ("-miroirs-reference" if mirror_reference else "") + ("-ombres" if shadow_casters else "") + ("-fil" if main_thread else "") \
+		+ ("-sonde" if probe_modes else "") + ("-herbe" if raw.has("--grass-jump") else "")
 	var file := FileAccess.open(output.path_join("%s-%s-%s%s.txt" % [stage, state, quality, suffix]), FileAccess.WRITE)
 	if file != null:
 		file.store_string("\n".join(_lines) + "\n")
@@ -169,13 +175,23 @@ func build_tests(game: Node, cam: Camera3D, car: Node, quality: String) -> Array
 	var rig := car.find_child("Mirrors", true, false)
 	if rig != null:
 		for child in rig.get_children():
-			if child is SubViewport and (child as SubViewport).render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+			if child is SubViewport:
 				mirrors.append(child)
 	if not mirrors.is_empty():
 		var set_mirrors := func(mode: int) -> void:
 			for mirror in mirrors:
 				mirror.render_target_update_mode = mode
-		tests.append(["rétroviseurs coupés (%d)" % mirrors.size(), set_mirrors.bind(SubViewport.UPDATE_DISABLED), set_mirrors.bind(SubViewport.UPDATE_ALWAYS)])
+		# Coupés à chaque image juste avant le dessin : le code du jeu les remet à Once selon son planning, quel que soit leur mode.
+		var cut_mirrors := func() -> void:
+			for mirror in mirrors:
+				mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		tests.append(["rétroviseurs coupés (%d)" % mirrors.size(),
+			func() -> void:
+				cut_mirrors.call()
+				RenderingServer.frame_pre_draw.connect(cut_mirrors),
+			func() -> void:
+				RenderingServer.frame_pre_draw.disconnect(cut_mirrors)
+				set_mirrors.call(SubViewport.UPDATE_ALWAYS)])
 		tests.append(["rétroviseurs : un par image", set_mirrors.bind(SubViewport.UPDATE_DISABLED), set_mirrors.bind(SubViewport.UPDATE_ALWAYS),
 			func(frame: int) -> void: mirrors[frame % mirrors.size()].render_target_update_mode = SubViewport.UPDATE_ONCE])
 		if env != null:
@@ -211,7 +227,7 @@ func build_tests(game: Node, cam: Camera3D, car: Node, quality: String) -> Array
 
 	var body_probe := car.find_child("BodyProbe", true, false) as ReflectionProbe
 	if body_probe != null:
-		tests.append(["sonde de carrosserie figée"] + toggle(body_probe, "update_mode", ReflectionProbe.UPDATE_ONCE))
+		tests.append(["sonde masquée"] + toggle(body_probe, "visible", false))
 
 	tests.append(["FSR2 échelle 0,77"] + toggle(root, "scaling_3d_scale", 0.77))
 	tests.append(["FSR2 échelle 0,67"] + toggle(root, "scaling_3d_scale", 0.67))
@@ -663,6 +679,59 @@ func _on_mt_pre_draw() -> void:
 func _on_mt_post_draw() -> void:
 	_mt_post = Time.get_ticks_usec()
 	_mt_open = false
+
+# Techniques de relance de la sonde de carrosserie (option godot_body_reflection_refresh=0 : le client ne la touche plus).
+# T0 : toutes les p images, déplacement puis mode ALWAYS, ONCE ensuite. T1 : mode ONCE fixe, déplacement seul. Écritures juste avant le dessin.
+func measure_probe_modes(car: Node) -> void:
+	var probe := car.find_child("BodyProbe", true, false) as ReflectionProbe
+	if probe == null:
+		fail("Sonde de carrosserie introuvable.")
+		return
+	var base := probe.global_position
+	var state := {"n": 0, "period": 0, "always": false}
+	var hook := func() -> void:
+		var period: int = state["period"]
+		state["n"] += 1
+		if period <= 0:
+			return
+		if state["n"] % period == 0:
+			probe.global_position = base + Vector3(0.01 if (state["n"] / period) % 2 == 0 else -0.01, 0.0, 0.0)
+			probe.update_mode = ReflectionProbe.UPDATE_ALWAYS if state["always"] else ReflectionProbe.UPDATE_ONCE
+		else:
+			probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	RenderingServer.frame_pre_draw.connect(hook)
+	var results := {}
+	for entry: Array in [["T0 p2", 2, true], ["T0 p6", 6, true], ["T1 p2", 2, false], ["T1 p6", 6, false], ["libre", 0, false], ["masquée", -1, false]]:
+		state["period"] = maxi(int(entry[1]), 0)
+		state["always"] = entry[2]
+		probe.visible = int(entry[1]) >= 0
+		probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		var end := Time.get_ticks_msec() + 3000
+		while Time.get_ticks_msec() < end:
+			await process_frame
+		var deltas := PackedFloat32Array()
+		end = Time.get_ticks_msec() + 8000
+		var last := Time.get_ticks_usec()
+		while Time.get_ticks_msec() < end:
+			await process_frame
+			var now := Time.get_ticks_usec()
+			deltas.append((now - last) / 1000.0)
+			last = now
+		deltas.sort()
+		var sum := 0.0
+		for value in deltas:
+			sum += value
+		var stat := {"mean": sum / deltas.size(), "median": deltas[deltas.size() / 2],
+			"p99": deltas[mini(deltas.size() - 1, int(deltas.size() * 0.99))], "max": deltas[deltas.size() - 1]}
+		results[entry[0]] = stat
+		log_line("SONDE %s : image moyenne %.2f ms, médiane %.2f, p99 %.2f, max %.2f" % [entry[0], stat["mean"], stat["median"], stat["p99"], stat["max"]])
+	RenderingServer.frame_pre_draw.disconnect(hook)
+	probe.visible = true
+	var t1: Dictionary = results["T1 p2"]
+	var t0: Dictionary = results["T0 p2"]
+	var free: Dictionary = results["libre"]
+	var is_t1: bool = t1["mean"] >= free["mean"] + 0.2 and t1["mean"] <= t0["mean"] + 0.05 and t1["p99"] <= t0["p99"]
+	log_line("VERDICT sonde : " + ("T1" if is_t1 else "T0"))
 
 func log_line(line: String) -> void:
 	print(line)

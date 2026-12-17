@@ -3,6 +3,7 @@
 Lancés par `tools/verify.ps1` (les rendus avec affichage sont marqués « rendu »). Chaque script s'exécute avec `godot --headless --path src/clients/RacingGame.Client.Godot --script tests/godot/<nom>.gd -- <mode> <dossier utilisateur isolé>`, sauf indication contraire. `verify_vehicle.gd`, aide partagée, reste dans `tools/godot/`.
 
 - `verify_wiper.gd` : essuie-glaces, balai passif, moteur `Off`/`Low`, géométrie de la vitre (`--wiper`). Accepte `--vehicle <id>`.
+- `verify_mirror_schedule.gd` : rétroviseurs redessinés au rythme du planning (`--mirror-schedule`, cadence, sonde, contenu optionnel) ; `redraws` = ceil(`frames` / cadence) plus ou moins 1 en vue intérieure.
 - `verify_center_mirror.gd` : rétroviseur central, type `mirror` ou `camera`, maillages résolus, rendu en vue intérieure (`--center-mirror`, type attendu, `.png` optionnel). Accepte `--vehicle <id>`.
 - `verify_tire_deformation.gd` : déformation visuelle des pneus, shader sur les pneus seuls, retour aux matériaux d'origine (`--tire-deformation`). Accepte `--vehicle <id>`.
 - `verify_free_camera.gd` : caméra libre, orbite, jamais sous la piste, sortie, souris libérée (`--free-camera`). Accepte `--vehicle <id>`.

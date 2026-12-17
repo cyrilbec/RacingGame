@@ -1,0 +1,12 @@
+# Prompt 03 — Godot : rétroviseurs au rythme du planning
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-conception.md](contrat-conception.md) (section A), [contrat-preuves.md](contrat-preuves.md).
+
+- Objectif : `VehicleMirrors` redessine un miroir par image due (`RenderScheduleState.MirrorsDue`), ne pose caméra et projection que sur l'image redessinée, et n'alloue plus par image.
+- Fichiers de départ : `src/clients/RacingGame.Client.Godot/Vehicle/VehicleMirrors.cs` (`Present`, `RotateMirrors`, `Update`, `UpdateScreen`, `UpdateParallelFrustum`), `src/clients/RacingGame.Client.Godot/Vehicle/VehicleView.Cockpit.cs` (`MirrorState`), `src/clients/RacingGame.Client.Godot/Assembly/RenderScheduleState.cs`, `tests/godot/verify_center_mirror.gd` (modèle de démarrage : `Verify.start`, vue intérieure, `MirrorState`), `tools/test.ps1` (lignes `Add-GodotJob` du rétroviseur), `tests/godot/README.md`.
+- Test d'abord : `tests/godot/verify_mirror_schedule.gd`, mode `--mirror-schedule <cadence> <sonde> [<contenu>]` (modèle de `verify_center_mirror.gd` ; options `session.stage = sebring`, `render.set.mirror_cadence`, `render.set.godot_body_reflection_refresh`, `render.set.godot_mirror_refresh` laissé à Auto) : passer en vue intérieure, laisser 30 images, relever `MirrorState` (clés `frames`, `redraws`), attendre 120 images, vérifier `redraws` = ceil(frames / cadence) plus ou moins 1 sur l'intervalle. Ajouter à `MirrorState` les clés et compteurs `PresentedFrames` / `RedrawRequests` (valeurs courantes, sans changer le comportement), enregistrer les cas `1 1`, `2 6`, `3 2` dans `tools/test.ps1` (`Add-GodotJob`, nom `mirror-schedule-<cadence>`), ligne dans `tests/godot/README.md`. Voir le cas `2 6` échouer (rapport 1,0) avant de continuer.
+- Puis implémenter le pseudo-code de la section A, à la lettre ; `StringName` statiques ; `_rotate` faux (`GodotMirrorRefresh` = 1) strictement inchangé. Ne pas modifier `verify_center_mirror.gd` ni ses seuils : un échec = `Bloqué (échec : …)`.
+- Contrôle : `./tools/test.ps1 -Palier unit,architecture` ; `./tools/test.ps1 -Palier godot -Only verify_mirror_schedule` puis `-Only verify_center_mirror` (une instance Godot à la fois). Preuves 3 et 4. L'allocation se prouve au prompt 07, pas ici.
+- Une phrase dans la section rétroviseurs de la doc client Godot (`rg "VehicleMirrors" --glob "*.md"` pour la trouver, hors `docs/plans/archives`) : cadence décidée par l'hôte, projection gardée.
