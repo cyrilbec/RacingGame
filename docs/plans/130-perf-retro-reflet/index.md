@@ -28,6 +28,7 @@ Objectif : les rétroviseurs et la sonde de carrosserie (Godot) se rafraîchisse
 - Prompt 06 : Unreal `RacingMirrorPlan::ShouldCapture`/`IsSmallDecor` (inline, `RacingMirrors.h`), testés par `RacingGame.Render.MirrorPlan` (6 + 4 cas) ; ombres de capture via `Decided(MIRROR_SHADOWS)`, petit décor masqué si `Decided(MIRROR_CONTENT) == 1` (acteurs de la scène chargée seulement : aucun `AStaticMeshActor` créé par le code) ; journal `RG_MIRROR` émis une fois ; build OK, 7 échecs d'automation préexistants, « formules en double » vert (e9b6d62e).
 - Prompt 03 : `VehicleMirrors.Present` suit `RenderScheduleState.MirrorsDue` (un miroir par image due, caméra et projection gardées entre redessins) ; `MirrorState` publie `frames` et `redraws` ; `verify_mirror_schedule.gd` rouge avant (cadence 2 : 120/120), vert après (cadences 1, 2, 3 : 120, 60, 40 sur 120) ; `verify_center_mirror` PASS sur 4 véhicules ; jobs `mirror-schedule-1/2/3` dans `tools/test.ps1` (6d659bc5). Allocation à prouver au 07.
 - Prompt 04 : sonde en `Once` permanent, relancée par déplacement à la création puis sur `ProbeDue` (verdict T1, `_probePending`) ; `VehicleView.ProbeState()` ; `verify_mirror_schedule` rouge avant (idle_writes 1, 40, 120), vert après (p=0 : 1 relance ; p=1 : 120/120 ; p=2 : 60 ; p=6 : 20 ; idle_writes 0, mode Once) ; cas `2 0` dans `tools/test.ps1` (bf78b483). Reflet sans bavure à la relance : essai final ; coût : 07.
+- Prompt 05 : calque 13 = petits décors (≤ 10 m, `MarkSmallScenery`, 172 maillages sur Sebring), retirés des rétroviseurs si `MirrorContent` = 1 (masque calculé une fois dans `Create`) ; adversaires au bit 14 (`OpponentRenderLayer`), visibles dans les rétroviseurs ; preuves 6 et 16 rouges puis vertes ; `MirrorShadows` sans effet sous Godot (aucun réglage d'ombre par vue, verdict `ClassDB` dans `artifacts/perf-retro-reflet/ombres-api.md`) ; cas `2 6 1 1` et `1 1 0` dans `tools/test.ps1` (2ab92364).
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -39,7 +40,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 - [Prompt 02 — Outil de mesure et référence avant](prompt-02.md) — Fait — dépend de 01 — exclusif machine
 - [Prompt 03 — Godot : rétroviseurs au rythme du planning](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Godot : sonde de carrosserie au rythme du planning](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Godot : contenu allégé et ombres des rétroviseurs](prompt-05.md) — À faire — dépend de 04 — exclusif machine
+- [Prompt 05 — Godot : contenu allégé et ombres des rétroviseurs](prompt-05.md) — Fait — dépend de 04 — exclusif machine
 - [Prompt 06 — Unreal : rétroviseurs, contenu et ombres](prompt-06.md) — Fait — dépend de 01
 - [Prompt 07 — Mesures après et allocations](prompt-07.md) — À faire — dépend de 05, 06 — exclusif machine
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
