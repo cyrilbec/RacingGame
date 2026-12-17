@@ -23,11 +23,11 @@ Objectif : mesurer ce que le C# de présentation de l'hôte coûte encore sur le
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : campagne (40f0f775, plans 128 à 130 intégrés ; 131 et 132 parqués) fusionnée sans conflit (befc007f) ; 8 symboles attendus présents ; build Debug 0 erreur, 0 avertissement ; check_plans 0 erreur ; note `artifacts/perf-presentation/synchro.md`.
 
 ## Prompts
 
-- [Prompt 01 — Synchro avec la campagne](prompt-01.md) — À faire
+- [Prompt 01 — Synchro avec la campagne](prompt-01.md) — Fait
 - [Prompt 02 — Mesure du coût de présentation et décision](prompt-02.md) — À faire — dépend de 01 — exclusif machine
 - [Prompt 03 — Tests du pipeline (rouges) et squelette](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Réglage PresentationThreading](prompt-04.md) — À faire — dépend de 03
