@@ -2,7 +2,7 @@
 
 ## Gomme visible
 
-Lorsque la session possède un état de gomme, une surcouche transparente est construite en arrière-plan à partir des triangles physiques d'asphalte et de vibreur. Elle utilise les coordonnées de route et ne modifie pas les matériaux importés. Une texture RGB est actualisée au plus quatre fois par seconde depuis les instantanés publiés par la simulation : gomme, billes, puis débris. La gomme s'assombrit et devient plus lisse quand elle est humide ; les billes apparaissent en grains clairs, tandis que les débris forment un dépôt granuleux brun-gris, opaque à 70 % de leur niveau et très rugueux. Essai en jeu restant : sortie dans l'herbe puis retour en piste, pour vérifier la trace de dépôt.
+Lorsque la session possède un état de gomme, une surcouche transparente est construite en arrière-plan à partir des triangles physiques d'asphalte et de vibreur. Elle utilise les coordonnées de route et ne modifie pas les matériaux importés. Une texture RGB est actualisée au plus quatre fois par seconde depuis les instantanés publiés par la simulation : gomme, billes, puis débris. Ni l'hôte ni le client ne la traitent sur le fil de scène : l'hôte replie l'instantané sur un fil de fond (`RoadMapFolder`), le client l'élargit en RGBA8 sur un autre puis l'envoie (`RoadStateTextures`), soit une ou deux images de retard. La gomme s'assombrit et devient plus lisse quand elle est humide ; les billes apparaissent en grains clairs, tandis que les débris forment un dépôt granuleux brun-gris, opaque à 70 % de leur niveau et très rugueux. Essai en jeu restant : sortie dans l'herbe puis retour en piste, pour vérifier la trace de dépôt.
 
 ## Piste mouillée
 
@@ -109,10 +109,14 @@ Les noms de clés de cette page sont ceux de la version 1 ; leur forme actuelle 
 
 ### Construction des pavés en roulant
 
-- `GrassBlades` construit les pavés manquants le plus proche d'abord, dans un budget par image (herbe 1 ms et au moins un pavé, grains 0,15 ms). Tous d'un coup seulement au départ et après un saut de caméra de plus du rayon (replacement, plan du rejeu) : un retard pris en roulant ne s'emballe pas en figement.
+- `GrassBlades` construit les pavés manquants le plus proche d'abord, dans un budget par image (herbe 1 ms et au moins un pavé, grains 0,15 ms). Au départ et après un saut de caméra de plus du rayon (replacement, reprise après une pause, plan du rejeu), le budget d'herbe passe à 4 ms tant que des pavés manquent : le remplissage s'étale sur quelques images sans figement. Une réserve de pavés, égale à 1,5 fois les pavés du premier remplissage complet, reste préchauffée. Un retard pris en roulant ne s'emballe pas en figement.
 - Coût d'un pavé d'herbe : `verify_stage_materials.gd` compte, sur chaque circuit, les paires point × triangle (herbe et vibreurs) du pavé le plus coûteux (`GrassBlades.ChunkWorkForVerification`), plafond 500 000. Mesure sur la machine : `tools/godot/hitch-lap.ps1`.
 - Le dépôt visuel de la surcouche reste dans `RoadState.gdshaderinc` ; les grains ne s'ajoutent qu'à proximité.
 - Essai en jeu restant : billes hors trajectoire après quelques tours.
+
+## Effets de compositeur
+
+- Les effets écrits en C# (`CloudShadowEffect`, `HeatHazeEffect`, `MotionBlurEffect`) reçoivent leur rappel de rendu par `Gameplay/Post/RenderCallbackRelay.gd`. Les objets natifs `RenderDataRD` et `RenderSceneDataRD` sont neufs à chaque image : le relais les lit côté GDScript et ne passe à C# que les tampons de scène persistants et des valeurs, sans enveloppe gérée par image.
 
 ## Sondes de reflet
 
@@ -143,6 +147,17 @@ Les noms de clés de cette page sont ceux de la version 1 ; leur forme actuelle 
 - Le contrôle `verify_vegetation.gd` échoue si une essence manque à `species.json`, si une texture d'essence est sans mipmaps, si les arbres posés ne sont pas ceux de `vegetation.json`, si une surface remplacée reste visible ou si une couronne coupe le couloir de l'axe.
 
 Génération : [tools/content/blender/vegetation](../../../../tools/content/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../../tools/content/assetto_corsa/extract_card_trees.py).
+
+## Finesse et distance du décor
+
+`StageMaterials.ApplyScenery` (`StageMaterials.Scenery.cs`) agit sur le décor du GLB du circuit dès son chargement, avant tout remplacement de matériau, selon deux réglages propres à Godot (groupe « Monde » du launcher) :
+
+- `GodotSceneryDetail` (« Décor : finesse des modèles », 12 à 100 %) : biais de niveau de détail des maillages (`LodBias` = valeur / 100). Les niveaux de détail et maillages d'ombre générés à l'import du GLB arrivent plus tôt, dans la vue, les ombres et les rétroviseurs.
+- `GodotSceneryDistance` (« Décor : distance des petits objets », illimitée ou 100 à 800 m) : fin d'affichage, ombre comprise, des maillages dont la plus grande dimension ne dépasse pas `SceneConstants.SmallSceneryMeters` (10 m, publié par l'hôte).
+
+Préréglage : 100 % et illimitée à toutes les qualités, donc rien ne change par défaut. Restent intacts les maillages d'un matériau de route ou de vibreur publié, du rôle `road`, de sol, d'herbe ou multicouche, et ceux qui ont déjà une portée de visibilité ou un biais ; `KeepFullDetail` passe ensuite et prime. Le bord de piste, les arbres et l'herbe en brins, ajoutés après, ne sont pas concernés. Journal : `DECOR id finesse=… distance=… simplifies=n masques=n`. Mesure du coût : `tools/godot/perf-ablation.ps1 -ShadowCasters`.
+
+`StageMaterials.MarkSmallScenery` pose en plus le calque 13 (`SmallSceneryLayer`) sur les maillages de moins de `SmallSceneryMeters` (hors matériaux de sol), indépendamment des deux réglages ci-dessus ; avec `MirrorContent` = 1, `VehicleMirrors` retire ce calque du masque de visée de ses caméras (calculé une fois à la création). Journal : `DECOR id calque_petits=n`. Les adversaires sont sur leur propre calque (`OpponentRenderLayer`, bit 14) et restent visibles dans les rétroviseurs.
 
 ## Ombres lointaines
 

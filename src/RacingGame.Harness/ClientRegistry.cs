@@ -23,7 +23,7 @@ public static class ClientRegistry
     public static IReadOnlyDictionary<string, Dictionary<string, string>> NotRead { get; } = new Dictionary<string, Dictionary<string, string>>
     {
         ["Godot"] = new(),
-        ["Unreal"] = new(),
+        ["Unreal"] = new() { ["RenderSchedule.ProbeDue"] = "[contrat] sonde de carrosserie propre à Godot" },
     };
 
     private static IEnumerable<KeyValuePair<string, string>> Pending(string reason, string paths) =>

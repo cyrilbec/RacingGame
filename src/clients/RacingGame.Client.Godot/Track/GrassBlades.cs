@@ -32,9 +32,13 @@ internal sealed partial class GrassBlades : Node3D
     private static float SpacingMeters => ChunkMeters / PointsPerSide;
     /// <summary>
     /// En roulant, pavés créés par image dans <see cref="BudgetMs"/> (au moins un, le plus proche d'abord) : un retard ne s'emballe
-    /// jamais en figement. Tous d'un coup au départ et après un saut de caméra de plus de <see cref="RadiusMeters"/> (replacement, plan du rejeu).
+    /// jamais en figement. Au départ et après un saut de caméra de plus de <see cref="RadiusMeters"/> (replacement, plan du rejeu),
+    /// le budget vaut <see cref="JumpBudgetMs"/> tant que des pavés manquent : le remplissage s'étale sur plusieurs images.
     /// </summary>
     private const double BudgetMs = 1.0;
+    private const double JumpBudgetMs = 4.0;
+    /// <summary>Réserve de pavés préchauffée : ce facteur fois les pavés vivants du premier remplissage complet.</summary>
+    private const float ReserveFactor = 1.5f;
     private static float MinUpNormal => _grass.MinUpNormal;
     private static float CoverBelowMeters => _grass.CoverBelowMeters;
     private static float CoverAboveMeters => _grass.CoverAboveMeters;
@@ -78,9 +82,15 @@ internal sealed partial class GrassBlades : Node3D
     private readonly Dictionary<Vector2I, List<CoverSpan>> _coverCells = [];
     private readonly Dictionary<Vector2I, List<Slot>> _live = [];
     private readonly Stack<Slot> _pool = new();
+    private readonly Stack<List<Slot>> _lists = new();
+    private static readonly StringName EyeParameter = "eye";
+    private bool _afterJump;
+    private int _created;
+    private int _reserveTarget;
     private readonly List<(Vector2I Cell, float Distance)> _missing = [];
     private readonly List<Vector2I> _leaving = [];
     private readonly long _budgetTicks = (long)(BudgetMs * 1e-3 * Stopwatch.Frequency);
+    private readonly long _jumpBudgetTicks = (long)(JumpBudgetMs * 1e-3 * Stopwatch.Frequency);
     private Vector2? _lastAt;
     private readonly ArrayMesh _tuft;
     private readonly bool _verge;
@@ -190,11 +200,41 @@ internal sealed partial class GrassBlades : Node3D
         }
     }
 
+    private int _pending;
+    private double _worstProcessMs;
+
+    /// <summary>Rend tous les pavés vivants à la réserve : le <c>_Process</c> suivant se comporte comme après un saut de caméra.</summary>
+    public void ForgetCells()
+    {
+        foreach (List<Slot> slots in _live.Values) Recycle(slots);
+        _live.Clear();
+        _lastAt = null;
+    }
+
+    /// <summary>Pavés encore manquants après le dernier <c>Build</c>.</summary>
+    public int PendingCells => _pending;
+
+    /// <summary>Pire durée de <c>_Process</c> depuis le dernier appel, remise à 0.</summary>
+    public double TakeWorstProcessMs()
+    {
+        double worst = _worstProcessMs;
+        _worstProcessMs = 0;
+        return worst;
+    }
+
     public override void _Process(double delta)
+    {
+        long begin = Stopwatch.GetTimestamp();
+        Process();
+        double ms = (Stopwatch.GetTimestamp() - begin) * 1000.0 / Stopwatch.Frequency;
+        if (ms > _worstProcessMs) _worstProcessMs = ms;
+    }
+
+    private void Process()
     {
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
         Vector3 eye = camera.GlobalPosition;
-        foreach (ShaderMaterial material in _materials) material.SetShaderParameter("eye", eye);
+        foreach (ShaderMaterial material in _materials) material.SetShaderParameter(EyeParameter, eye);
         _field?.Present(_session.Buffers);
         Vector3 local = ToLocal(eye);
         Vector2 at = new(local.X, local.Z);
@@ -210,18 +250,26 @@ internal sealed partial class GrassBlades : Node3D
             if (Distance(cell, at) > RadiusMeters + ReleaseMarginMeters) _leaving.Add(cell);
         foreach (Vector2I cell in _leaving)
         {
-            foreach (Slot slot in _live[cell])
-            {
-                slot.Node.Visible = false;
-                _pool.Push(slot);
-            }
+            Recycle(_live[cell]);
             _live.Remove(cell);
         }
     }
 
+    /// <summary>Rend les pavés à la réserve et la liste à la pile des listes.</summary>
+    private void Recycle(List<Slot> slots)
+    {
+        for (int i = 0; i < slots.Count; i++)
+        {
+            slots[i].Node.Visible = false;
+            _pool.Push(slots[i]);
+        }
+        slots.Clear();
+        _lists.Push(slots);
+    }
+
     private void Build(Vector2 at)
     {
-        bool jump = _lastAt is not { } last || last.DistanceTo(at) > RadiusMeters;
+        if (_lastAt is not { } last || last.DistanceTo(at) > RadiusMeters) _afterJump = true;
         _lastAt = at;
         _missing.Clear();
         Vector2I centre = CellOf(at.X, at.Y);
@@ -234,11 +282,30 @@ internal sealed partial class GrassBlades : Node3D
             float distance = Distance(cell, at);
             if (distance <= RadiusMeters) _missing.Add((cell, distance));
         }
-        if (_missing.Count == 0) return;
+        _pending = _missing.Count;
+        if (_missing.Count == 0)
+        {
+            _afterJump = false;
+            Warm();
+            return;
+        }
         _missing.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
-        long start = Stopwatch.GetTimestamp();
-        for (int i = 0; i < _missing.Count && (i == 0 || jump || Stopwatch.GetTimestamp() - start < _budgetTicks); i++)
+        long start = Stopwatch.GetTimestamp(), budget = _afterJump ? _jumpBudgetTicks : _budgetTicks;
+        for (int i = 0; i < _missing.Count && (i == 0 || Stopwatch.GetTimestamp() - start < budget); i++)
+        {
             _live[_missing[i].Cell] = Fill(_missing[i].Cell);
+            _pending--;
+        }
+        if (_pending == 0 && _reserveTarget == 0) _reserveTarget = (int)MathF.Ceiling(_created * ReserveFactor);
+    }
+
+    /// <summary>Quand rien ne manque : crée au plus un pavé de réserve par image jusqu'à la cible, pour que <see cref="Take"/> n'alloue plus en roulant.</summary>
+    private void Warm()
+    {
+        if (_created >= _reserveTarget) return;
+        Slot slot = Create();
+        slot.Node.Visible = false;
+        _pool.Push(slot);
     }
 
     private void Refresh(Vector2 at)
@@ -248,8 +315,9 @@ internal sealed partial class GrassBlades : Node3D
             float distance = Distance(cell, at);
             float limit = MathF.Min(1f, Density(distance) * (float)PresentationConstants.GrassDensityBoost *RenderSettingsApply.Percent(HostRenderSetting.GrassDensity) / 100f);
             bool shadow = distance < ShadowMeters;
-            foreach (Slot slot in slots)
+            for (int s = 0; s < slots.Count; s++)
             {
+                Slot slot = slots[s];
                 int found = Array.BinarySearch(slot.Ranks, 0, slot.Count, limit);
                 int shown = found >= 0 ? found : ~found;
                 if (slot.Shown != shown) slot.Node.Multimesh.VisibleInstanceCount = slot.Shown = shown;
@@ -323,22 +391,6 @@ internal sealed partial class GrassBlades : Node3D
         Math.Max(0, Point(MathF.Min(t.A.Z, MathF.Min(t.B.Z, t.C.Z)) - margin - z0) - slack),
         Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.Z, MathF.Max(t.B.Z, t.C.Z)) + margin - z0) + slack));
 
-    private static long Count((int I0, int I1, int J0, int J1) r) => (long)Math.Max(0, r.I1 - r.I0 + 1) * Math.Max(0, r.J1 - r.J0 + 1);
-
-    /// <summary>Paires point × triangle que <see cref="Place"/> examine pour ce pavé (herbe, puis revêtements), comptées sans les tester.</summary>
-    private long Work(Vector2I cell)
-    {
-        if (!_cells.TryGetValue(cell, out List<int>? ids)) return 0;
-        float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
-        long work = 0;
-        foreach (int id in ids)
-            if (!(MathF.Abs(Denominator(_triangles[id])) < 1e-6f)) work += Count(Range(_triangles[id], x0, z0, 0f, 0));
-        if (_coverCells.TryGetValue(cell, out List<CoverSpan>? spans))
-            foreach (CoverSpan span in spans)
-                work += Count(span.Points);
-        return work;
-    }
-
     private static bool Covers(Triangle t, float denominator, Vector3 point)
     {
         foreach (Vector2 probe in _coverProbes)
@@ -354,39 +406,12 @@ internal sealed partial class GrassBlades : Node3D
         return false;
     }
 
-    /// <summary>
-    /// Pour le contrôle : compte le travail de chaque pavé d'herbe du circuit (<see cref="Work"/>) et rend <c>paves</c>, <c>pire</c> (paires point × triangle examinées par le
-    /// pavé le plus coûteux, triangles d'herbe et de vibreur) et <c>x</c>, <c>z</c> (son centre, repère de ce nœud). Compte, pas chrono : déterministe.
-    /// </summary>
-    public global::Godot.Collections.Dictionary ChunkWorkForVerification()
-    {
-        long worst = -1;
-        Vector2I at = default;
-        foreach (Vector2I cell in _cells.Keys)
-        {
-            long work = Work(cell);
-            if (work > worst) (worst, at) = (work, cell);
-        }
-        return new global::Godot.Collections.Dictionary
-        {
-            ["paves"] = _cells.Count, ["pire"] = Math.Max(0, worst),
-            ["x"] = (at.X + 0.5f) * ChunkMeters, ["z"] = (at.Y + 0.5f) * ChunkMeters
-        };
-    }
-
-    /// <summary>Pour le contrôle : pieds des touffes du pavé qui contient le point (x, z), dans le repère de ce nœud.</summary>
-    public Vector3[] TuftsForVerification(Vector2 at)
-    {
-        Place(CellOf(at.X, at.Y));
-        return [.. Enumerable.Range(0, PointsPerChunk).Where(k => _materialAt[k] >= 0).Select(k => _points[k])];
-    }
-
     /// <summary>Pose les touffes d'un pavé : grille tirée au hasard, chaque point sur le triangle le plus haut qui le contient.</summary>
     private List<Slot> Fill(Vector2I cell)
     {
         Place(cell);
         float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
-        List<Slot> slots = [];
+        List<Slot> slots = _lists.TryPop(out List<Slot>? recycled) ? recycled : [];
         for (int material = 0; material < _materials.Length; material++)
         {
             Slot? slot = null;
@@ -409,7 +434,8 @@ internal sealed partial class GrassBlades : Node3D
                 high = MathF.Max(high, p.Y);
             }
             if (slot is null) continue;
-            slot.Node.MaterialOverride = _materials[material];
+            // Un pavé repris de la réserve garde souvent son matériau : le réaffecter refait l'état de rendu de l'instance.
+            if (slot.Node.MaterialOverride != _materials[material]) slot.Node.MaterialOverride = _materials[material];
             slot.Node.Multimesh.Buffer = _buffer;
             slot.Node.Multimesh.VisibleInstanceCount = slot.Shown = 0;
             slot.Node.CustomAabb = new Aabb(new Vector3(x0 - 0.3f, low - 0.1f, z0 - 0.3f),
@@ -427,6 +453,12 @@ internal sealed partial class GrassBlades : Node3D
             slot.Count = 0;
             return slot;
         }
+        return Create();
+    }
+
+    private Slot Create()
+    {
+        _created++;
         MultiMesh multimesh = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = _tuft };
         multimesh.InstanceCount = PointsPerChunk;
         MultiMeshInstance3D node = new()

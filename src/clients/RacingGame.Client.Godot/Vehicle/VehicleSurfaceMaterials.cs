@@ -24,7 +24,8 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     private const string RimShaderPath = "res://Vehicle/CarSurfaceRim.gdshader", RimDoubleShaderPath = "res://Vehicle/CarSurfaceRimDouble.gdshader";
     private const string GlassShaderPath = "res://Vehicle/CarGlass.gdshader";
     private static readonly string[] ConvertedRoles = ["paint", "carbon", "metal", "trim", "rim", "brakeDisc", "glass", "lampLens"];
-    private static readonly StringName UniformWorldToLocal = "car_world_to_local";
+    private static readonly StringName UniformWorldToLocalRow0 = "car_world_to_local_row0", UniformWorldToLocalRow1 = "car_world_to_local_row1",
+        UniformWorldToLocalRow2 = "car_world_to_local_row2";
     private static readonly List<ShaderMaterial> NoMaterials = [];
     private static Shader? s_shader, s_doubleShader, s_rimShader, s_rimDoubleShader, s_glassShader;
 
@@ -268,24 +269,44 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         UniformDust = "brake_dust", UniformScratch = "scratch", UniformSpeed = "speed_mps", UniformGlow = "disc_glow",
         UniformWaterFilm = "water_film", UniformWaterFilmActive = "water_film_active", UniformBugs = "bugs", UniformRubber = "rubber_specks";
 
+    // Variants of the water film textures (it alternates two viewport textures): converting an object allocates a managed handle per call.
+    private readonly Texture2D?[] _filmTextures = new Texture2D?[2];
+    private readonly Variant[] _filmVariants = new Variant[2];
+    private int _filmNext;
+
+    private Variant FilmVariant(Texture2D texture)
+    {
+        for (int i = 0; i < _filmTextures.Length; i++)
+            if (ReferenceEquals(_filmTextures[i], texture)) return _filmVariants[i];
+        int slot = _filmNext;
+        _filmNext = (_filmNext + 1) % _filmTextures.Length;
+        _filmVariants[slot].Dispose();
+        _filmTextures[slot] = texture;
+        return _filmVariants[slot] = Variant.From(texture);
+    }
+
     /// <summary>Feeds the dirt, wetness, dust and scratches (no allocation). <paramref name="waterFilm"/> null: no water film on this car.</summary>
     internal void ApplySurfaceState(float spray, float front, float top, float wetness, float dust, Vector4 scratch, float speedMps, Texture2D? waterFilm,
         float bugs = 0f, float rubberSpecks = 0f)
     {
+        // Each value is converted to a Variant once, then shared by every material.
+        Variant vSpray = spray, vFront = front, vTop = top, vBugs = bugs, vRubber = rubberSpecks, vWet = wetness, vSpeed = speedMps;
+        Variant vFilm = waterFilm is null ? default : FilmVariant(waterFilm), vActive = waterFilm is not null, vScratch = scratch;
         for (int i = 0; i < _bodyMaterials.Count; i++)
         {
             ShaderMaterial material = _bodyMaterials[i];
-            material.SetShaderParameter(UniformSpray, spray);
-            material.SetShaderParameter(UniformFront, front);
-            material.SetShaderParameter(UniformTop, top);
-            material.SetShaderParameter(UniformBugs, bugs);
-            material.SetShaderParameter(UniformRubber, rubberSpecks);
-            material.SetShaderParameter(UniformWet, wetness);
-            material.SetShaderParameter(UniformSpeed, speedMps);
-            material.SetShaderParameter(UniformWaterFilm, waterFilm!);
-            material.SetShaderParameter(UniformWaterFilmActive, waterFilm is not null);
+            material.SetShaderParameter(UniformSpray, vSpray);
+            material.SetShaderParameter(UniformFront, vFront);
+            material.SetShaderParameter(UniformTop, vTop);
+            material.SetShaderParameter(UniformBugs, vBugs);
+            material.SetShaderParameter(UniformRubber, vRubber);
+            material.SetShaderParameter(UniformWet, vWet);
+            material.SetShaderParameter(UniformSpeed, vSpeed);
+            material.SetShaderParameter(UniformWaterFilm, vFilm);
+            material.SetShaderParameter(UniformWaterFilmActive, vActive);
         }
-        for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, scratch);
+        for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, vScratch);
+        vScratch.Dispose();
         for (int i = 0; i < _rims.Count; i++)
         {
             _rims[i].SetShaderParameter(UniformDust, dust);
@@ -300,11 +321,23 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         for (int i = 0; i < list.Count; i++) list[i].SetShaderParameter(UniformGlow, glow);
     }
 
-    /// <summary>Feeds the world-to-car transform to every material (no allocation).</summary>
+    /// <summary>
+    /// Feeds the world-to-car transform to every material (no allocation): three rows as <see cref="Vector4"/>, the shader rebuilds the
+    /// same mat4. A <see cref="Projection"/> or <see cref="Transform3D"/> Variant would allocate a managed disposer per image.
+    /// </summary>
     internal void Update()
     {
         if (!_model.IsInsideTree()) return;
-        Projection worldToLocal = new(_model.GlobalTransform.AffineInverse());
-        for (int i = 0; i < _materials.Count; i++) _materials[i].SetShaderParameter(UniformWorldToLocal, worldToLocal);
+        Transform3D t = _model.GlobalTransform.AffineInverse();
+        Variant row0 = new Vector4(t.Basis.Row0.X, t.Basis.Row0.Y, t.Basis.Row0.Z, t.Origin.X);
+        Variant row1 = new Vector4(t.Basis.Row1.X, t.Basis.Row1.Y, t.Basis.Row1.Z, t.Origin.Y);
+        Variant row2 = new Vector4(t.Basis.Row2.X, t.Basis.Row2.Y, t.Basis.Row2.Z, t.Origin.Z);
+        for (int i = 0; i < _materials.Count; i++)
+        {
+            ShaderMaterial material = _materials[i];
+            material.SetShaderParameter(UniformWorldToLocalRow0, row0);
+            material.SetShaderParameter(UniformWorldToLocalRow1, row1);
+            material.SetShaderParameter(UniformWorldToLocalRow2, row2);
+        }
     }
 }

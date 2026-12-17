@@ -13,6 +13,7 @@ internal sealed class GroundFieldTextures
 {
     public const string GrassTexture = "rg_grass_damage", GrassWindow = "rg_grass_damage_window";
     public const string RutTexture = "rg_soil_ruts", RutWindow = "rg_soil_ruts_window";
+    private static readonly StringName GrassWindowName = GrassWindow, RutWindowName = RutWindow;
     private const float GrassTexelMeters = SceneConstants.GrassTexelMeters, RutTexelMeters = SceneConstants.RutTexelMeters;
 
     private readonly byte[] _grassBytes = new byte[HostBufferLimits.GroundFieldTexels * HostBufferLimits.GroundFieldTexels * 4];
@@ -52,9 +53,9 @@ internal sealed class GroundFieldTextures
         }
         _grassRevision = fx.GrassDamageRevision;
         _rutRevision = fx.SoilRutRevision;
-        RenderingServer.GlobalShaderParameterSet(GrassWindow,
+        RenderingServer.GlobalShaderParameterSet(GrassWindowName,
             new Vector4(origin.X, origin.Y, HostBufferLimits.GroundFieldTexels * GrassTexelMeters, GrassTexelMeters));
-        RenderingServer.GlobalShaderParameterSet(RutWindow,
+        RenderingServer.GlobalShaderParameterSet(RutWindowName,
             new Vector4(origin.X, origin.Y, HostBufferLimits.SoilRutTexels * RutTexelMeters, RutTexelMeters));
     }
 }

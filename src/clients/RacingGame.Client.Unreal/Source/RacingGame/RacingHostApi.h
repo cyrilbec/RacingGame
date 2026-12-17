@@ -41,6 +41,8 @@ public:
 	int32 (*RenderEffects)(rg_host*) = nullptr;
 	/** Réglage graphique fin (RG_HOST_RENDER_SETTING_*) ; RG_RENDER_AUTO = préréglage, négatif = erreur. */
 	int32 (*RenderSetting)(rg_host*, int32) = nullptr;
+	/** Valeur décidée par l'hôte (préréglage ou choix, rg_host_render_setting_effective) ; -1 si l'hôte ne décide pas, -2 erreur. */
+	int32 (*RenderSettingEffective)(rg_host*, int32) = nullptr;
 	int32 (*DisplayMode)(rg_host*) = nullptr;
 	int32 (*RoadFrame)(rg_host*, float, rg_vec3*, rg_vec3*) = nullptr;
 	int32 (*RoadOverlay)(rg_host*, rg_road_overlay_info*) = nullptr;

@@ -60,7 +60,7 @@ internal sealed class HostServices : IHostServices
         return host;
     }
 
-    public IHostRenderSettings Render => _last?.Settings ?? (_settings ??= HostSettings.Open(_content.UserDataDirectory));
+    public IHostRenderSettings Render => _last?.Settings ?? (_settings ??= HostSettings.Open(_content.UserDataDirectory, _content.Engine));
 
     public void Dispose() => _last = null;
 }

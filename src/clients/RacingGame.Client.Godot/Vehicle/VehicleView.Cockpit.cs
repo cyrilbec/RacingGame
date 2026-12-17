@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -135,6 +136,8 @@ public partial class VehicleView
     {
         ["count"] = _mirrors?.Count ?? 0,
         ["active"] = _mirrors?.IsActive ?? false,
+        ["frames"] = _mirrors?.PresentedFrames ?? 0,
+        ["redraws"] = _mirrors?.RedrawRequests ?? 0,
         ["doors"] = SideMirrorCenters is not null
     };
 
@@ -296,7 +299,7 @@ public partial class VehicleView
 
     /// <summary>Render layer of the player's car (reflection layer 11); opponents use <see cref="OpponentRenderLayer"/>.</summary>
     internal const uint PlayerRenderLayer = 1u << 10;
-    internal const uint OpponentRenderLayer = 1u << 11;
+    internal const uint OpponentRenderLayer = 1u << 14;
     private const uint MirrorQuadLayer = 1u << 1;
 
     /// <summary>
@@ -327,6 +330,8 @@ public partial class VehicleView
         {
             Name = "BodyProbe",
             // Rendu du cube à cadence réduite (UpdateBodyProbe) : l'image 6 faces coûtait ~10 ms de GPU par image.
+            // Technique T0 (plan 130, prompt 09) : Always sur l'image due, Once à la suivante (UpdateBodyProbe). Un déplacement seul
+            // ne relance pas le rendu d'une sonde Once, constaté à la capture de la recette (reflet figé) : le mode Always le fait.
             UpdateMode = ReflectionProbe.UpdateModeEnum.Always,
             TopLevel = true,
             BoxProjection = false,
@@ -342,30 +347,59 @@ public partial class VehicleView
             ReflectionMask = PlayerRenderLayer
         };
         _bodyProbeCenter = bounds.GetCenter();
+        _probeMode = ReflectionProbe.UpdateModeEnum.Always;
+        _probeSettle = false;
         AddChild(_bodyProbe);
         _bodyProbe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
-        _bodyProbeFrame = 0;
+        _probePending = true;
     }
 
-    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie.</summary>
-    private static int BodyProbeInterval => RenderQualitySettings.BodyProbeInterval;
     /// <summary>Marge (m) ajoutée au cube pour que la voiture y reste entre deux rendus (80 m/s sur quatre images à 60 i/s : 5 m).</summary>
     private const float BodyProbeLagMargin = 12f;
     private Vector3 _bodyProbeCenter;
-    private int _bodyProbeFrame;
+    private int _probeRefreshes, _probeFrames, _probeIdleWrites;
+    private bool _probePending, _probeSettle;
+    private ReflectionProbe.UpdateModeEnum _probeMode;
+
+    /// <summary>Verification API (tests/godot/verify_mirror_schedule.gd, verify_probe_refresh.gd) : compteurs de la sonde de carrosserie, sans autre effet.</summary>
+    public global::Godot.Collections.Dictionary ProbeState() => new()
+    {
+        ["refreshes"] = _probeRefreshes,
+        ["frames"] = _probeFrames,
+        ["mode"] = (int)_probeMode,
+        ["idle_writes"] = _probeIdleWrites
+    };
 
     /// <summary>
-    /// Une image sur <see cref="BodyProbeInterval"/> : la sonde (hors de la voiture) suit la voiture et redessine son cube ; les autres, elle garde le dernier
-    /// (mode Once, la position ne change pas). Le reflet est sans projection de boîte : le décalage de quelques mètres ne se voit pas.
+    /// Quand l'hôte le décide (<see cref="RenderScheduleState.ProbeDue"/>) : la sonde (hors de la voiture) suit la voiture et se redessine
+    /// (technique T0 : mode Always sur cette image, Once à la suivante, qui garde le dernier cube) ; les autres images, aucune écriture ni lecture.
+    /// Le reflet est sans projection de boîte : le décalage de quelques mètres ne se voit pas.
     /// </summary>
     private void UpdateBodyProbe()
     {
         if (_bodyProbe is not { } probe) return;
-        if (_bodyProbeFrame++ % BodyProbeInterval == 0)
+        _probeFrames++;
+        if (_probePending || RenderScheduleState.ProbeDue)
         {
+            _probePending = false;
             probe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
-            probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always;
+            WriteProbeMode(probe, ReflectionProbe.UpdateModeEnum.Always, authorized: true);
+            _probeSettle = true;
+            _probeRefreshes++;
         }
-        else if (probe.UpdateMode != ReflectionProbe.UpdateModeEnum.Once) probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Once;
+        else if (_probeSettle)
+        {
+            _probeSettle = false;
+            WriteProbeMode(probe, ReflectionProbe.UpdateModeEnum.Once, authorized: true);
+        }
+    }
+
+    /// <summary>Seul point d'écriture de <c>UpdateMode</c> ; <paramref name="authorized"/> faux (image ni due ni de calage) incrémente le compteur de la preuve.</summary>
+    private void WriteProbeMode(ReflectionProbe probe, ReflectionProbe.UpdateModeEnum mode, bool authorized)
+    {
+        if (!authorized) _probeIdleWrites++;
+        if (_probeMode == mode) return;
+        _probeMode = mode;
+        probe.UpdateMode = mode;
     }
 }

@@ -9,7 +9,13 @@ internal sealed partial class VegetationField
     public global::Godot.Collections.Dictionary Stats()
     {
         global::Godot.Collections.Dictionary stats = new() { ["arbres"] = TreeCount, ["noeuds"] = MultiMeshCount };
-        foreach ((string key, int value) in _counts) stats[key] = value;
+        // Comptés à la demande (le jeu ne s'en sert pas) : rien par image.
+        int[] counts = new int[LevelNames.Length + 1];
+        foreach (Group group in _groups)
+            foreach (int level in group.Level)
+                counts[level < 0 ? LevelNames.Length : level]++;
+        for (int level = 0; level < LevelNames.Length; level++) stats[LevelNames[level].ToLowerInvariant()] = counts[level];
+        stats["caches"] = counts[LevelNames.Length];
         return stats;
     }
 

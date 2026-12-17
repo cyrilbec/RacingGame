@@ -16,6 +16,12 @@ Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) 
 - `--quality <Bas|Moyen|Haut|Ultra>` : préréglage de rendu, à la place de celui des réglages.
 - `--fx-off nom1,nom2` : coupe des effets pour un lancement (noms de `HostRenderEffect`, ex. `Ssr,Sdfgi`). Un effet est actif si son option `render.fx.*` l'est, quel que soit le préréglage, qui ne règle que l'intensité (planchers Bas/Moyen dans `RenderQualitySettings`). Sdfgi et les familles de surfaces sont désormais actifs dès Haut.
 
+## Réglages décidés par l'hôte
+
+Échelle, mode de mise à l'échelle, plafond d'images, résolution des rétroviseurs, cascades et distance des ombres du soleil sont lus tels que l'hôte les décide (`RenderSettingsApply.Decided`) ; le client ne porte aucun préréglage de ces valeurs. La cadence des rétroviseurs est décidée par l'hôte (`RenderScheduleState.MirrorsDue`) : `VehicleMirrors` redessine un miroir par image due et garde caméra et projection entre deux redessins. Avec `MirrorCadence` = 2 (Haut), chaque rétroviseur est redessiné 20 fois par seconde à 120 i/s ; `MirrorCadence` = 1 rend les 40 Hz. La sonde de reflet de la carrosserie est déplacée et relancée en mode `Always` sur l'image où `RenderScheduleState.ProbeDue` est vrai, puis remise en `Once` à l'image suivante (technique T0 : un déplacement seul ne relance pas toujours le rendu d'une sonde `Once`, reflet figé constaté à la recette), sans écriture de propriété ni lecture sur les autres images ; `VehicleView.ProbeState()` en compte les relances et les écritures hors image due. La preuve de rendu est `tests/godot/verify_probe_refresh.gd` (couleurs de murs dans la carrosserie).
+
+Le réglage `MirrorShadows` est sans effet sous Godot : pas de coupure d'ombre par vue (ni `Viewport`, ni `Camera3D`, ni `Compositor` n'en portent ; les ombres sont celles de la lumière, communes à toutes les vues) ; la ligne du catalogue de rendu (`OptionCatalog.RenderRules.cs`) reste.
+
 ## Bandeau de pause
 
 En pause dans le launcher (`HostPauseState.PausedInLauncher`), le HUD affiche « Pause — réglages dans le launcher » (`Gameplay/MinimalHud.Fault.cs`).

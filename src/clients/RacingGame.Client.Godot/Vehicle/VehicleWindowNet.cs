@@ -43,6 +43,8 @@ internal sealed class VehicleWindowNet : IVehicleVisualExtension
             """
     };
 
+    private static readonly StringName CenterOffsetName = "center_offset", RippleAxisName = "ripple_axis", RippleName = "ripple";
+
     private readonly List<(ShaderMaterial Material, Basis ModelToMesh)> _meshes = [];
 
     private VehicleWindowNet() { }
@@ -82,9 +84,9 @@ internal sealed class VehicleWindowNet : IVehicleVisualExtension
     {
         foreach (var (material, modelToMesh) in _meshes)
         {
-            material.SetShaderParameter("center_offset", modelToMesh * centerOffset);
-            material.SetShaderParameter("ripple_axis", modelToMesh * Vector3.Right);
-            material.SetShaderParameter("ripple", ripple);
+            material.SetShaderParameter(CenterOffsetName, modelToMesh * centerOffset);
+            material.SetShaderParameter(RippleAxisName, modelToMesh * Vector3.Right);
+            material.SetShaderParameter(RippleName, ripple);
         }
     }
 

@@ -12,7 +12,7 @@ $expectedExports = @(
     'rg_last_error', 'rg_host_session_info', 'rg_diag_solver_hash',
     'rg_session_resolve', 'rg_host_notify_pointer', 'rg_host_render_quality', 'rg_host_display_mode', 'rg_host_road_frame',
     'rg_host_road_overlay', 'rg_host_copy_road_texture', 'rg_host_skid_points', 'rg_host_trackside_objects', 'rg_host_trackside_bindings', 'rg_host_vehicle_visual', 'rg_host_set_anchors',
-    'rg_host_set_wiper_geometry', 'rg_host_set_windscreen', 'rg_host_windscreen_water', 'rg_host_render_effects', 'rg_host_render_setting', 'rg_host_set_body_bounds',
+    'rg_host_set_wiper_geometry', 'rg_host_set_windscreen', 'rg_host_windscreen_water', 'rg_host_render_effects', 'rg_host_render_setting', 'rg_host_render_setting_effective', 'rg_host_set_body_bounds',
     'rg_host_copy_ffb_telemetry', 'rg_host_set_keychain_contacts',
     'rg_host_settle_soft_parts', 'rg_host_rehearse_dashboard', 'rg_host_rehearse_wipers', 'rg_host_set_tire_points', 'rg_host_grass_chunk',
     'rg_host_free_camera_dragging', 'rg_host_set_free_camera', 'rg_host_set_viewer', 'rg_host_replay_command',

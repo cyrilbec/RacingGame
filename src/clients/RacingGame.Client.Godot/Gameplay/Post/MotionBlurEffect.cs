@@ -10,7 +10,7 @@ namespace RacingGame.Client.Godot;
 /// Obturateur à 180° corrigé par le temps d'image, segment limité à 32 px, pixel immobile intact. La couleur est copiée par un premier passage
 /// (la couche de couleur n'accepte pas TextureCopy) pour que le second lise des voisins non modifiés.
 /// </summary>
-internal sealed partial class MotionBlurEffect : CompositorEffect
+internal sealed partial class MotionBlurEffect : RefCounted
 {
     private const string ShaderPath = "res://Gameplay/Post/MotionBlur.glsl";
     private const string Context = "motion_blur";
@@ -44,7 +44,6 @@ internal sealed partial class MotionBlurEffect : CompositorEffect
     internal MotionBlurEffect(int samples)
     {
         _samples = samples;
-        EffectCallbackType = EffectCallbackTypeEnum.PostTransparent;
         _uniforms.Add(_colorUniform);
         _uniforms.Add(_depthUniform);
         _uniforms.Add(_velocityUniform);
@@ -77,18 +76,17 @@ internal sealed partial class MotionBlurEffect : CompositorEffect
         _ready = _pipeline.IsValid && _camerasBuffer.IsValid;
     }
 
-    public override void _RenderCallback(int effectCallbackType, RenderData renderData)
+    /// <summary>Rappel de rendu transmis par <see cref="RenderCallbackRelay"/> (fil de rendu), sans objet natif propre à l'image.</summary>
+    public void Render(int effectCallbackType, RenderSceneBuffersRD? buffers, Rid sceneUniformBuffer, Projection projection, Transform3D cameraTransform)
     {
-        if (!_ready || _device is null || effectCallbackType != (int)EffectCallbackTypeEnum.PostTransparent) return;
-        if (renderData.GetRenderSceneBuffers() is not RenderSceneBuffersRD buffers || renderData.GetRenderSceneData() is not RenderSceneDataRD sceneData) return;
+        if (!_ready || _device is null || effectCallbackType != (int)CompositorEffect.EffectCallbackTypeEnum.PostTransparent || buffers is null) return;
         Vector2I size = buffers.GetInternalSize();
         if (size.X <= 0 || size.Y <= 0) return;
 
         ulong now = Time.GetTicksUsec();
         float step = _lastTicks == 0 ? ReferenceStep * 2f : (now - _lastTicks) / 1e6f;
         _lastTicks = now;
-        Projection projection = sceneData.GetCamProjection();
-        Projection viewProjection = projection * new Projection(sceneData.GetCamTransform().AffineInverse());
+        Projection viewProjection = projection * new Projection(cameraTransform.AffineInverse());
         // Première image : pas de vue précédente, donc aucun mouvement.
         Projection previous = _frame == 0 ? viewProjection : _previousViewProjection;
         _previousViewProjection = viewProjection;

@@ -174,6 +174,8 @@ public static class OiseauxHoteScenarios
         normal.BirdCount = 0;
         normal.Scatter.Revision = none.Scatter.Revision = 0;
         normal.Scatter.ChunkCount = none.Scatter.ChunkCount = 0;
+        // Le planning de rafraîchissement compte les images publiées : même hors du périmètre des oiseaux.
+        normal.RenderSchedule = none.RenderSchedule = default;
         reference = MemoryMarshal.AsBytes(new Span<FrameView>(ref normal)).ToArray();
         bare = MemoryMarshal.AsBytes(new Span<FrameView>(ref none)).ToArray();
         Require(reference.AsSpan().SequenceEqual(bare), "None : la vue diffère de celle avec oiseaux hors BirdCount");

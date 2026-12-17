@@ -204,7 +204,7 @@ public sealed partial class GameHost : IGameSession
         HostRenderQuality.Low => 10f, HostRenderQuality.Medium => 15f, HostRenderQuality.High => 30f, _ => 45f
     };
 
-    public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit);
+    public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit, _options.Content.Engine);
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
     internal CameraRig Camera => _camera;
     /// <summary>Points d'ancrage des caméras sur la caisse (ISO) ; remplacés par le moteur une fois le modèle chargé.</summary>
@@ -447,6 +447,8 @@ public sealed partial class GameHost : IGameSession
         _audio?.Dispose();
         _audio = null;
         for (int i = _features.Length - 1; i >= 0; i--) (_features[i] as IDisposable)?.Dispose();
+        _rubberFolder.Dispose();
+        _waterFolder.Dispose();
         _link?.Send(new EndedMessage("quit"));
         _link?.Dispose();
         _link = null;

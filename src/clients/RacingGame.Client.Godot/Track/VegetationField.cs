@@ -69,7 +69,6 @@ internal sealed partial class VegetationField : Node3D
     private readonly List<Group> _groups = [];
     private float[] _distances = RenderQualitySettings.VegetationLodDistances;
     private int _shadowLod = RenderQualitySettings.VegetationShadowLod;
-    private readonly Dictionary<string, int> _counts = new() { ["lod0"] = 0, ["lod1"] = 0, ["lod2"] = 0, ["imp"] = 0, ["caches"] = 0 };
     private float _clock = UpdateSeconds;
     private Vector3 _lastEye = new(float.NaN, 0f, 0f);
 
@@ -428,10 +427,6 @@ internal sealed partial class VegetationField : Node3D
             for (int level = 0; level < Levels; level++)
                 if (group.Dirty[level]) Upload(group, level);
         }
-        _counts["lod0"] = _counts["lod1"] = _counts["lod2"] = _counts["imp"] = _counts["caches"] = 0;
-        foreach (Group group in _groups)
-            foreach (int level in group.Level)
-                _counts[level < 0 ? "caches" : LevelNames[level].ToLowerInvariant()]++;
     }
 
     /// <summary>

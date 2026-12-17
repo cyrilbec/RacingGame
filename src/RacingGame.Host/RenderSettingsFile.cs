@@ -42,6 +42,11 @@ internal sealed record RenderSettingsFile
         }
     }
 
+    /// <summary>Incrémenté à chaque écriture du processus : les copies en cache des lecteurs se savent périmées sans interroger le disque.</summary>
+    internal static int Generation => s_generation;
+
+    private static int s_generation;
+
     public bool Save(string directory)
     {
         try
@@ -53,6 +58,10 @@ internal sealed record RenderSettingsFile
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+        finally
+        {
+            Interlocked.Increment(ref s_generation);
         }
     }
 }

@@ -61,7 +61,10 @@ public sealed partial class GameHost
     private bool _hasListenerPosition;
     private CameraPose _lastCameraPose;
     private bool _hasCameraPose;
-    private int _rubberVersion = -1, _waterVersion = -1;
+    private readonly RoadMapFolder<RubberSnapshot> _rubberFolder = new(static s => s.Version,
+        static (s, pixels) => RubberOverlayGeometry.FoldRubberInto(s.StationCells, s.LateralCells, s.Rg8, s.Debris8, pixels), "RacingGame.RubberFold");
+    private readonly RoadMapFolder<WaterSnapshot> _waterFolder = new(static s => s.Version,
+        static (s, pixels) => RubberOverlayGeometry.FoldWaterInto(s.Layout.StationCells, s.Layout.LateralCells, s.R8, pixels), "RacingGame.WaterFold");
     private readonly uint[] _ribbonCounters = new uint[4];
     private long _skidAttempt = -1;
 
@@ -244,27 +247,10 @@ public sealed partial class GameHost
     private float[]? DamageMaxCrush(VehiclePresentation presentation) =>
         presentation.Damage is null ? _damageMaxCrush : _damageMaxCrush ??= SessionInfoBuilder.DamageZones(_specs.Damage);
 
-    private uint CopyRubber()
-    {
-        if (_composed?.Rubber?.Latest is not { } snapshot) return 0u;
-        if (snapshot.Version != _rubberVersion)
-        {
-            RubberOverlayGeometry.FoldRubberInto(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, _buffers.RubberWriteArea);
-            _rubberVersion = snapshot.Version;
-        }
-        return (uint)snapshot.Version;
-    }
+    // Cartes de gomme et d'eau repliées hors du fil principal (RoadMapFolder) : publiées une image après le repli.
+    private uint CopyRubber() => _rubberFolder.Update(_composed?.Rubber?.Latest, _buffers.RubberWriteArea);
 
-    private uint CopyWater()
-    {
-        if (_composed?.Water?.Latest is not { } snapshot) return 0u;
-        if (snapshot.Version != _waterVersion)
-        {
-            RubberOverlayGeometry.FoldWaterInto(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, _buffers.WaterWriteArea);
-            _waterVersion = snapshot.Version;
-        }
-        return (uint)snapshot.Version;
-    }
+    private uint CopyWater() => _waterFolder.Update(_composed?.Water?.Latest, _buffers.WaterWriteArea);
 
     /// <summary>Vide la file des traces dans <see cref="HostBuffers"/> (repère moteur) ; une trace commence au drapeau de départ de bande.</summary>
     private int DrainSkidMarks()

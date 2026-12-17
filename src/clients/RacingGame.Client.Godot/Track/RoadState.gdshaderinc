@@ -1,7 +1,7 @@
 // État de la route (gomme, billes, débris, eau) lu dans les uniformes globaux publiés par RoadStateTextures.
 // Valeur nulle par défaut : sans données, rien ne change.
 
-global uniform sampler2D rg_road_rubber : filter_nearest, repeat_disable;   // RGB8 gomme, billes, débris
+global uniform sampler2D rg_road_rubber : filter_nearest, repeat_disable;   // RGBA8 : gomme, billes, débris (A inutilisé)
 global uniform sampler2D rg_road_water : filter_nearest, repeat_disable;    // R8 eau
 global uniform vec4 rg_road_grid;         // station_cells, lateral_cells, texture_width, road_length
 global uniform vec4 rg_road_grid_b;       // half_width, water_station_cells, water_lateral_cells, water_texture_width

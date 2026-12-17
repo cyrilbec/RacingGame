@@ -25,6 +25,12 @@ Les contrôles xUnit sont sous `tests/`. Lancement : `./tools/test.ps1 -Palier u
 
 Les tests s'exécutent dans un ordre aléatoire. La graine est affichée (`Graine : …`) et se fixe par `RG_TEST_SEED` pour rejouer un ordre. Un échec se rejoue avec la même graine.
 
+## Allocations
+
+- Classe AllocationsPilotageTests (projet `RacingGame.Controls.Tests`) : résolution des liaisons, identique au bit avec ou sans réutilisation entre images ; mappeur de commandes à 0 octet sur 2 000 appels pour deux profils.
+- Classe AllocationsHoteTests (projet `RacingGame.Host.Tests`) : `UpdateControls` et `Tick` de l'hôte réel, enregistreur compris, à 0 octet sur 1 800 images.
+- Ces mesures tournent dans le palier unitaire sans parallélisme (`Allocations`) ; un échec indique une allocation réapparue sur le chemin par image.
+
 ## Règles d'écriture
 
 - Un test unitaire n'utilise ni circuit, ni processus, ni horloge, ni état statique mutable.

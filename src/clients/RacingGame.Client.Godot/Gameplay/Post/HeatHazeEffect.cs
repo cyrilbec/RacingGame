@@ -8,7 +8,7 @@ namespace RacingGame.Client.Godot;
 /// quand il fait chaud et sec, ondulation verticale de la couleur et lÃ©ger reflet du ciel. La chaleur (0..1) est publiÃ©e par <see cref="Present"/> ;
 /// Ã  zÃ©ro, l'effet n'Ã©met aucune commande. La couleur est copiÃ©e par un premier passage (la couche de couleur n'accepte pas TextureCopy).
 /// </summary>
-internal sealed partial class HeatHazeEffect : CompositorEffect
+internal sealed partial class HeatHazeEffect : RefCounted
 {
     private const string ShaderPath = "res://Gameplay/Post/HeatHaze.glsl";
     private const string Context = "heat_haze";
@@ -23,6 +23,9 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
     private const int PassHaze = 0, PassCopy = 1;
     private const int PushFloats = 12, PushInts = 4;
 
+    // Noms en StringName conservés : la conversion d'une chaîne à chaque image allouerait un objet par appel.
+    private static readonly StringName ContextName = Context, CopyTextureName = CopyName;
+
     private readonly float[] _push = new float[PushFloats];
     private readonly int[] _setup = new int[PushInts];
     private readonly byte[] _bytes = new byte[(PushFloats + PushInts) * sizeof(float)];
@@ -35,10 +38,10 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
     private Rid _shader, _pipeline, _nearest;
     private volatile float _heat;
     private bool _ready;
+    private RenderSceneBuffersRD? _buffers;
 
     internal HeatHazeEffect()
     {
-        EffectCallbackType = EffectCallbackTypeEnum.PostTransparent;
         _uniforms.Add(_colorUniform);
         _uniforms.Add(_depthUniform);
         _uniforms.Add(_copyUniform);
@@ -72,15 +75,16 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
         _ready = _pipeline.IsValid;
     }
 
-    public override void _RenderCallback(int effectCallbackType, RenderData renderData)
+    /// <summary>Rappel de rendu transmis par <see cref="RenderCallbackRelay"/> (fil de rendu), sans objet natif propre à l'image.</summary>
+    public void Render(int effectCallbackType, RenderSceneBuffersRD? buffers, Rid sceneUniformBuffer, Projection projection, Transform3D cameraTransform)
     {
         float heat = _heat;
-        if (!_ready || _device is null || heat <= 0f || effectCallbackType != (int)EffectCallbackTypeEnum.PostTransparent) return;
-        if (renderData.GetRenderSceneBuffers() is not RenderSceneBuffersRD buffers || renderData.GetRenderSceneData() is not RenderSceneDataRD sceneData) return;
+        if (!_ready || _device is null || heat <= 0f || effectCallbackType != (int)CompositorEffect.EffectCallbackTypeEnum.PostTransparent || buffers is null) return;
+        // Enveloppe gardée : les tampons de scène sont un objet natif persistant, rendu par le même objet géré d'une image à l'autre.
+        _buffers = buffers;
         Vector2I size = buffers.GetInternalSize();
         if (size.X <= 0 || size.Y <= 0) return;
 
-        Projection projection = sceneData.GetCamProjection();
         _push[0] = heat;
         _push[1] = (float)(Time.GetTicksMsec() % 1_000_000UL / 1000.0);
         _push[2] = MaxShiftPixels;
@@ -92,12 +96,12 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
         _push[8] = projection.Z.Z;
         _push[9] = projection.W.Z;
 
-        if (!buffers.HasTexture(Context, CopyName))
+        if (!buffers.HasTexture(ContextName, CopyTextureName))
         {
-            buffers.CreateTexture(Context, CopyName, RenderingDevice.DataFormat.R16G16B16A16Sfloat,
+            buffers.CreateTexture(ContextName, CopyTextureName, RenderingDevice.DataFormat.R16G16B16A16Sfloat,
                 (uint)RenderingDevice.TextureUsageBits.StorageBit, RenderingDevice.TextureSamples.Samples1, size, 1, 1, false, false);
         }
-        Rid copy = buffers.GetTexture(Context, CopyName);
+        Rid copy = buffers.GetTexture(ContextName, CopyTextureName);
 
         uint groupsX = (uint)((size.X + 7) / 8), groupsY = (uint)((size.Y + 7) / 8);
         uint views = buffers.GetViewCount();
@@ -111,7 +115,7 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
             _copyUniform.ClearIds();
             _copyUniform.AddId(copy);
             _sceneUniform.ClearIds();
-            _sceneUniform.AddId(sceneData.GetUniformBuffer());
+            _sceneUniform.AddId(sceneUniformBuffer);
             Rid set = UniformSetCacheRD.GetCache(_shader, 0, _uniforms);
             Dispatch(set, PassCopy, groupsX, groupsY);
             Dispatch(set, PassHaze, groupsX, groupsY);

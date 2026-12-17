@@ -61,6 +61,12 @@ public enum HostRenderSetting
     GodotDlss = 104, GodotReflex = 105, GodotFrameGeneration = 106,
     // 107 : accentuation du tonemapper (r.Tonemapper.Sharpen = valeur / 100) ; 108 : modèle du DLSS (r.NGX.DLSS.Preset).
     UnrealSharpness = 107, UnrealDlssModel = 108,
+    // 109 et 110 : décor du GLB du circuit sous Godot, finesse (% du détail, biais de niveau de détail) et distance des petits objets (m, 0 = illimitée).
+    GodotSceneryDetail = 109, GodotSceneryDistance = 110,
+    // 111 à 116 : planning et ombres de la campagne perf-affichage (plan 128). Cadence des rétroviseurs (1 à chaque image, 2 une sur 2,
+    // 3 une sur 3), contenu et ombres des rétroviseurs, ombres des objets fixes, cascades et distance des ombres du soleil.
+    // 117 à 120 réservés au plan 132, 121 au plan 133.
+    MirrorCadence = 111, MirrorContent = 112, MirrorShadows = 113, StaticShadows = 114, SunShadowCascades = 115, SunShadowDistance = 116,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>
@@ -88,4 +94,11 @@ public interface IHostRenderSettings
     /// <summary>Valeur choisie pour un réglage fin, ou <see cref="HostRenderSettingValues.Auto"/>.</summary>
     [NativeExport("rg_host_render_setting")]
     int RenderSetting(HostRenderSetting setting);
+    /// <summary>
+    /// Valeur à appliquer, décidée par l'hôte : le choix enregistré, sinon le préréglage de la qualité pour ce moteur ;
+    /// <see cref="HostRenderSettingValues.Auto"/> si l'hôte ne décide pas ce réglage ou s'il est propre à l'autre moteur. Sous Godot,
+    /// <see cref="HostRenderSetting.SunShadowDistance"/> rend la valeur finale (<see cref="HostRenderSetting.GodotShadowDistance"/> choisi prime).
+    /// </summary>
+    [NativeExport("rg_host_render_setting_effective")]
+    int EffectiveRenderSetting(HostRenderSetting setting);
 }

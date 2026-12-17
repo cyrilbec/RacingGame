@@ -74,10 +74,13 @@ function Invoke-GodotTest {
         $log = Join-Path $env:APPDATA ($mode.TrimStart('-') + '.log')
         $displayArguments = @(if (-not $Rendered) { '--headless' })
         $lancement = [Diagnostics.Stopwatch]::StartNew()
+        # Godot ecrit ses avertissements sur stderr : sans 'Continue', PowerShell 5.1 les prend pour des erreurs fatales (le code de sortie et le journal PASS decident).
+        $ErrorActionPreference = 'Continue'
         Invoke-Checked $godot ($displayArguments + @(
             '--path', $clientProject, '--max-fps', '60', '--quit-after', '3600',
             '--log-file', $log, '--script', (Join-Path (Join-Path (Join-Path $PSScriptRoot '..') 'tests/godot') $Script), '--', $mode, $userData
         ) + $ExtraArguments)
+        $ErrorActionPreference = 'Stop'
         # Le journal peut etre cree et rempli apres la sortie du processus Godot : attente bornee (60 s) de la confirmation ou de l'echec.
         $deadline = [DateTime]::UtcNow.AddSeconds(60)
         while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^(PASS|FAIL)  ' -Quiet))) { Start-Sleep -Milliseconds 200 }
@@ -448,6 +451,16 @@ try {
             Add-GodotJob $jobs 'sebring-stage-test' 'verify_sebring_stage.gd' @('--sebring', '--porsche')
             Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
             Add-GodotJob $jobs 'center-mirror-overrides-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror', '--mirror-overrides')
+            Add-GodotJob $jobs 'mirror-schedule-0' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('2', '0')
+            Add-GodotJob $jobs 'mirror-schedule-1' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('1', '1')
+            Add-GodotJob $jobs 'mirror-schedule-2' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('2', '6')
+            Add-GodotJob $jobs 'mirror-schedule-3' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('3', '2')
+            Add-GodotJob $jobs 'mirror-schedule-4' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('2', '6', '1', '1')
+            Add-GodotJob $jobs 'mirror-schedule-5' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('1', '1', '0')
+            # Reflet de carrosserie rendu pour de bon (fenetre exigee) : la zone de carrosserie change quand la voiture roule, aux sondes 1, 2 et 6.
+            Add-GodotJob $jobs 'probe-refresh-1' 'verify_probe_refresh.gd' @('--probe-refresh') @('1') -Rendered
+            Add-GodotJob $jobs 'probe-refresh-2' 'verify_probe_refresh.gd' @('--probe-refresh') @('2') -Rendered
+            Add-GodotJob $jobs 'probe-refresh-6' 'verify_probe_refresh.gd' @('--probe-refresh') @('6') -Rendered
 
             if ($filtered -and $jobs.Count -eq 0 -and -not $needDevTools) {
                 throw "-Only $($Only -join ', ') : aucun test Godot ne correspond."

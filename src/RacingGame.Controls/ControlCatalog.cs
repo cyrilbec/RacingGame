@@ -43,9 +43,9 @@ public sealed record ControlActionDefinition(
 {
     public bool IsAvailable(TransmissionMode mode) => mode switch
     {
-        TransmissionMode.Automatic => Modes.HasFlag(ControlModes.Automatic),
-        TransmissionMode.Sequential => Modes.HasFlag(ControlModes.Sequential),
-        TransmissionMode.HPattern => Modes.HasFlag(ControlModes.HPattern),
+        TransmissionMode.Automatic => (Modes & ControlModes.Automatic) != 0,
+        TransmissionMode.Sequential => (Modes & ControlModes.Sequential) != 0,
+        TransmissionMode.HPattern => (Modes & ControlModes.HPattern) != 0,
         _ => false
     };
 }
@@ -155,6 +155,12 @@ public static class ControlCatalog
 
     public static ControlActionDefinition Get(ControlAction action) => TryGet(action)
         ?? throw new ArgumentOutOfRangeException(nameof(action));
+
+    /// <summary>Même résultat que <c>Get(action).IsAvailable(mode)</c>, sans construire la définition d'un rapport (alloue sinon).</summary>
+    public static bool IsAvailable(ControlAction action, TransmissionMode mode) =>
+        action.Kind == ControlActionKind.Gear && action.Gear > 0
+            ? mode == TransmissionMode.HPattern
+            : Get(action).IsAvailable(mode);
 
     internal static ControlActionDefinition? TryGet(ControlAction action) => action.Kind == ControlActionKind.Gear && action.Gear > 0
         ? GearDefinition(action.Gear)
