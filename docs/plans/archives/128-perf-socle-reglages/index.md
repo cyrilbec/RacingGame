@@ -50,5 +50,5 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : netteté de FSR 2 et T
 - [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Client Godot : valeurs décidées par l'hôte](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Client Unreal : valeurs décidées par l'hôte](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Mesures après](prompt-07.md) — À faire — dépend de 06 — exclusif machine
+- [Prompt 07 — Mesures après](prompt-07.md) — Abandonné — mesures sur console abandonnées par décision de l'utilisateur
 - [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 07
