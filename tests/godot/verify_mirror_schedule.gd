@@ -17,13 +17,16 @@ func verify() -> void:
 	var headless := DisplayServer.get_name() == "headless"
 	if args.size() < 4 or args[0] != "--mirror-schedule" or not args[2].is_valid_int() or not args[3].is_valid_int() \
 			or (headless and (user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/mirror-schedule"))):
-		fail("Attendu : -- --mirror-schedule dossier_userdata_isolé <cadence> <sonde> [<contenu>]")
+		fail("Attendu : -- --mirror-schedule dossier_userdata_isolé <cadence> <sonde> [<contenu> [<adversaires>]]")
 		return
 	var cadence := int(args[2])
 	var options := {"session.vehicle": parsed["vehicle"], "session.stage": "sebring", "render.quality": "Haut",
 		"render.set.mirror_cadence": cadence, "render.set.godot_body_reflection_refresh": int(args[3])}
 	if args.size() > 4:
 		options["render.set.mirror_content"] = int(args[4])
+	var opponents := int(args[5]) if args.size() > 5 else 0
+	if opponents > 0:
+		options["session.opponents"] = opponents
 	var error := Verify.start(root, options)
 	if error != "":
 		fail(error)
@@ -75,9 +78,53 @@ func verify() -> void:
 	if p > 0 and absi(prefreshes - pexpected) > ptol:
 		fail("Sonde p=%d : %d relances sur %d images (attendu %d plus ou moins %d)." % [p, prefreshes, pframes, pexpected, ptol])
 		return
+	if args.size() > 4 and not check_content(car, int(args[4]), opponents):
+		return
 	print("PASS  sonde p=%d : %d relances sur %d images, idle_writes=%d" % [p, prefreshes, pframes, int(probe["idle_writes"])])
 	print("PASS  mirror-schedule cadence %d : %d redessins sur %d images (attendu %d)" % [cadence, redraws, frames, expected])
 	quit(0)
+
+# Contenu allege (plan 130) : calque 13 sur les petits maillages du circuit, masque des cameras de retroviseur, adversaires visibles.
+func check_content(car: Node, content: int, opponents: int) -> bool:
+	const SMALL_LAYER := 1 << 13
+	const SMALL_METERS := 10.0
+	var marked := 0
+	for node in current_scene.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh == null or (mesh.layers & SMALL_LAYER) == 0:
+			continue
+		marked += 1
+		var side := (mesh.global_transform * mesh.get_aabb()).get_longest_axis_size()
+		if side > SMALL_METERS * 1.05:
+			fail("Maillage %s au calque 13 mesure %.2f m (plus de 10 m)." % [mesh.name, side])
+			return false
+	if marked == 0:
+		fail("Aucun maillage du circuit au calque 13 (petits décors).")
+		return false
+	var cameras := car.get_node("Mirrors").find_children("Camera", "Camera3D", true, false)
+	if cameras.size() < 3:
+		fail("Caméras de rétroviseur introuvables (%d)." % cameras.size())
+		return false
+	for camera in cameras:
+		var has_bit := ((camera as Camera3D).cull_mask & SMALL_LAYER) != 0
+		if has_bit == (content == 1):
+			fail("cull_mask de %s : bit 13 %s avec contenu %d." % [camera.get_parent().name, "présent" if has_bit else "absent", content])
+			return false
+	if opponents > 0:
+		var cars := current_scene.find_children("Opponent*", "Node3D", true, false)
+		var meshes: Array = []
+		for opponent in cars:
+			meshes.append_array(opponent.find_children("*", "MeshInstance3D", true, false))
+		if meshes.is_empty():
+			fail("Aucun maillage adverse trouvé (%d adversaires)." % cars.size())
+			return false
+		for camera in cameras:
+			for mesh in meshes:
+				if ((mesh as MeshInstance3D).layers & (camera as Camera3D).cull_mask) == 0:
+					fail("Adversaire %s invisible depuis %s (layers %d, cull_mask %d)." % [mesh.name, camera.get_parent().name, mesh.layers, camera.cull_mask])
+					return false
+	print("PASS  contenu %d : %d petits maillages au calque 13, masque des rétroviseurs conforme, %d adversaires" % [content, marked, opponents])
+	return true
 
 func fail(message: String) -> void:
 	push_error("FAIL  " + message)

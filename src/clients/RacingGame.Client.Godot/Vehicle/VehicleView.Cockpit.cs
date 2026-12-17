@@ -299,7 +299,7 @@ public partial class VehicleView
 
     /// <summary>Render layer of the player's car (reflection layer 11); opponents use <see cref="OpponentRenderLayer"/>.</summary>
     internal const uint PlayerRenderLayer = 1u << 10;
-    internal const uint OpponentRenderLayer = 1u << 11;
+    internal const uint OpponentRenderLayer = 1u << 14;
     private const uint MirrorQuadLayer = 1u << 1;
 
     /// <summary>

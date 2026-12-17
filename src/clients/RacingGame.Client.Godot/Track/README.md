@@ -153,6 +153,8 @@ Génération : [tools/content/blender/vegetation](../../../../tools/content/blen
 
 Préréglage : 100 % et illimitée à toutes les qualités, donc rien ne change par défaut. Restent intacts les maillages d'un matériau de route ou de vibreur publié, du rôle `road`, de sol, d'herbe ou multicouche, et ceux qui ont déjà une portée de visibilité ou un biais ; `KeepFullDetail` passe ensuite et prime. Le bord de piste, les arbres et l'herbe en brins, ajoutés après, ne sont pas concernés. Journal : `DECOR id finesse=… distance=… simplifies=n masques=n`. Mesure du coût : `tools/godot/perf-ablation.ps1 -ShadowCasters`.
 
+`StageMaterials.MarkSmallScenery` pose en plus le calque 13 (`SmallSceneryLayer`) sur les maillages de moins de `SmallSceneryMeters` (hors matériaux de sol), indépendamment des deux réglages ci-dessus ; avec `MirrorContent` = 1, `VehicleMirrors` retire ce calque du masque de visée de ses caméras (calculé une fois à la création). Journal : `DECOR id calque_petits=n`. Les adversaires sont sur leur propre calque (`OpponentRenderLayer`, bit 14) et restent visibles dans les rétroviseurs.
+
 ## Ombres lointaines
 
 - `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/godot/bake-far-height.ps1 -Stage <id>`, voir [Importer un circuit Assetto Corsa](../../../../docs/import-circuit-assetto-corsa.md#2-commande-unique)) ; sans fichier, aucun effet.

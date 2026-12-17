@@ -468,6 +468,8 @@ try {
             Add-GodotJob $jobs 'mirror-schedule-1' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('1', '1')
             Add-GodotJob $jobs 'mirror-schedule-2' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('2', '6')
             Add-GodotJob $jobs 'mirror-schedule-3' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('3', '2')
+            Add-GodotJob $jobs 'mirror-schedule-4' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('2', '6', '1', '1')
+            Add-GodotJob $jobs 'mirror-schedule-5' 'verify_mirror_schedule.gd' @('--mirror-schedule') @('1', '1', '0')
 
             if ($filtered -and $jobs.Count -eq 0 -and -not $needDevTools) {
                 throw "-Only $($Only -join ', ') : aucun test Godot ne correspond."

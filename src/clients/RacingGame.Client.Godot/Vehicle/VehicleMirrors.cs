@@ -23,8 +23,10 @@ internal sealed partial class VehicleMirrors : Node3D
     private const uint MirrorLayer = 1u << 1;
     private static readonly StringName MirrorViewProjection = "mirror_view_projection", ScreenCenter = "screen_center",
         AxisU = "axis_u", AxisV = "axis_v", ScreenTexture = "screen_texture", MirrorTexture = "mirror_texture";
-    // Les brins d'herbe (invisibles à l'échelle d'un rétroviseur) ne sont pas redessinés par les caméras des miroirs.
-    private const uint MirrorCameraCullMask = 0xFFFFFu & ~MirrorLayer & ~Track.GrassBlades.RenderLayer;
+    // Les brins d'herbe (invisibles à l'échelle d'un rétroviseur) ne sont pas redessinés par les caméras des miroirs ; avec MirrorContent = 1,
+    // les maillages de moins de SmallSceneryMeters (calque StageMaterials.SmallSceneryLayer) non plus. Calculé une fois.
+    private static uint MirrorCameraCullMask() => 0xFFFFFu & ~MirrorLayer & ~Track.GrassBlades.RenderLayer
+        & (RenderSettingsApply.Decided(HostRenderSetting.MirrorContent) == 1 ? ~Track.StageMaterials.SmallSceneryLayer : uint.MaxValue);
     private const int TextureHeight = 320;
     private const int MaxTextureWidth = 1024;
     private const float MinEyeDistanceMeters = 0.02f;
@@ -129,6 +131,7 @@ internal sealed partial class VehicleMirrors : Node3D
         string? rearCameraScreen = null)
     {
         VehicleMirrors rig = new() { Name = "Mirrors" };
+        uint cullMask = MirrorCameraCullMask();
         int distance = RenderSettingsApply.Value(HostRenderSetting.GodotMirrorDistance);
         if (distance == HostRenderSettingValues.Auto) distance = 4000;
         // The glTF import nests the mesh: a Node3D holds a MeshInstance3D ("Object_N"); the declared node may be either.
@@ -161,7 +164,7 @@ internal sealed partial class VehicleMirrors : Node3D
                 GuiDisableInput = true,
                 HandleInputLocally = false
             };
-            Camera3D camera = new() { Name = "Camera", CullMask = MirrorCameraCullMask, Far = distance, Current = true };
+            Camera3D camera = new() { Name = "Camera", CullMask = cullMask, Far = distance, Current = true };
             viewport.AddChild(camera);
             ShaderMaterial material = new() { Shader = isScreen ? ScreenShader : MirrorShader };
             material.SetShaderParameter(isScreen ? ScreenTexture : MirrorTexture, viewport.GetTexture());

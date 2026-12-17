@@ -167,8 +167,9 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.GodotSceneryDistance:
                     break; // lus au chargement du circuit (StageMaterials.ApplyScenery)
                 case HostRenderSetting.MirrorContent:
+                    break; // lu par VehicleMirrors (masque de visée des caméras)
                 case HostRenderSetting.MirrorShadows:
-                    break; // lu par VehicleMirrors (plan 130 ou 131)
+                    break; // sans effet sous Godot : pas de coupure d'ombre par vue (plan 130, prompt 05)
                 case HostRenderSetting.StaticShadows:
                     break; // lu par le chargement du décor (plan 130 ou 131)
                 case HostRenderSetting.SunShadowCascades:
