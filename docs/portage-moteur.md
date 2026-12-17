@@ -146,7 +146,7 @@ Shaders écrits dans le code C# (`Code = """…"""`), à réécrire avec le mêm
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
 | `mirror_texture` | sampler2D | — | `SubViewport` du rétroviseur (`VehicleMirrors.cs`, `Create`) | Image du rétroviseur |
-| `mirror_view_projection` | mat4 | m | calcul client à partir de la caméra du rétroviseur (`VehicleMirrors.cs`, `UpdateParallelFrustum`) | Projection de la scène vers l'image |
+| `mirror_view_projection_0` à `_3` | vec4 × 4 | m | calcul client à partir de la caméra du rétroviseur (`VehicleMirrors.cs`, `UpdateParallelFrustum`) | Colonnes de la matrice de projection de la scène vers l'image (le shader les assemble en mat4 ; un mat4 en Variant alloue au fil principal) |
 
 **`VehicleMirrors.cs`, `ScreenShader` (4 uniformes)**
 

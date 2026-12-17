@@ -21,7 +21,10 @@ internal sealed partial class VehicleMirrors : Node3D
 {
     /// <summary>Visual layer 2: the mirror quads are hidden from the mirror cameras so they never see themselves.</summary>
     private const uint MirrorLayer = 1u << 1;
-    private static readonly StringName MirrorViewProjection = "mirror_view_projection", ScreenCenter = "screen_center",
+    // La matrice de projection passe en quatre vec4 (ses colonnes) : un mat4 est un Variant alloué (Projection hors du Variant en ligne),
+    // dont le Disposer, le WeakReference et le noeud de suivi du wrapper Godot coûtaient quelques Ko/s au fil principal à chaque redessin.
+    private static readonly StringName MirrorViewProjection0 = "mirror_view_projection_0", MirrorViewProjection1 = "mirror_view_projection_1",
+        MirrorViewProjection2 = "mirror_view_projection_2", MirrorViewProjection3 = "mirror_view_projection_3", ScreenCenter = "screen_center",
         AxisU = "axis_u", AxisV = "axis_v", ScreenTexture = "screen_texture", MirrorTexture = "mirror_texture";
     // Les brins d'herbe (invisibles à l'échelle d'un rétroviseur) ne sont pas redessinés par les caméras des miroirs ; avec MirrorContent = 1,
     // les maillages de moins de SmallSceneryMeters (calque StageMaterials.SmallSceneryLayer) non plus. Calculé une fois.
@@ -41,10 +44,14 @@ internal sealed partial class VehicleMirrors : Node3D
             shader_type spatial;
             render_mode unshaded, cull_disabled, shadows_disabled;
             uniform sampler2D mirror_texture : source_color, filter_linear;
-            uniform mat4 mirror_view_projection;
+            uniform vec4 mirror_view_projection_0;
+            uniform vec4 mirror_view_projection_1;
+            uniform vec4 mirror_view_projection_2;
+            uniform vec4 mirror_view_projection_3;
             varying vec3 world_position;
             void vertex() { world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
             void fragment() {
+                mat4 mirror_view_projection = mat4(mirror_view_projection_0, mirror_view_projection_1, mirror_view_projection_2, mirror_view_projection_3);
                 vec4 clip = mirror_view_projection * vec4(world_position, 1.0);
                 vec2 ndc = clip.xy / clip.w;
                 vec2 uv = vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
@@ -387,7 +394,10 @@ internal sealed partial class VehicleMirrors : Node3D
         camera.GlobalTransform = cameraTransform;
 
         Projection viewProjection = camera.GetCameraProjection() * new Projection(cameraTransform.AffineInverse());
-        mirror.Material.SetShaderParameter(MirrorViewProjection, viewProjection);
+        mirror.Material.SetShaderParameter(MirrorViewProjection0, viewProjection.X);
+        mirror.Material.SetShaderParameter(MirrorViewProjection1, viewProjection.Y);
+        mirror.Material.SetShaderParameter(MirrorViewProjection2, viewProjection.Z);
+        mirror.Material.SetShaderParameter(MirrorViewProjection3, viewProjection.W);
         return true;
     }
 

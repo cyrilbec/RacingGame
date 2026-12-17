@@ -69,8 +69,10 @@ func verify() -> void:
 	var prefreshes := int(probe["refreshes"]) - int(probe_before["refreshes"])
 	var pexpected := 0 if p == 0 else pframes / p
 	var ptol := 1 if p <= 1 else 2
-	if int(probe["idle_writes"]) != 0 or int(probe["mode"]) != 0:
-		fail("Sonde p=%d : %d écritures de UpdateMode hors image due, mode %d (attendu 0 = Once)." % [p, int(probe["idle_writes"]), int(probe["mode"])])
+	# Technique T0 : Always (1) sur l'image due, Once (0) ensuite ; p = 0 : Once apres la premiere relance.
+	var mode := int(probe["mode"])
+	if int(probe["idle_writes"]) != 0 or (mode != 0 and (p == 0 or mode != 1)):
+		fail("Sonde p=%d : %d écritures de UpdateMode hors image due, mode %d (attendu 0 = Once, ou 1 = Always sur l'image due)." % [p, int(probe["idle_writes"]), mode])
 		return
 	if p == 0 and int(probe["refreshes"]) != 1:
 		fail("Sonde p=0 : %d relances au total (attendu 1)." % int(probe["refreshes"]))

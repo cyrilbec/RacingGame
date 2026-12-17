@@ -30,7 +30,7 @@ Zéro allocation : `StringName` statiques pour `mirror_view_projection`, `screen
 - `T0` : `UpdateMode = Always` sur cette image, `Once` à la suivante (`_probeSettle`) ; création en `Always`.
 - `T1` : `UpdateMode` reste `Once` (création en `Once`) ; seul le déplacement relance.
 
-Plus d'écriture de `UpdateMode` ni de lecture de propriété sur les images non dues. `_bodyProbeFrame` n'existe plus. `VehicleView.ProbeState()` rend `{refreshes, frames, mode, idle_writes}` (`refreshes` = relances, `frames` = images où `UpdateBodyProbe` a tourné, `idle_writes` = écritures de `UpdateMode` faites hors image due et hors `_probeSettle` de `T0` ; doit valoir 0 ; le compteur est posé dans le code de la base avant la correction, où il est > 0). Cas : p = 0 donne exactement 1 relance ; p = 1 donne N ; p = 2 et 6 donnent N / p à plus ou moins 2.
+Technique retenue au prompt 09 : `T0` (`T1` constatée figée à la recette, rendu prouvé par `tests/godot/verify_probe_refresh.gd`). Plus d'écriture de `UpdateMode` ni de lecture de propriété sur les images non dues. `_bodyProbeFrame` n'existe plus. `VehicleView.ProbeState()` rend `{refreshes, frames, mode, idle_writes}` (`refreshes` = relances, `frames` = images où `UpdateBodyProbe` a tourné, `idle_writes` = écritures de `UpdateMode` faites hors image due et hors `_probeSettle` de `T0` ; doit valoir 0 ; le compteur est posé dans le code de la base avant la correction, où il est > 0). Cas : p = 0 donne exactement 1 relance ; p = 1 donne N ; p = 2 et 6 donnent N / p à plus ou moins 2.
 
 ## C. Godot : contenu allégé
 
