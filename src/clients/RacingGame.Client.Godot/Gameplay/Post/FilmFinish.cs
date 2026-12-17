@@ -8,6 +8,8 @@ namespace RacingGame.Client.Godot;
 /// </summary>
 internal sealed partial class FilmFinish : CanvasLayer
 {
+    private static readonly StringName FrameName = "frame";
+
     private const string Code = """
         shader_type canvas_item;
         uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_nearest;
@@ -52,6 +54,6 @@ internal sealed partial class FilmFinish : CanvasLayer
     {
         // Le grain change à chaque image ; modulo pour garder la précision du hachage.
         _frame = (_frame + 1f) % 4096f;
-        _material?.SetShaderParameter("frame", _frame);
+        _material?.SetShaderParameter(FrameName, _frame);
     }
 }

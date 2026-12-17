@@ -12,6 +12,7 @@ namespace RacingGame.Client.Godot.Track;
 internal sealed class VergeField
 {
     public const string TextureParameter = "rg_verge", WindowParameter = "rg_verge_window";
+    private static readonly StringName WindowName = WindowParameter;
     public const int Texels = SceneConstants.VergeTexels;
     public const float MaxMeters = SceneConstants.VergeMaxMeters, WindowMeters = SceneConstants.VergeWindowMeters;
 
@@ -41,9 +42,9 @@ internal sealed class VergeField
         map.CopyTo(_bytes);
         _image.SetData(Texels, Texels, false, Image.Format.R8, _bytes);
         _texture.Update(_image);
-        RenderingServer.GlobalShaderParameterSet(WindowParameter, new Vector4(origin.X, origin.Y, WindowMeters, MaxMeters));
+        RenderingServer.GlobalShaderParameterSet(WindowName, new Vector4(origin.X, origin.Y, WindowMeters, MaxMeters));
     }
 
     /// <summary>Remet la fenêtre à zéro : les autres circuits ne voient aucun bord de piste.</summary>
-    internal void Release() => RenderingServer.GlobalShaderParameterSet(WindowParameter, Vector4.Zero);
+    internal void Release() => RenderingServer.GlobalShaderParameterSet(WindowName, Vector4.Zero);
 }

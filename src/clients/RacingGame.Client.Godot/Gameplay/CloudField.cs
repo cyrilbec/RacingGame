@@ -24,7 +24,10 @@ internal sealed class CloudField
     /// <summary>Direction du vent dans le plan XZ (x, z) : azimut depuis le nord (-Z) vers l'est (+X). Lue par le feuillage.</summary>
     internal static Vector2 WindDirection { get; } = new(Mathf.Sin(Mathf.DegToRad(WindAzimuthDegrees)), -Mathf.Cos(Mathf.DegToRad(WindAzimuthDegrees)));
 
+    private static readonly StringName ParamsName = ParamsParameter, ParamsBName = ParamsBParameter;
+
     private readonly DirectionalLight3D _sun;
+    private Vector4 _publishedParams = new(float.NaN, 0f, 0f, 0f), _publishedParamsB = new(float.NaN, 0f, 0f, 0f);
     private Vector2 _offset;
     private float _coverage = 0.2f;
     private float _sunY = 0.74f;
@@ -66,8 +69,19 @@ internal sealed class CloudField
 
     private void Publish()
     {
-        RenderingServer.GlobalShaderParameterSet(ParamsParameter, new Vector4(_offset.X, _offset.Y, _coverage, BaseAltitudeMeters));
-        RenderingServer.GlobalShaderParameterSet(ParamsBParameter, new Vector4(ThicknessMeters, Density, _sunY, 0f));
+        // Noms en StringName conservés et valeurs écrites au changement seulement : aucune allocation par image.
+        Vector4 parameters = new(_offset.X, _offset.Y, _coverage, BaseAltitudeMeters);
+        if (parameters != _publishedParams)
+        {
+            _publishedParams = parameters;
+            RenderingServer.GlobalShaderParameterSet(ParamsName, parameters);
+        }
+        Vector4 parametersB = new(ThicknessMeters, Density, _sunY, 0f);
+        if (parametersB != _publishedParamsB)
+        {
+            _publishedParamsB = parametersB;
+            RenderingServer.GlobalShaderParameterSet(ParamsBName, parametersB);
+        }
     }
 
     /// <summary>

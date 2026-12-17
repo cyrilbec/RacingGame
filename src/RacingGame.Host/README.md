@@ -171,6 +171,11 @@ Ordre d'un pas : sous-pas `SubstepSeconds` avec angles de balai interpolés, pui
 | `BeadMobilitySeconds` | s | 0,01 | mobilité du bourrelet sous transport centrifuge |
 
 Scénarios `pare-brise simulé : …` (`src/RacingGame.Physics.Headless/WindscreenDropScenarios.cs`) : impacts, adhérence et gravité, traînée et écoulement, inertie et vibrations, coalescence, budget (mesure seulement), film et sillages, balai.
+## Enregistrement des tours du joueur (GameHost.Recording)
+
+- L'enregistreur est réapprovisionné et préremplis sur le thread principal. Le préremplissage couvre 300 s de commandes à la fréquence de la session, borné à 64 Mo et à au moins 16 blocs ; la réserve de blocs reste égale à ce nombre.
+- Le thread principal reprend les essais finis et écrit les tours utiles en tâche de fond. Tant qu'aucun tour n'est écrit, `Tick` ne fait aucune allocation.
+
 ## Voir aussi
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.
