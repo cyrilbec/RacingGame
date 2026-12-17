@@ -43,5 +43,5 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 - [Prompt 04 — Godot : sonde de carrosserie au rythme du planning](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Godot : contenu allégé et ombres des rétroviseurs](prompt-05.md) — Fait — dépend de 04 — exclusif machine
 - [Prompt 06 — Unreal : rétroviseurs, contenu et ombres](prompt-06.md) — Fait — dépend de 01
-- [Prompt 07 — Mesures après et allocations](prompt-07.md) — Fait (critères 10 et 11 manqués) — dépend de 05, 06 — exclusif machine
+- [Prompt 07 — Mesures après et allocations](prompt-07.md) — Fait — dépend de 05, 06 — exclusif machine
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
