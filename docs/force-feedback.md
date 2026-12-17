@@ -241,7 +241,18 @@ En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillè
 ### Rapport « texture FFB » et direction (option A)
 
 - Rapport : test « texture FFB » (`./tools/test.ps1 -Palier reference -Only Ffb`), quatre voitures à 1 000 Hz (allègement, ripage, volant lâché).
-- R98 (allègement à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
+- Plan 134, Cup et IndyCar à 1 000 Hz. R98 mesure la fraction de couple encore présente lorsque la force latérale avant atteint 98 % de son pic. L’allègement vaut 100 % moins R98. Le changement de frottement agit sur le lâcher, sans changement de R98 ni de la trajectoire à angle imposé.
+
+| Voiture | Frottement avant → après (N·m) | R98 | Lâcher à 50 km/h (rad) | Lâcher à 150 km/h (rad) |
+|---|---|---|---|---|
+| 992 GT3 Cup | 0,50 → 0,07 | 96,088 % | 0,17567 → 0,026407 | 0,017184 → 0,0026144 |
+| IndyCar Road | 0,22 → 0,12 | 92,715 % | 0,18421 → 0,095062 | 0,010927 → 0,001324 |
+
+Le banc mesure le maximum absolu entre 5 et 8 s avec un poids de 0,19. L’IndyCar utilise 0,46 en jeu par défaut. Les deux essais à 243 km/h restent indisponibles, vitesse non atteinte. Ce sont des mesures simulées, sans validation à la jante.
+
+Historique antérieur au plan 134
+
+- R98 (couple restant à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
 - Volant lâché à 50 km/h : amplitude 0,073 à 0,185 rad, hors cible ; écart accepté, dû à la zone morte du frottement de crémaillère (0,5 N·m).
 - Direction : frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
 - Masse de bande (partie C′) abandonnée par décision de l'utilisateur : aucun changement de solveur.

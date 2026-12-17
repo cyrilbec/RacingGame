@@ -154,7 +154,7 @@
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 22,
     "steering": {
-      "system": { "inertiaKgM2": 0.0112, "frictionNm": 0.22, "dampingNmsPerRad": 0.39 },
+      "system": { "inertiaKgM2": 0.0112, "frictionNm": 0.12, "dampingNmsPerRad": 0.39 },
       "staticTwistStiffnessNmPerRad": 180,
       "staticTwistFrictionRadiusMeters": 0.04
     },
