@@ -19,11 +19,11 @@ Objectif : rapprocher comportement et retour de direction de rFactor 2 avec les 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `FfbPhysicsScenarios.TextureReport` à 1 000 Hz, R98 Cup 96,088 %, IndyCar 92,715 %, inchangés. Lâcher à 50 km/h de 0,026407 et 0,095062 rad. Avant/après dans `docs/force-feedback.md`. Mesures à 243 km/h indisponibles.
 
 ## Prompts
 
-- [Prompt 01 — Mesurer les deux directions](prompt-01.md) — À faire
+- [Prompt 01 — Mesurer les deux directions](prompt-01.md) — Fait
 - [Prompt 02 — Décomposer le couple en virage](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Caler la Cup](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Caler l’IndyCar](prompt-04.md) — À faire — dépend de 03 — essai en jeu
