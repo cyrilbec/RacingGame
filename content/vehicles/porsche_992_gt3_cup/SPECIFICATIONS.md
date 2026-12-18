@@ -108,8 +108,9 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 ## Valeurs de repli
 
 - Suspension : raideurs et amortissements du mod hors plage (`SPRING_RATE` 1 336 N/m) : valeurs de la GT3 R × (masse suspendue par roue Cup / GT3 R) ; course 0,095 m de la GT3 R. Masse non suspendue AV / AR 45 / 56 kg, raideur radiale par pneu 246 / 255 kN/m, amortissement radial 600 N·s/m (valeurs du manifeste).
-- Plan 119 : exposant de décroissance de la chasse 2 (avant 3 ; paramètre retiré au plan 123) : calé sur la bande de référence, provisoire, non sourcé (`R98` 82,9 %, `MzRatio` 0,503). `steering.system` reste celui de la GT3 R (estimation) ; `Lache50` 0,185 rad (cible 0,03) : écart conservé, zone morte du frottement de crémaillère 0,5 N·m, couple d'auto-alignement faible à 50 km/h (il faudrait environ 0,07 N·m).
-- Copiés de la GT3 R : `upshift`, `damage`, `pitLimiter`, `engineThermal`, `steering.system`, cockpit hors ABS et TC, durées de passage, frein moteur, niveau de carburant bas (8 L).
+- Plan 134, estimation propre à la Cup. Frottement de direction ramené de 0,50 à 0,07 N·m selon l’estimation du plan 119. Inertie et amortissement conservés. Au banc à 1 000 Hz, angle résiduel à 50 km/h de 0,17567 à 0,026407 rad et à 150 km/h de 0,017184 à 0,0026144 rad. R98 inchangé à 96,088 %. La cible interne de 0,03 rad à 50 km/h est atteinte. Aucun relevé rFactor 2 Cup comparable.
+- Historique du plan 119 : exposant de décroissance de la chasse 2 (avant 3 ; paramètre retiré au plan 123) : calé sur la bande de référence, provisoire, non sourcé (`R98` 82,9 %, `MzRatio` 0,503). `steering.system` reste celui de la GT3 R (estimation) ; `Lache50` 0,185 rad (cible 0,03) : écart conservé, zone morte du frottement de crémaillère 0,5 N·m, couple d'auto-alignement faible à 50 km/h (il faudrait environ 0,07 N·m).
+- Copiés de la GT3 R : `upshift`, `damage`, `pitLimiter`, `engineThermal`, inertie et amortissement de `steering.system`, cockpit hors ABS et TC, durées de passage, frein moteur, niveau de carburant bas (8 L).
 - Pincement (`TOE_OUT`) : pas de clé dans le manifeste, non reporté.
 
 ## Limites connues
@@ -192,3 +193,21 @@ Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique 
 | Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 8 / 6 kg, surface 0,129 / 0,10 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
 
 Reste à faire : essais G1 à G6 et B1 à B3, contrôles (accélération, Vmax, distance de freinage, température sur relais), contrôle de la courbe d'assistance D1 (non touchée, aucune valeur sourcée), régénération de l'empreinte `solver-m1.json` de la voiture, essai en jeu à Sebring (relais de dix tours : température des disques, distance de freinage au virage 1 aux tours 1, 5 et 10, récupération après un tour lent). Écarts de contrôle à consigner ici après exécution ; aucun `ECART` n'a pu être relevé ni résolu faute d'exécution.
+
+## Recentrage et dynamique sur cercle
+
+Comparaison interne du plan 134, sans journal rFactor 2 de la Cup. [FfbCupTests.CompareWheelRates](../../../tests/RacingGame.Reference.Tests/Lents/FfbCupTests.cs) mesure un passage déterministe par variante à 1 000 Hz sur asphalte sec, avec les pneus préchauffés à leur état optimal et la même charge initiale. La cinématique donne des rapports de levier au repos de 0,60294 devant et 0,63471 derrière. Avec la raideur du combiné multipliée par le carré de ce rapport, on retrouve 68,99 et 92,89 kN/m. Les variantes modifient un seul ressort de train à la fois, sans déplacer les ancrages ni toucher aux amortisseurs.
+
+Sur le cercle de 80 m à 1 g visé, la dernière seconde donne 80,34 m et 27,876 m/s, soit 0,986 g. Le rapport instantané au volant, inverse du rapport moyen des deux pivots par radian de colonne, vaut 17,053 dans les trois cas. Le rapport nominal du manifeste est de 13,5. La dérive est celle du pneu avant extérieur en valeur absolue. La rampe séparée sur 24 m donne R98 et le couple brut de colonne 250 ms après le début du débraquage linéaire en 1 s. Le freinage droit de 28,01 à 23,55 m/s en 0,5 s à mi-pédale donne la variation de charge totale avant, variation aérodynamique comprise.
+
+| Raideur roue AV / AR (kN/m) | Volant (°) | Dérive (°) | Lacet (°/s) | R98 (%) | Reprise (N·m) | Charge AV en plus (N) |
+|---|---:|---:|---:|---:|---:|---:|
+| 68,99 / 92,89 | 37,792 | 1,983 | 19,880 | 96,372 | −19,144 | 1 657 |
+| 85,20 / 92,89 | 37,904 | 1,983 | 19,879 | 96,138 | −19,167 | 1 672 |
+| 68,99 / 106,60 | 37,691 | 1,984 | 19,880 | 96,474 | −19,054 | 1 650 |
+
+Le réglage livré retrouve le repère interne de 38° à 0,21° près. Les ressorts estimés déplacent R98 de moins de 0,24 point et la reprise de moins de 0,10 N·m en valeur absolue. Ces essais ne permettent pas de choisir une variante plus proche de rFactor 2. On conserve donc les ressorts, les ancrages et la crémaillère de la Cup. Comparer à la jante l’effort au point de corde et le retour à l’ouverture de la direction avant de conclure.
+
+Au [banc de restitution](../../../docs/force-feedback.md#restitution-physique-aux-poids-de-direction-des-voitures), la Cup à chaud avec un poids de direction de 0,19 se recentre à 0,02773 rad à 50 km/h. À effort égal en jeu, vérifier si le conducteur perçoit la perte d’adhérence avant et la reprise au débraquage, puis comparer à un relevé de 992 Cup. Cet essai reste à faire.
+
+Le calibrage strict de la configuration livrée relève 15 écarts informatifs sur 60 bandes mesurées et aucun écart bloquant. Seize bandes restent sans mesure. Le banc de limite relève 19,87 N·m à 1 g et 23 N·m au pic, un rapport L9 de 0,9046 et une dérive arrière de 2,181° au freinage en virage. Ces repères internes ne remplacent pas une mesure de la Cup dans rFactor 2.

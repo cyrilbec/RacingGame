@@ -241,10 +241,65 @@ En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillè
 ### Rapport « texture FFB » et direction (option A)
 
 - Rapport : test « texture FFB » (`./tools/test.ps1 -Palier reference -Only Ffb`), quatre voitures à 1 000 Hz (allègement, ripage, volant lâché).
-- R98 (allègement à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
+- Plan 134, Cup et IndyCar à 1 000 Hz. R98 mesure la fraction de couple encore présente lorsque la force latérale avant atteint 98 % de son pic. L’allègement vaut 100 % moins R98. Le changement de frottement agit sur le lâcher, sans changement de R98 ni de la trajectoire à angle imposé.
+
+| Voiture | Frottement avant → après (N·m) | R98 | Lâcher à 50 km/h (rad) | Lâcher à 150 km/h (rad) |
+|---|---|---|---|---|
+| 992 GT3 Cup | 0,50 → 0,07 | 96,088 % | 0,17567 → 0,026407 | 0,017184 → 0,0026144 |
+| IndyCar Road | 0,22 → 0,12 | 92,715 % | 0,18421 → 0,095062 | 0,010927 → 0,001324 |
+
+`TextureReport` effectue un passage par mesure sur asphalte sec, avec les pneus initialement à 20 °C et la configuration par défaut de chaque voiture. Le lâcher mesure le maximum absolu de l’angle entre 5 et 8 s avec un poids de 0,19. L’IndyCar utilise 0,46 en jeu par défaut. La mesure à 243 km/h est indisponible sur les deux voitures car `ReleasedWheel` limite la consigne à 66 m/s (237,6 km/h). La Cup atteint cette consigne. L’IndyCar atteint 58,83 m/s après 150 s dans cet essai. Ces résultats ne donnent pas leur vitesse de pointe.
+
+Le tableau isole le changement de frottement à géométrie constante. Après déplacement de la rotule de l’IndyCar, les [mesures de direction](../content/vehicles/indycar_2026_road/SPECIFICATIONS.md#comparaison-de-la-chasse-et-de-la-balance-aérodynamique) distinguent le rapport de texture, la rampe à chaud et le banc de limite.
+
+Historique antérieur au plan 134
+
+- R98 (couple restant à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
 - Volant lâché à 50 km/h : amplitude 0,073 à 0,185 rad, hors cible ; écart accepté, dû à la zone morte du frottement de crémaillère (0,5 N·m).
 - Direction : frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
 - Masse de bande (partie C′) abandonnée par décision de l'utilisateur : aucun changement de solveur.
+
+### Couple de colonne en virage et au débraquage
+
+Le test [FfbColumnTests](../tests/RacingGame.Reference.Tests/Lents/FfbColumnTests.cs) lance un passage par voiture à 1 000 Hz sur asphalte sec et plat, pneus préchauffés à leur optimum, air à 20 °C. Après 4 s sur un cercle gauche de 24 m, la consigne passe de 11,5 m/s vers la limite à 0,6 m/s². Le pilote ouvre ensuite la direction linéairement en 1 s à pédales fixes. Les vitesses diffèrent entre voitures et les conditions thermiques diffèrent du rapport de texture. Le tableau utilise la géométrie initiale de l’IndyCar (rotule X 1,5021 m) et les réglages par défaut de gomme et de charge (slicks et 27,662 kg de carburant sur l’IndyCar).
+
+Couples signés à la colonne en N·m, avant traitement. Chaque roue utilise sa démultiplication instantanée. Mz désigne le moment propre en roulement et Fy la contribution de la force latérale au pivot. Le rapport détaillé donne aussi les contributions verticale, longitudinale, de torsion et gyroscopique (ces deux dernières regroupées). La somme sur les deux roues reproduit la colonne à moins de 0,000007 N·m sur les 15 307 pas Cup et 15 367 pas IndyCar.
+
+| Voiture et phase | m/s | Mz total | Fy intérieur | Fy extérieur | Colonne |
+|---|---:|---:|---:|---:|---:|
+| Cup au pic de colonne | 17,82 | −3,20 | −2,88 | −14,42 | −21,42 |
+| Cup à 98 % de force avant | 18,81 | −1,03 | −2,39 | −16,23 | −20,64 |
+| Cup après 0,5 s de débraquage | 19,94 | −2,71 | −2,21 | −14,90 | −20,35 |
+| IndyCar au pic de colonne | 17,53 | −2,06 | −2,51 | −4,34 | −9,66 |
+| IndyCar à 98 % de force avant | 19,12 | −0,40 | −2,48 | −5,21 | −8,97 |
+| IndyCar après 0,5 s de débraquage | 19,94 | −2,74 | −1,82 | −4,07 | −9,01 |
+
+Sur la rampe, la force latérale de la roue extérieure agit par la géométrie de direction et compense une grande partie de la baisse de Mz. Le couple restant atteint 96,372 % sur la Cup et 92,859 % sur l’IndyCar. Entre le début et la moitié du débraquage, la valeur absolue du couple remonte de 18,98 à 20,35 N·m sur la Cup et de 8,56 à 9,01 N·m sur l’IndyCar. Ces mesures n’impliquent aucune cible externe.
+
+Avec la géométrie livrée (rotule X 1,4991 m), le même essai à chaud donne un R98 de 94,546 % sur l’IndyCar et de 96,372 % sur la Cup. L’allègement atteint donc respectivement 5,454 % et 3,628 %. Le gain d’effort de l’IndyCar en courbe rapide s’accompagne d’un allègement moins net à la limite. Le contrôle final des 13 tests FFB de référence passe sur les deux configurations. La comparaison à la jante reste à faire.
+
+### Restitution physique aux poids de direction des voitures
+
+[FfbDeliveryTests.PhysicalOutput](../tests/RacingGame.Reference.Tests/Lents/FfbDeliveryTests.cs) mesure un passage par cas sur sec à chaud, avec les alternés et 20 L sur l’IndyCar. Poids Cup 0,19 et IndyCar 0,46. Sortie simulée 12 N·m, gain 100 %, rampe désactivée, pas de 1 ms. Les colonnes donnent les maxima absolus indépendants en N·m. Le frottement est la différence de commande avant plafond par rapport au même signal rejoué sans frottement sec, à inertie et amortissement identiques.
+
+| Voiture et manœuvre | Colonne | Commande | Sortie | Frottement | Pas écrêtés |
+|---|---:|---:|---:|---:|---:|
+| Cup, lâcher 50 km/h | 13,434 | 1,672 | 1,672 | 0,070 | 0/8000 |
+| Cup, lâcher 150 km/h | 11,456 | 1,566 | 1,566 | 0,070 | 0/8000 |
+| Cup, inversion | 16,557 | 8,847 | 8,847 | 0,070 | 0/1000 |
+| Cup, freinage | 16,773 | 3,203 | 3,203 | 0,014 | 0/500 |
+| Cup, vibreur | 164,303 | 31,218 | 12 | 0 | 2/1000 |
+| IndyCar, lâcher 50 km/h | 8,838 | 3,375 | 3,375 | 0,120 | 0/8000 |
+| IndyCar, lâcher 150 km/h | 9,466 | 3,677 | 3,677 | 0,120 | 0/8000 |
+| IndyCar, inversion | 10,301 | 6,279 | 6,279 | 0,120 | 0/1000 |
+| IndyCar, freinage | 8,332 | 3,891 | 3,891 | 0,059 | 0/500 |
+| IndyCar, vibreur | 216,064 | 99,389 | 12 | 0 | 3/1000 |
+
+Lâcher avec jante de 0,035 kg·m² et observateur initialisé à l’angle de départ. Maximum entre 5 et 8 s à 50 puis 150 km/h, Cup 0,02773 et 0,00160 rad, IndyCar 0,03651 et 0,00117 rad. L’IndyCar reste au-dessus du repère de 0,03 rad à 50 km/h. Les conditions diffèrent du banc de texture à poids commun.
+
+Inversion de ±0,6 rad à 2 Hz depuis 22 m/s. Frein à 40 % sur 0,5 s après quatre secondes sur le cercle de 60 m à consigne de 22 m/s. Seule l’arête de 7 cm à 9 m/s écrête. Aucun gain ajouté pour le relief. L’âge logique maximal est nul par construction, le calcul et l’envoi simulé partagent le même horodatage. Aucun pas manqué.
+
+À vérifier sur la même jante à effort égalisé en courbe sous la limite, en consignant base, couple déclaré, gain, filtrage, rotation et cadence. Comparer les corrections rapides, le relâchement du frein et la reprise de l’effort après le vibreur. Mesurer séparément retard matériel et saturation réelle. Les valeurs de banc ne constituent pas une consigne de puissance matérielle.
 
 ## Configurer et essayer sous Windows
 

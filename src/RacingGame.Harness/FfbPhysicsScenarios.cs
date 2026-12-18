@@ -382,9 +382,9 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         private double _time;
 
         public Trial(VehicleSpecs specs, ITrackQuery track, VehicleSpawn spawn, string scenario, FfbPhysicsTrace? trace,
-            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null)
+            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null, TireStartConditions? tires = null)
         {
-            _solver = new VehicleSimulator(catalog);
+            _solver = tires is null ? new VehicleSimulator(catalog) : new VehicleSimulator(new SimulationSetup(specs, track, Tires: tires));
             _solver.SetVehicleSpecs(in specs);
             _solver.SetTrackQuery(track);
             _spawn = spawn;
