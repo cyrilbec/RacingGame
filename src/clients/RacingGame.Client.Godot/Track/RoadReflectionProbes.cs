@@ -8,13 +8,12 @@ namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Sondes de reflet de la piste : une sonde de boîte tous les <see cref="RenderQualitySettings.ReflectionProbeSpacing"/> m
-/// le long de la route, pour que la route mouillée et les vitres reflètent le décor au loin, et non plus le seul ciel. Créées 4 par image
-/// après le chargement ; rafraîchies une par image (la plus proche de la caméra d'abord) quand la couverture nuageuse ou la pluie a varié
+/// le long de la route, pour que la route mouillée et les vitres reflètent le décor au loin, et non plus le seul ciel. Créées toutes
+/// à l'assemblage, derrière l'écran de chargement ; rafraîchies une par image (la plus proche de la caméra d'abord) quand la couverture nuageuse ou la pluie a varié
 /// de plus de 0,1 depuis le dernier rafraîchissement. Aucune voiture n'y figure : les sondes ne voient pas les calques des véhicules.
 /// </summary>
 internal sealed partial class RoadReflectionProbes : Node3D
 {
-    private const int CreatePerFrame = 4;
     private const float ChangeThreshold = 0.1f, HeightAboveRoad = 4f, LateralSize = 40f, HeightSize = 24f, LongFactor = 1.5f;
     private const float BlendDistance = 10f, MaxDistance = 400f, MeshLodThreshold = 4f, InteriorMaxDistance = 150f, CoveredMargin = 10f;
     /// <summary>Calques des véhicules exclus des sondes (même masque que <see cref="VehicleSurfaceMaterials"/>).</summary>
@@ -118,19 +117,18 @@ internal sealed partial class RoadReflectionProbes : Node3D
         _passOpen = true;
     }
 
+    /// <summary>Toutes les sondes sont créées à l'entrée dans l'arbre (assemblage, derrière l'écran de chargement), jamais en course.</summary>
+    public override void _Ready() => CreateAll();
+
     public override void _Process(double delta)
     {
-        if (_probes.Count < _poses.Count)
-        {
-            CreateBatch();
-            return;
-        }
+        if (_probes.Count < _poses.Count) return;
         Refresh();
     }
 
-    private void CreateBatch()
+    private void CreateAll()
     {
-        for (int n = 0; n < CreatePerFrame && _probes.Count < _poses.Count; n++)
+        while (_probes.Count < _poses.Count)
         {
             int k = _probes.Count;
             var probe = new ReflectionProbe
@@ -152,7 +150,6 @@ internal sealed partial class RoadReflectionProbes : Node3D
             probe.GlobalTransform = _poses[k];
             _probes.Add(probe);
         }
-        if (_probes.Count < _poses.Count) return;
         _creation.Stop();
         _lastCover = _cover;
         _lastRain = _rain;
