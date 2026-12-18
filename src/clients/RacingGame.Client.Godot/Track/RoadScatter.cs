@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Billes et débris instanciés : de vrais grains posés sur la route. L'hôte calcule tout (positions, tailles, teintes : pavés de 8 m autour du véhicule,
-/// <c>FrameView.Scatter</c> et <c>IHostBuffers.ScatterBlob</c>) ; ce nœud n'instancie que : un <see cref="MultiMeshInstance3D"/> par pavé et par sorte, recyclés,
+/// <c>FrameView.Scatter</c> et <c>IHostBuffers.ScatterBlob</c>) ; ce nœud n'instancie que : un <see cref="MultiMeshInstance3D"/> par pavé et par sorte, construits à l'assemblage (pile préparée selon le rayon de l'hôte) puis recyclés,
 /// rechargés seulement quand l'empreinte du pavé change. Aucun tirage ni index de triangles ici. Calque exclu des rétroviseurs, comme <see cref="GrassBlades"/>.
 /// </summary>
 internal sealed partial class RoadScatter : Node3D
@@ -18,6 +18,9 @@ internal sealed partial class RoadScatter : Node3D
     private const int HeaderBytes = 32, ChunkBytes = 48, MarbleFloats = 12, DebrisFloats = 16;
     /// <summary>Instances par pavé et par sorte (plafond de l'hôte).</summary>
     private const int MarbleCapacity = 6144, DebrisCapacity = 4608;
+    /// <summary>Pavé de l'hôte (m) et plafond de pavés publiés (<c>ScatterPublisher</c>) ; images où les nœuds préparés restent visibles pour compiler leurs pipelines.</summary>
+    private const float ChunkMeters = 8f;
+    private const int MaxChunks = 64, WarmUpFrames = 3;
 
     private sealed class Slot
     {
@@ -35,6 +38,7 @@ internal sealed partial class RoadScatter : Node3D
     private readonly SphereMesh _marbleMesh, _debrisMesh;
     private readonly StandardMaterial3D _marbleMaterial, _debrisMaterial;
     private uint _revision;
+    private int _warmFrames;
 
     /// <summary>Instances posées (billes + débris) dans les pavés publiés.</summary>
     internal int InstanceCount { get; private set; }
@@ -49,6 +53,44 @@ internal sealed partial class RoadScatter : Node3D
         {
             AlbedoColor = Colors.White, VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f, Metallic = 0f
         };
+        // Les nœuds sont construits ici, à l'assemblage (derrière l'écran de chargement) : en roulant, un pavé ne fait que prendre un nœud de la pile.
+        int wanted = WarmSlotCount(RenderQualitySettings.ScatterRadius);
+        for (int i = 0; i < wanted; i++)
+        {
+            Slot slot = NewSlot();
+            ShowForWarmUp(slot.Marbles);
+            ShowForWarmUp(slot.Debris);
+            _pool.Push(slot);
+        }
+        _warmFrames = wanted > 0 ? WarmUpFrames : 0;
+        SetProcess(_warmFrames > 0);
+    }
+
+    /// <summary>
+    /// Pavés à préparer pour un rayon d'hôte donné : ceux de la bande de route autour du véhicule (diamètre plus un pavé, plus un de marge de chaque côté),
+    /// avec une réserve de moitié pour les pavés qui entrent avant que les sortants soient rendus. Plafonné comme l'hôte. Un virage serré qui en demande davantage en crée en roulant.
+    /// </summary>
+    internal static int WarmSlotCount(float radiusMeters) =>
+        radiusMeters <= 0f ? 0 : Math.Min(MaxChunks, (int)MathF.Ceiling(((int)MathF.Ceiling((2f * radiusMeters + ChunkMeters) / ChunkMeters) + 2) * 1.5f));
+
+    /// <summary>Un grain dégénéré (matrice nulle) dessiné quelques images : les pipelines des deux matériaux se compilent pendant le chargement, pas au premier pavé.</summary>
+    private static void ShowForWarmUp(MultiMeshInstance3D node)
+    {
+        node.CustomAabb = new Aabb(new Vector3(-1e5f, -1e5f, -1e5f), new Vector3(2e5f, 2e5f, 2e5f));
+        node.Multimesh.SetInstanceTransform(0, new Transform3D(new Basis(Vector3.Zero, Vector3.Zero, Vector3.Zero), Vector3.Zero));
+        node.Multimesh.VisibleInstanceCount = 1;
+        node.Visible = true;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (--_warmFrames > 0) return;
+        foreach (Slot slot in _pool)
+        {
+            slot.Marbles.Visible = slot.Debris.Visible = false;
+            slot.Marbles.Multimesh.VisibleInstanceCount = slot.Debris.Multimesh.VisibleInstanceCount = 0;
+        }
+        SetProcess(false);
     }
 
     /// <summary>À appeler à chaque image après <see cref="IGameSession.Tick"/> : applique le contenu de l'hôte quand sa révision change.</summary>
