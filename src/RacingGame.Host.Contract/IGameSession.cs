@@ -95,7 +95,10 @@ public interface IGameSession : IDisposable
     /// <summary>Sommets bruts du pneu d'une roue (repère de la roue : axial vers la gauche, avant, bas ; m), mesurés par l'hôte.</summary>
     [NativeExport("rg_host_set_tire_points")]
     void SetTirePoints(int wheel, ReadOnlySpan<Vector3> pointsAfd, out TireGeometryView geometry);
-    /// <summary>Placements d'herbe d'un pavé, indice <c>j * côté + i</c> ; rend le nombre de points écrits. Chargement et streaming, sans allocation.</summary>
+    /// <summary>
+    /// Placements d'herbe d'un pavé, indice <c>j * côté + i</c> ; rend le nombre de points écrits. Chargement et streaming, sans allocation.
+    /// Le pavé (0, 0) est le motif commun des zones d'herbe générées par le shader (<see cref="GrassInfo.ZoneVariants"/>) : un seul appel suffit.
+    /// </summary>
     [NativeExport("rg_host_grass_chunk")]
     int GrassChunk(int cellX, int cellZ, Span<GrassPointView> points);
     /// <summary>Écrit <c>min(looks.Length, ParticleKinds.Count)</c> apparences indexées par <see cref="ParticleLookView.Kind"/> ; rend le nombre écrit ; constant pendant une session.</summary>

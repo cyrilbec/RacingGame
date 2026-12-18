@@ -16,6 +16,8 @@ public static class SceneConstants
     public const float GrassTexelMeters = 0.08f, RutTexelMeters = 0.04f;
     /// <summary>Échantillons réguliers (de 0 à <c>GrassInfo.RadiusMeters</c> inclus) de <c>GrassInfo.DensityByDistance</c>.</summary>
     public const int GrassDensitySamples = 64;
+    /// <summary>Côté de la table <c>GrassInfo.ZoneVariants</c> : les variantes des zones d'herbe se répètent tous les <c>côté × ChunkMeters</c> mètres.</summary>
+    public const int GrassZoneVariantSide = 16;
     public const int WakeMaxCars = 8;
     public const float WakeMinSpeedMps = 10f;
 }

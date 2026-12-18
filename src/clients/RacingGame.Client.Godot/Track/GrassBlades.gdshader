@@ -3,7 +3,11 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, world_ver
 
 // Touffes d'herbe en 3D (GrassBlades) : teinte du sol sous la touffe, balancement au vent, éclaircissement avec la
 // distance, brins couchés ou arrachés selon le champ rg_grass_damage.
-// Maillage : UV = (tirage du brin, position le long du brin), UV2 = demi-largeur latérale du sommet (repère local).
+// Une instance = une zone (pavé de zone_meters) : le maillage est le motif de touffes du pavé (GrassBlades.Meshes.cs), triées par rang.
+// Le shader pose chaque touffe sur le sol échantillonné de la zone (atlas zone_ground et zone_edges, grille de zone_cells + 1 points
+// par côté, interpolée) et la cache hors de l'herbe, sous un vibreur ou si le matériau échantillonné n'est pas celui de ce nœud.
+// Maillage : UV = (tirage du brin, position le long du brin), UV2 = demi-largeur latérale du sommet (repère du motif),
+// CUSTOM0 = (pied de la touffe dans le motif x, z en m depuis le coin du pavé, rang, tirage de la touffe).
 
 #include "res://Track/GrassCommon.gdshaderinc"
 #include "res://Track/Verge.gdshaderinc"
@@ -17,16 +21,46 @@ uniform vec2 wind = vec2(0.83, 0.55);
 uniform bool wake_on = false;                     // souffle des voitures (WindWake)
 uniform bool wind_on = false;                    // vent publié (WindGrass) ; sinon balancement d'origine
 uniform float grass_varied = 1.0;                // GrassVariation (plan 86) : 0 uniforme, 1 variée (le nom grass_variation est pris par la fonction de GrassCommon)
+uniform float density_scale = 1.0;               // réglage de densité de l'herbe (0 à 1), posé par GrassBlades
+
+// Zones (GrassBlades.Zones.cs) : atlas des points de sol des zones, lus point par point (texelFetch) et interpolés ici.
+uniform sampler2D zone_ground : filter_nearest, repeat_disable;  // hauteur (m, repère de GrassBlades), UV du sol, distance signée au bord de l'herbe (m, > 0 dedans)
+uniform sampler2D zone_edges : filter_nearest, repeat_disable;   // distance signée au vibreur (m, > 0 dessous), matériau de brins (indice)
+uniform float zone_meters = 6.0;                 // GrassInfo.ChunkMeters
+uniform float zone_cells = 12.0;                 // intervalles par côté de zone (points : zone_cells + 1)
+uniform float material_index = 0.0;              // matériau de brins de ce shader (indice de GrassBlades)
+uniform float cover_margin = 0.1;                // GrassInfo.CoverMarginMeters : aucune touffe à moins de cette distance d'un vibreur
+instance uniform vec4 zone_tile;                 // origine de la zone dans l'atlas (points), cos et sin du quart de tour du motif
+instance uniform vec4 zone_variant;              // cos et sin du lacet ajouté aux touffes, décalage du tirage (GrassInfo.ZoneVariants)
 
 varying vec3 blade_color;
 varying vec2 blade_cross;   // style 2 : (position en travers du brin, position le long)
 
 void vertex() {
-	vec3 root = MODEL_MATRIX[3].xyz;
-	vec3 offset = VERTEX - root;
+	vec2 local = CUSTOM0.xy;
+	vec3 base = (MODEL_MATRIX * vec4(local.x, 0.0, local.y, 1.0)).xyz;
+	vec3 offset = VERTEX - base;
+	// Pied dans la zone (quart de tour autour du centre, comme la transformation du nœud), puis sol interpolé entre quatre points.
+	vec2 rel = local - vec2(zone_meters * 0.5);
+	vec2 cell = vec2(zone_meters * 0.5) + vec2(zone_tile.z * rel.x + zone_tile.w * rel.y, -zone_tile.w * rel.x + zone_tile.z * rel.y);
+	vec2 g = clamp(cell / zone_meters * zone_cells, vec2(0.0), vec2(zone_cells));
+	ivec2 i0 = min(ivec2(g), ivec2(int(zone_cells) - 1));
+	vec2 f = g - vec2(i0);
+	ivec2 o = ivec2(zone_tile.xy) + i0;
+	vec4 s00 = texelFetch(zone_ground, o, 0), s10 = texelFetch(zone_ground, o + ivec2(1, 0), 0);
+	vec4 s01 = texelFetch(zone_ground, o + ivec2(0, 1), 0), s11 = texelFetch(zone_ground, o + ivec2(1, 1), 0);
+	vec4 e00 = texelFetch(zone_edges, o, 0), e10 = texelFetch(zone_edges, o + ivec2(1, 0), 0);
+	vec4 e01 = texelFetch(zone_edges, o + ivec2(0, 1), 0), e11 = texelFetch(zone_edges, o + ivec2(1, 1), 0);
+	vec4 ground_at = mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y);
+	float kerb = mix(mix(e00.x, e10.x, f.x), mix(e01.x, e11.x, f.x), f.y);
+	float nearest = f.y < 0.5 ? (f.x < 0.5 ? e00.y : e10.y) : (f.x < 0.5 ? e01.y : e11.y);
+	float present = step(0.0, ground_at.w) * step(kerb, -cover_margin) * step(abs(nearest - material_index), 0.5);
+	vec3 root = (MODEL_MATRIX * vec4(local.x, ground_at.x, local.y, 1.0)).xyz;
+	vec2 turn = zone_variant.xy;
+	offset.xz = vec2(turn.x * offset.x + turn.y * offset.z, -turn.y * offset.x + turn.x * offset.z);
 	vec2 at = root.xz;
-	float rank = INSTANCE_CUSTOM.z;
-	float seed = INSTANCE_CUSTOM.w;
+	float rank = CUSTOM0.z;
+	float seed = fract(CUSTOM0.w + zone_variant.z);
 	float along = UV.y;
 
 	// Éclaircissement : les touffes de rang élevé s'effacent avec la distance, les survivantes s'élargissent.
@@ -34,14 +68,15 @@ void vertex() {
 	float table_at = clamp(d / radius, 0.0, 1.0) * 63.0;
 	int table_low = min(int(table_at), 63);
 	float density = mix(density_table[table_low], density_table[min(table_low + 1, 63)], table_at - float(table_low));
-	float keep = clamp((density * density_boost - rank) / 0.08, 0.0, 1.0);
+	float keep = clamp((density * density_boost * density_scale - rank) / 0.08, 0.0, 1.0);
 	float fade = 1.0 - smoothstep(radius * 0.72, radius, d);
 	vec3 lateral = mat3(MODEL_MATRIX) * vec3(UV2.x, 0.0, UV2.y);
+	lateral.xz = vec2(turn.x * lateral.x + turn.y * lateral.z, -turn.y * lateral.x + turn.x * lateral.z);
 	offset += lateral * (1.0 / sqrt(density) - 1.0);
 
 	vec4 damage = grass_damage(at);
 	float uprooted = smoothstep(0.1, 0.55 + 0.4 * seed, grass_bare(damage.y, at));
-	float size = keep * fade * (1.0 - uprooted);
+	float size = present * keep * fade * (1.0 - uprooted);
 	offset.y *= 0.65 + 0.7 * grass_noise(at * 0.9 + 3.0);
 	if (verge_on()) {
 		// Bord de piste : aucune touffe dans la bande de terre (effilochée par le tirage de la touffe), herbe rase et usée à côté.
@@ -78,11 +113,12 @@ void vertex() {
 	// Souffle des voitures (contrat-souffle.md) : poids (y/h)^2, pieds à moins de 60 m de la caméra.
 	if (wake_on && rg_wake_count > 0 && d < 60.0) offset += rgw_wake(vec3(at.x, root.y, at.y), along * along, TIME) * size;
 	VERTEX = root + offset;
+	NORMAL.xz = vec2(turn.x * NORMAL.x + turn.y * NORMAL.z, -turn.y * NORMAL.x + turn.x * NORMAL.z);
 	NORMAL = normalize(vec3(NORMAL.x * 0.45, 1.0, NORMAL.z * 0.45));
 
-	vec3 ground = grass_variation(grass_base_lod(INSTANCE_CUSTOM.xy, at, 4.0), at);
+	vec3 ground = grass_variation(grass_base_lod(ground_at.yz, at, 4.0), at);
 	if (verge_on()) {
-		ground = verge_macro(grass_base_lod(INSTANCE_CUSTOM.xy, at, 4.0), at);
+		ground = verge_macro(grass_base_lod(ground_at.yz, at, 4.0), at);
 		float luma_ground = dot(ground, vec3(0.299, 0.587, 0.114));
 		ground = mix(vec3(1.4, 1.15, 0.6) * luma_ground * 0.95, ground, verge_wear(verge_distance(at), at) * 0.5 + 0.5);
 	}

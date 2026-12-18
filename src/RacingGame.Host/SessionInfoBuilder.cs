@@ -101,6 +101,7 @@ internal static class SessionInfoBuilder
                 {
                     DensityByDistance = d.Grass.DensityTable(SceneConstants.GrassDensitySamples),
                     PointOrder = GrassPointOrder(d.Grass.PointsPerSide),
+                    ZoneVariants = GrassZoneVariants(SceneConstants.GrassZoneVariantSide),
                 },
                 Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
                 Trackside = [.. d.Trackside.Select(t => new TracksideInfo(t.Asset, t.PositionMeters, t.YawRad, t.Scale, t.Cell)
@@ -139,6 +140,17 @@ internal static class SessionInfoBuilder
         int[] order = [.. Enumerable.Range(0, side * side)];
         new Random(5).Shuffle(order);
         return order;
+    }
+
+    // Variantes des zones d'herbe (côté² entrées, indice z * côté + x) : quart de tour, lacet et décalage de tirage, stables (ScatterHash, sels 5 à 7).
+    internal static GrassZoneVariant[] GrassZoneVariants(int side)
+    {
+        GrassZoneVariant[] variants = new GrassZoneVariant[side * side];
+        for (int z = 0; z < side; z++)
+            for (int x = 0; x < side; x++)
+                variants[z * side + x] = new GrassZoneVariant(Math.Min(3, (int)(ScatterHash.Unit(x, z, 5) * 4f)),
+                    ScatterHash.Unit(x, z, 6) * MathF.Tau, ScatterHash.Unit(x, z, 7));
+        return variants;
     }
 
     // Les noms d'énumération de la lecture sont ceux du contrat.

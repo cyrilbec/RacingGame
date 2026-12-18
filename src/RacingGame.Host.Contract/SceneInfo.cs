@@ -50,7 +50,19 @@ public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float Marg
 
     /// <summary>Ordre mélangé des <c>PointsPerSide²</c> points d'un pavé (indices de <see cref="IGameSession.GrassChunk"/>) : tout préfixe couvre le pavé uniformément.</summary>
     public IReadOnlyList<int> PointOrder { get; init; } = [];
+
+    /// <summary>
+    /// Variantes des zones d'herbe (pavés de <see cref="ChunkMeters"/>) qui partagent un même motif de touffes : <see cref="SceneConstants.GrassZoneVariantSide"/>²
+    /// entrées, celle du pavé (x, z) à l'indice <c>(z mod côté) * côté + (x mod côté)</c>, modulo positif. Tirées par l'hôte ; le client les applique sans calcul.
+    /// </summary>
+    public IReadOnlyList<GrassZoneVariant> ZoneVariants { get; init; } = [];
 }
+
+/// <summary>
+/// Variante d'une zone d'herbe : quarts de tour du motif autour du centre du pavé (0 à 3, sens de rotation autour de la verticale du moteur),
+/// lacet ajouté à chaque touffe autour de son pied (rad) et décalage ajouté au tirage de chaque touffe (dans [0, 1[, pris modulo 1).
+/// </summary>
+public readonly record struct GrassZoneVariant(int QuarterTurns, float YawRad, float DrawOffset);
 
 /// <summary>Entrée multicouche de <c>materials.json</c> (objet JSON brut) ; les clients n'ouvrent pas ce fichier.</summary>
 public readonly record struct MultilayerMaterialInfo(string Material, string EntryJson);

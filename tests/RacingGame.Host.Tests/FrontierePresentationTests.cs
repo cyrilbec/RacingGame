@@ -115,6 +115,12 @@ public sealed class FrontierePresentationTests
     {
         GrassDensityScenarios.Verify(Stages);
     }
+
+    [Fact(DisplayName = "frontière : zones d'herbe (variantes publiées par l'hôte : table complète, bornes, stabilité, JSON de description)")]
+    public void GrassDensityScenarios_VerifyZoneVariants()
+    {
+        GrassDensityScenarios.VerifyZoneVariants(Stages);
+    }
 }
 
 /// <summary>Contrôles portés de Registres/FrontierePresentationChecks.cs (plan 126), jamais en parallèle (mesure d'allocation).</summary>

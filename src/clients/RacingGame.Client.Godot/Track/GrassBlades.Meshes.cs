@@ -1,10 +1,93 @@
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Maillages des touffes (voir <see cref="GrassBlades"/>).</summary>
+/// <summary>Maillages des touffes et du motif d'un pavé (voir <see cref="GrassBlades"/>).</summary>
 internal sealed partial class GrassBlades
 {
+    /// <summary>Paliers du motif : le palier b garde les touffes de rang inférieur à 2^(-b/2), de toutes (b = 0) à 1/32.</summary>
+    private const int Buckets = 11;
+    private ArrayMesh[] _buckets = [];
+    /// <summary>Tirages du motif : pavé (0, 0) de l'hôte (<see cref="IGameSession.GrassChunk"/>), lus une fois.</summary>
+    private GrassPointView[] _pattern = [];
+
+    private static float BucketFraction(int bucket) => MathF.Pow(2f, -0.5f * bucket);
+
+    /// <summary>Plus petit palier qui montre toutes les touffes de rang inférieur à <paramref name="limit"/> ; -1 si rien n'est à montrer.</summary>
+    private static int Bucket(float limit) =>
+        limit <= 0f ? -1 : Math.Clamp((int)MathF.Floor(-2f * MathF.Log2(limit)), 0, Buckets - 1);
+
+    /// <summary>Tirages du motif (pavé (0, 0) de l'hôte) ; vide sans description de spéciale ou si l'ordre publié ne couvre pas le pavé.</summary>
+    private GrassPointView[] Pattern()
+    {
+        if (_pattern.Length > 0 || _order.Length != PointsPerChunk) return _pattern;
+        GrassPointView[] draws = new GrassPointView[PointsPerChunk];
+        return _pattern = _session.GrassChunk(0, 0, draws) == draws.Length ? draws : [];
+    }
+
+    /// <summary>
+    /// Motif d'un pavé : la touffe du point k (tirage de l'hôte : pied, lacet, échelle) pour chaque rang r (k = <c>PointOrder[r]</c>), sommets rangés par rang,
+    /// CUSTOM0 = (pied x, pied z, rang, tirage). Un maillage par palier, préfixe du motif : la densité ne garde que les premiers rangs.
+    /// </summary>
+    private ArrayMesh[] CreatePatches()
+    {
+        GrassPointView[] pattern = Pattern();
+        if (pattern.Length == 0) return [];
+        global::Godot.Collections.Array arrays = _tuft.SurfaceGetArrays(0);
+        Vector3[] tuftVertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array(), tuftNormals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        Vector2[] tuftUvs = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array(), tuftWidths = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
+        Variant colorArray = arrays[(int)Mesh.ArrayType.Color];
+        Color[] tuftColors = colorArray.VariantType == Variant.Type.Nil ? [] : colorArray.AsColorArray();
+        int[] tuftIndices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+        int count = PointsPerChunk, per = tuftVertices.Length, perIndex = tuftIndices.Length;
+        Vector3[] vertices = new Vector3[count * per], normals = new Vector3[count * per];
+        Vector2[] uvs = new Vector2[count * per], widths = new Vector2[count * per];
+        Color[] colors = tuftColors.Length == per ? new Color[count * per] : [];
+        float[] custom = new float[count * per * 4];
+        int[] indices = new int[count * perIndex];
+        for (int rank = 0; rank < count; rank++)
+        {
+            GrassPointView point = pattern[_order[rank]];
+            float cos = MathF.Cos(point.YawRad), sin = MathF.Sin(point.YawRad), scale = point.Scale, order = (rank + 0.5f) / count;
+            for (int i = 0; i < per; i++)
+            {
+                int o = rank * per + i;
+                Vector3 v = tuftVertices[i], n = tuftNormals[i];
+                Vector2 w = tuftWidths[i];
+                vertices[o] = new Vector3(point.OffsetXMeters + (cos * v.X + sin * v.Z) * scale, v.Y * scale, point.OffsetZMeters + (-sin * v.X + cos * v.Z) * scale);
+                normals[o] = new Vector3(cos * n.X + sin * n.Z, n.Y, -sin * n.X + cos * n.Z);
+                uvs[o] = tuftUvs[i];
+                widths[o] = new Vector2(cos * w.X + sin * w.Y, -sin * w.X + cos * w.Y) * scale;
+                if (colors.Length > 0) colors[o] = tuftColors[i];
+                custom[o * 4] = point.OffsetXMeters;
+                custom[o * 4 + 1] = point.OffsetZMeters;
+                custom[o * 4 + 2] = order;
+                custom[o * 4 + 3] = point.Draw;
+            }
+            for (int i = 0; i < perIndex; i++) indices[rank * perIndex + i] = rank * per + tuftIndices[i];
+        }
+        Mesh.ArrayFormat flags = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
+        ArrayMesh[] meshes = new ArrayMesh[Buckets];
+        for (int bucket = 0; bucket < Buckets; bucket++)
+        {
+            int tufts = Math.Clamp((int)MathF.Ceiling(BucketFraction(bucket) * count), 1, count), shown = tufts * per;
+            global::Godot.Collections.Array surface = [];
+            surface.Resize((int)Mesh.ArrayType.Max);
+            surface[(int)Mesh.ArrayType.Vertex] = vertices[..shown];
+            surface[(int)Mesh.ArrayType.Normal] = normals[..shown];
+            surface[(int)Mesh.ArrayType.TexUV] = uvs[..shown];
+            surface[(int)Mesh.ArrayType.TexUV2] = widths[..shown];
+            if (colors.Length > 0) surface[(int)Mesh.ArrayType.Color] = colors[..shown];
+            surface[(int)Mesh.ArrayType.Custom0] = custom[..(shown * 4)];
+            surface[(int)Mesh.ArrayType.Index] = indices[..(tufts * perIndex)];
+            ArrayMesh mesh = new();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, surface, flags: flags);
+            meshes[bucket] = mesh;
+        }
+        return meshes;
+    }
+
     /// <summary>Une touffe : <see cref="BladesPerTuft"/> brins courbes de 4,5 à 9 cm, trois triangles chacun.</summary>
     private static ArrayMesh CreateTuft()
     {

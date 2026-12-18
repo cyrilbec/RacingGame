@@ -128,7 +128,11 @@ internal sealed record UnderpassJson(float Station, float[] Center, float[] Forw
 
 internal sealed record GrassJson(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, int PointsPerSide,
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
-    float CoverMarginMeters, float[][] CoverProbes, int[] PointOrder, float[] DensityByDistance);
+    float CoverMarginMeters, float[][] CoverProbes, int[] PointOrder, float[] DensityByDistance)
+{
+    /// <summary>Ajout, version inchangée : <c>GrassInfo.ZoneVariants</c>, chaque entrée <c>[quarts de tour, lacet (rad), décalage de tirage]</c>.</summary>
+    public float[][] ZoneVariants { get; init; } = [];
+}
 
 internal sealed record PlantJson(string Species, int Variant, float[] Position, float YawRad, float Scale);
 
@@ -202,7 +206,10 @@ internal static class SceneDescriptionJson
         new GrassJson(s.Grass.ChunkMeters, s.Grass.RadiusMeters, s.Grass.MarginMeters, s.Grass.ShadowMeters,
             s.Grass.PointsPerSide, s.Grass.BladesPerTuft, s.Grass.Step, s.Grass.MinUpNormal, s.Grass.MaxRoadEdgeMeters, s.Grass.CoverBelowMeters,
             s.Grass.CoverAboveMeters, s.Grass.CoverMarginMeters, [.. s.Grass.CoverProbes.Select(p => new[] { p.X, p.Y })],
-            [.. s.Grass.PointOrder], [.. s.Grass.DensityByDistance]),
+            [.. s.Grass.PointOrder], [.. s.Grass.DensityByDistance])
+        {
+            ZoneVariants = [.. s.Grass.ZoneVariants.Select(v => new[] { v.QuarterTurns, v.YawRad, v.DrawOffset })],
+        },
         [.. s.Plants.Select(p => new PlantJson(p.Species, p.Variant, V(p.PositionMeters), p.YawRad, p.Scale))],
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint))
             { SourceFile = t.SourceFile, SourceIndex = t.SourceIndex })],

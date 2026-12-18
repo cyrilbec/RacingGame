@@ -62,6 +62,34 @@ internal static class GrassDensityScenarios
         Console.WriteLine($"    densité de l'herbe : {table.Count} échantillons sur {grass.RadiusMeters} m, écart max {worst:0.#####} à la loi (interpolée), {stageId}");
     }
 
+    /// <summary>
+    /// Variantes des zones d'herbe : table côté² publiée par l'hôte (quarts de tour 0 à 3, tous présents ; lacet dans [0, 2π[ ; décalage de tirage dans [0, 1[),
+    /// stable d'une description à l'autre, recopiée telle quelle dans le JSON de description.
+    /// </summary>
+    public static void VerifyZoneVariants(string stagesDirectory)
+    {
+        string root = Path.GetDirectoryName(Path.GetFullPath(stagesDirectory))!;
+        DirectoryContentStore store = new(root);
+        string stage = Directory.GetDirectories(stagesDirectory).Select(Path.GetFileName)
+            .First(n => n is not null && SessionInfoBuilder.StageScene(store, n) is not null)!;
+        IReadOnlyList<GrassZoneVariant> variants = SessionInfoBuilder.StageScene(store, stage)!.Grass.ZoneVariants;
+        int side = SceneConstants.GrassZoneVariantSide;
+        Require(variants.Count == side * side, $"{stage} : {variants.Count} variantes (attendu {side * side})");
+        Require(variants.All(v => v.QuarterTurns is >= 0 and <= 3) && variants.Select(v => v.QuarterTurns).Distinct().Count() == 4, $"{stage} : quarts de tour hors de 0 à 3 ou incomplets");
+        Require(variants.All(v => v.YawRad >= 0f && v.YawRad < MathF.Tau && v.DrawOffset >= 0f && v.DrawOffset < 1f), $"{stage} : lacet ou décalage hors bornes");
+        Require(variants.Distinct().Count() > side * side / 2, $"{stage} : variantes trop répétées");
+        Require(variants.SequenceEqual(SessionInfoBuilder.StageScene(store, stage)!.Grass.ZoneVariants), $"{stage} : variantes instables");
+
+        StageSceneInfo scene = SessionInfoBuilder.StageScene(store, stage)!;
+        using JsonDocument doc = JsonDocument.Parse(SceneDescriptionJson.Stage(scene, HostSceneDescriptions.FamilyName));
+        JsonElement json = doc.RootElement.GetProperty("grass").GetProperty("zoneVariants");
+        Require(json.GetArrayLength() == variants.Count, $"{stage} : JSON, {json.GetArrayLength()} variante(s)");
+        for (int i = 0; i < variants.Count; i++)
+            Require(json[i].GetArrayLength() == 3 && json[i][0].GetSingle() == variants[i].QuarterTurns && json[i][1].GetSingle() == variants[i].YawRad
+                && json[i][2].GetSingle() == variants[i].DrawOffset, $"{stage} : JSON, variante {i}");
+        Console.WriteLine($"    zones d'herbe : {variants.Count} variantes ({side} × {side}), {stage}");
+    }
+
     private static double Interpolate(IReadOnlyList<float> table, float radius, double meters)
     {
         double at = Math.Clamp(meters / radius, 0, 1) * (table.Count - 1);
