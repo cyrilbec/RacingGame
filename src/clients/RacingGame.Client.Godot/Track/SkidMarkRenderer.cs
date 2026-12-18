@@ -51,6 +51,24 @@ public partial class SkidMarkRenderer : Node3D
             chunk.Instance = new MeshInstance3D { MaterialOverride = material, Mesh = chunk.Mesh };
             AddChild(chunk.Instance);
         }
+        WarmUp(_chunks[0]);
+    }
+
+    /// <summary>
+    /// Un maillage sans surface ne déclare aucun pipeline : le shader des traces ne se compilerait qu'à la première trace en course (à-coup).
+    /// Une surface de même format (sommet, normale, UV, couleur, index), réduite à un triangle d'aire nulle, le fait compiler au chargement ;
+    /// elle ne dessine rien et le premier <see cref="Upload"/> la remplace.
+    /// </summary>
+    private static void WarmUp(Chunk chunk)
+    {
+        global::Godot.Collections.Array arrays = [];
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[3];
+        arrays[(int)Mesh.ArrayType.Normal] = new[] { Vector3.Up, Vector3.Up, Vector3.Up };
+        arrays[(int)Mesh.ArrayType.TexUV] = new Vector2[3];
+        arrays[(int)Mesh.ArrayType.Color] = new[] { new Color(1, 1, 1, 0), new Color(1, 1, 1, 0), new Color(1, 1, 1, 0) };
+        arrays[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 2 };
+        chunk.Mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
     }
 
     /// <summary>

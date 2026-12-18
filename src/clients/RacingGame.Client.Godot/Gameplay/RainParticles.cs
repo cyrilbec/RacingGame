@@ -52,13 +52,15 @@ internal sealed partial class RainParticles : Node3D
     private readonly GpuParticles3D _particles;
     private readonly ParticleProcessMaterial _process;
     private readonly ShaderMaterial _material;
+    private const int WarmFrames = 3;
+    private int _warmFrames = WarmFrames;
     private float _intensity;
     private Vector3 _lastRelative = Vector3.Inf;
 
     /// <summary>Number of particles at intensity 100; the count drawn is proportional to the intensity.</summary>
     internal int MaxParticles { get; }
-    internal int ActiveParticles => (int)MathF.Round(MaxParticles * _particles.AmountRatio);
-    internal bool Raining => _particles.Emitting;
+    internal int ActiveParticles => _warmFrames > 0 ? 0 : (int)MathF.Round(MaxParticles * _particles.AmountRatio);
+    internal bool Raining => _warmFrames == 0 && _particles.Emitting;
     internal float Intensity01 => _intensity;
     internal Vector3 StreakDirection => (Vector3)_material.GetShaderParameter(UniformDirection);
 
@@ -81,12 +83,14 @@ internal sealed partial class RainParticles : Node3D
         {
             Name = "Streaks",
             Amount = MaxParticles,
-            AmountRatio = 0f,
+            // Préchauffe : une goutte émise et visible pendant WarmFrames images (derrière l'écran de chargement) pour compiler le shader de
+            // traînée et amorcer le préchauffage des particules ; sans cela, la première pluie en course les ferait à ce moment-là.
+            AmountRatio = 1f / MaxParticles,
             Lifetime = BoxMeters / FallSpeedMps,
             Preprocess = BoxMeters / FallSpeedMps,
             LocalCoords = true,
-            Emitting = false,
-            Visible = false,
+            Emitting = true,
+            Visible = true,
             ProcessMaterial = _process,
             DrawPass1 = new QuadMesh { Size = Vector2.One, Material = _material },
             VisibilityAabb = new Aabb(Vector3.One * (-BoxMeters), Vector3.One * (BoxMeters * 2f)),
@@ -101,6 +105,8 @@ internal sealed partial class RainParticles : Node3D
     /// <param name="fx">Weather of presentation published by the host: amount (0 hides everything and stops the emitter), lifetime, streak length and camera air velocity.</param>
     internal void Present(Vector3 cameraPosition, in RacingGame.Host.WeatherFxView fx, Transform3D carFromWorld, Vector3 rejectCenter, Vector3 rejectHalf)
     {
+        // Préchauffe en cours : la goutte d'amorçage reste émise, rien n'est appliqué avant la fin (puis l'état normal reprend).
+        if (_warmFrames > 0 && --_warmFrames > 0) return;
         // Sous un passage couvert la caméra est abritée (publié par l'hôte) : plus aucune goutte.
         _intensity = fx.RainAmount01 * (1f - Math.Clamp(fx.CameraSheltered01, 0f, 1f));
         bool raining = _intensity > 0.001f;
