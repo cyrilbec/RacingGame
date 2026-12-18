@@ -9,7 +9,6 @@ param(
     [switch]$Probe,
     [int]$Seconds = 20,
     [switch]$Trace,
-    [switch]$GrassJump,
     [ValidateSet('', 'safe', 'separate')][string]$RenderThread = '',
     [string]$Set,
     [string]$Only,
@@ -40,7 +39,7 @@ try {
     $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
     $log = Join-Path $output "$Stage-$State-$Quality.log"
     if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
-    $extra = @(if ($Baseline) { '--baseline' }) + @(if ($MirrorReference) { '--mirror-reference' }) + @(if ($ShadowCasters) { '--shadow-casters' }) + @(if ($MainThread -or $Trace) { '--main-thread', '--seconds', "$Seconds" }) + @(if ($Probe) { '--probe-modes' }) + @(if ($GrassJump) { '--grass-jump' }) + @(if ($Set) { '--set', $Set }) + @(if ($Only) { '--only', $Only }) + @(if ($Birds) { '--birds', $Birds })
+    $extra = @(if ($Baseline) { '--baseline' }) + @(if ($MirrorReference) { '--mirror-reference' }) + @(if ($ShadowCasters) { '--shadow-casters' }) + @(if ($MainThread -or $Trace) { '--main-thread', '--seconds', "$Seconds" }) + @(if ($Probe) { '--probe-modes' }) + @(if ($Set) { '--set', $Set }) + @(if ($Only) { '--only', $Only }) + @(if ($Birds) { '--birds', $Birds })
     $arguments = @('--path', $client) + @(if ($RenderThread) { '--render-thread', $RenderThread }) + @('--quit-after', '60000', '--log-file', $log, '--script', (Join-Path $PSScriptRoot 'perf_ablation.gd'),
         '--', '--perf-ablation', $output, '--stage', $Stage, '--state', $State, '--quality', $Quality) + $extra
     # Sorties du processus dans des fichiers : la fin d'un plantage (pile native) n'atteint pas toujours le journal de Godot.
