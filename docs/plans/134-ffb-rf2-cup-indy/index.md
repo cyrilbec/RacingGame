@@ -26,6 +26,8 @@ Objectif : rapprocher comportement et retour de direction de rFactor 2 avec les 
 - Prompt 03 : Les raideurs alternatives modifient R98 de moins de 0,24 point. Ressorts et géométrie conservés faute de relevé rFactor 2 Cup. Mesures dans `content/vehicles/porsche_992_gt3_cup/SPECIFICATIONS.md`.
 - Prompt 04 : `FfbIndyTests.CompareCasterAndBalance`, rotule X 1,4991 m. Déficit sous 5,53 kN réduit de 16,5 à 14,1 %, faible charge dans la bande, garde au sol et motricité conservées.
 - Prompt 04 : R98 à chaud passe de 92,859 à 94,546 %, allègement moins net à vérifier au volant. L8/L9 standard 0,9292/0,8903. Carte aéro conservée.
+- Prompt 05 : `FfbDeliveryTests.PhysicalOutput`, lâcher à 50 km/h Cup 0,02773 rad à 0,19 et IndyCar 0,03651 rad à 0,46.
+- Prompt 05 : Seul le vibreur de 7 cm écrête à 12 N·m, Cup 2 ms et IndyCar 3 ms. Aucun pas manqué. Délai matériel et ressenti à valider à la jante selon `docs/force-feedback.md`.
 
 ## Prompts
 
@@ -33,6 +35,6 @@ Objectif : rapprocher comportement et retour de direction de rFactor 2 avec les 
 - [Prompt 02 — Décomposer le couple en virage](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Caler la Cup](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Caler l’IndyCar](prompt-04.md) — Fait — dépend de 03 — essai en jeu
-- [Prompt 05 — Contrôler la restitution](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Contrôler la restitution](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06
