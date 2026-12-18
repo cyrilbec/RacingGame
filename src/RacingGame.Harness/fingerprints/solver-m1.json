@@ -1,11 +1,11 @@
 {
   "schema": 2,
-  "physicsModelRevision": 16,
+  "physicsModelRevision": 17,
   "vehicleRevisions": {
-    "2024_porsche_992_gt3_r": 16,
-    "indycar_2026_road": 16,
-    "mercedes_amg_gt3": 16,
-    "porsche_992_gt3_cup": 16
+    "2024_porsche_992_gt3_r": 17,
+    "indycar_2026_road": 17,
+    "mercedes_amg_gt3": 17,
+    "porsche_992_gt3_cup": 17
   },
   "fingerprints": [
     {
@@ -153,140 +153,140 @@
       "hz": 400,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 4800,
-      "sha256": "d9123a1eaaa9182c01c337cefa8b232af14563df9539ebee42fbb756eef58e4d"
+      "sha256": "751e127b7140ec2ce58447751845cedcedc74c515674d9daa3382f706ea6ca7f"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 3600,
-      "sha256": "fae509313015b2cdaf6cd27546e255b4cd132ae1a47dd7b1e7c7e03260194f7d"
+      "sha256": "8fae1a1f618bf35f64be2613c2baa4396dd18e967b3c0402384376fb80ee2fc7"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "choc-frontal-degats",
       "steps": 1600,
-      "sha256": "b4ca4ab3f1551ca9f8b59dcede6a5942f5e62122eca80b6f06e66b41feb32066"
+      "sha256": "71badbf8b1ddd8ba611d63c6229859943bc2754aece9407ae7b33e9b82ea5e03"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "consommation-de-carburant",
       "steps": 16000,
-      "sha256": "7f112d09996136801142cdf851158640223a46f6e632efad9c45b0672841b5ed"
+      "sha256": "9335ec97fe62ac3dec39c1ea25f5c54242e5d809fe8fc195468209385802ce6b"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "contact-de-barriere",
       "steps": 3200,
-      "sha256": "89a9fbcac8d1edc9ccd94d92d061bb09a730c5449af58e23436ae873615455bc"
+      "sha256": "e47514ace8f1b2088ad1f68dbccc5d44cd8e8b476571e357184dff0e385c01aa"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 6400,
-      "sha256": "d2e3ea132e89c4469a83c9521d33b3c4fc2febf6bcf73b2b2eaa358a303c0307"
+      "sha256": "3815828c2cfea9e9391ef360c86c6a243650391cd374d3517005eaa87dc60a55"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "haute-vitesse-aero",
       "steps": 11200,
-      "sha256": "f3cb476cc1e95358d9aafffd0205e0c626690eb110fa2b4ad638f69d64f4626d"
+      "sha256": "94f3c60830d4c84ca8ce50a88749c4d6cca41cff56ee3f94e423727dc3da4a28"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "limiteur-de-stand",
       "steps": 4800,
-      "sha256": "bbb1e79c05f600aa459c8c9fe4a01d95cddae5944c540d57efcb2f474e65d2c4"
+      "sha256": "bd04b5107d562f4d3f8c12e6500432ca1646b97368f35c2c08250904607e4548"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 6000,
-      "sha256": "12b2a6530d15692c54bbf88e6084e286cba7e87378cb5d8221744bcb02300a79"
+      "sha256": "c3af86c9424d1f46d9505b90d9a141d1a622bebcaedbc407185f564878f45223"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 400,
       "maneuver": "virage-a-la-limite",
       "steps": 8800,
-      "sha256": "cd7786737fca4637b64483fcbc7aacb13154bf3fe761d918bcefd3ea92dc203d"
+      "sha256": "0ff49ccbb832f8c4121c8d888e8442fe0404a4439f63208873c0bd4e40850d6c"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "f1ddc8f10ada36e81e43e2aec0b4467e34cc56ab6cd70d55e57fcf13bfaf109c"
+      "sha256": "84ffc88391f1c4b907ff95552afc39a9b56fae9baa6be298ce12121dd93013da"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "1e33895559c951e616ffed38ad18e4f7bcd0d42ef40b932c1e6322e0ed70c819"
+      "sha256": "bd9d7e798c2fb8c76f34013579dfdbdd034d35a3c2659686667cab9dde2073fb"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "4755ecd4686361f123c3c348f4a521123a77c0ad15acd4c4ffa42b70aa002836"
+      "sha256": "01161be802e37831c0e40c416af809989aa9738d5b7bac281a9ac346e07ca98b"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "4f83087ed034cd9ef870328a8ce4f3beaa4c6af923232422f06ba301634092e0"
+      "sha256": "1a664397488c3cbc6030cbf52275ada2f7ad29c9de54d4bd8ab1405895f9f3d6"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "c1523527208000fcaa7bb056399267d2594581bc75f68fab80c09b66c68f2e63"
+      "sha256": "39259c9e022208583c0b5bce5b5a80aa598b12d53b74bcbfb443cc4ed6dc7a4c"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "91581540775013ecd5935bff6f3582e344e918328c7f277b33eb13dfd72e43d3"
+      "sha256": "aace57e88fcdfbd9c300a3e82ecc0a439529b0764ec31bf429fbc45e6d6d6aae"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "773ec71e6da8dbc92df8f3e4a941284d60e1b58197f5d30e1587c4fb68dd07ca"
+      "sha256": "ee8e060ec0b6a25b832b5ed57ce807d7625408334bf3ff6dd5a56bec2779cd70"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "3ef73e2b952948b7e6872d10dca900398c83147c70e35d221b4f30598414c315"
+      "sha256": "f393fac17c32acc461ce8bed634257f53fd2df7a867385dffcbb49354cab7971"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "254cc98a615fbf0d1b9bee8ff6e36bbe67fb50e5788509342d517161659bd663"
+      "sha256": "994f76545ecf4dc40e834d5f64c86002483e4cb4c62a2a9c47c0368acdcdd989"
     },
     {
       "vehicle": "indycar_2026_road",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "03e7428e35572616985ddd2dede054c1d7f816491af4b24a4180471ac7fdf927"
+      "sha256": "512a9f33b7d8d85f8449162f7320028e04ec55184c3cfef25075bd33c6e5285f"
     },
     {
       "vehicle": "mercedes_amg_gt3",

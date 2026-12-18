@@ -413,7 +413,7 @@
       "contactPatchHalfWidthMeters": 0.085,
       "frontModel": {
         "widthMeters": 0.270, "massKg": 9, "inertiaKgM2": 1.05,
-        "carcassStiffnessNPerM": 225000, "heatCapacityJPerC": 11500, "carcassTimeSeconds": 17,
+        "carcassStiffnessNPerM": 225000, "heatCapacityJPerC": 16100, "carcassTimeSeconds": 17,
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 1950,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
         "hotGripLoss": 0.12, "wearRate": 0.002, "wearGripLoss": 0.25,
@@ -426,7 +426,7 @@
       },
       "rearModel": {
         "widthMeters": 0.370, "massKg": 12, "inertiaKgM2": 1.46,
-        "carcassStiffnessNPerM": 260000, "heatCapacityJPerC": 14600, "carcassTimeSeconds": 20,
+        "carcassStiffnessNPerM": 260000, "heatCapacityJPerC": 20400, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 2430,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
         "hotGripLoss": 0.12, "wearRate": 0.002, "wearGripLoss": 0.25,

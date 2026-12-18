@@ -216,3 +216,7 @@ L'écart de virage n'était pas un défaut de pneu : le μ total au pic est le m
 - L10 101° hors de sa bande estimée ; D5 125 m (121 m avant) hors de [65 ; 85] m, écart préexistant du banc de freinage sans modulation.
 
 Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour `PhysicsModelRevision` 14 (différentiel arrière recalé sur rFactor 2).
+
+## Chauffe des pneus
+
+`heatCapacityJPerC` ×1,4 (avant 11 500 → 16 100 J/°C, arrière 14 600 → 20 400) : les pneus montent en température environ 1,4 fois plus lentement, à température d'équilibre inchangée. Empreintes `solver-m1.json` régénérées pour `PhysicsModelRevision` 17. Réglage non mesuré en jeu.
