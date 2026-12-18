@@ -219,4 +219,4 @@ Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour
 
 ## Chauffe des pneus
 
-`heatCapacityJPerC` ×1,4 (avant 11 500 → 16 100 J/°C, arrière 14 600 → 20 400) : les pneus montent en température environ 1,4 fois plus lentement, à température d'équilibre inchangée. Empreintes `solver-m1.json` régénérées pour `PhysicsModelRevision` 17. Réglage non mesuré en jeu.
+`heatCapacityJPerC` ×2 par rapport à l'origine (avant 11 500 → 23 000 J/°C, arrière 14 600 → 29 200) : les pneus montent en température environ deux fois plus lentement, à température d'équilibre inchangée. Empreintes `solver-m1.json` régénérées pour `PhysicsModelRevision` 18. Réglage non mesuré en jeu ni sur un tour de référence de l'IndyCar.
