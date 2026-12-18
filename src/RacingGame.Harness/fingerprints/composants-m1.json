@@ -1,517 +1,517 @@
 {
   "schema": 2,
-  "physicsModelRevision": 11,
+  "physicsModelRevision": 18,
   "fingerprints": [
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "6b66ce6caacd86c419ea998f06cd91df1b591194a90bbd01b1d0302c98c10130"
+      "sha256": "e03e67864ec2ff4cd321b5b0d6bc37af28fed237ca44d62782d1b47176e7206c"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "311b6f2112bd8885bdfcd6ac2022d220892d2f6137a95a7be4b49ebc6bb32d62"
+      "sha256": "1df03a67bc5a53269fec42371c592574f5773e26f38c684c29d60606f1bc8687"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "409d935bec2ee5dde03dec167b5d411d474d5683394d0cafaba0da0b48ed6373"
+      "sha256": "575bd25dfbc21265f3d643638b99b5a72ee1926a87e6707b9c2d254b930f34fb"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "caff094aab00259a793c93a2a073c8223f383009837b9844052fafd1c8961816"
+      "sha256": "2a199c7f60bc1e03af52cac0ff47de3aeaee59aa24b23da64ce8e9570202e291"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "7d7ebb8d89a17785d5745f50eba6f1b99050434c890d05021b625c1c277ca3b8"
+      "sha256": "5521f084c0ebf2b888caf3866579a2ce4aeb7f6566f315d86e034d497b8c881e"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "b73ecc555006fd734e1433f99347e125ecd5cb86d643b0606218a26718b83e76"
+      "sha256": "793180f29ea7e61f97dc9bdf9fd414e94c91e3db2257792d93a610e2bd5aebbc"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "frein-a-main",
       "steps": 6000,
-      "sha256": "d47fdb045dcb7e38562e4f139ed5a0d35235482d6d97ff5533fc9860d2e5e9ef"
+      "sha256": "c6b243502689b933ed6f3e95638da41219ddd85937a3158849bfa18884447137"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "39c639b82fff3a6caf113d0f224d587e996240387e5e6701558e0d2b68e22356"
+      "sha256": "c45e32949226909c39936e94753be7e1f06cbcc3c5c931a5f4d756165096091c"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "f374b182c01b57d879e29cd9d9046332f3ae59ab519c6a88949f531af4e3cb70"
+      "sha256": "9bcc4d4c737b4f6158c6b99be13696bed518a8ee1e7eb89dd5bd3c64a18d2d93"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "ea986a42e34000bddc0253036a13a63393b057dfc4a280daeb430c9f1f230a75"
+      "sha256": "0c91469dbf252b4984d08487ebf3273d989ae619cda1720e20e17b820f1e9ab9"
     },
     {
       "variant": "awd-embrayage",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "3b02a6117711a1090858bcf7eaf73d13a71e2b6e510893cdc18048d9a0d87722"
+      "sha256": "56e6f61e9d41316035d6165f341a6b4e43a23b3ffd3cc520282bb080a77cc867"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "0a51c9daf666c1dee84690b40fbc6dbfbdda765c0aa24ce56e19798d713c066e"
+      "sha256": "f69684a1e49915545db35a67ccc2d319ea57a2c8d2c22b7b6f6d96ad0162a842"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "f7acad7791cbb54f27933e9362c35e2a01474f6cd0ea1b4effb69bfdab6fdda9"
+      "sha256": "c78eba1ff8494dad81ee3e4f05dd856e4fc866d496b7422e3b16f2f8bf0ba137"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "a734878403842ae555ff07e3a1ab02256a40a866d5b6eae98a773bf2afa3fe7e"
+      "sha256": "6342f8a35baf72ca49de904104894c0579ab3f5a8ed869ab2ee17942f40276f0"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "4ff65ea1d368ecb155735181b8271a7bb109621b46902c86450a88b0e946b6aa"
+      "sha256": "6fde24f5315ac34fc1e9cb19daa561ee40b87361b9adf6ee58a025b004fb50dd"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "af690df1072784b38628f3a2c6cb0e2b60fc0c843f1b89ed1b1962f7918dc8d7"
+      "sha256": "e639f6d3f0e859b6070e4f54eb59210dec444d6218055d50fcd54c3de6189b06"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "27d521774246a3d9e67b2976b45bad3c8fae676f56f7f78bef6ac7373c24eebc"
+      "sha256": "836cfad9a8d14828d8fe7f77ba1b5f56fa183986715353c75473e8b3e6864358"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "frein-a-main",
       "steps": 6000,
-      "sha256": "1ca139a87b9dab1aa871f5f1f2eefa2324f3966c3790c64b861311570c49c19f"
+      "sha256": "c34ce72832b65b69ef424c8cc772512428baafa3ed0f573d741ab762498aa101"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "b3d30f6ac47df26b126ac2d854974bbc7aec2a835d86ef685b91306c8d3e5c52"
+      "sha256": "ada72d4336092bdc9930c8c25620e6e8b2566de0c666f80179c3058d82db006c"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "bace5b29fd2f568e45d615380313182a45b154f6207c984f78b9df3bd32b7116"
+      "sha256": "5f41f18146c7934bbc01b398954e566896c733586cfb3164d30bf00bfb9b9ccc"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "f04ce28b43ad087289258153bad3f3e24166fbb2e8145800117e66ff85996204"
+      "sha256": "5d5b421d39476c8165e21063bb9d53350b3866d6e5ccb3f52206032013da0bad"
     },
     {
       "variant": "awd-visqueux",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "25e13a6d36cf8cd6c7867c2da8a6415a4602319615939693c7774fc645c062c7"
+      "sha256": "8a420c1bed7d3a8a73906073c854bcf8ca20e28ec0a69fe0fe7c97b1d30ba066"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "818e5420cfd394b9d8986155c6847e5379746aa74cd4b73d9ce86261837fff90"
+      "sha256": "9551c9a77ca146341adb12b31d77d54e00808aa584c6310176f113db7a635ac9"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "53b5e8d974bf7698508db4b0567269056f5905613dffd399172b28e1aee22f57"
+      "sha256": "634026e283dd35087430601b3a94b87e783f5ecfa8bd128ad280297e6f19ae67"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "e461f83d167fe95a0acd063a99302ea56d9baedc9f54d350e97d7ccf573a6a99"
+      "sha256": "8f11efc9ab3aeef01dff90f2ff080f6eff429dee9adfc5b55368e551464f1069"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "377bb6ea4bdaae102c2dfb85d305de270fcdc1b4bc3a187ff283f08c1b282a41"
+      "sha256": "dbb0db768795d0ceb3a214f50969818b3b73abdea1616c97942481092df20eb3"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "bdee00baf354ab1e7b5c58dccaeb65709f550e471e9e83044ec8b8e0d80ea30b"
+      "sha256": "929ac7fd5ea487afcd9abc4f7599bf09e760da598b056d9855a3d41cff19c228"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "d587d154524be523340982a07052fa9538122fd1e8827545a3d6256190c68c99"
+      "sha256": "fce52596a357de0e49423334aa421fbe0e6e38dc1a18a7c0ac5c41cec2c76370"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "8db1369588137a1bf1344e6ef64a80dee06881ffdc08936968eaa516131f81d7"
+      "sha256": "915027bc61a3a6cf2edf8089068f3e3659ab53185f871cbdd0b6467c43940b35"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "5fafa6660e9f4828ad7530d1bc396b766524df827b9879fcc970a36e56a56b22"
+      "sha256": "fdd2b7a10799f4c8c5e1c7507eb104dff8401f21f360865c5aa37e67a029ed9f"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "810b4de6a5fd215ddb23468d2770f8a798ed044569e0381355cfa994c3874335"
+      "sha256": "ef063f2ef6c92c71d37a23f0b9e46cc6a92d1ea6e02c5afee36b78dd2055acc7"
     },
     {
       "variant": "essieu-rigide",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "ad8c3f88e99bc508389a851a6539569c6abfac9f3a96f5b3080c9ac144ab68e5"
+      "sha256": "92e2f0c0637ae0bd6391357bb1ed51103243076504d033953969f667b20697fe"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "66be65b9215111a60f096ebf0ef0e2a0844c306afd94de31bc10b9e5f3e356ab"
+      "sha256": "1a815f129474c898f9ba5e599f50a3c771aab15b3786fe983df6cf95795de4a4"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "50ba0d152aa315355b890f851436942f0627798bafa7051e061059b7d1aa483c"
+      "sha256": "8298f8f6a563def2c4e985d18db9767276bf690b1aefe4ce03b594448089a594"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "d9a3f95b24b403e2a2e0981969c002d304c194cc6c1f04c7c15a6e87d04adaa0"
+      "sha256": "90030d540713e842d5dfe7059df7123cc6aba1424f5993ec8e8496c3696adfcb"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "44433fceb671c8f52f6f1aa475e96e110609fb62c73deb2a64c3e5e7af573bb0"
+      "sha256": "ce0d27acf214b472ba3b0c5d3141bc1f886a1509b16e66f82e8238c20654aff7"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "013780b2693616d6aef080cfa4022cdccdb0066124963700e1f2dd8216923517"
+      "sha256": "b7b9ee3f7b6f234187468f1d5d61f647868cea653902067d32038f6298edcfd0"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "c6e753ae5f497cdf5a466db84461168c75991da3a3136b3c1c5e675036d32f59"
+      "sha256": "c2f9607a42aec4e5079c2185cb1407ce53a94a0ae8625be52fdac08ad7d55d74"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "b67f530e8e708cb0d263eb4b41a30a0590a16c27bb89336655d93161adf5a7f6"
+      "sha256": "5010431cb98307a5fd73a07447a2e3bc89d523c636a18127c0eee5d5987b243e"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "6e3635f3d60b501bf12cec6c9ba521684e1cbb595a34d49c0e51c11f40e97ad3"
+      "sha256": "64307030313b85de344955624a669455ca964bc01b414775e1bd4629bfaa8b3a"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "efed0d0eb701d951932d6fa2574b9d457e2aa1c7c233cdf00b16ada5968052dd"
+      "sha256": "39f8337f78e20beec68027c885f57e129a7eb3e8df225e9f7e53d855b730f979"
     },
     {
       "variant": "frein-sans-thermique",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "015b7454ed0c4a01793ebac1b68ccef75c89da14a1a87947a6a4867bae2cd3ee"
+      "sha256": "bbe63ef7fd1ee0d718c2d4a94ac45a68199b048326751d169f3483d90fbb68a8"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "5febf12fafcf106496e436d4f67da64086890b32383af6907f51e63b7e35eb58"
+      "sha256": "22df3364012629c5ce297c0a1000d80d484952770b7e748d0138a0957bfe1a83"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "3acac556758f8fc18382766a815f7d122f100029d01ad55234b93fbbd236f797"
+      "sha256": "fd0bfd6173ad21fcda1407dfccfedcc0329fc2aa0cdaa2d4de0aa17f581939a6"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "6df9ff188a8b1934d78ff8e5bafe03dbed40a81e6daf2dcefdd2d7852b06c01a"
+      "sha256": "efc4d770260eb2266481fb1a3fb2a76384fe8f999a1a81fafb1249f5e80041d0"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "e5d4ec69392deaf17d7b0a7dc0e1fc580868502e0d5d2f6ae64ab6e96eb09df5"
+      "sha256": "98e6dd744a0f64ce976128c9116644329dc158fd727de35c9ae0f5c4a8aa60df"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "869cfc9ad9ef9ed824a16628e5907b8d3713300782d5d284a285efeedf594dcb"
+      "sha256": "cd65fe782d27b3b8b1f2793ed954815ac2b7c634f0954af7c9c6647e0721b2e5"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "7797132f6fcafece2f082421291342eaf7332d5d519a168764ce8c1c48f36756"
+      "sha256": "0ce3068f6298477e97e665ed2a1d1b07e3c3d8ed148deb72905a9c3d347fa460"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "a62531d9a3afa25cba156dc2c12b65ee61a023d65e5cbe81eb6dd317d64c0cab"
+      "sha256": "e8233d8bf2c0f4283896cdbf5d016adbc5999a2262ec06da8c51fa351aea7bbe"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "4634cf479fe034ebffd3c3311d0cf183c071c96350081eda5cf6bfd2aca042d2"
+      "sha256": "f894f0babfed4b28f834cdeaaf37f3b57bb891d6ae2341db82776607b461f1e7"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "dff29ee4e0c0872f491aec5a33cfc22f6a661e499bd358551f68a4e0bad6f05a"
+      "sha256": "ec2bc69f6046022f1d05562e1f3c4c61a9b33ae73695a3ac306c49da0b674d6d"
     },
     {
       "variant": "fwd-embrayage",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "f2921879267d52d26fd57bb7d08e3b8ef345bab476d0c308b6c1998ca3bbf8de"
+      "sha256": "1bc2416bc5439c5f1f55e2fa7e1821bd46435f0c871bd2b9c53779ee369413d2"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "26418e2e7b8f14f020f25689de91a4649f407fcf267cb0f296ff74de58422a43"
+      "sha256": "d6671159d4675fb16771b78d4d390f9c9ca8053a48f632897625fdedc5db1529"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "4a1e88b135eb07d06d808761f404ebbcd4b011709605f2703ae5d83f1ce0d275"
+      "sha256": "c4322f8033de92f392c186a981e1394a99a4bbbe4f9346cc69d00af8bcdb8a64"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "76aefec0db81ef903e0fc8a0fbaec4bf74035e0285fe933a127918beff5204b5"
+      "sha256": "da70dc999a98d61a7ab4a77554b14ba7e4dd4f0d9762086894b76410406d3f91"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "6b137c31d3e346817ce9257f834b21c02ed3b81d9492f33c6310a2b2c4766f02"
+      "sha256": "e42623ef019231fc0968a29c922ed2fca16be159359530d51d11e9378aaf863c"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "71b2e3da300a644f6b9a427f7733b14c02e8db1a3fef709ab5e5fc3874b9ce64"
+      "sha256": "f2921dc4a3442d20bcbff9391e3c4dc7b3d1d5cba982162fa7ce02093828fce3"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "08ce7bef697db880e4d42cd9ffc11bc3a14ee806551bb5e2c873de19f00af26a"
+      "sha256": "59121bf783f2d42e59e9f6e7e780fd73c60cefd376de64186c17d92ec12228ee"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "frein-a-main",
       "steps": 6000,
-      "sha256": "2f391d695c42211873cb424c4c52315e4c6ca368e64629ae8e41c183bc9edd4d"
+      "sha256": "b434272c617429de9d6bede6165d51bba22891ea52a7844f7a5e80387e57840c"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "f54ad2b06ac82d99ebbf9e6345eedfdc8cc4160196a37924a9367449926e6c1b"
+      "sha256": "de503155cf2c165cafd5615cb90b7f39f24953c826604aa4738dfe77fce3e808"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "f06352d58b29db88bc230a8586e5d5b66d7939ad487599e934fbace44e5ea6f1"
+      "sha256": "2ab5c79dc47f760e642439e5a3db74bd8d9d3f9f2dd6a30ba3a40d60eb7e96ec"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "728311535ef577ce4b8abab08edd5f2ad4e5af6e9690d349bb26bfab5f160cfc"
+      "sha256": "fe48dea031be2600007be3fec5ab9fcf6890d5760631dfb5ebfaf131f6e73bb1"
     },
     {
       "variant": "rwd-sans-rampe",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "e2990151611f95494f1c70e981d71fab7c0085e2718d27b2f03776884643cfdc"
+      "sha256": "33ee17feece236eea70ec277ccd315ba5012fba40e517bc399109df5cb1809e1"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "968050fcfc48dfb413b77bb9cc3d97c133cc24dd4cae00009d94b3b067430078"
+      "sha256": "74de2cb3cb6954754e6aae72ad19dae3b325968c02c2e74523c97c12870de1a0"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "50f08b48607dc1d78058dc2cafc36ac957bf10b462713fafae73f80c7518d0b5"
+      "sha256": "844fd04feab74610a5b31276eab2d33b7d193062965cba441d9e3ff5af3d1d2d"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "ac880f489762d07eadaec173e151481688cdb66c2c7a7470b964a36788cab594"
+      "sha256": "0b86a8f6e993307f51b21f70fdf728b50bfe2a644ac888c82553852cc9e87123"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "b3145c9ce1947f4ff75f776345db0a0963df909ded057e1e6d83ebf524b322aa"
+      "sha256": "f0da5e01240f694f27ea7a2646ee2660c74c58a5cf2451ccdba8c4840d5d7386"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "110d8c318b1f770dacdca0a45e84eee2e9496274201474b6265578a9b27fac4c"
+      "sha256": "8ed08f3a55f0a3bc7d3950e97d5380adbc6f451a42ed7e02ffbfcd7956f5f005"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "c4ce7ec6359a5104b386132f5cc09bd5989eae07dbc162987ce30732f3b59cd0"
+      "sha256": "92aff370a249b99cdd5bd25fa37156eb93550985e3fda31d4ebecc5f56085290"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "d5f98368ea15b39f3d3bb745579830f3a159a5544f988039a82d37bfa3fa5b44"
+      "sha256": "eedbce9731427817a3719a9b8e0791d4d8c5f443baf71fdddd43dae6321030e3"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "4d3d29870db04b826dddbefae0b10581460f48629948775e905ece5437802a31"
+      "sha256": "252ac284b1d9eea249a6dcdae1ed95a7d7252fd5d5256ea4a70e0a51eb14dbb4"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "887a49878514d92f51deadf87464f7821bca2db0299c8e50465d3b0ca29120b3"
+      "sha256": "d37b65318af2f869272fe14e9cdc0f6ca61f30abf2064fdc926e10a9c771c942"
     },
     {
       "variant": "sans-cinematique",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "d3378effb48c722f8d526cfc0f6085d08b8a19706212d67bd0b9625411423550"
+      "sha256": "ba0e6f35445a9dec76e82dd4e95c5c361e8582e20f0eea1fb73b5e4d4bb4562c"
     }
   ]
 }
