@@ -213,6 +213,82 @@ internal static class RenduReglagesScenarios
         Require(errors.Count == 0, string.Join(" ; ", errors));
     }
 
+    /// <summary>Niveau du décor : Complet par défaut (aucun changement), Minimal et Réduit donnent la formule du cœur, le réglage fin prime.</summary>
+    public static void VerifySceneryLevel()
+    {
+        HostRenderSetting[] fine = [.. SceneryLevels.Settings];
+        (HostRenderSetting Setting, int Minimal, int Reduced)[] expected =
+        [
+            (HostRenderSetting.VegetationDistance, 50, 75), (HostRenderSetting.GrassDensity, 25, 50),
+            (HostRenderSetting.GodotSceneryDetail, 12, 25), (HostRenderSetting.GodotSceneryDistance, 100, 400),
+            (HostRenderSetting.UnrealTracksideScatter, 0, 50), (HostRenderSetting.UnrealTracksideDistance, 30, 60),
+        ];
+        List<string> errors = [];
+        if (!fine.OrderBy(s => s).SequenceEqual(expected.Select(e => e.Setting).OrderBy(s => s))) errors.Add("réglages pilotés différents");
+        foreach ((HostRenderSetting setting, int minimal, int reduced) in expected)
+        {
+            if (SceneryLevels.Value(SceneryLevels.Minimal, setting) != minimal) errors.Add($"{setting} Minimal != {minimal}");
+            if (SceneryLevels.Value(SceneryLevels.Reduced, setting) != reduced) errors.Add($"{setting} Réduit != {reduced}");
+            if (SceneryLevels.Value(SceneryLevels.Complete, setting) != HostRenderSettingValues.Auto) errors.Add($"{setting} Complet != Auto");
+            foreach (int v in new[] { minimal, reduced })
+                if (!RenderSettingTable.IsAllowed(setting, v)) errors.Add($"{setting} : {v} hors des choix");
+        }
+        if (SceneryLevels.Value(SceneryLevels.Minimal, HostRenderSetting.ParticleDensity) != HostRenderSettingValues.Auto) errors.Add("réglage non piloté");
+        if (RenderSettingTable.Label(HostRenderSetting.SceneryLevel).Length == 0 || RenderSettingTable.Label(HostRenderSetting.UnrealTracksideDistance).Length == 0)
+            errors.Add("libellés absents");
+        if (!Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((122, HostRenderSetting.SceneryLevel))
+            || !Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((123, HostRenderSetting.UnrealTracksideDistance))) errors.Add("rangs 122 et 123");
+        if (!RenderSettingTable.Choices(HostRenderSetting.SceneryLevel).Select(c => c.Id).SequenceEqual(["0", "1", "2"])) errors.Add("choix du niveau");
+        if (!RenderSettingTable.Choices(HostRenderSetting.UnrealTracksideDistance).Select(c => c.Id).SequenceEqual(["30", "60", "100", "150"])) errors.Add("choix de la distance");
+        if (!RenderSettingTable.AppliesTo(HostRenderSetting.SceneryLevel, HostEngine.Godot) || !RenderSettingTable.AppliesTo(HostRenderSetting.SceneryLevel, HostEngine.Unreal))
+            errors.Add("SceneryLevel : les deux moteurs");
+        if (RenderSettingTable.AppliesTo(HostRenderSetting.UnrealTracksideDistance, HostEngine.Godot) || !RenderSettingTable.AppliesTo(HostRenderSetting.UnrealTracksideDistance, HostEngine.Unreal))
+            errors.Add("UnrealTracksideDistance : Unreal seul");
+
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-scenery-"));
+        try
+        {
+            foreach (HostEngine engine in new[] { HostEngine.Godot, HostEngine.Unreal })
+            {
+                string dir = Directory.CreateDirectory(Path.Combine(root, engine.ToString())).FullName;
+                HostSettings settings = HostSettings.Open(dir, engine);
+                foreach (HostRenderQuality quality in Enum.GetValues<HostRenderQuality>())
+                {
+                    settings.SetRenderQuality(quality);
+                    if (settings.RenderSetting(HostRenderSetting.SceneryLevel) != HostRenderSettingValues.Auto) errors.Add($"{engine} {quality} : niveau enregistré par défaut");
+                    if (settings.EffectiveRenderSetting(HostRenderSetting.SceneryLevel) != SceneryLevels.Complete) errors.Add($"{engine} {quality} : niveau par défaut != Complet");
+                    foreach (HostRenderSetting s in fine)
+                        if (settings.EffectiveRenderSetting(s) != RenderSettingTable.Effective(s, quality, HostRenderSettingValues.Auto, engine))
+                            errors.Add($"{engine} {quality} {s} : défaut modifié");
+                }
+                settings.SetRenderQuality(HostRenderQuality.High);
+                foreach ((int level, int column) in new[] { (SceneryLevels.Minimal, 0), (SceneryLevels.Reduced, 1) })
+                {
+                    settings.SetRenderSetting(HostRenderSetting.SceneryLevel, level);
+                    foreach ((HostRenderSetting s, int minimal, int reduced) in expected)
+                    {
+                        int want = RenderSettingTable.AppliesTo(s, engine) ? (column == 0 ? minimal : reduced) : HostRenderSettingValues.Auto;
+                        int got = settings.EffectiveRenderSetting(s);
+                        if (got != want) errors.Add($"{engine} niveau {level} {s} : {got} (attendu {want})");
+                        if (settings.RenderSetting(s) != HostRenderSettingValues.Auto) errors.Add($"{engine} {s} : RenderSetting doit rester brut");
+                    }
+                }
+                // Le choix du réglage fin prime sur le niveau.
+                settings.SetRenderSetting(HostRenderSetting.SceneryLevel, SceneryLevels.Minimal);
+                settings.SetRenderSetting(HostRenderSetting.VegetationDistance, 150);
+                if (settings.EffectiveRenderSetting(HostRenderSetting.VegetationDistance) != 150) errors.Add($"{engine} : choix fin 150 écrasé par le niveau");
+                if (settings.EffectiveRenderSetting(HostRenderSetting.GrassDensity) != 25) errors.Add($"{engine} : GrassDensity Minimal != 25");
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        Require(errors.Count == 0, string.Join(" ; ", errors));
+    }
+
     // ---- deux clients ----
 
     public static void VerifyBothClients()

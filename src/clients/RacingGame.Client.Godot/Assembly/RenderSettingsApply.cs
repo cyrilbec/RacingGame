@@ -42,6 +42,18 @@ internal static class RenderSettingsApply
         return v;
     }
 
+    private static readonly Dictionary<HostRenderSetting, int> PublishedCache = [];
+
+    /// <summary>Valeur publiée par l'hôte (choix fin, sinon valeur du niveau du décor), lue une fois ; `Auto` si l'hôte ne décide pas (préréglage du client).</summary>
+    internal static int Published(HostRenderSetting setting)
+    {
+        if (PublishedCache.TryGetValue(setting, out int cached)) return cached;
+        int v = ClientHost.Services.Render.EffectiveRenderSetting(setting);
+        if (v < 0) v = HostRenderSettingValues.Auto;
+        PublishedCache[setting] = v;
+        return v;
+    }
+
     /// <summary>Applique les valeurs décidées : échelle (pour cent), mode (0 bilinéaire, 1 FSR 1, 2 FSR 2), plafond, cascades (1, 2, 4) et distance des ombres du soleil.</summary>
     internal static void ApplyDecided(Viewport viewport, DirectionalLight3D sun, int scale, int upscaler, int maxFps, int cascades, int distance, bool applyFrameLimit)
     {
@@ -61,7 +73,7 @@ internal static class RenderSettingsApply
     /// <summary>Valeur en pour cent : `v`, ou 100 si `Auto`.</summary>
     internal static int Percent(HostRenderSetting setting)
     {
-        int v = Value(setting);
+        int v = setting is HostRenderSetting.VegetationDistance or HostRenderSetting.GrassDensity ? Published(setting) : Value(setting);
         return v == HostRenderSettingValues.Auto ? 100 : v;
     }
 
@@ -84,7 +96,7 @@ internal static class RenderSettingsApply
     /// <summary>Valeur du réglage, ou celle du préréglage courant (`byQuality` : Bas, Moyen, Haut, Ultra) si `Auto`.</summary>
     internal static int Effective(HostRenderSetting setting, int[] byQuality)
     {
-        int v = Value(setting);
+        int v = setting is HostRenderSetting.GodotSceneryDetail or HostRenderSetting.GodotSceneryDistance ? Published(setting) : Value(setting);
         return v == HostRenderSettingValues.Auto ? byQuality[Math.Clamp((int)RenderQualitySettings.Current, 0, byQuality.Length - 1)] : v;
     }
 

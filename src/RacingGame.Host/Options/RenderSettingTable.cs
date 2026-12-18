@@ -139,6 +139,8 @@ internal static class RenderSettingTable
         (HostRenderSetting.StaticShadows, new(Light, "Ombres des objets fixes", Levels("Temps réel", "Précalculées si fournies"))),
         (HostRenderSetting.SunShadowCascades, new(Light, "Cascades des ombres du soleil", Format("{0}", 1, 2, 4))),
         (HostRenderSetting.SunShadowDistance, new(Light, "Distance des ombres du soleil", Format("{0} m", 80, 150, 200, 325, 500))),
+        (HostRenderSetting.SceneryLevel, new(World, "Niveau du décor de bord de piste", Levels("Minimal", "Réduit", "Complet"))),
+        (HostRenderSetting.UnrealTracksideDistance, new(World, "Petits objets de bord de piste : distance", Format("{0} m", 30, 60, 100, 150))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -191,7 +193,8 @@ internal static class RenderSettingTable
     /// <summary>L'hôte applique lui-même la valeur (planning ou publication) : aucun <c>case</c> dans les clients.</summary>
     public static bool AppliedByHost(HostRenderSetting setting) => setting is HostRenderSetting.ParticleDensity
         or HostRenderSetting.SprayRange or HostRenderSetting.EmitterCapacity or HostRenderSetting.ParticleLighting
-        or HostRenderSetting.OpponentLights or HostRenderSetting.MirrorCadence or HostRenderSetting.GodotBodyReflectionRefresh;
+        or HostRenderSetting.OpponentLights or HostRenderSetting.MirrorCadence or HostRenderSetting.GodotBodyReflectionRefresh
+        or HostRenderSetting.SceneryLevel;
 
     /// <summary>
     /// L'hôte décide la valeur (préréglage de <see cref="Effective"/>) : ce qu'il applique lui-même et les réglages de la campagne
@@ -242,6 +245,8 @@ internal static class RenderSettingTable
             HostRenderSetting.StaticShadows => From(1, 1, 1, 0),
             HostRenderSetting.SunShadowCascades => From(2, 2, 2, 4),
             HostRenderSetting.SunShadowDistance => From(80, 150, 150, 325),
+            // Complet pour toutes les qualités : le niveau ne change rien tant qu'il n'est pas choisi (SceneryLevels).
+            HostRenderSetting.SceneryLevel => SceneryLevels.Complete,
             _ => HostRenderSettingValues.Auto,
         };
     }
@@ -328,6 +333,8 @@ internal static class RenderSettingTable
             HostRenderSetting.LightShafts or HostRenderSetting.UnrealScannedSurfaces
                 or HostRenderSetting.UnrealLeafTransmission or HostRenderSetting.GrassVariation => From(0, 1, 1, 1),
             HostRenderSetting.UnrealTracksideScatter => level * 50,
+            // Copie dans RacingTrackside.cpp (6000 cm codés en dur jusqu'au plan du niveau du décor).
+            HostRenderSetting.UnrealTracksideDistance => 60,
             // Copie dans RacingTireSmoke.cpp (TireSmokePreset).
             HostRenderSetting.UnrealSmokePersistence => From(2, 3, 5, 7),
             HostRenderSetting.UnrealSmokeShading or HostRenderSetting.UnrealSmokeMotion => From(0, 1, 2, 2),

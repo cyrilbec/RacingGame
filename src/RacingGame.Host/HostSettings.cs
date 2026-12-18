@@ -208,7 +208,13 @@ public sealed partial class HostSettings : IHostSettings
         if (setting == HostRenderSetting.SunShadowDistance && _engine == HostEngine.Godot
             && RenderSetting(HostRenderSetting.GodotShadowDistance) is var fixedDistance && fixedDistance != HostRenderSettingValues.Auto)
             return fixedDistance;
-        return RenderSettingTable.Effective(setting, RenderQuality, RenderSetting(setting), _engine);
+        int stored = RenderSetting(setting);
+        // Niveau du décor : un choix enregistré pour le réglage fin prime ; sinon le niveau décide (Complet : Auto, le préréglage décide).
+        if (stored == HostRenderSettingValues.Auto && SceneryLevels.Drives(setting) && RenderSettingTable.AppliesTo(setting, _engine)
+            && SceneryLevels.Value(EffectiveRenderSetting(HostRenderSetting.SceneryLevel), setting) is var fromLevel
+            && fromLevel != HostRenderSettingValues.Auto)
+            return fromLevel;
+        return RenderSettingTable.Effective(setting, RenderQuality, stored, _engine);
     }
 
     /// <summary><see cref="HostRenderSettingValues.Auto"/> retire le choix ; faux si la valeur est refusée ou le fichier non écrit.</summary>

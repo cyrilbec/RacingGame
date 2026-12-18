@@ -36,6 +36,12 @@ public sealed class MateriauxNativeTests
         RenduReglagesScenarios.VerifyDecidedPresets();
     }
 
+    [Fact(DisplayName = "niveau du décor : Complet par défaut, valeurs Minimal et Réduit, le réglage fin prime")]
+    public void RenduReglagesScenarios_VerifySceneryLevel()
+    {
+        RenduReglagesScenarios.VerifySceneryLevel();
+    }
+
     [Fact(DisplayName = "rg_host_render_setting_effective : valeur décidée, choix prioritaire, erreurs")]
     public void NativeHostScenarios_VerifyRenderSettingEffective()
     {

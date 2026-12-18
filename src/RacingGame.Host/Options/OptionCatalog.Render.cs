@@ -30,7 +30,8 @@ public sealed partial class OptionCatalog
                 v => _settings.SetRenderEffect(fx, v.AsBool))
                 { Visible = () => _content.Engine == HostEngine.Godot || !RenderSettingTable.GodotOnlyEffects.Contains(fx) });
         }
-        foreach (HostRenderSetting setting in Enum.GetValues<HostRenderSetting>())
+        // Le niveau du décor ouvre la catégorie « Décor et particules » : les réglages fins qui suivent priment sur lui.
+        foreach (HostRenderSetting setting in Enum.GetValues<HostRenderSetting>().OrderBy(s => s == HostRenderSetting.SceneryLevel ? 0 : 1))
         {
             HostRenderSetting s = setting;
             // « Auto » nomme la qualité qu'il suit et la valeur qu'elle donne ; une liste par qualité et moteur, gardée (le

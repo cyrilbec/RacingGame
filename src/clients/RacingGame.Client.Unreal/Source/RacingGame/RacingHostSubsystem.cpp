@@ -695,6 +695,14 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 			RacingRender::SetDecided(Setting, Api.RenderSettingEffective(Host, Setting));
 	}
 	else UE_LOG(LogRacingHost, Warning, TEXT("rg_host_render_setting_effective absent : valeurs decidees par l'hote indisponibles"));
+	// Niveau du décor : l'hôte publie le choix fin, sinon la valeur du niveau ; -1 (Auto) laisse le préréglage de qualité du client.
+	if (Api.RenderSettingEffective)
+		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_VEGETATION_DISTANCE, (int32)RG_HOST_RENDER_SETTING_GRASS_DENSITY,
+			(int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, (int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_DISTANCE })
+		{
+			const int32 Published = Api.RenderSettingEffective(Host, Setting);
+			if (Published >= 0) RacingRender::SetSetting(Setting, Published);
+		}
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }

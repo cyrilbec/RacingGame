@@ -38,7 +38,8 @@ public static partial class OptionsScenarios
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
         "render.quality", "render.display",
         .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
-        .. Enum.GetValues<HostRenderSetting>().Select(RenderSettingTable.OptionId),
+        // Le niveau du décor ouvre la liste des réglages fins (OptionCatalog.BuildRender).
+        .. Enum.GetValues<HostRenderSetting>().OrderBy(s => s == HostRenderSetting.SceneryLevel ? 0 : 1).Select(RenderSettingTable.OptionId),
         "simulation.rate", "simulation.tracksidePhysics", "simulation.tireBarriers",
     ];
 

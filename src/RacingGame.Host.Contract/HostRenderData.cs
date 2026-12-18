@@ -67,6 +67,11 @@ public enum HostRenderSetting
     // 3 une sur 3), contenu et ombres des rétroviseurs, ombres des objets fixes, cascades et distance des ombres du soleil.
     // 117 à 120 réservés au plan 132, 121 au plan 133.
     MirrorCadence = 111, MirrorContent = 112, MirrorShadows = 113, StaticShadows = 114, SunShadowCascades = 115, SunShadowDistance = 116,
+    // 122 : niveau unique du décor de bord de piste (0 Minimal, 1 Réduit, 2 Complet ; Complet par défaut). L'hôte en déduit les réglages fins
+    // (végétation, herbe, finesse et distance du décor Godot, cailloux et distance des petits objets Unreal) quand ils n'ont pas de choix
+    // propre : les clients lisent ces réglages fins par EffectiveRenderSetting, jamais le niveau. 123 : distance des petits objets de bord
+    // de piste sous Unreal (m, 60 = valeur historique).
+    SceneryLevel = 122, UnrealTracksideDistance = 123,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

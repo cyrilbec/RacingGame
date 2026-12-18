@@ -11,6 +11,7 @@
 #include "RacingVegetationLook.h"
 #include "RacingGroundLook.h"
 #include "RacingTracksideScatter.h"
+#include "RacingTrackside.h"
 
 namespace RacingRender
 {
@@ -99,6 +100,7 @@ namespace RacingRender
 				{ RG_HOST_RENDER_SETTING_PERF_OVERLAY, TEXT("PERF_OVERLAY") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, TEXT("UNREAL_SCANNED_SURFACES") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, TEXT("UNREAL_TRACKSIDE_SCATTER") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_DISTANCE, TEXT("UNREAL_TRACKSIDE_DISTANCE") },
 			{ RG_HOST_RENDER_SETTING_WALL_FOOT, TEXT("WALL_FOOT") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_REFLEX, TEXT("UNREAL_REFLEX") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION, TEXT("UNREAL_DYNAMIC_RESOLUTION") },
@@ -191,6 +193,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_PERF_OVERLAY: break;   // lu par ARacingHud::DrawHUD
 				case RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES: ApplyGroundLook(Id, V); break;
 				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_DISTANCE: break;   // ApplyTracksideDistance après la boucle (Auto : 60 m)
 				case RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION: break;   // ApplyVegetationLook après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_WALL_FOOT: break;   // lu à la pose des rubans (ARacingRibbons::AddRibbonRows, types 6 et 7)
 				case RG_HOST_RENDER_SETTING_UNREAL_REFLEX: break;   // RacingPerf::Apply
@@ -250,6 +253,7 @@ namespace RacingRender
 		if (!Has(Setting(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES))) ApplyGroundLook(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, RG_RENDER_AUTO);   // Auto : préréglage
 		ApplyGrassVariation(Setting(RG_HOST_RENDER_SETTING_GRASS_VARIATION), Env ? Env->GetWorld() : nullptr);
 		ApplyScatter(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER), Env ? Env->GetWorld() : nullptr);
+		ApplyTracksideDistance(Env ? Env->GetWorld() : nullptr);
 		// Auto : 0 (aucune accentuation, modèle choisi par NVIDIA), posé pour qu'un retour à Auto efface le choix précédent.
 		SetCVar(TEXT("r.Tonemapper.Sharpen"), float(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS, 0)) / 100.f);
 		SetCVarOptional(TEXT("r.NGX.DLSS.Preset"), float(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL, 0)));

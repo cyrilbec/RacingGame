@@ -28,6 +28,7 @@ public:
 	/** Instance posée de la clé « fichier#rang » : la masque (échelle nulle) et rend son maillage et sa transformée monde. Faux si absente ou déjà détachée. */
 	bool DetachSource(const FString& Key, UStaticMesh*& OutMesh, FTransform& OutWorld);
 
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	static bool EffectOn();
 
@@ -38,3 +39,11 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> SourceComponents;
 	UPROPERTY() TArray<int32> SourceInstances;
 };
+
+namespace RacingRender
+{
+	/** Distance d'affichage (cm) des petits objets du pied de mur : réglage UnrealTracksideDistance (m) × 100 ; Auto ou absent : 6000 (60 m). */
+	int32 TracksideSmallCullCm();
+	/** Réapplique cette distance aux composants Trackside_wf_* déjà posés (l'import les crée sans connaître le réglage). Sans monde : ne fait rien. */
+	void ApplyTracksideDistance(UWorld* World);
+}

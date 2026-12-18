@@ -7,6 +7,7 @@
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "HAL/IConsoleManager.h"
+#include "EngineUtils.h"
 
 namespace
 {
@@ -22,6 +23,34 @@ ARacingTrackside::ARacingTrackside()
 	SetRootComponent(Root);
 }
 
+namespace RacingRender
+{
+	int32 TracksideSmallCullCm()
+	{
+		const int32 Meters = Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_DISTANCE);
+		return Meters > 0 ? Meters * 100 : 6000;
+	}
+
+	void ApplyTracksideDistance(UWorld* World)
+	{
+		if (!World) return;
+		for (TActorIterator<ARacingTrackside> It(World); It; ++It)
+		{
+			TArray<UHierarchicalInstancedStaticMeshComponent*> Components;
+			It->GetComponents<UHierarchicalInstancedStaticMeshComponent>(Components);
+			for (UHierarchicalInstancedStaticMeshComponent* Component : Components)
+				if (Component->GetName().StartsWith(TEXT("Trackside_wf_"))) Component->SetCullDistances(0, TracksideSmallCullCm());
+		}
+	}
+}
+
+void ARacingTrackside::BeginPlay()
+{
+	Super::BeginPlay();
+	// Composants posés à l'import, avant que le réglage soit connu : on relit la distance.
+	RacingRender::ApplyTracksideDistance(GetWorld());
+}
+
 bool ARacingTrackside::EffectOn()
 {
 	return CVarTrackside.GetValueOnGameThread() != 0;
@@ -30,7 +59,7 @@ bool ARacingTrackside::EffectOn()
 int32 ARacingTrackside::AddAsset(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, const TArray<FString>& Keys)
 {
 	if (!Mesh) return 0;
-	// Petits objets du pied de mur (wf_*, plan 94) : absents quand le réglage « Pied de mur » est Coupé (0) ; au-delà de la fin du LOD1 (60 m) ils ne s'affichent plus, sans ombre portée.
+	// Petits objets du pied de mur (wf_*, plan 94) : absents quand le réglage « Pied de mur » est Coupé (0) ; au-delà de la distance du réglage « Distance des objets de bord de piste » (Auto : 60 m, fin du LOD1) ils ne s'affichent plus, sans ombre portée.
 	const bool bSmall = ComponentName.ToString().StartsWith(TEXT("Trackside_wf_"));
 	if (bSmall && RacingRender::Setting(RG_HOST_RENDER_SETTING_WALL_FOOT) == 0) return 0;
 	UHierarchicalInstancedStaticMeshComponent* Objects = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, ComponentName, RF_Transactional);
@@ -40,7 +69,7 @@ int32 ARacingTrackside::AddAsset(FName ComponentName, UStaticMesh* Mesh, const T
 	if (bSmall)
 	{
 		Objects->SetCastShadow(false);
-		Objects->SetCullDistances(0, 6000);
+		Objects->SetCullDistances(0, RacingRender::TracksideSmallCullCm());
 	}
 	Objects->SetupAttachment(GetRootComponent());
 	AddInstanceComponent(Objects);
