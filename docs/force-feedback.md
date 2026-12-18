@@ -274,6 +274,29 @@ Couples signés à la colonne en N·m, avant traitement. Chaque roue utilise sa 
 
 Sur la rampe, la force latérale de la roue extérieure agit par la géométrie de direction et compense une grande partie de la baisse de Mz. Le couple restant atteint 96,372 % sur la Cup et 92,859 % sur l’IndyCar. Entre le début et la moitié du débraquage, la valeur absolue du couple remonte de 18,98 à 20,35 N·m sur la Cup et de 8,56 à 9,01 N·m sur l’IndyCar. Ces mesures n’impliquent aucune cible externe.
 
+### Restitution physique aux poids de direction des voitures
+
+`FfbDeliveryTests.PhysicalOutput` mesure un passage par cas sur sec à chaud, avec les alternés et 20 L sur l’IndyCar. Poids Cup 0,19 et IndyCar 0,46. Sortie simulée 12 N·m, gain 100 %, rampe désactivée, pas de 1 ms. Les colonnes donnent les maxima absolus indépendants en N·m. Le frottement est la différence de commande avant plafond par rapport au même signal rejoué sans frottement sec, à inertie et amortissement identiques.
+
+| Voiture et manœuvre | Colonne | Commande | Sortie | Frottement | Pas écrêtés |
+|---|---:|---:|---:|---:|---:|
+| Cup, lâcher 50 km/h | 13,434 | 1,672 | 1,672 | 0,070 | 0/8000 |
+| Cup, lâcher 150 km/h | 11,456 | 1,566 | 1,566 | 0,070 | 0/8000 |
+| Cup, inversion | 16,557 | 8,847 | 8,847 | 0,070 | 0/1000 |
+| Cup, freinage | 16,773 | 3,203 | 3,203 | 0,014 | 0/500 |
+| Cup, vibreur | 164,303 | 31,218 | 12 | 0 | 2/1000 |
+| IndyCar, lâcher 50 km/h | 8,838 | 3,375 | 3,375 | 0,120 | 0/8000 |
+| IndyCar, lâcher 150 km/h | 9,466 | 3,677 | 3,677 | 0,120 | 0/8000 |
+| IndyCar, inversion | 10,301 | 6,279 | 6,279 | 0,120 | 0/1000 |
+| IndyCar, freinage | 8,332 | 3,891 | 3,891 | 0,059 | 0/500 |
+| IndyCar, vibreur | 216,064 | 99,389 | 12 | 0 | 3/1000 |
+
+Lâcher avec jante de 0,035 kg·m² et observateur initialisé à l’angle de départ. Maximum entre 5 et 8 s à 50 puis 150 km/h, Cup 0,02773 et 0,00160 rad, IndyCar 0,03651 et 0,00117 rad. L’IndyCar reste au-dessus du repère de 0,03 rad à 50 km/h. Les conditions diffèrent du banc de texture à poids commun.
+
+Inversion de ±0,6 rad à 2 Hz depuis 22 m/s. Frein à 40 % sur 0,5 s après quatre secondes sur le cercle de 60 m à consigne de 22 m/s. Seule l’arête de 7 cm à 9 m/s écrête. Aucun gain ajouté pour le relief. L’âge logique maximal est nul par construction, le calcul et l’envoi simulé partagent le même horodatage. Aucun pas manqué.
+
+À vérifier sur la même jante à effort égalisé en courbe sous la limite, en consignant base, couple déclaré, gain, filtrage, rotation et cadence. Comparer les corrections rapides, le relâchement du frein et la reprise de l’effort après le vibreur. Mesurer séparément retard matériel et saturation réelle. Les valeurs de banc ne constituent pas une consigne de puissance matérielle.
+
 ## Configurer et essayer sous Windows
 
 Dans le launcher, la page **Partie** propose la fréquence de simulation (400, 800, 1 000 Hz par défaut, 2 000 Hz) et la page **Retour de force** la cadence FFB (360 Hz par défaut, 500, 1 000 Hz), limitée par la cadence des publications physiques. Ces choix sont enregistrés dans simulation-settings.json et prennent effet au prochain lancement du jeu.
