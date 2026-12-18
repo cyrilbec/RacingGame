@@ -120,7 +120,7 @@ Les noms de clés de cette page sont ceux de la version 1 ; leur forme actuelle 
 
 ## Sondes de reflet
 
-- `Track/RoadReflectionProbes.cs` pose une sonde de boîte tous les `RenderQualitySettings.ReflectionProbeSpacing` m le long de la route, créées 4 par image après le chargement (Haut 100 m, Ultra 60 m ; aucune sonde en Bas et Moyen).
+- `Track/RoadReflectionProbes.cs` pose une sonde de boîte tous les `RenderQualitySettings.ReflectionProbeSpacing` m le long de la route, toutes créées à l'assemblage, derrière l'écran de chargement (Haut 100 m, Ultra 60 m ; aucune sonde en Bas et Moyen).
 - Une sonde est rafraîchie par image, la plus proche de la caméra d'abord, quand la couverture nuageuse ou la pluie varie : la route mouillée et les vitres reflètent le décor lointain, pas seulement le ciel.
 - Essais en jeu restants : reflets dans l'eau stagnante, absence de voiture figée dans les reflets de la route.
 

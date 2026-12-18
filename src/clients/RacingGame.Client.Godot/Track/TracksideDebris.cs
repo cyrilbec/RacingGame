@@ -49,21 +49,14 @@ internal sealed partial class TracksideDebris : Node3D
             }
         };
         AddChild(_emitter);
-    }
-
-    /// <summary>
-    /// Emits the track debris of the frame (kind Debris, <c>Car = 255</c>); the other particles are ignored. <paramref name="focus"/> is the
-    /// point the ground collision follows (the player's car), created only when the particle collision setting is on.
-    /// </summary>
-    internal void Present(ReadOnlySpan<ParticleSpawnView> particles, Vector3 focus)
-    {
-        if (particles.IsEmpty) return;
-        if (_ground is null && Assembly.RenderSettingsApply.LandingResolution is { } resolution)
+        // Sol de collision créé au chargement, masqué (un champ de hauteur visible se redessine à chaque image) jusqu'aux premiers éclats.
+        if (Assembly.RenderSettingsApply.LandingResolution is { } resolution)
         {
             _ground = new GpuParticlesCollisionHeightField3D
             {
                 Name = "DebrisGround",
                 TopLevel = true,
+                Visible = false,
                 Size = new Vector3(48f, 8f, 48f),
                 Resolution = resolution,
                 UpdateMode = GpuParticlesCollisionHeightField3D.UpdateModeEnum.Always,
@@ -71,7 +64,20 @@ internal sealed partial class TracksideDebris : Node3D
             };
             AddChild(_ground);
         }
-        if (_ground is not null) _ground.GlobalPosition = focus + Vector3.Up * 2f;
+    }
+
+    /// <summary>
+    /// Emits the track debris of the frame (kind Debris, <c>Car = 255</c>); the other particles are ignored. <paramref name="focus"/> is the
+    /// point the ground collision follows (the player's car), built at load and shown here, only when the particle collision setting is on.
+    /// </summary>
+    internal void Present(ReadOnlySpan<ParticleSpawnView> particles, Vector3 focus)
+    {
+        if (particles.IsEmpty) return;
+        if (_ground is not null)
+        {
+            _ground.Visible = true;
+            _ground.GlobalPosition = focus + Vector3.Up * 2f;
+        }
         foreach (ref readonly ParticleSpawnView particle in particles)
         {
             if (particle.Kind != (byte)ParticleKind.Debris || particle.Car != TracksideCar) continue;

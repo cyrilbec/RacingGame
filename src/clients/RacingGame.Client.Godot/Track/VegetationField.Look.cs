@@ -55,16 +55,7 @@ internal sealed partial class VegetationField
             string species = group.Model.Species;
             speciesRanks.TryGetValue(species, out int rank);
             bool wantBare = SeasonLook.On && speciesRanks.ContainsKey(species) && SeasonLook.Leaf(rank) < 0.1f;
-            if (wantBare && !group.Bare.Tried)
-            {
-                group.Bare.Tried = true;
-                group.Bare.Model = LoadModel(Library, species, group.Variant, bare: true);
-                if (group.Bare.Model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial bareQuad } && group.Model.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial leafyQuad })
-                    {
-                    bareQuad.SetShaderParameter("alpha_floor", leafyQuad.GetShaderParameter("alpha_floor"));
-                    bareQuad.SetShaderParameter("color_tone", leafyQuad.GetShaderParameter("color_tone"));
-                }
-            }
+            if (wantBare) LoadBare(group);
             bool showBare = wantBare && group.Bare.Model is not null;
             if (showBare != group.Bare.Shown)
             {
@@ -76,6 +67,29 @@ internal sealed partial class VegetationField
             foreach (Model? model in new Model?[] { group.Model, group.Bare.Model })
                 if (model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial quad }) SetSeasonUniforms(quad, species, true);
         }
+    }
+
+    /// <summary>Charge la variante nue d'un groupe, une seule fois par modèle (<see cref="BareState.Tried"/>) ; absente, la variante feuillue reste.</summary>
+    private static void LoadBare(Group group)
+    {
+        if (group.Bare.Tried) return;
+        group.Bare.Tried = true;
+        group.Bare.Model = LoadModel(Library, group.Model.Species, group.Variant, bare: true);
+        if (group.Bare.Model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial bareQuad } && group.Model.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial leafyQuad })
+        {
+            bareQuad.SetShaderParameter("alpha_floor", leafyQuad.GetShaderParameter("alpha_floor"));
+            bareQuad.SetShaderParameter("color_tone", leafyQuad.GetShaderParameter("color_tone"));
+        }
+    }
+
+    /// <summary>
+    /// Charge au chargement du circuit les variantes nues des essences saisonnières (celles qui ont un rang dans species.json) : un changement de saison
+    /// en course ne lit plus de modèle ni de texture. Une variante nue absente du disque reste sans effet.
+    /// </summary>
+    private void PreloadBare()
+    {
+        foreach (Group group in _groups)
+            if (speciesRanks.ContainsKey(group.Model.Species)) LoadBare(group);
     }
 
     private static void SetSeasonUniforms(ShaderMaterial material, string species, bool seasonal)

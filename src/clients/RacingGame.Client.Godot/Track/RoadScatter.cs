@@ -18,6 +18,8 @@ internal sealed partial class RoadScatter : Node3D
     private const int HeaderBytes = 32, ChunkBytes = 48, MarbleFloats = 12, DebrisFloats = 16;
     /// <summary>Instances par pavé et par sorte (plafond de l'hôte).</summary>
     private const int MarbleCapacity = 6144, DebrisCapacity = 4608;
+    /// <summary>Pavés préparés au chargement : le plafond de pavés publiés par l'hôte (<c>ScatterPublisher.MaxChunks</c>).</summary>
+    private const int PrewarmedSlots = 64;
 
     private sealed class Slot
     {
@@ -49,6 +51,8 @@ internal sealed partial class RoadScatter : Node3D
         {
             AlbedoColor = Colors.White, VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f, Metallic = 0f
         };
+        // Réserve complète au chargement : Present ne construit plus aucun nœud en course (l'hôte publie au plus 64 pavés).
+        for (int i = 0; i < PrewarmedSlots; i++) _pool.Push(NewSlot());
     }
 
     /// <summary>À appeler à chaque image après <see cref="IGameSession.Tick"/> : applique le contenu de l'hôte quand sa révision change.</summary>
