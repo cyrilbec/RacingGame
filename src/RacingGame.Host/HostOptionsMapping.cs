@@ -30,6 +30,8 @@ internal static class HostOptionsMapping
         RubberLevel = start.RubberLevel,
         Conditions = start.Conditions ?? HostConditions.Dry,
         Opponents = start.Opponents ?? [],
+        // Seul Godot lit les zones d'herbe ; Unreal (modèle par pavé) ne les lit pas encore : ni calcul ni mémoire pour lui tant qu'il n'est pas migré.
+        GrassZones = launch.Engine == HostEngine.Godot,
     };
 }
 

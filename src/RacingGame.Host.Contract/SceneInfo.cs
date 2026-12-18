@@ -64,6 +64,36 @@ public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float Marg
 /// </summary>
 public readonly record struct GrassZoneVariant(int QuarterTurns, float YawRad, float DrawOffset);
 
+/// <summary>
+/// Zones d'herbe du circuit, calculées une fois par l'hôte au chargement (<see cref="StageInfo.GrassZones"/>) depuis les triangles d'herbe et de vibreur du
+/// modèle visuel : une zone est un pavé de <see cref="GrassInfo.ChunkMeters"/> (cellule <c>floor(x / ChunkMeters)</c>, <c>floor(z / ChunkMeters)</c>)
+/// échantillonné sur <see cref="Side"/>² points réguliers (bords compris, indice <c>j * Side + i</c>). Repère du modèle visuel (glTF : x et z horizontaux,
+/// y vers le haut, mètres). Les points de toutes les zones sont rangés en atlas : la tuile de la zone d'indice <c>t</c> commence au texel
+/// (<c>(t mod Columns) * Side</c>, <c>(t / Columns) * Side</c>) d'une image de <c>Columns * Side</c> × <c>Rows * Side</c> texels, ligne après ligne.
+/// <see cref="Ground"/> : 4 valeurs par texel, hauteur (m), U, V du triangle d'herbe le plus haut qui contient le point (hors de l'herbe : du plus proche,
+/// plan prolongé), distance signée au bord de l'herbe (m, positive dedans, bornée à la portée ; hors herbe et sans matériau : moins la portée).
+/// <see cref="Edges"/> : 2 valeurs par texel, distance signée au vibreur posé sur l'herbe du point (m, positive dessous, bornée), indice du matériau de brins
+/// dans <see cref="Materials"/> (-1 : aucun). Le client les pose telles quelles (textures RGBA32F et RG32F) : aucun calcul. Les tableaux peuvent dépasser
+/// <c>Rows * Side</c> lignes de texels (tuiles de pavés écartés) : seules ces premières lignes servent, le client en prend la tranche sans copie.
+/// </summary>
+/// <param name="Side">Points par côté d'une zone (mailles + 1).</param>
+/// <param name="Columns">Tuiles par ligne de l'atlas.</param>
+/// <param name="Rows">Lignes de tuiles de l'atlas.</param>
+/// <param name="Materials">Matériaux de brins (noms du modèle visuel, classés herbe par la description), dans l'ordre de leurs indices.</param>
+/// <param name="Zones">Zones décrites, dans l'ordre de leurs tuiles.</param>
+/// <param name="ZoneMaterials">Indices de matériaux présents par zone, plage <c>[FirstMaterial, FirstMaterial + MaterialCount[</c> de chaque zone.</param>
+/// <param name="Ground">Atlas des points de sol, 4 valeurs par texel.</param>
+/// <param name="Edges">Atlas des bords de vibreur et matériaux, 2 valeurs par texel.</param>
+public sealed record GrassZonesInfo(int Side, int Columns, int Rows, IReadOnlyList<string> Materials, GrassZoneInfo[] Zones, int[] ZoneMaterials,
+    float[] Ground, float[] Edges)
+{
+    /// <summary>Aucune zone (circuit sans herbe, modèle visuel absent ou illisible).</summary>
+    public static GrassZonesInfo Empty { get; } = new(0, 0, 0, [], [], [], [], []);
+}
+
+/// <summary>Zone d'herbe : cellule du pavé, plage de ses matériaux dans <see cref="GrassZonesInfo.ZoneMaterials"/>, hauteurs extrêmes de ses points d'herbe (m).</summary>
+public readonly record struct GrassZoneInfo(int CellX, int CellZ, int FirstMaterial, int MaterialCount, float LowMeters, float HighMeters);
+
 /// <summary>Entrée multicouche de <c>materials.json</c> (objet JSON brut) ; les clients n'ouvrent pas ce fichier.</summary>
 public readonly record struct MultilayerMaterialInfo(string Material, string EntryJson);
 

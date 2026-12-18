@@ -14,10 +14,10 @@ internal static partial class StageMaterials
     /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
     /// par AcMultilayer.gdshader gardent leur shader ; tous reçoivent des brins (<see cref="GrassBlades"/>, ajouté à
     /// <paramref name="visual"/>). Enregistre la teinte moyenne de l'herbe dans <see cref="SoilPalette"/> : à appeler après
-    /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de la route cuite écartent les brins qu'ils recouvrent.
+    /// <see cref="ApplySoil"/>, qui la vide. Les zones d'herbe (points de sol, bords d'herbe et de vibreur) viennent de l'hôte : aucun triangle n'est lu ici.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> soilRole, GroundLook? look, SurfaceLayers layers, ColorMatrix? grassTone = null)
+    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<string> soilRole, GroundLook? look, SurfaceLayers layers, ColorMatrix? grassTone = null)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassMaterials = [.. grassMaterials];
@@ -35,9 +35,9 @@ internal static partial class StageMaterials
         float maxLuma = look?.MaxLuma ?? 0f, backlight = look?.Backlight ?? 0f;
         Basis tone = ToneBasis(grassTone);
         RenderingServer.GlobalShaderParameterSet("rg_ground_tint", look?.Tint ?? 0f);
-        Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
-        List<ShaderMaterial> blades = [];
-        List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
+        Dictionary<Material, ShaderMaterial?> converted = [];
+        Dictionary<string, ShaderMaterial> blades = [];
+        int surfaces = 0;
         bool measured = false;
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
@@ -46,7 +46,7 @@ internal static partial class StageMaterials
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is null || !IsGrass(source)) continue;
-                if (!converted.TryGetValue(source, out (int Index, ShaderMaterial? Ground) grass))
+                if (!converted.TryGetValue(source, out ShaderMaterial? grass))
                 {
                     ShaderMaterial blade = new() { Shader = bladeShader, ResourceName = source.ResourceName };
                     blade.SetShaderParameter("color_tone", tone);
@@ -81,37 +81,17 @@ internal static partial class StageMaterials
                         SoilPalette.Register(Host.HostSurfaceKind.Grass, mean * tint);
                         measured = true;
                     }
-                    converted[source] = grass = (blades.Count, ground);
-                    blades.Add(blade);
+                    converted[source] = grass = ground;
+                    // Un matériau de brins par nom : l'hôte classe les matériaux de brins par nom (GrassZonesInfo.Materials).
+                    blades.TryAdd(source.ResourceName, blade);
                 }
-                if (grass.Ground is not null) instance.SetSurfaceOverrideMaterial(surface, grass.Ground);
-                surfaces.Add((mesh, surface, ToRoot(instance, visual), grass.Index));
+                if (grass is not null) instance.SetSurfaceOverrideMaterial(surface, grass);
+                surfaces++;
             }
         }
-        if (surfaces.Count == 0) return 0;
-        GrassBlades field = new(session, blades, grassInfo, (int)style);
-        foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
-        AddKerbCovers(field, visual, baked);
-        visual.AddChild(field);
-        return surfaces.Count;
-    }
-
-    private static void AddKerbCovers(GrassBlades field, Node3D visual, IReadOnlyList<RoadMaterialInfo> baked)
-    {
-        Dictionary<string, bool> kinds = RoadKinds(baked);
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (!instance.Visible || instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-            {
-                if (mesh.SurfaceGetMaterial(surface) is not { } source || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
-                // Sol teinté ou herbe (classés route par la cuisson, matériau posé sur l'instance) : jamais du bitume.
-                Material shown = instance.GetSurfaceOverrideMaterial(surface) ?? source;
-                if (IsGrass(shown) || shown is ShaderMaterial { } soil && soil.Shader?.ResourcePath == MultilayerShaderPath
-                    && soil.GetShaderParameter("replace_base").AsBool()) continue;
-                if (kerb) field.AddCover(mesh, surface, ToRoot(instance, visual));
-            }
-        }
+        if (surfaces == 0) return 0;
+        visual.AddChild(new GrassBlades(session, blades, grassInfo, (int)style));
+        return surfaces;
     }
 
     /// <summary>
@@ -146,14 +126,6 @@ internal static partial class StageMaterials
                 if (values.TintScale is { } scale && ground.GetShaderParameter("tint").AsVector3() is var tint) ground.SetShaderParameter("tint", tint * scale);
             }
         }
-    }
-
-    private static Transform3D ToRoot(Node3D instance, Node3D root)
-    {
-        Transform3D toRoot = Transform3D.Identity;
-        for (Node? node = instance; node is Node3D node3D && node3D != root; node = node.GetParent())
-            toRoot = node3D.Transform * toRoot;
-        return toRoot;
     }
 
     /// <summary>Herbe : matériau de la liste de la description du cœur (nom, grass.names, première couche d'un multicouche, panneaux exclus).</summary>

@@ -60,6 +60,11 @@ public sealed record HostOptions
     public HostAudio Audio { get; init; } = HostAudio.None;
     /// <summary>Traces de pneus : faux = aucun émetteur, <c>SkidPointCount</c> reste 0. Interne : non exposé au client.</summary>
     internal bool SkidMarks { get; init; } = true;
+    /// <summary>
+    /// Zones d'herbe (<c>StageInfo.GrassZones</c>) calculées en tâche de fond à la composition ; vrai pour une session ouverte par un client qui les lit
+    /// (<see cref="HostOptionsMapping"/>), faux par défaut (vérifications : rien à afficher). Interne : non exposé au client.
+    /// </summary>
+    internal bool GrassZones { get; init; }
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     /// <summary>Retouche des spécifications des essuie-glaces résolues par l'hôte (essais : ressort affaibli pour provoquer le soulèvement du balai) ; null = celles du manifeste.</summary>
     internal Func<WiperSpecs, WiperSpecs>? WiperSpecsOverride { get; init; }

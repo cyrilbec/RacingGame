@@ -14,10 +14,6 @@ const GRASS_GROUND := "res://Track/GrassGround.gdshader"
 const BLADE_HEIGHT_M := 0.10   # au plus haut : brins de 9 cm
 const KERB_CHUNKS := 40        # paves de 6 m controles par circuit, repartis sur les vibreurs
 const CHUNK_M := 6.0
-# Herbe en brins : paires point x triangle examinees pour poser le pave le plus couteux d'un circuit (GrassBlades.ChunkWorkForVerification,
-# compte sans chrono). Pire pave livre : 141 000 (Sebring) ; 500 000 vaut quelques ms. Le test de chaque point contre chaque vibreur
-# voisin en donnait 40 millions a Sebring (plus d'une seconde par pave, figement en roulant).
-const MAX_CHUNK_WORK := 500000
 
 func _initialize() -> void:
 	call_deferred("verify")
@@ -115,15 +111,6 @@ func verify() -> void:
 			return
 		panels += seen
 		var kerbs := kerb_materials(stage)
-		var blades := current_scene.find_child("GrassBlades", true, false)
-		if blades != null:
-			var started := Time.get_ticks_usec()
-			var work: Dictionary = blades.call("ChunkWorkForVerification")
-			print("HERBE %s cout paves=%d pire=%d a (%.0f ; %.0f)" % [stage, work["paves"], work["pire"], work["x"], work["z"]])
-			print("~ HERBE %s cout calcule en %.0f ms" % [stage, (Time.get_ticks_usec() - started) / 1000.0])
-			if work["pire"] > MAX_CHUNK_WORK:
-				failures.append("%s : pave d'herbe a (%.0f ; %.0f) trop couteux, %d paires point x triangle (plafond %d)." % [
-					stage, work["x"], work["z"], work["pire"], MAX_CHUNK_WORK])
 		if not kerbs.is_empty():
 			var result := tufts_under_kerbs(current_scene, kerbs)
 			print("HERBE %s paves=%d touffes=%d sous_vibreur=%d" % [stage, result.x, result.y, result.z])

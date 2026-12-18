@@ -1,5 +1,4 @@
 using RacingGame.Client.Godot.Assembly;
-using System.Diagnostics;
 using Godot;
 using RacingGame.Host;
 
@@ -7,8 +6,8 @@ namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Brins d'herbe en 3D autour de la caméra, générés par le shader à partir de zones : une zone est un pavé de 6 m couvert d'herbe, décrit
-/// une fois au chargement par une grille de points de sol (<see cref="BuildSome"/>, GrassBlades.Zones.cs), sa variante (<see cref="GrassInfo.ZoneVariants"/>)
-/// et ses matériaux de brins. Aucune touffe n'est stockée ni placée par le processeur : chaque zone à moins de 80 m de la caméra est un nœud qui
+/// une fois au chargement par l'hôte (grille de points de sol, <see cref="GrassZonesInfo"/>, posée par <see cref="BuildSome"/>, GrassBlades.Zones.cs),
+/// sa variante (<see cref="GrassInfo.ZoneVariants"/>) et ses matériaux de brins. Aucune touffe n'est stockée ni placée par le processeur : chaque zone à moins de 80 m de la caméra est un nœud qui
 /// dessine le motif commun des touffes (pavé (0, 0) de l'hôte, GrassBlades.Meshes.cs) ; GrassBlades.gdshader pose chaque touffe sur le sol de la zone,
 /// la cache hors de l'herbe et sous un vibreur. Au-delà de 9 m les touffes s'éclaircissent jusqu'à 40 m puis encore jusqu'à 70 m (rang de la touffe,
 /// préfixe du motif choisi par zone) ; seules les zones à moins de 5 m portent ombre.
@@ -58,7 +57,10 @@ internal sealed partial class GrassBlades : Node3D
         public bool Shadow;
     }
 
-    private readonly ShaderMaterial[] _materials;
+    /// <summary>Matériaux de brins par nom de matériau de sol (<see cref="StageMaterials"/>) ; tous reçoivent les uniformes de chaque image.</summary>
+    private readonly Dictionary<string, ShaderMaterial> _byName;
+    /// <summary>Matériaux de brins dans l'ordre des indices publiés (<see cref="GrassZonesInfo.Materials"/>) ; null : matériau publié absent de la scène.</summary>
+    private ShaderMaterial?[] _materials = [];
     /// <summary>Zones montrées (dans le rayon autour de la caméra), un nœud par matériau présent.</summary>
     private readonly Dictionary<Vector2I, List<Part>> _live = [];
     private readonly Stack<Part> _pool = [];
@@ -66,10 +68,7 @@ internal sealed partial class GrassBlades : Node3D
     private static readonly StringName EyeParameter = "eye", DensityScaleParameter = "density_scale", ZoneTileParameter = "zone_tile",
         ZoneVariantParameter = "zone_variant";
     private readonly List<Vector2I> _leaving = [];
-    private Vector2I[]? _queue;
-    private int _next;
     private bool _finished;
-    private long _buildTicks;
     private float _densityScale = -1f;
     private readonly ArrayMesh _tuft;
     private readonly bool _verge;
@@ -78,21 +77,20 @@ internal sealed partial class GrassBlades : Node3D
     /// <summary>Ordre mélangé des points d'un pavé, publié par la description : rang de chaque touffe du motif.</summary>
     private readonly int[] _order = [.. _grass.PointOrder];
 
-    /// <summary>Un matériau de brins (GrassBlades.gdshader) par matériau de sol, dans l'ordre des indices de <see cref="AddSurface"/>.</summary>
-    internal GrassBlades(IGameSession session, IReadOnlyList<ShaderMaterial> materials, GrassInfo grass, int style = 0) : this(Use(grass), session, materials, style)
+    /// <summary>Un matériau de brins (GrassBlades.gdshader) par nom de matériau de sol ; les zones de l'hôte disent lesquels sont montrés.</summary>
+    internal GrassBlades(IGameSession session, IReadOnlyDictionary<string, ShaderMaterial> materials, GrassInfo grass, int style = 0) : this(Use(grass), session, materials, style)
     {
     }
 
-    private GrassBlades(GrassInfo grass, IGameSession session, IReadOnlyList<ShaderMaterial> materials, int style)
+    private GrassBlades(GrassInfo grass, IGameSession session, IReadOnlyDictionary<string, ShaderMaterial> materials, int style)
     {
         Name = "GrassBlades";
         _session = session;
         _verge = style >= 2;
         _tuft = _verge ? CreateCurvedTuft() : CreateTuft();
-        _materials = [.. materials];
-        for (int index = 0; index < _materials.Length; index++)
+        _byName = new Dictionary<string, ShaderMaterial>(materials);
+        foreach (ShaderMaterial material in _byName.Values)
         {
-            ShaderMaterial material = _materials[index];
             RacingGame.Client.Godot.Look.GrassVariation.Apply(material);
             material.SetShaderParameter("radius", RadiusMeters);
             material.SetShaderParameter("wind_on", RenderQualitySettings.Has(RenderFeature.WindGrass));
@@ -100,18 +98,10 @@ internal sealed partial class GrassBlades : Node3D
             material.SetShaderParameter("density_table", _densityTable);
             material.SetShaderParameter("density_boost", (float)PresentationConstants.GrassDensityBoost);
             material.SetShaderParameter("zone_meters", ChunkMeters);
-            material.SetShaderParameter("zone_cells", (float)ZoneCells);
-            material.SetShaderParameter("material_index", (float)index);
+            material.SetShaderParameter("material_index", -1f);
             material.SetShaderParameter("cover_margin", CoverMarginMeters);
         }
     }
-
-    /// <summary>Ajoute les triangles proches de l'horizontale d'une surface, exprimés dans le repère de ce nœud.</summary>
-    internal void AddSurface(Mesh mesh, int surface, Transform3D toLocal, int material) =>
-        Index(mesh, surface, toLocal, material);
-
-    /// <summary>Ajoute un revêtement (vibreur) qui recouvre l'herbe : aucune touffe n'est posée juste dessous.</summary>
-    internal void AddCover(Mesh mesh, int surface, Transform3D toLocal) => Index(mesh, surface, toLocal, -1);
 
     public override void _EnterTree()
     {
@@ -120,43 +110,20 @@ internal sealed partial class GrassBlades : Node3D
 
     public override void _ExitTree() => _field?.Release();
 
-    /// <summary>Toutes les zones du circuit sont décrites et l'atlas est posé.</summary>
+    /// <summary>Les zones publiées sont posées (atlas et motif).</summary>
     public bool Complete => _finished;
 
-    /// <summary>Part des zones décrites, de 0 à 1.</summary>
-    public double Progress => _queue is null ? 0.0 : _queue.Length == 0 ? 1.0 : (double)_next / _queue.Length;
-
-    /// <summary>
-    /// Décrit des zones (points de sol, une fois pour toutes) pendant au plus <paramref name="budgetMs"/> ms, au moins une ; la dernière tranche pose
-    /// l'atlas et le motif. Rend vrai tant qu'il en reste : l'écran de chargement rend la main entre deux appels.
-    /// </summary>
-    public bool BuildSome(double budgetMs)
-    {
-        if (_finished) return false;
-        _queue ??= [.. _cells.Keys];
-        long start = Stopwatch.GetTimestamp(), budget = (long)(Math.Min(budgetMs, 1e6) * 1e-3 * Stopwatch.Frequency);
-        while (_next < _queue.Length)
-        {
-            Vector2I cell = _queue[_next++];
-            if (Sample(cell, out int[] materials, out float low, out float high)) AddZone(cell, materials, low, high);
-            if (Stopwatch.GetTimestamp() - start >= budget) break;
-        }
-        if (_next >= _queue.Length) Finish();
-        _buildTicks += Stopwatch.GetTimestamp() - start;
-        if (!_finished) return true;
-        GD.Print($"Herbe : {_zones.Count} zones, atlas {_atlasSize.X} x {_atlasSize.Y} (~{(long)_atlasSize.X * _atlasSize.Y * 24 / 1048576} Mo), "
-            + $"motif de {PointsPerChunk} touffes en {_buckets.Length} paliers, décrites en {_buildTicks * 1000.0 / Stopwatch.Frequency:F0} ms.");
-        return false;
-    }
+    /// <summary>0 tant que l'hôte calcule les zones, 1 une fois posées.</summary>
+    public double Progress => _finished ? 1.0 : 0.0;
 
     public override void _Process(double delta)
     {
-        // Filet pour un chargeur qui n'a pas décrit les zones (outils de vérification) : une fois, jamais en course.
+        // Filet pour un chargeur qui n'a pas attendu les zones (outils de vérification) : une fois, jamais en course.
         if (!_finished) while (BuildSome(double.MaxValue)) { }
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
         Vector3 eye = camera.GlobalPosition;
         float scale = RenderSettingsApply.Percent(HostRenderSetting.GrassDensity) / 100f;
-        foreach (ShaderMaterial material in _materials)
+        foreach (ShaderMaterial material in _byName.Values)
         {
             material.SetShaderParameter(EyeParameter, eye);
             if (scale != _densityScale) material.SetShaderParameter(DensityScaleParameter, scale);
@@ -200,9 +167,11 @@ internal sealed partial class GrassBlades : Node3D
         for (int x = centre.X - reach; x <= centre.X + reach; x++)
         {
             Vector2I cell = new(x, z);
-            if (_live.ContainsKey(cell) || !_zones.TryGetValue(cell, out Zone zone) || Distance(cell, at) > RadiusMeters) continue;
+            if (_live.ContainsKey(cell) || !_zones.TryGetValue(cell, out int tile) || Distance(cell, at) > RadiusMeters) continue;
             List<Part> parts = _lists.Count > 0 ? _lists.Pop() : [];
-            foreach (int material in zone.Materials) parts.Add(Place(cell, zone, material));
+            GrassZoneInfo zone = _zoneList[tile];
+            for (int m = zone.FirstMaterial; m < zone.FirstMaterial + zone.MaterialCount; m++)
+                if (_materials[_zoneMaterials[m]] is { } material) parts.Add(Place(cell, tile, zone, material));
             _live[cell] = parts;
         }
     }
@@ -230,7 +199,7 @@ internal sealed partial class GrassBlades : Node3D
     }
 
     /// <summary>Nœud de la réserve (ou neuf) posé sur la zone : quart de tour du motif autour du centre, matériau, atlas et variante.</summary>
-    private Part Place(Vector2I cell, Zone zone, int material)
+    private Part Place(Vector2I cell, int tile, GrassZoneInfo zone, ShaderMaterial material)
     {
         Part part = _pool.Count > 0 ? _pool.Pop() : Create();
         GrassZoneVariant variant = ZoneVariant(cell);
@@ -239,9 +208,10 @@ internal sealed partial class GrassBlades : Node3D
         Vector3 middle = new(ChunkMeters * 0.5f, 0f, ChunkMeters * 0.5f);
         MeshInstance3D node = part.Node;
         node.Transform = new Transform3D(basis, new Vector3(cell.X * ChunkMeters, 0f, cell.Y * ChunkMeters) + middle - basis * middle);
-        node.MaterialOverride = _materials[material];
-        node.CustomAabb = new Aabb(new Vector3(-0.3f, zone.Low - 0.1f, -0.3f), new Vector3(ChunkMeters + 0.6f, zone.High - zone.Low + 0.5f, ChunkMeters + 0.6f));
-        node.SetInstanceShaderParameter(ZoneTileParameter, new Vector4(zone.Tile % _columns * ZoneSide, zone.Tile / _columns * ZoneSide, cos, sin));
+        node.MaterialOverride = material;
+        node.CustomAabb = new Aabb(new Vector3(-0.3f, zone.LowMeters - 0.1f, -0.3f),
+            new Vector3(ChunkMeters + 0.6f, zone.HighMeters - zone.LowMeters + 0.5f, ChunkMeters + 0.6f));
+        node.SetInstanceShaderParameter(ZoneTileParameter, new Vector4(tile % _columns * _side, tile / _columns * _side, cos, sin));
         node.SetInstanceShaderParameter(ZoneVariantParameter, new Vector4(MathF.Cos(variant.YawRad), MathF.Sin(variant.YawRad), variant.DrawOffset, 0f));
         part.Bucket = -1;
         node.Visible = false;

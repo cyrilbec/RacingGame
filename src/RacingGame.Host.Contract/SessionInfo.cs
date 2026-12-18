@@ -60,6 +60,13 @@ public sealed record StageInfo(string Id, float RoadLengthMeters, float StartSta
 {
     /// <summary>Écrit par l'hôte : vrai à partir du <c>Tick</c> où le maillage de la superposition est construit et sans erreur ; le client l'installe alors sans attendre.</summary>
     public bool OverlayReady { get; set; }
+
+    /// <summary>
+    /// Zones d'herbe du circuit (<see cref="GrassZonesInfo"/>), calculées une fois en tâche de fond dès la création de la session, pendant que le client
+    /// charge sa scène ; lu par Track/GrassBlades.cs. Null quand l'hôte ne les calcule pas (sessions de vérification sans client de rendu). Le client le
+    /// remet à null une fois ses textures posées : l'hôte n'en garde aucune autre référence, les atlas (plus de 700 Mo à Sebring) sont alors rendus.
+    /// </summary>
+    public Task<GrassZonesInfo>? GrassZones { get; set; }
 }
 
 /// <summary>Format d'une texture publiée par <see cref="HostBuffers"/>.</summary>

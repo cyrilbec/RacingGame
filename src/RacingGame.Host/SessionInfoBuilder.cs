@@ -16,10 +16,27 @@ internal static class SessionInfoBuilder
 {
     public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
         float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, string stageId, StageSetup stage,
-        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions, IContentStore store, string? liveryId = null) =>
-        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates, store, liveryId),
-            Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions))
-        { StageScene = StageScene(store, stageId) };
+        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions, IContentStore store, string? liveryId = null,
+        CancellationToken? grassZones = null)
+    {
+        VehicleInfo vehicle = Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates, store, liveryId);
+        StageInfo stageInfo = Stage(stageId, stage, rubber, water, coordinates);
+        StageSceneInfo? scene = StageScene(store, stageId, out StageSceneDescription? description);
+        if (grassZones is { } cancel && description is not null) stageInfo = stageInfo with { GrassZones = GrassZones(store, description, cancel) };
+        return new(vehicle, stageInfo, Conditions(conditions)) { StageScene = scene };
+    }
+
+    /// <summary>
+    /// Zones d'herbe du modèle visuel, en tâche de fond (la moitié des cœurs au plus : le client charge sa scène pendant ce temps). Les atlas du cœur sont
+    /// publiés tels quels, sans copie. Tâche annulée quand la session se ferme avant la fin (<paramref name="cancel"/>).
+    /// </summary>
+    internal static Task<GrassZonesInfo> GrassZones(IContentStore store, StageSceneDescription description, CancellationToken cancel) => Task.Run(() =>
+    {
+        GrassZoneSet set = GrassZoneGrid.Describe(store, description, Math.Max(1, Environment.ProcessorCount / 2), cancel);
+        if (set.Zones.Length == 0) return GrassZonesInfo.Empty;
+        return new GrassZonesInfo(set.Side, set.Columns, set.Rows, set.Materials,
+            [.. set.Zones.Select(z => new GrassZoneInfo(z.CellX, z.CellZ, z.FirstMaterial, z.MaterialCount, z.Low, z.High))], set.ZoneMaterials, set.Ground, set.Edges);
+    }, cancel);
 
     /// <summary>Véhicule du joueur ou d'un adversaire : identité, dynamique, pose de départ, zones de dégâts, section visuelle.</summary>
     public static VehicleInfo Vehicle(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
@@ -81,11 +98,15 @@ internal static class SessionInfoBuilder
             l.DashboardNightDim);
     }
 
-    internal static StageSceneInfo? StageScene(IContentStore store, string stageId)
+    internal static StageSceneInfo? StageScene(IContentStore store, string stageId) => StageScene(store, stageId, out _);
+
+    private static StageSceneInfo? StageScene(IContentStore store, string stageId, out StageSceneDescription? description)
     {
+        description = null;
         try
         {
             StageSceneDescription d = StageSceneDescription.Describe(store, stageId);
+            description = d;
             return new StageSceneInfo
             {
                 SurfaceFamilies = d.Families.ToDictionary(pair => pair.Key, pair => (int)pair.Value),
@@ -130,6 +151,7 @@ internal static class SessionInfoBuilder
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
         {
+            description = null;
             return null;
         }
     }

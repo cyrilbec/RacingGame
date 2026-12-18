@@ -100,7 +100,7 @@ public sealed partial class GameHost
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions, _store,
             // Un rejeu porte la livrée de son enregistrement (vide : par défaut) ; la livrée du launcher ne vaut que pour une session vivante.
-            _replayFile is { } recorded ? recorded.Header.LiveryId : _options.LiveryId) with
+            _replayFile is { } recorded ? recorded.Header.LiveryId : _options.LiveryId, _options.GrassZones ? _grassCancel.Token : null) with
         {
             LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),

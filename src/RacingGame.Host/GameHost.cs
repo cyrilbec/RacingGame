@@ -68,6 +68,8 @@ public sealed partial class GameHost : IGameSession
 
     private float _rainOverride = -1f;
     private bool _disposed;
+    /// <summary>Arrête le calcul des zones d'herbe (StageInfo.GrassZones) d'une session fermée avant qu'il ne finisse.</summary>
+    private readonly CancellationTokenSource _grassCancel = new();
 
     private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,
         AudioProfile audioProfile, float fuelDensityKgPerLiter, ReplayFile? replayFile, ReplayConditions conditions,
@@ -419,6 +421,7 @@ public sealed partial class GameHost : IGameSession
     {
         if (_disposed) return;
         _disposed = true;
+        _grassCancel.Cancel();
         try { DisposeCore(); }
         finally
         {
