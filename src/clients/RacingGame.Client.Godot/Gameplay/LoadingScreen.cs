@@ -38,6 +38,14 @@ internal sealed class LoadingScreen
         await NextFrame();
     }
 
+    /// <summary>Met à jour l'étape et rend la main une image : pour un travail bloquant découpé en tranches.</summary>
+    public async Task Tick(string text, double percent)
+    {
+        _label.Text = text;
+        Advance(percent);
+        await NextFrame();
+    }
+
     /// <summary>
     /// Lit les scènes en tâche de fond en faisant avancer la barre de <paramref name="from"/> à <paramref name="to"/>. Les
     /// ressources rendues, à garder jusqu'à l'assemblage, restent en cache : les chargeurs les retrouvent sans les relire. Un

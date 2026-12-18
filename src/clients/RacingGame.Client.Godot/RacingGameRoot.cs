@@ -109,6 +109,12 @@ public partial class RacingGameRoot : Node3D
                 await loading.Step("Habillage du circuit…", 70.0);
             }
             _stageVisual = StageVisualLoader.Load(_host.Info.Stage.Id, scene.VisualModel, scene, _host);
+            // Tous les pavés d'herbe du circuit sont construits ici : en course, ils ne font plus que se montrer et se cacher.
+            if (_stageVisual.GetNodeOrNull<GrassBlades>("GrassBlades") is { } grass)
+            {
+                while (grass.BuildSome(loading is null ? double.MaxValue : 25.0))
+                    if (loading is not null) await loading.Tick("Herbe du circuit…", 70.0 + 15.0 * grass.Progress);
+            }
             if (loading is not null)
             {
                 await loading.Step("Chargement des voitures…", 85.0);

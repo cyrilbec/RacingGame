@@ -124,8 +124,6 @@ func run() -> void:
 		await measure_probe_modes(car)
 	elif shadow_casters:
 		await measure_shadow_casters(game, cam, arg(raw, "--only", "").to_lower().split("|", false))
-	elif raw.has("--grass-jump"):
-		await measure_grass_jump(game)
 	elif main_thread:
 		await measure_main_thread(float(arg(raw, "--seconds", "20")))
 	elif not raw.has("--baseline"):
@@ -146,7 +144,7 @@ func run() -> void:
 
 	log_line("PASS  Mesure des postes de rendu")
 	var suffix := ("-miroirs-reference" if mirror_reference else "") + ("-ombres" if shadow_casters else "") + ("-fil" if main_thread else "") \
-		+ ("-sonde" if probe_modes else "") + ("-herbe" if raw.has("--grass-jump") else "")
+		+ ("-sonde" if probe_modes else "")
 	var file := FileAccess.open(output.path_join("%s-%s-%s%s.txt" % [stage, state, quality, suffix]), FileAccess.WRITE)
 	if file != null:
 		file.store_string("\n".join(_lines) + "\n")
@@ -630,25 +628,6 @@ func measure_main_thread(seconds: float) -> void:
 	for row in spikes.slice(0, 8):
 		log_line("FIL   pic %6.2f ms : physique %5.2f (%d pas), process %5.2f, rendu %5.2f, reste %5.2f" % [row[4] / 1000.0,
 			row[0] / 1000.0, int(row[5]), row[1] / 1000.0, row[2] / 1000.0, row[3] / 1000.0])
-
-# Saut de caméra : l'herbe est oubliée (comme après un replacement), puis reconstruite ; pire _Process et images nécessaires.
-func measure_grass_jump(game: Node) -> void:
-	var grass := game.find_child("GrassBlades", true, false)
-	if grass == null:
-		fail("HERBE : nœud GrassBlades introuvable.")
-		return
-	for i in 60:
-		await process_frame
-	grass.call("TakeWorstProcessMs")
-	grass.call("ForgetCells")
-	var frames := 0
-	while frames < 600:
-		await process_frame
-		frames += 1
-		if int(grass.get("PendingCells")) == 0:
-			break
-	var worst: float = grass.call("TakeWorstProcessMs")
-	log_line("HERBE saut : pire _Process %.2f ms, %d images pour compléter, %d pavés restants" % [worst, frames, int(grass.get("PendingCells"))])
 
 # Une itération commence au premier pas physique, ou à process_frame s'il n'y en a pas ; l'itération précédente est alors close.
 func mt_begin() -> void:
