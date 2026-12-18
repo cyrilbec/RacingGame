@@ -30,6 +30,8 @@ Objectif : rapprocher comportement et retour de direction de rFactor 2 avec les 
 - Prompt 05 : Seul le vibreur de 7 cm écrête à 12 N·m, Cup 2 ms et IndyCar 3 ms. Aucun pas manqué. Délai matériel et ressenti à valider à la jante selon `docs/force-feedback.md`.
 - Prompt 06 : 13/13 tests FFB réussis. R98 à chaud Cup 96,372 %, IndyCar 94,546 %. Écart maximal de somme 0,0000066 N·m sur les configurations livrées.
 - Prompt 06 : `ReleasedWheel` plafonne à 237,6 km/h. L8/L9 démarrent sans couvertures. Aucun réglage matériel introduit dans le solveur.
+- Prompt 07 : 13 tests FFB réussis, contrôle du plan sans erreur ni avertissement avant et après archivage.
+- Prompt 07 : R98 à chaud Cup 96,372 % et IndyCar 94,546 %. Essai à effort égal à la jante et référence rFactor 2 Cup encore nécessaires.
 
 ## Prompts
 
@@ -39,4 +41,4 @@ Objectif : rapprocher comportement et retour de direction de rFactor 2 avec les 
 - [Prompt 04 — Caler l’IndyCar](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Contrôler la restitution](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Finalisation](prompt-07.md) — Fait — dépend de 06
