@@ -208,4 +208,6 @@ Sur le cercle de 80 m à 1 g visé, la dernière seconde donne 80,34 m et 27,876
 
 Le réglage livré retrouve le repère interne de 38° à 0,21° près. Les ressorts estimés déplacent R98 de moins de 0,24 point et la reprise de moins de 0,10 N·m en valeur absolue. Ces essais ne permettent pas de choisir une variante plus proche de rFactor 2. On conserve donc les ressorts, les ancrages et la crémaillère de la Cup. Comparer à la jante l’effort au point de corde et le retour à l’ouverture de la direction avant de conclure.
 
+Au [banc de restitution](../../../docs/force-feedback.md#restitution-physique-aux-poids-de-direction-des-voitures), la Cup à chaud avec un poids de direction de 0,19 se recentre à 0,02773 rad à 50 km/h. À effort égal en jeu, vérifier si le conducteur perçoit la perte d’adhérence avant et la reprise au débraquage, puis comparer à un relevé de 992 Cup. Cet essai reste à faire.
+
 Le calibrage strict de la configuration livrée relève 15 écarts informatifs sur 60 bandes mesurées et aucun écart bloquant. Seize bandes restent sans mesure. Le banc de limite relève 19,87 N·m à 1 g et 23 N·m au pic, un rapport L9 de 0,9046 et une dérive arrière de 2,181° au freinage en virage. Ces repères internes ne remplacent pas une mesure de la Cup dans rFactor 2.

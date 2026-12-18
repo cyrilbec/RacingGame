@@ -180,6 +180,8 @@ La rotule reculée réduit le déficit à forte charge de 16,5 à 14,1 % par rap
 
 Le 70–130 km/h à plein gaz avec passage en deuxième donne 1,197 g avant et après le déplacement de la rotule, au-dessus des médianes de 1,02 à 1,14 g du journal. Le freinage à 50 % sur 0,5 s dès 228 km/h donne 1,958 g dans les deux cas. Avec la balance avancée, les valeurs sont 1,195 et 1,959 g. Aucun gain du processeur FFB ne participe à ce calage. Le compromis est un allègement moins net à chaud sur 24 m. R98 passe de 92,859 à 94,546 %. Sur le banc texture, R98 vaut 94,503 % et les lâchers à 50 et 150 km/h donnent 0,096937 et 0,0016019 rad. Comparer à la jante en ouvrant la direction.
 
+Au [banc de restitution](../../../docs/force-feedback.md#restitution-physique-aux-poids-de-direction-des-voitures), le poids de direction de 0,46 donne un angle résiduel de 0,03651 rad à 50 km/h. L’essai à la jante reste à faire à effort établi égal. Vérifier que la hausse de l’effort en courbe rapide laisse sentir la limite du train avant et la reprise au débraquage.
+
 Le rapport strict standard, distinct du comparatif sur alternés, donne L8 0,9292 et L9 0,8903, F1 9,951 N·m et F2 12,85 N·m. Cinq écarts indicatifs sur 27 bandes mesurées, dont D5 à 125,4 m. Trois bandes sans mesure.
 
 ## Calage sur rFactor 2 (15 décembre 2026)

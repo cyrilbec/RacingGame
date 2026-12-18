@@ -276,6 +276,8 @@ Couples signés à la colonne en N·m, avant traitement. Chaque roue utilise sa 
 
 Sur la rampe, la force latérale de la roue extérieure agit par la géométrie de direction et compense une grande partie de la baisse de Mz. Le couple restant atteint 96,372 % sur la Cup et 92,859 % sur l’IndyCar. Entre le début et la moitié du débraquage, la valeur absolue du couple remonte de 18,98 à 20,35 N·m sur la Cup et de 8,56 à 9,01 N·m sur l’IndyCar. Ces mesures n’impliquent aucune cible externe.
 
+Avec la géométrie livrée (rotule X 1,4991 m), le même essai à chaud donne un R98 de 94,546 % sur l’IndyCar et de 96,372 % sur la Cup. L’allègement atteint donc respectivement 5,454 % et 3,628 %. Le gain d’effort de l’IndyCar en courbe rapide s’accompagne d’un allègement moins net à la limite. Le contrôle final des 13 tests FFB de référence passe sur les deux configurations. La comparaison à la jante reste à faire.
+
 ### Restitution physique aux poids de direction des voitures
 
 [FfbDeliveryTests.PhysicalOutput](../tests/RacingGame.Reference.Tests/Lents/FfbDeliveryTests.cs) mesure un passage par cas sur sec à chaud, avec les alternés et 20 L sur l’IndyCar. Poids Cup 0,19 et IndyCar 0,46. Sortie simulée 12 N·m, gain 100 %, rampe désactivée, pas de 1 ms. Les colonnes donnent les maxima absolus indépendants en N·m. Le frottement est la différence de commande avant plafond par rapport au même signal rejoué sans frottement sec, à inertie et amortissement identiques.
