@@ -248,7 +248,9 @@ En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillè
 | 992 GT3 Cup | 0,50 → 0,07 | 96,088 % | 0,17567 → 0,026407 | 0,017184 → 0,0026144 |
 | IndyCar Road | 0,22 → 0,12 | 92,715 % | 0,18421 → 0,095062 | 0,010927 → 0,001324 |
 
-Le banc mesure le maximum absolu entre 5 et 8 s avec un poids de 0,19. L’IndyCar utilise 0,46 en jeu par défaut. Les deux essais à 243 km/h restent indisponibles, vitesse non atteinte. Ce sont des mesures simulées, sans validation à la jante.
+`TextureReport` effectue un passage par mesure sur asphalte sec, avec les pneus initialement à 20 °C et la configuration par défaut de chaque voiture. Le lâcher mesure le maximum absolu de l’angle entre 5 et 8 s avec un poids de 0,19. L’IndyCar utilise 0,46 en jeu par défaut. La mesure à 243 km/h est indisponible sur les deux voitures car `ReleasedWheel` limite la consigne à 66 m/s (237,6 km/h). La Cup atteint cette consigne. L’IndyCar atteint 58,83 m/s après 150 s dans cet essai. Ces résultats ne donnent pas leur vitesse de pointe.
+
+Le tableau isole le changement de frottement à géométrie constante. Après déplacement de la rotule de l’IndyCar, les [mesures de direction](../content/vehicles/indycar_2026_road/SPECIFICATIONS.md#comparaison-de-la-chasse-et-de-la-balance-aérodynamique) distinguent le rapport de texture, la rampe à chaud et le banc de limite.
 
 Historique antérieur au plan 134
 
@@ -259,7 +261,7 @@ Historique antérieur au plan 134
 
 ### Couple de colonne en virage et au débraquage
 
-Le test `FfbColumnTests` lance un passage par voiture à 1 000 Hz sur asphalte sec et plat, pneus préchauffés à leur optimum, air à 20 °C. Après 4 s sur un cercle gauche de 24 m, la consigne passe de 11,5 m/s vers la limite à 0,6 m/s². Le pilote ouvre ensuite la direction linéairement en 1 s à pédales fixes. Les vitesses diffèrent entre voitures et les conditions thermiques diffèrent du rapport de texture. Les chiffres ci-dessous décrivent la version de départ du plan 134 après réglage du frottement.
+Le test [FfbColumnTests](../tests/RacingGame.Reference.Tests/Lents/FfbColumnTests.cs) lance un passage par voiture à 1 000 Hz sur asphalte sec et plat, pneus préchauffés à leur optimum, air à 20 °C. Après 4 s sur un cercle gauche de 24 m, la consigne passe de 11,5 m/s vers la limite à 0,6 m/s². Le pilote ouvre ensuite la direction linéairement en 1 s à pédales fixes. Les vitesses diffèrent entre voitures et les conditions thermiques diffèrent du rapport de texture. Le tableau utilise la géométrie initiale de l’IndyCar (rotule X 1,5021 m) et les réglages par défaut de gomme et de charge (slicks et 27,662 kg de carburant sur l’IndyCar).
 
 Couples signés à la colonne en N·m, avant traitement. Chaque roue utilise sa démultiplication instantanée. Mz désigne le moment propre en roulement et Fy la contribution de la force latérale au pivot. Le rapport détaillé donne aussi les contributions verticale, longitudinale, de torsion et gyroscopique (ces deux dernières regroupées). La somme sur les deux roues reproduit la colonne à moins de 0,000007 N·m sur les 15 307 pas Cup et 15 367 pas IndyCar.
 
@@ -276,7 +278,7 @@ Sur la rampe, la force latérale de la roue extérieure agit par la géométrie 
 
 ### Restitution physique aux poids de direction des voitures
 
-`FfbDeliveryTests.PhysicalOutput` mesure un passage par cas sur sec à chaud, avec les alternés et 20 L sur l’IndyCar. Poids Cup 0,19 et IndyCar 0,46. Sortie simulée 12 N·m, gain 100 %, rampe désactivée, pas de 1 ms. Les colonnes donnent les maxima absolus indépendants en N·m. Le frottement est la différence de commande avant plafond par rapport au même signal rejoué sans frottement sec, à inertie et amortissement identiques.
+[FfbDeliveryTests.PhysicalOutput](../tests/RacingGame.Reference.Tests/Lents/FfbDeliveryTests.cs) mesure un passage par cas sur sec à chaud, avec les alternés et 20 L sur l’IndyCar. Poids Cup 0,19 et IndyCar 0,46. Sortie simulée 12 N·m, gain 100 %, rampe désactivée, pas de 1 ms. Les colonnes donnent les maxima absolus indépendants en N·m. Le frottement est la différence de commande avant plafond par rapport au même signal rejoué sans frottement sec, à inertie et amortissement identiques.
 
 | Voiture et manœuvre | Colonne | Commande | Sortie | Frottement | Pas écrêtés |
 |---|---:|---:|---:|---:|---:|

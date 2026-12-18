@@ -168,7 +168,7 @@ Frottement sec estimé de 0,12 N·m contre 0,22 auparavant. Cet essai réduit la
 
 ## Comparaison de la chasse et de la balance aérodynamique
 
-Le banc `FfbIndyTests.CompareCasterAndBalance` utilise 20 L et les alternés. Un passage déterministe par variante, départ à chaud sur asphalte sec à 1 000 Hz. Le braquage progresse à 0,55 puis 0,28 rad/s dans deux essais distincts. La médiane de |couple de colonne| / |force latérale avant| en mm est mesurée entre 1,8 et 2,2° de dérive moyenne. Les plages visées par le journal sont 2,0 à 2,6 mm sous 4 kN et 3,1 à 3,2 mm entre 5 et 6,5 kN.
+Le banc [FfbIndyTests.CompareCasterAndBalance](../../../tests/RacingGame.Reference.Tests/Lents/FfbIndyTests.cs) utilise 20 L et les alternés. Un passage déterministe par variante sur asphalte sec à 1 000 Hz. Les essais en ligne droite et les rampes de braquage démarrent sur pneus préchauffés. Pour L8 et L9, le banc distinct `HandlingBench.TorqueAtLimit` part sans couvertures à 20 °C et augmente la consigne de vitesse de 0,1 m/s² sur un cercle de 80 m. Le braquage progresse à 0,55 puis 0,28 rad/s dans deux essais distincts. La médiane de |couple de colonne| / |force latérale avant| en mm est mesurée entre 1,8 et 2,2° de dérive moyenne. Les plages visées par le journal sont 2,0 à 2,6 mm sous 4 kN et 3,1 à 3,2 mm entre 5 et 6,5 kN.
 
 | Variante | Charge basse, N / mm (échantillons) | Charge haute, N / mm (échantillons) | Charge AV à 228 km/h, N | Hauteur AV, mm | L8 / L9 |
 |---|---|---|---|---|---|
