@@ -8,6 +8,13 @@ internal sealed partial class GrassBlades
 {
     /// <summary>Paliers du motif : le palier b garde les touffes de rang inférieur à 2^(-b/2), de toutes (b = 0) à 1/32.</summary>
     private const int Buckets = 11;
+    /// <summary>
+    /// Au-delà de cette distance (m), touffe allégée : moins de brins, moins de triangles, brins élargis de <see cref="LightWidth"/> pour garder la
+    /// couverture (un brin d'un centimètre y fait déjà moins de deux pixels). Réglage de maillage propre à Godot, pas une loi de placement.
+    /// </summary>
+    private const float LightTuftMeters = 12f;
+    private const float LightWidth = 1.3f;
+    /// <summary>Motifs par palier : <see cref="Buckets"/> en touffes complètes, puis autant en touffes allégées (indice + <see cref="Buckets"/>).</summary>
     private ArrayMesh[] _buckets = [];
     /// <summary>Tirages du motif : pavé (0, 0) de l'hôte (<see cref="IGameSession.GrassChunk"/>), lus une fois.</summary>
     private GrassPointView[] _pattern = [];
@@ -34,7 +41,12 @@ internal sealed partial class GrassBlades
     {
         GrassPointView[] pattern = Pattern();
         if (pattern.Length == 0) return [];
-        global::Godot.Collections.Array arrays = _tuft.SurfaceGetArrays(0);
+        return [.. CreatePatches(pattern, _tuft), .. CreatePatches(pattern, _lightTuft)];
+    }
+
+    private ArrayMesh[] CreatePatches(GrassPointView[] pattern, ArrayMesh tuft)
+    {
+        global::Godot.Collections.Array arrays = tuft.SurfaceGetArrays(0);
         Vector3[] tuftVertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array(), tuftNormals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
         Vector2[] tuftUvs = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array(), tuftWidths = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
         Variant colorArray = arrays[(int)Mesh.ArrayType.Color];
@@ -88,19 +100,24 @@ internal sealed partial class GrassBlades
         return meshes;
     }
 
-    /// <summary>Une touffe : <see cref="BladesPerTuft"/> brins courbes de 4,5 à 9 cm, trois triangles chacun.</summary>
-    private static ArrayMesh CreateTuft()
+    /// <summary>
+    /// Une touffe : <see cref="BladesPerTuft"/> brins courbes de 4,5 à 9 cm, trois triangles chacun ; allégée (<paramref name="light"/>) : la première
+    /// moitié des mêmes brins, élargis de <see cref="LightWidth"/>.
+    /// </summary>
+    private static ArrayMesh CreateTuft(bool light = false)
     {
         Random random = new(31);
         float Between(float min, float max) => min + (float)random.NextDouble() * (max - min);
         List<Vector3> vertices = [], normals = [];
         List<Vector2> uvs = [], widths = [];
         List<int> indices = [];
-        for (int blade = 0; blade < BladesPerTuft; blade++)
+        int blades = light ? Math.Max(1, BladesPerTuft / 2) : BladesPerTuft;
+        float widen = light ? LightWidth : 1f;
+        for (int blade = 0; blade < blades; blade++)
         {
             float around = Between(0f, Mathf.Tau), spread = 0.095f * MathF.Sqrt(Between(0f, 1f));
             Vector3 root = new(MathF.Cos(around) * spread, -0.005f, MathF.Sin(around) * spread);
-            float yaw = Between(0f, Mathf.Tau), height = Between(0.045f, 0.09f), halfWidth = Between(0.004f, 0.0062f);
+            float yaw = Between(0f, Mathf.Tau), height = Between(0.045f, 0.09f), halfWidth = Between(0.004f, 0.0062f) * widen;
             Vector3 side = new(MathF.Cos(yaw), 0f, MathF.Sin(yaw)), bend = new(-side.Z, 0f, side.X);
             float lean = height * Between(0.25f, 0.95f), tone = Between(0f, 1f);
             int first = vertices.Count;
@@ -133,23 +150,25 @@ internal sealed partial class GrassBlades
 
     /// <summary>
     /// Style 2 : touffe de 5 brins courbés (pied, milieu, haut, pointe : 5 triangles chacun), largeur effilée, couleur de sommet
-    /// COLOR.r = position en travers (0 à 1) pour la nervure du brin.
+    /// COLOR.r = position en travers (0 à 1) pour la nervure du brin. Allégée (<paramref name="light"/>) : les 3 premiers des mêmes brins, en 3 triangles
+    /// (pied, milieu, pointe), élargis de <see cref="LightWidth"/>.
     /// </summary>
-    private static ArrayMesh CreateCurvedTuft()
+    private static ArrayMesh CreateCurvedTuft(bool light = false)
     {
-        const int blades = 5;
+        int blades = light ? 3 : 5;
         Random random = new(47);
         float Between(float min, float max) => min + (float)random.NextDouble() * (max - min);
         List<Vector3> vertices = [], normals = [];
         List<Vector2> uvs = [], widths = [];
         List<Color> across = [];
         List<int> indices = [];
-        float[] steps = [0f, 0.48f, 0.82f];
+        float[] steps = light ? [0f, 0.6f] : [0f, 0.48f, 0.82f];
+        float widen = light ? LightWidth : 1f;
         for (int blade = 0; blade < blades; blade++)
         {
             float around = Between(0f, Mathf.Tau), spread = 0.11f * MathF.Sqrt(Between(0f, 1f));
             Vector3 root = new(MathF.Cos(around) * spread, -0.005f, MathF.Sin(around) * spread);
-            float yaw = Between(0f, Mathf.Tau), height = Between(0.06f, 0.15f), halfWidth = Between(0.0045f, 0.0075f);
+            float yaw = Between(0f, Mathf.Tau), height = Between(0.06f, 0.15f), halfWidth = Between(0.0045f, 0.0075f) * widen;
             Vector3 side = new(MathF.Cos(yaw), 0f, MathF.Sin(yaw)), bend = new(-side.Z, 0f, side.X);
             float lean = height * Between(0.3f, 1.1f), tone = Between(0f, 1f);
             int first = vertices.Count;
@@ -173,12 +192,13 @@ internal sealed partial class GrassBlades
             uvs.Add(new Vector2(tone, 1f));
             widths.Add(Vector2.Zero);
             across.Add(new Color(0.5f, 0f, 0f));
-            for (int row = 0; row < 2; row++)
+            for (int row = 0; row < steps.Length - 1; row++)
             {
                 int a = first + row * 2;
                 indices.AddRange([a, a + 1, a + 2, a + 1, a + 3, a + 2]);
             }
-            indices.AddRange([first + 4, first + 5, first + 6]);
+            int last = first + (steps.Length - 1) * 2;
+            indices.AddRange([last, last + 1, last + 2]);
         }
         global::Godot.Collections.Array arrays = [];
         arrays.Resize((int)Mesh.ArrayType.Max);

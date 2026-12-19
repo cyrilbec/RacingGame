@@ -6,11 +6,13 @@ namespace RacingGame.Frontend.Scene;
 public sealed record GrassLayout(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
     float SparseDensityMeters, float FarDensity, int PointsPerSide, int BladesPerTuft, int Step)
 {
-    public static GrassLayout Default { get; } = new(6f, 80f, 3f, 5f, 9f, 25f, 0.15f, 48, 8, 16);
+    // Rayon de 50 m (80 avant le 2026-12-19) : au-delà, les brins font moins d'un pixel en 3440×1440 ; à Sebring, l'herbe coûtait 3,5 à 4 ms
+    // par image dans les virages 2-3 (survol hitch-lap -Fly).
+    public static GrassLayout Default { get; } = new(6f, 50f, 3f, 5f, 9f, 25f, 0.15f, 48, 8, 16);
 
     /// <summary>Au-delà de <c>EdgeStartMeters</c>, la densité décroît jusqu'à <c>EdgeDensity</c> (fraction) à <c>EdgeEndMeters</c> du bord du rayon.</summary>
-    public float EdgeStartMeters { get; init; } = 40f;
-    public float EdgeEndMeters { get; init; } = 70f;
+    public float EdgeStartMeters { get; init; } = 28f;
+    public float EdgeEndMeters { get; init; } = 45f;
     public float EdgeDensity { get; init; } = 0.06f;
 
     /// <summary>Loi de densité (0 à 1) à la distance <paramref name="meters"/> : palier lointain puis palier de bordure, produits.</summary>

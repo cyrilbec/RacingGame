@@ -237,7 +237,7 @@ internal static class FrontiereSceneScenarios
 
         // GrassBlades.cs ~19-24 : constantes de l'herbe.
         GrassLayout grass = GrassLayout.Default;
-        Require(grass.ChunkMeters == 6f && grass.RadiusMeters == 80f && grass.MarginMeters == 3f && grass.ShadowMeters == 5f
+        Require(grass.ChunkMeters == 6f && grass.RadiusMeters == 50f && grass.EdgeStartMeters == 28f && grass.EdgeEndMeters == 45f && grass.MarginMeters == 3f && grass.ShadowMeters == 5f
             && grass.FullDensityMeters == 9f && grass.SparseDensityMeters == 25f && grass.FarDensity == 0.15f && grass.EdgeDensity == 0.06f
             && grass.PointsPerSide == 48 && grass.BladesPerTuft == 8 && grass.Step == 16, "GrassLayout.Default");
 

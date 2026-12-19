@@ -76,7 +76,7 @@ internal sealed partial class GrassBlades : Node3D
     private readonly List<Vector2I> _leaving = [];
     private bool _finished;
     private float _densityScale = -1f;
-    private readonly ArrayMesh _tuft;
+    private readonly ArrayMesh _tuft, _lightTuft;
     private readonly bool _verge;
     private VergeField? _field;
     private readonly IGameSession _session;
@@ -94,6 +94,7 @@ internal sealed partial class GrassBlades : Node3D
         _session = session;
         _verge = style >= 2;
         _tuft = _verge ? CreateCurvedTuft() : CreateTuft();
+        _lightTuft = _verge ? CreateCurvedTuft(light: true) : CreateTuft(light: true);
         _byName = new Dictionary<string, ShaderMaterial>(materials);
         foreach (ShaderMaterial material in _byName.Values)
         {
@@ -188,6 +189,7 @@ internal sealed partial class GrassBlades : Node3D
         {
             float distance = Distance(cell, at);
             int bucket = Bucket(MathF.Min(1f, Density(distance) * (float)PresentationConstants.GrassDensityBoost * _densityScale));
+            if (bucket >= 0 && distance >= LightTuftMeters) bucket += Buckets;
             bool shadow = distance < ShadowMeters;
             foreach (Part part in parts)
             {
