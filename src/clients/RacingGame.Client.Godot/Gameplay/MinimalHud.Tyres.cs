@@ -23,7 +23,7 @@ public partial class MinimalHud
     private void PresentStatus(in FrameView view, string transmission, string? diagnostic)
     {
         string status = (view.Stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
-        if (Utf8TextCache.Changed(ref _statusShown, status)) _status!.Text = status;
+        if (!ReferenceEquals(_statusShown, status)) { _statusShown = status; _status!.Text = status; }
     }
 
     private void PresentTyreTexts(in FrameView view)
@@ -47,7 +47,9 @@ public partial class MinimalHud
             if (tempKey != _tempKey[i])
             {
                 _tempKey[i] = tempKey;
-                _tireTempLabels[i].Text = float.IsFinite(mean) ? $"{mean:0}°" : "—°";
+                _compose.Clear();
+                if (float.IsFinite(mean)) _compose.Append(mean, "0").Append('°'); else _compose.Append("—°");
+                _tireTempLabels[i].Text = _composed.Of(_compose);
             }
             if (!_tempColorSet[i] || _tempColor[i] != meanColor)
             {
@@ -63,9 +65,10 @@ public partial class MinimalHud
             if (wearKey != _wearKey[i])
             {
                 _wearKey[i] = wearKey;
-                string wearText = float.IsFinite(normalizedWear) ? $"{MathF.Round(normalizedWear * 100f):0}%" : "—%";
-                if (showFlat) wearText += string.Create(French, $" · plat {flatMm:0.0}");
-                _tireWearLabels[i].Text = wearText;
+                _compose.Clear();
+                if (float.IsFinite(normalizedWear)) _compose.Append(MathF.Round(normalizedWear * 100f), "0").Append('%'); else _compose.Append("—%");
+                if (showFlat) _compose.Append(" · plat ").Append(flatMm, "0.0", French);
+                _tireWearLabels[i].Text = _composed.Of(_compose);
             }
             if (!_flatSet[i] || _flatShown[i] != showFlat)
             {
@@ -80,8 +83,12 @@ public partial class MinimalHud
             frontWindowValid ? 1 : 0, rearWindowValid ? 1 : 0);
         if (optimalKey == _optimalKey) return;
         _optimalKey = optimalKey;
-        _tireOptimalLabel.Text = $"AV {(frontWindowValid ? $"{windowValues.X:0}–{windowValues.Y:0}" : "—")} · " +
-            $"AR {(rearWindowValid ? $"{windowValues.Z:0}–{windowValues.W:0}" : "—")} °C";
+        _compose.Clear().Append("AV ");
+        if (frontWindowValid) _compose.Append(windowValues.X, "0").Append('–').Append(windowValues.Y, "0"); else _compose.Append('—');
+        _compose.Append(" · AR ");
+        if (rearWindowValid) _compose.Append(windowValues.Z, "0").Append('–').Append(windowValues.W, "0"); else _compose.Append('—');
+        _compose.Append(" °C");
+        _tireOptimalLabel.Text = _composed.Of(_compose);
     }
 
     private void PresentAero(in TyresView tyres)
@@ -95,10 +102,10 @@ public partial class MinimalHud
         (int, int, int, int, int) key = (count, PercentOf(in tyres, 0, count), PercentOf(in tyres, 1, count), PercentOf(in tyres, 2, count), PercentOf(in tyres, 3, count));
         if (key == _aeroKey) return;
         _aeroKey = key;
-        string text = $"AÉRO  {tyres.AeroOpenings.X:P0}";
+        _compose.Clear().Append("AÉRO  ").Append(tyres.AeroOpenings.X, "P0");
         for (int index = 1; index < count; index++)
-            text += $"  ·  {tyres.AeroOpenings[index]:P0}";
-        _activeAero.Text = text;
+            _compose.Append("  ·  ").Append(tyres.AeroOpenings[index], "P0");
+        _activeAero.Text = _composed.Of(_compose);
     }
 
     private static int PercentOf(in TyresView tyres, int index, int count) =>
@@ -119,15 +126,20 @@ public partial class MinimalHud
         if (key == _powertrainKey) return;
         _powertrainKey = key;
         System.Globalization.CultureInfo fr = French;
-        string text = "";
+        _compose.Clear();
         if (p2p)
         {
-            string state = powertrain.PushToPassActive != 0 ? "ACTIF" : powertrain.PushToPassCooldownSeconds > 0f
-                ? string.Create(fr, $"attente {powertrain.PushToPassCooldownSeconds:0.0} s") : "prêt";
-            text = string.Create(fr, $"P2P  {powertrain.PushToPassRemainingSeconds:0.0} s · {state}");
+            _compose.Append("P2P  ").Append(powertrain.PushToPassRemainingSeconds, "0.0", fr).Append(" s · ");
+            if (powertrain.PushToPassActive != 0) _compose.Append("ACTIF");
+            else if (powertrain.PushToPassCooldownSeconds > 0f) _compose.Append("attente ").Append(powertrain.PushToPassCooldownSeconds, "0.0", fr).Append(" s");
+            else _compose.Append("prêt");
         }
         if (hybrid)
-            text += (text.Length > 0 ? "   " : "") + string.Create(fr, $"CHARGE  {powertrain.HybridEnergy01 * 100f:0} % ({powertrain.HybridEnergyKj:0} kJ) · {powertrain.HybridPowerKw:+0;-0;0} kW");
-        _powertrain.Text = text;
+        {
+            if (_compose.Length > 0) _compose.Append("   ");
+            _compose.Append("CHARGE  ").Append(powertrain.HybridEnergy01 * 100f, "0", fr).Append(" % (").Append(powertrain.HybridEnergyKj, "0", fr)
+                .Append(" kJ) · ").Append(powertrain.HybridPowerKw, "+0;-0;0", fr).Append(" kW");
+        }
+        _powertrain.Text = _composed.Of(_compose);
     }
 }

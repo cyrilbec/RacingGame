@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "RacingHostApi.h"
+#include "RacingHudTexts.h"
 #include "UObject/GCObject.h"
 
 class UCanvas;
@@ -120,6 +121,8 @@ private:
 	int32 Page = 0;
 	bool bChecker = false;
 	rg_dashboard_screen_view Screen = {};
+	/** Texte de chaque élément : recomposé seulement quand ses octets changent. */
+	FRacingHudTexts ElementTexts;
 	double Clock = 0.0;
 	double NoticeUntil = 0.0;
 	FString Notice;

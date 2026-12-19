@@ -65,14 +65,6 @@ namespace
 		return Box;
 	}
 
-	/** Texte UTF-8 d'un champ de 32 octets de l'image (terminé par 0, ou plein). */
-	FString Utf8Text(const uint8 (&Items)[32])
-	{
-		ANSICHAR Buffer[33] = {};
-		FMemory::Memcpy(Buffer, Items, 32);
-		return FString(UTF8_TO_TCHAR(Buffer));
-	}
-
 	// ---- Police sept segments : chiffres italiques en polygones.
 	constexpr float Slant = 0.12f;          // italique : décalage horizontal par unité de hauteur
 	constexpr float CellWidth = 0.5f;       // largeur d'une cellule, × hauteur
@@ -404,7 +396,7 @@ void FRacingDashScreen::DrawElement(FRacingDashPainter& P, const FRacingDashElem
 		break;
 	case EPrimitive::Text:
 	{
-		const FString Value = E.bFixedText ? E.FixedText : Utf8Text(View.text.items);
+		const FString& Value = E.bFixedText ? E.FixedText : ElementTexts.Utf8Indexed(E.Slot, View.text.items, sizeof(View.text.items));
 		if (Value.IsEmpty()) break;
 		// x = bord gauche, centre ou bord droit de la boîte de largeur w ; sans largeur, le texte part de x (comme Godot).
 		const EAlign Align = E.Width > 0.f ? ToAlign(E.Align) : EAlign::Left;

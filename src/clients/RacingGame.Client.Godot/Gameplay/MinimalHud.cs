@@ -31,7 +31,9 @@ public partial class MinimalHud : CanvasLayer
     private SuspensionHubView? _suspensionHub;
     private PanelContainer? _tirePanel;
     private Utf8TextCache _weatherText, _speedText, _rpmText, _gearText, _stageText, _fuelText, _steeringText, _roadWheelsText;
-    private string? _weatherShown, _speedShown, _rpmShown, _gearShown, _fuelShown, _stageSource, _steeringSource, _roadWheelsSource;
+    // Textes composés : un seul tampon et des chaînes réécrites sur place (ReusableText) ; plus aucune chaîne créée par image.
+    private readonly TextComposer _compose = new();
+    private readonly ReusableText _composed = new();
     private int _stageClockMinutes = -1;
 
     /// <summary>Suspension hub drawing: shown only on request, and then fed with the pose published by the solver. Hidden, nothing is read.</summary>
@@ -224,7 +226,7 @@ public partial class MinimalHud : CanvasLayer
         _weather.Visible = hud.WeatherVisible != 0;
         if (hud.WeatherVisible == 0) return;
         string weather = _weatherText.Read(in hud.Weather);
-        if (Utf8TextCache.Changed(ref _weatherShown, weather)) _weather.Text = weather;
+        if (_weatherText.Changed) _weather.Text = weather;
     }
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
@@ -245,10 +247,8 @@ public partial class MinimalHud : CanvasLayer
         if (_steeringLeft is not null) _steeringLeft.Value = Math.Max(0f, fraction);
         if (_steeringRight is not null) _steeringRight.Value = Math.Max(0f, -fraction);
         string steering = _steeringText.Read(in hud.Steering), roadWheels = _roadWheelsText.Read(in hud.RoadWheels);
-        if (_steeringAngle is null || (ReferenceEquals(steering, _steeringSource) && ReferenceEquals(roadWheels, _roadWheelsSource))) return;
-        _steeringSource = steering;
-        _roadWheelsSource = roadWheels;
-        _steeringAngle.Text = $"{steering} · {roadWheels}";
+        if (_steeringAngle is null || !(_steeringText.Changed | _roadWheelsText.Changed)) return;
+        _steeringAngle.Text = _composed.Of(_compose.Clear().Append(steering).Append(" · ").Append(roadWheels));
     }
 
     private static StyleBoxFlat Flat(Color color) => new() { BgColor = color, CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 };
@@ -262,6 +262,9 @@ public partial class MinimalHud : CanvasLayer
         return $"{minutes / 60:00}:{minutes % 60:00}";
     }
 
+    /// <summary>Même texte que <see cref="LocalClock"/>, ajouté au composeur sans créer de chaîne.</summary>
+    private static void AppendClock(TextComposer composer, int minutes) => composer.Append(minutes / 60, "00").Append(':').Append(minutes % 60, "00");
+
     private Color? _fuelColor;
 
     /// <summary>Fuel line published by the host; hidden when empty, orange while the low-fuel signal is active.</summary>
@@ -271,7 +274,7 @@ public partial class MinimalHud : CanvasLayer
         string text = _fuelText.Read(in hud.Fuel);
         _fuel.Visible = text.Length > 0;
         if (text.Length == 0) return;
-        if (Utf8TextCache.Changed(ref _fuelShown, text)) _fuel.Text = text;
+        if (_fuelText.Changed) _fuel.Text = text;
         // Nom en StringName conservé, couleur réécrite au changement seulement : aucune allocation par image.
         Color color = ToColor(hud.FuelColor);
         if (color == _fuelColor) return;
@@ -284,16 +287,21 @@ public partial class MinimalHud : CanvasLayer
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
         ref readonly HudView hud = ref view.Hud;
         string speed = _speedText.Read(in hud.Speed), rpm = _rpmText.Read(in hud.Rpm), gear = _gearText.Read(in hud.Gear);
-        if (Utf8TextCache.Changed(ref _speedShown, speed)) _speed.Text = speed;
-        if (Utf8TextCache.Changed(ref _rpmShown, rpm)) _rpm.Text = rpm;
-        if (Utf8TextCache.Changed(ref _gearShown, gear)) _gear.Text = gear;
+        if (_speedText.Changed) _speed.Text = speed;
+        if (_rpmText.Changed) _rpm.Text = rpm;
+        if (_gearText.Changed) _gear.Text = gear;
         string stageName = _stageText.Read(in hud.Stage);
         int clockMinutes = view.Sky.Mode == 1 ? (int)MathF.Round(view.Sky.LocalMinutes) % 1440 : -1;
-        if (!ReferenceEquals(stageName, _stageSource) || clockMinutes != _stageClockMinutes)
+        if (_stageText.Changed || clockMinutes != _stageClockMinutes)
         {
-            _stageSource = stageName;
             _stageClockMinutes = clockMinutes;
-            _stageLine.Text = clockMinutes < 0 ? stageName : $"{stageName}  {LocalClock(in view.Sky)}";
+            if (clockMinutes < 0) _stageLine.Text = stageName;
+            else
+            {
+                _compose.Clear().Append(stageName).Append("  ");
+                AppendClock(_compose, clockMinutes);
+                _stageLine.Text = _composed.Of(_compose);
+            }
         }
         PresentStatus(in view, transmission, diagnostic);
         PresentTyreTexts(in view);

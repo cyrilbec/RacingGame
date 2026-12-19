@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "RacingHostApi.h"
+#include "RacingHudTexts.h"
 #include "RacingHud.generated.h"
 
 /** Vitesse en km/h et tick physique de l'hôte (lus sur la voiture du joueur). */
@@ -21,6 +22,8 @@ public:
 	void ReplayRestart();
 
 private:
+	/** Textes composés du HUD, recomposés seulement quand la valeur affichée change. */
+	FRacingHudTexts Texts;
 	/** Échantillons FFB copiés une fois par image dans ce tableau préalloué (panneau visible seulement). */
 	TArray<rg_ffb_sample> FfbSamples;
 	/** Angle accumulé des roues (rad) pour les rayons des suspensions ; avance seulement quand le dessin est visible. */

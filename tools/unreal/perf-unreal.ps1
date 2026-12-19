@@ -8,6 +8,12 @@ param(
     [ValidateRange(5, 600)][int]$Seconds = 40,
     # Reglages imposes « nom=valeur|nom=valeur » (memes noms que perf-ablation.ps1 -Set, ex. resolution_scale=100).
     [string]$Set = '',
+    # UObject crees en course (apres la chauffe : 2 fenetres de 5 s) au-dela duquel la mesure echoue (code 1). Le defaut est impératif (zero).
+    [ValidateRange(0, 1000000)][int]$AllocBudgetObjets = 0,
+    # Autorise une session Bureau a distance : le decompte des UObject n'en depend pas, mais les temps d'image n'ont aucune valeur (RDP a 32 Hz).
+    [switch]$BureauADistance,
+    # Ne lance pas prepare.ps1 (build, imports) : le contenu et les binaires existants sont pris tels quels.
+    [switch]$SansPreparation,
     [Parameter(Mandatory = $true)][string]$Tag
 )
 
@@ -31,12 +37,14 @@ function Get-Mediane([double[]]$valeurs) {
 
 try {
     $session = (& qwinsta 2>$null | Out-String)
-    if ($session -notmatch '(?m)^\s*>console') {
+    if ($session -notmatch '(?m)^\s*>console' -and -not $BureauADistance) {
         Write-Host 'Session non console (qwinsta ne montre pas >console) : mesure refusee.'
         exit 1
     }
-    & (Join-Path $PSScriptRoot 'prepare.ps1')
-    if ($LASTEXITCODE -ne 0) { throw 'prepare.ps1 a echoue.' }
+    if (-not $SansPreparation) {
+        & (Join-Path $PSScriptRoot 'prepare.ps1')
+        if ($LASTEXITCODE -ne 0) { throw 'prepare.ps1 a echoue.' }
+    }
     $racine = & (Join-Path $PSScriptRoot 'find-unreal.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Moteur Unreal introuvable (find-unreal.ps1).' }
     $editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor.exe'
@@ -90,8 +98,16 @@ try {
     function Get-Champ([string]$nom) { Get-Mediane @($mesurees | ForEach-Object { if ($_ -match "$nom=([-0-9.]+)") { [double]::Parse($Matches[1], $inv) } }) }
     $champs = [ordered]@{ image_ms = 'image_ms'; p99_ms = 'p99_ms'; gpu_ms = 'gpu_ms'; ecran_pct = 'ecran_pct'; cpu_jeu_ms = 'cpu_jeu_ms'; cpu_rendu_ms = 'cpu_rendu_ms'; cpu_rhi_ms = 'cpu_rhi_ms' }
     $sortie = 'PERF-UNREAL ' + (($champs.Keys | ForEach-Object { "$_=" + (Get-Champ $champs[$_]).ToString('0.###', $inv) }) -join ' ') + ' vue=cockpit'
-    Set-Content -LiteralPath $resultat -Value @($sortie, "fenetres=$($mesurees.Count) tag=$Tag qualite=$Quality resolution=$Resolution reglages=$Set") -Encoding ascii
+    # Objets Unreal crees depuis la fin de la chauffe (RG_PERF crees_en_course, cumulatif) : la derniere fenetre mesuree porte le total.
+    $dernier = $mesurees[-1]
+    $crees = if ($dernier -match 'crees_en_course=(-?\d+)') { [int64]$Matches[1] } else { -1 }
+    $vivants = if ($dernier -match 'uobjets=(\d+)') { [int64]$Matches[1] } else { -1 }
+    $alloc = "ALLOC  $($mesurees.Count * 5) s de course  UObject crees $crees (budget $AllocBudgetObjets)  vivants $vivants"
+    Set-Content -LiteralPath $resultat -Value @($sortie, $alloc, "fenetres=$($mesurees.Count) tag=$Tag qualite=$Quality resolution=$Resolution reglages=$Set") -Encoding ascii
     Write-Host $sortie
+    Write-Host $alloc
+    if ($crees -lt 0) { Write-Host 'FAIL  decompte des UObject absent du journal (RG_PERF crees_en_course).'; exit 1 }
+    if ($crees -gt $AllocBudgetObjets) { Write-Host "FAIL  $crees UObject crees en course (budget $AllocBudgetObjets) : voir RacingGame.log, NewObject/SpawnActor en conduite."; exit 1 }
 }
 catch {
     Write-Host $_.Exception.Message

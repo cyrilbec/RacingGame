@@ -14,6 +14,8 @@
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UObjectArray.h"
+#include <atomic>
 #include "Components/PostProcessComponent.h"
 #include "RHI.h"
 #include "RacingHostSubsystem.h"
@@ -34,6 +36,22 @@ namespace
 	double GWindowSeconds = 0.0;
 	double GGpuMsSum = 0.0;
 	double GCpuGameSum = 0.0, GCpuRenderSum = 0.0, GCpuRhiSum = 0.0;
+
+	/**
+	 * Objets Unreal créés pendant la conduite : le décompte part de la fin de la chauffe (WarmupWindows fenêtres de 5 s, comme les
+	 * fenêtres ignorées par tools/unreal/perf-unreal.ps1) ; un objet créé puis ramassé est compté (le nombre d'objets vivants ne le montre pas).
+	 */
+	constexpr int32 WarmupWindows = 2;
+	class FCreationCounter final : public FUObjectArray::FUObjectCreateListener
+	{
+	public:
+		virtual void NotifyUObjectCreated(const UObjectBase*, int32) override { Created.fetch_add(1, std::memory_order_relaxed); }
+		virtual void OnUObjectArrayShutdown() override { GUObjectArray.RemoveUObjectCreateListener(this); }
+		std::atomic<int64> Created{ 0 };
+	};
+	FCreationCounter* GCreations = nullptr;
+	int64 GCreatedAtWarmupEnd = 0;
+	int32 GWindows = 0;
 
 	/**
 	 * Latence Reflex (ms) lue par la bibliothèque Blueprint de Streamline (UStreamlineLibraryReflex, greffon facultatif),
@@ -167,7 +185,15 @@ namespace RacingPerf
 		GCpuGameSum += FPlatformTime::ToMilliseconds(GGameThreadTime);
 		GCpuRenderSum += FPlatformTime::ToMilliseconds(GRenderThreadTime);
 		GCpuRhiSum += FPlatformTime::ToMilliseconds(GRHIThreadTime);
+		if (!GCreations)
+		{
+			GCreations = new FCreationCounter;
+			GUObjectArray.AddUObjectCreateListener(GCreations);
+		}
 		if (GWindowSeconds < 5.0) return;
+		if (++GWindows == WarmupWindows) GCreatedAtWarmupEnd = GCreations->Created.load(std::memory_order_relaxed);
+		// -1 pendant la chauffe ; ensuite, objets créés depuis la fin de la chauffe.
+		const int64 CreatedInRace = GWindows >= WarmupWindows ? GCreations->Created.load(std::memory_order_relaxed) - GCreatedAtWarmupEnd : -1;
 
 		const int32 Count = GFrameMs.Num();
 		GFrameMs.Sort();
@@ -181,10 +207,11 @@ namespace RacingPerf
 				StreamlineLatencyMs(TEXT("GetGameLatencyInMs")), StreamlineLatencyMs(TEXT("GetRenderLatencyInMs")));
 
 		const UGameUserSettings* User = bGPerfHdr && GEngine ? GEngine->GetGameUserSettings() : nullptr;
-		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f cpu_jeu_ms=%.3f cpu_rendu_ms=%.3f cpu_rhi_ms=%.3f %s reflex=%d dynres=%d megalights=%d hdr=%d"),
+		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f cpu_jeu_ms=%.3f cpu_rendu_ms=%.3f cpu_rhi_ms=%.3f %s reflex=%d dynres=%d megalights=%d hdr=%d uobjets=%d crees_en_course=%lld"),
 			Count, GWindowSeconds * 1000.0 / Count, P99, GGpuMsSum / Count, ScreenPercent(),
 			GCpuGameSum / Count, GCpuRenderSum / Count, GCpuRhiSum / Count, *Latency,
-			GPerfReflex, DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), User ? User->GetCurrentHDRDisplayNits() : 0);
+			GPerfReflex, DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), User ? User->GetCurrentHDRDisplayNits() : 0,
+			GUObjectArray.GetObjectArrayNumMinusAvailable(), static_cast<long long>(CreatedInRace));
 
 		GFrameMs.Reset();
 		GWindowSeconds = 0.0;

@@ -6,8 +6,9 @@ param(
     [double]$ThresholdMs = 50,
     [double]$FailMs = 250,
     # Allocations managees du fil principal tolerees en course (Ko/s, apres 5 s de roulage ; 0 : aucune, ni collection). Cliquet : 18,8 Ko/s
-    # mesures a Sebring le 2026-12-19, reste des textes du HUD ; a baisser quand ils n'allouent plus.
-    [double]$AllocBudgetKbps = 24,
+    # mesures a Sebring le 2026-12-19 ; textes du HUD supprimes (0,5 a 0,9 Ko/s), reste GameHost.UpdateAudio (une cinquantaine de Ko
+    # par a-coup, quelques fois par tour, hors client) : 2 Ko/s ; a baisser quand l'audio n'alloue plus.
+    [double]$AllocBudgetKbps = 2,
     [double]$WarmupSeconds = 15,
     [string[]]$Off,
     [switch]$ColdCache,

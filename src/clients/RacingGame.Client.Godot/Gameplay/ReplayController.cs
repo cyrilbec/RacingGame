@@ -21,7 +21,8 @@ internal partial class ReplayController : CanvasLayer
     private HudView _hud;
     private bool _hasFrame;
     private Utf8TextCache _replayStatusText, _replayWarningText, _replayHelpText;
-    private string? _statusShown, _warningShown, _helpShown;
+    private string? _warningShown;
+    private bool _warningFromVerdict;
     private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
@@ -133,12 +134,26 @@ internal partial class ReplayController : CanvasLayer
     {
         if (_statusLabel is null) return;
         string status = _replayStatusText.Read(in _hud.ReplayStatus);
-        if (Utf8TextCache.Changed(ref _statusShown, status)) _statusLabel.Text = status;
+        if (_replayStatusText.Changed) _statusLabel.Text = status;
         // Avant la première trame publiée par l'hôte (la boucle physique n'a pas encore produit de pas), le verdict vient du fichier.
-        string warning = _hasFrame ? _replayWarningText.Read(in _hud.ReplayWarning) : _playback.ReplayVerdictMessage;
-        if (Utf8TextCache.Changed(ref _warningShown, warning)) _warning.Text = warning;
+        string warning;
+        bool warningChanged;
+        if (_hasFrame)
+        {
+            warning = _replayWarningText.Read(in _hud.ReplayWarning);
+            warningChanged = _replayWarningText.Changed || _warningFromVerdict;
+            _warningFromVerdict = false;
+        }
+        else
+        {
+            warning = _playback.ReplayVerdictMessage;
+            warningChanged = !_warningFromVerdict || !ReferenceEquals(warning, _warningShown);
+            _warningFromVerdict = true;
+            _warningShown = warning;
+        }
+        if (warningChanged) _warning.Text = warning;
         string help = _replayHelpText.Read(in _hud.ReplayHelp);
-        if (Utf8TextCache.Changed(ref _helpShown, help)) _helpLabel.Text = help;
+        if (_replayHelpText.Changed) _helpLabel.Text = help;
         bool ended = _hud.ReplayEnded != 0;
         _endLabel.Visible = ended;
         if (ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";

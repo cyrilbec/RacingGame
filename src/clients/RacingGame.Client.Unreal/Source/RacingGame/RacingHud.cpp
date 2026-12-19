@@ -1,5 +1,6 @@
 #include "RacingGameStrict.h"
 #include "RacingHud.h"
+#include "RacingHudTexts.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -58,6 +59,14 @@ namespace
 	const FLinearColor ColPedal[4] = { FLinearColor(0.40f, 0.82f, 0.50f), FLinearColor(0.91f, 0.43f, 0.36f), FLinearColor(0.45f, 0.68f, 0.91f), FLinearColor(0.91f, 0.70f, 0.36f) };
 	const FString PedalNames[4] = { TEXT("GAZ"), TEXT("FREIN"), TEXT("EMBR."), TEXT("MAIN") };
 	const FString TireNames[4] = { TEXT("AVG"), TEXT("AVD"), TEXT("ARG"), TEXT("ARD") };
+	// Textes fixes : construits une fois (un littéral passé à une fonction qui attend une FString en crée une à chaque appel).
+	const FString TransmissionNames[3] = { TEXT("Automatique"), TEXT("Séquentielle"), TEXT("Boîte en H") };
+	const FString PhysicsInactiveText(TEXT("Physique inactive"));
+	const FString TireTitleText(TEXT("PNEUS · TEMPÉRATURE / USURE"));
+	const FString TireLegendText(TEXT("I/C/E int./centre/ext. · max par bande · bleu froid → vert optimal → rouge chaud"));
+	const FString SteeringTitleText(TEXT("VOLANT"));
+	const FString ReplayEndedTitleText(TEXT("Replay terminé"));
+	const FString ReplayEndedHintText(TEXT("Retour arrière ou R pour revoir"));
 
 	enum class EHudAlign : uint8 { Left, Center, Right };
 
@@ -848,14 +857,16 @@ namespace
 	}
 
 	/** Bandeau du rejeu : état, avertissement et aide ; fin de rejeu au centre. Textes publiés par l'hôte. */
-	void DrawReplayBanner(const FHudPainter& P, float W, float H, const rg_frame_view& V)
+	void DrawReplayBanner(const FHudPainter& P, float W, float H, const rg_frame_view& V, FRacingHudTexts& Texts)
 	{
 		if (V.replay.active == 0) return;
-		const FString Status = Utf8Field(V.hud.replay_status.items);
-		const FString Warning = Utf8Field(V.hud.replay_warning.items);
-		const FString Help = Utf8Field(V.hud.replay_help.items);
+		const FString& Status = Texts.Utf8(FRacingHudTexts::EField::ReplayStatus, V.hud.replay_status.items);
+		const FString& Warning = Texts.Utf8(FRacingHudTexts::EField::ReplayWarning, V.hud.replay_warning.items);
+		const FString& Help = Texts.Utf8(FRacingHudTexts::EField::ReplayHelp, V.hud.replay_help.items);
 		const float Width = P.Px(600.f), Left = (W - Width) * 0.5f, Top = P.Px(12.f), Pad = P.Px(14.f);
-		const TArray<FString> WarningLines = Warning.IsEmpty() ? TArray<FString>() : P.Wrap(Warning, 13.f, P.Px(560.f));
+		static const TArray<FString> NoLines;
+		const TArray<FString>& WarningLines = Warning.IsEmpty() ? NoLines
+			: Texts.Wrapped(FRacingHudTexts::EWrap::ReplayWarning, Warning, P.Px(560.f), [&] { return P.Wrap(Warning, 13.f, P.Px(560.f)); });
 		const float Height = P.Px(8.f) + P.Px(26.f) + WarningLines.Num() * P.Px(18.f) + (Help.IsEmpty() ? 0.f : P.Px(18.f)) + P.Px(8.f);
 		P.Rect(ColPanel, Left, Top, Width, Height);
 		float Y = Top + P.Px(8.f);
@@ -869,8 +880,8 @@ namespace
 		if (!Help.IsEmpty()) P.Text(Help, Left + Pad, Y, 12.f, ColGrey);
 		if (V.hud.replay_ended != 0)
 		{
-			P.Text(TEXT("Replay terminé"), W * 0.5f, H * 0.5f - P.Px(42.f), 34.f, ColWhite, EHudAlign::Center, true);
-			P.Text(TEXT("Retour arrière ou R pour revoir"), W * 0.5f, H * 0.5f + P.Px(4.f), 34.f, ColWhite, EHudAlign::Center, true);
+			P.Text(ReplayEndedTitleText, W * 0.5f, H * 0.5f - P.Px(42.f), 34.f, ColWhite, EHudAlign::Center, true);
+			P.Text(ReplayEndedHintText, W * 0.5f, H * 0.5f + P.Px(4.f), 34.f, ColWhite, EHudAlign::Center, true);
 		}
 	}
 
@@ -970,11 +981,7 @@ void ARacingHud::DrawHUD()
 	if (V.pause_state == RG_PAUSE_RUNNING) RacingPerf::Sample(static_cast<float>(FApp::GetDeltaTime()));   // conduite seule
 
 	// Bandeau de pause (MinimalHud.PresentPause).
-	FString Pause;
-	if (V.pause_state == RG_PAUSE_PAUSED) Pause = TEXT("Pause — Échap : reprendre · Maj+Échap : quitter");
-	else if (V.pause_state == RG_PAUSE_RESUMING) Pause = FString::Printf(TEXT("Reprise dans %d"), FMath::CeilToInt(V.resume_countdown));
-	else if (V.pause_state == RG_PAUSE_IN_LAUNCHER) Pause = TEXT("Pause — réglages dans le launcher");
-	P.Text(Pause, W * 0.5f, P.Px(160.f), 28.f, ColWhite, EHudAlign::Center, true);
+	P.Text(Texts.Pause(V.pause_state, V.resume_countdown), W * 0.5f, P.Px(160.f), 28.f, ColWhite, EHudAlign::Center, true);
 
 	// Bandeau de panne (MinimalHud.ShowFault) : état de la simulation arrêtée.
 	if (V.health.faulted != 0)
@@ -986,7 +993,7 @@ void ARacingHud::DrawHUD()
 	}
 
 	// Rejeu, suspensions, télémétrie FFB : données publiées seulement.
-	DrawReplayBanner(P, W, H, V);
+	DrawReplayBanner(P, W, H, V, Texts);
 	if (V.inputs.suspension_hub_visible != 0 && V.dynamics.hub.present != 0)
 		DrawHubSuspension(P, W, V, SpinRadians, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);
 	if (V.telemetry_panel_visible != 0)
@@ -1001,51 +1008,31 @@ void ARacingHud::DrawHUD()
 	{
 		const rg_stage_view& Stage = V.stage;
 		const bool bSimulation = (Stage.flags & 4) != 0;
-		const FString Transmission = V.transmission == 1 ? TEXT("Séquentielle") : V.transmission == 2 ? TEXT("Boîte en H") : TEXT("Automatique");
-		const FString Diagnostic = Utf8Field(V.gear_diagnostic.items);
-		const FString Status = !bSimulation ? TEXT("Physique inactive") : Diagnostic.IsEmpty() ? Transmission : Diagnostic;
+		const FString& Diagnostic = Texts.Utf8(FRacingHudTexts::EField::GearDiagnostic, V.gear_diagnostic.items);
+		const FString& Transmission = TransmissionNames[V.transmission == 1 || V.transmission == 2 ? V.transmission : 0];
+		const FString& Status = !bSimulation ? PhysicsInactiveText : Diagnostic.IsEmpty() ? Transmission : Diagnostic;
 
-		const float Openings[4] = { V.tyres.aero_openings.x, V.tyres.aero_openings.y, V.tyres.aero_openings.z, V.tyres.aero_openings.w };
-		FString Aero;
-		if (V.tyres.aero_count > 0)
-		{
-			Aero = FString::Printf(TEXT("AÉRO  %.0f %%"), Openings[0] * 100.f);
-			for (int32 Index = 1; Index < V.tyres.aero_count && Index < 4; ++Index)
-				Aero += FString::Printf(TEXT("  ·  %.0f %%"), Openings[Index] * 100.f);
-		}
+		const FString& Aero = Texts.Aero(V.tyres);
+		const FString& Fuel = Texts.Utf8(FRacingHudTexts::EField::Fuel, V.hud.fuel.items);
+		static const FString NoText;
+		const FString& Weather = V.hud.weather_visible != 0 ? Texts.Utf8(FRacingHudTexts::EField::Weather, V.hud.weather.items) : NoText;
 
-		const FString Fuel = Utf8Field(V.hud.fuel.items);
-		const FString Weather = V.hud.weather_visible != 0 ? Utf8Field(V.hud.weather.items) : FString();
-
-		struct FRow { FString Text; float Size; FLinearColor Color; };
-		TArray<FRow> Rows;
-		Rows.Add({ Utf8Field(V.hud.speed.items), 28.f, ColWhite });
-		Rows.Add({ Utf8Field(V.hud.rpm.items), 16.f, ColAmber });
-		Rows.Add({ Utf8Field(V.hud.gear.items), 16.f, ColAmber });
+		// Lignes par référence : aucune copie de chaîne par image ; pas de tas pour une dizaine de lignes.
+		struct FRow { const FString* Text; float Size; FLinearColor Color; };
+		TArray<FRow, TInlineAllocator<16>> Rows;
+		Rows.Add({ &Texts.Utf8(FRacingHudTexts::EField::Speed, V.hud.speed.items), 28.f, ColWhite });
+		Rows.Add({ &Texts.Utf8(FRacingHudTexts::EField::Rpm, V.hud.rpm.items), 16.f, ColAmber });
+		Rows.Add({ &Texts.Utf8(FRacingHudTexts::EField::Gear, V.hud.gear.items), 16.f, ColAmber });
 		// Heure locale du circuit (mode Date seulement), même ligne que la spéciale : HH:mm arrondi à la minute.
-		FString StageText = Utf8Field(V.hud.stage.items);
-		if (V.sky.mode == 1)
-		{
-			const int32 ClockMinutes = FMath::RoundToInt(V.sky.local_minutes) % 1440;
-			StageText += FString::Printf(TEXT("  %02d:%02d"), ClockMinutes / 60, ClockMinutes % 60);
-		}
-		Rows.Add({ StageText, 16.f, ColMint });
-		for (const FString& Part : P.Wrap(Status, 12.f, P.Px(282.f))) Rows.Add({ Part, 12.f, ColGrey });
-		if (!Aero.IsEmpty()) Rows.Add({ Aero, 11.f, ColSky });
-		if (!Fuel.IsEmpty()) Rows.Add({ Fuel, 12.f, HudColor(V.hud.fuel_color) });
+		Rows.Add({ &Texts.StageLine(V.hud.stage, V.sky.mode == 1 ? FMath::RoundToInt(V.sky.local_minutes) % 1440 : -1), 16.f, ColMint });
+		for (const FString& Part : Texts.Wrapped(FRacingHudTexts::EWrap::Status, Status, P.Px(282.f), [&] { return P.Wrap(Status, 12.f, P.Px(282.f)); }))
+			Rows.Add({ &Part, 12.f, ColGrey });
+		if (!Aero.IsEmpty()) Rows.Add({ &Aero, 11.f, ColSky });
+		if (!Fuel.IsEmpty()) Rows.Add({ &Fuel, 12.f, HudColor(V.hud.fuel_color) });
 		// Push-to-pass et charge hybride publiés par l'hôte ; ligne absente sans ces blocs.
-		const rg_powertrain_view& Power = V.powertrain;
-		FString Powertrain;
-		if (Power.push_to_pass_present != 0)
-		{
-			const FString State = Power.push_to_pass_active != 0 ? FString(TEXT("ACTIF"))
-				: Power.push_to_pass_cooldown_seconds > 0.f ? FrNumber(FString::Printf(TEXT("attente %.1f s"), Power.push_to_pass_cooldown_seconds)) : FString(TEXT("prêt"));
-			Powertrain = FrNumber(FString::Printf(TEXT("P2P  %.1f s · %s"), Power.push_to_pass_remaining_seconds, *State));
-		}
-		if (Power.hybrid_present != 0)
-			Powertrain += (Powertrain.IsEmpty() ? TEXT("") : TEXT("   ")) + FString::Printf(TEXT("CHARGE  %.0f %% (%.0f kJ) · %+.0f kW"), Power.hybrid_energy01 * 100.f, Power.hybrid_energy_kj, Power.hybrid_power_kw);
-		if (!Powertrain.IsEmpty()) Rows.Add({ Powertrain, 11.f, ColAmber });
-		if (!Weather.IsEmpty()) Rows.Add({ Weather, 12.f, ColSky });
+		const FString& Powertrain = Texts.Powertrain(V.powertrain);
+		if (!Powertrain.IsEmpty()) Rows.Add({ &Powertrain, 11.f, ColAmber });
+		if (!Weather.IsEmpty()) Rows.Add({ &Weather, 12.f, ColSky });
 
 		const float PanelX = P.Px(18.f), PanelY = P.Px(18.f);
 		float Content = 0.f;
@@ -1056,7 +1043,7 @@ void ARacingHud::DrawHUD()
 		float RowY = PanelY + P.Px(9.f);
 		for (const FRow& Row : Rows)
 		{
-			P.Text(Row.Text, PanelX + P.Px(14.f), RowY, Row.Size, Row.Color);
+			P.Text(*Row.Text, PanelX + P.Px(14.f), RowY, Row.Size, Row.Color);
 			RowY += P.Px(Row.Size + 5.f + 4.f);
 		}
 	}
@@ -1066,7 +1053,7 @@ void ARacingHud::DrawHUD()
 	{
 		const float PanelX = W - P.Px(292.f), PanelY = H - P.Px(214.f);
 		P.Rect(ColTirePanel, PanelX, PanelY, P.Px(274.f), P.Px(196.f));
-		P.Text(TEXT("PNEUS · TEMPÉRATURE / USURE"), PanelX + P.Px(10.f), PanelY + P.Px(7.f), 11.f, ColTireTitle);
+		P.Text(TireTitleText, PanelX + P.Px(10.f), PanelY + P.Px(7.f), 11.f, ColTireTitle);
 
 		const bool bMeans = (V.tyres.presence & 1) != 0, bWear = (V.tyres.presence & (1 << 2)) != 0;
 		const bool bCells = (V.tyres.presence & (1 << 4)) != 0, bFlat = (V.tyres.presence & (1 << 5)) != 0;
@@ -1091,21 +1078,19 @@ void ARacingHud::DrawHUD()
 			const float Mean = bMeans ? Temps[Wheel] : NotANumber;
 			const bool bMeanValid = FMath::IsFinite(Mean);
 			const FLinearColor MeanColor = HudColor(V.hud.tire_tiles.items[Wheel]);
-			P.Text(bMeanValid ? FString::Printf(TEXT("%.0f°"), Mean) : TEXT("—°"), PanelX + P.Px(148.f), RowY + P.Px(9.f), 9.f, MeanColor, EHudAlign::Right);
+			P.Text(Texts.TyreTemperature(Wheel, bMeanValid ? Mean : NotANumber), PanelX + P.Px(148.f), RowY + P.Px(9.f), 9.f, MeanColor, EHudAlign::Right);
 
 			const float Wear = bWear && FMath::IsFinite(Wears[Wheel]) ? FMath::Clamp(Wears[Wheel], 0.f, 1.f) : NotANumber;
 			const float FlatMm = bFlat && FMath::IsFinite(Flats[Wheel]) ? Flats[Wheel] : NotANumber;
 			const bool bShowFlat = FlatMm > 0.1f;
-			FString WearText = FMath::IsFinite(Wear) ? FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Wear * 100.f)) : TEXT("—%");
-			if (bShowFlat) WearText += FrNumber(FString::Printf(TEXT(" · plat %.1f"), FlatMm));
+			bool bShowFlatText = false;
+			const FString& WearText = Texts.TyreWear(Wheel, Wear, FlatMm, bShowFlatText);
 			P.Text(WearText, PanelX + P.Px(192.f), RowY + P.Px(9.f), 9.f, bShowFlat ? ColOrange : ColWear, EHudAlign::Right);
 		}
 
 		const float OptimalY = PanelY + P.Px(162.f);
-		const FString Front = bFrontWindow ? FString::Printf(TEXT("%.0f–%.0f"), Optimal[0], Optimal[1]) : FString(TEXT("—"));
-		const FString Rear = bRearWindow ? FString::Printf(TEXT("%.0f–%.0f"), Optimal[2], Optimal[3]) : FString(TEXT("—"));
-		P.Text(FString::Printf(TEXT("AV %s · AR %s °C"), *Front, *Rear), PanelX + P.Px(10.f), OptimalY, 8.f, ColOptimal);
-		P.Text(TEXT("I/C/E int./centre/ext. · max par bande · bleu froid → vert optimal → rouge chaud"), PanelX + P.Px(10.f), OptimalY + P.Px(14.f), 7.f, ColLegend);
+		P.Text(Texts.OptimalWindows(bFrontWindow, bRearWindow, Optimal), PanelX + P.Px(10.f), OptimalY, 8.f, ColOptimal);
+		P.Text(TireLegendText, PanelX + P.Px(10.f), OptimalY + P.Px(14.f), 7.f, ColLegend);
 	}
 
 	// Barres de commande, bas centre (InputBars) : volant, pédales. Visibles seulement avec l'aide aux commandes.
@@ -1115,7 +1100,7 @@ void ARacingHud::DrawHUD()
 		const float Fraction = V.hud.steering_fraction * 100.f;
 		const float StartX = CenterX - P.Px(77.f);
 
-		P.Text(TEXT("VOLANT"), StartX, TopY + P.Px(2.f), 9.f, ColWhite);
+		P.Text(SteeringTitleText, StartX, TopY + P.Px(2.f), 9.f, ColWhite);
 		const float LeftBarX = StartX + P.Px(48.f), RightBarX = StartX + P.Px(106.f);
 		P.Rect(ColBarBack, LeftBarX, TopY + P.Px(4.f), P.Px(48.f), P.Px(10.f));
 		P.Rect(ColBarBack, RightBarX, TopY + P.Px(4.f), P.Px(48.f), P.Px(10.f));
@@ -1124,7 +1109,7 @@ void ARacingHud::DrawHUD()
 		P.Rect(ColSteeringBar, RightBarX, TopY + P.Px(4.f), P.Px(RightFill), P.Px(10.f));
 		P.Rect(ColCenterMark, StartX + P.Px(100.f), TopY + P.Px(2.f), P.Px(2.f), P.Px(14.f));
 
-		P.Text(Utf8Field(V.hud.steering.items) + TEXT(" · ") + Utf8Field(V.hud.road_wheels.items),
+		P.Text(Texts.SteeringLine(V.hud),
 			CenterX, TopY + P.Px(23.f), 9.f, ColSteering, EHudAlign::Center);
 
 		const float PedalValues[4] = { V.inputs.throttle01, V.inputs.brake01, V.inputs.clutch01, V.inputs.handbrake01 };

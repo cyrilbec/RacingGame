@@ -36,7 +36,7 @@ public partial class MinimalHud
         {
             1 => "Pause — Échap : reprendre · Maj+Échap : quitter",
             3 => "Pause — réglages dans le launcher",
-            _ => $"Reprise dans {key - 100}"
+            _ => _composed.Of(_compose.Clear().Append("Reprise dans ").Append(key - 100))
         };
         _pauseBanner.Show();
     }
