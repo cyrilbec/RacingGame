@@ -99,6 +99,11 @@ int32 ARacingGrass::AddSurface(UMaterialInterface* BladeMaterial, const TArray<F
 void ARacingGrass::BeginPlay()
 {
 	Super::BeginPlay();
+	Prepare();
+}
+
+void ARacingGrass::Prepare()
+{
 	auto ToGodot = [](const FVector3f& P) { return FVector3f(P.Y * 0.01f, P.Z * 0.01f, -P.X * 0.01f); };
 	if (!DensityByDistance.IsEmpty())
 	{
@@ -149,9 +154,20 @@ void ARacingGrass::BeginPlay()
 				for (int32 X = Low.X; X <= High.X; ++X) Cells.FindOrAdd(FIntPoint(X, Z)).Add(Id);
 		}
 	}
+	MaxSurfacesPerCell = 0;
+	for (const TPair<FIntPoint, TArray<int32>>& Pair : Cells)
+	{
+		TBitArray<> Seen(false, Surfaces.Num());
+		int32 Distinct = 0;
+		for (const int32 Id : Pair.Value)
+			if (!Seen[Triangles[Id].Surface]) { Seen[Triangles[Id].Surface] = true; ++Distinct; }
+		MaxSurfacesPerCell = FMath::Max(MaxSurfacesPerCell, Distinct);
+		if (MaxSurfacesPerCell == Surfaces.Num()) break;
+	}
 	if (!Tuft) UE_LOG(LogRacingRender, Error, TEXT("RG_GRASS maillage de touffe absent (tools/unreal/build-materials.ps1 puis import-content.ps1)"));
 	UE_LOG(LogRacingRender, Log, TEXT("RG_GRASS materiaux=%d triangles=%d paves_possibles=%d uv_touffe=%d"), Surfaces.Num(), Triangles.Num(), Cells.Num(),
 		Tuft ? Tuft->GetNumTexCoords(0) : 0);
+	Prewarm();
 }
 
 void ARacingGrass::Tick(float DeltaSeconds)
@@ -342,6 +358,55 @@ UInstancedStaticMeshComponent* ARacingGrass::Take()
 		Component->SetVisibility(true);
 		return Component;
 	}
+	// Filet : la réserve dimensionnée au chargement aurait dû suffire.
+	if (bPoolReady && RuntimeCreations++ == 0)
+		UE_LOG(LogRacingRender, Warning, TEXT("RG_GRASS reserve epuisee : composant cree en course (reserve=%d)"), PoolTarget);
+	return MakeComponent();
+}
+
+int32 ARacingGrass::MaxChunksInReach() const
+{
+	if (ChunkMeters <= 0.f) return 0;
+	// Caméra dans un pavé de fraction (Fx, Fz) : pavés dont la distance est au plus rayon + marge. Échantillonnage des fractions, avec une marge d'un pas.
+	constexpr int32 Steps = 8;
+	const float Reach = (RadiusMeters + ReleaseMarginMeters) / ChunkMeters + 1.f / Steps;
+	const int32 Span = FMath::CeilToInt32(Reach) + 1;
+	auto Gap = [](int32 Offset, float Fraction) { return FMath::Max3(0.f, Offset - Fraction, Fraction - (Offset + 1)); };
+	int32 Best = 0;
+	for (int32 A = 0; A <= Steps; ++A)
+		for (int32 B = 0; B <= Steps; ++B)
+		{
+			int32 Count = 0;
+			for (int32 Z = -Span; Z <= Span; ++Z)
+				for (int32 X = -Span; X <= Span; ++X)
+				{
+					const float Dx = Gap(X, float(A) / Steps), Dz = Gap(Z, float(B) / Steps);
+					if (Dx * Dx + Dz * Dz <= Reach * Reach) ++Count;
+				}
+			Best = FMath::Max(Best, Count);
+		}
+	return FMath::Min(Best, Cells.Num());
+}
+
+void ARacingGrass::Prewarm()
+{
+	if (!Tuft || Surfaces.IsEmpty() || Cells.IsEmpty() || ChunkMeters <= 0.f) return;
+	PoolTarget = MaxChunksInReach() * MaxSurfacesPerCell * Bands;
+	const double Start = FPlatformTime::Seconds();
+	Pool.Reserve(PoolTarget);
+	while (Pool.Num() < PoolTarget)
+	{
+		UInstancedStaticMeshComponent* Component = MakeComponent();
+		Component->SetVisibility(false);
+		Pool.Add(Component);
+	}
+	bPoolReady = true;
+	UE_LOG(LogRacingRender, Log, TEXT("RG_GRASS reserve=%d composants (paves<=%d x materiaux<=%d x tranches=%d) ms=%.1f"), PoolTarget,
+		MaxChunksInReach(), MaxSurfacesPerCell, Bands, 1000.0 * (FPlatformTime::Seconds() - Start));
+}
+
+UInstancedStaticMeshComponent* ARacingGrass::MakeComponent()
+{
 	UInstancedStaticMeshComponent* Component = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 	Component->SetMobility(EComponentMobility::Movable);
 	Component->SetStaticMesh(Tuft);

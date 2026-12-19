@@ -16,5 +16,7 @@ public sealed record RubberSettings
     public float DebrisSplatRadiusMeters { get; init; } = .3f;
     public float DebrisThrowPerJoule { get; init; }
     public float DebrisSweepPerMeter { get; init; } = .08f;
-    public float PublishIntervalSeconds { get; init; } = .25f;
+    // Instantané lu seulement par l'affichage : chaque publication réécrit et renvoie une texture de toute la piste
+    // (environ 3 ms d'image côté client sur Sebring), la gomme évolue bien plus lentement.
+    public float PublishIntervalSeconds { get; init; } = 1f;
 }

@@ -23,7 +23,11 @@ func verify() -> void:
 	if root.get_texture().get_image().save_png(output.path_join("skidmarks.png")) != OK:
 		fail("Impossible d'enregistrer la capture des traces.")
 		return
-	print("PASS  Traces : 75 quads ; capture dans %s" % output)
+	var upload_error: String = fixture.call("CheckIncrementalUpload")
+	if upload_error != "":
+		fail("Mises à jour partielles des traces : %s" % upload_error)
+		return
+	print("PASS  Traces : 75 quads, mises à jour partielles identiques à l'envoi complet et sans allocation ; capture dans %s" % output)
 	quit(0)
 
 func fail(message: String) -> void:

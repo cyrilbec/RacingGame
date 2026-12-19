@@ -34,9 +34,9 @@ public static class RubberScenarios
         state.Grid.Rubber.Clear(); state.Grid.Marbles.Fill(1);
         Require(MathF.Abs(state.GripFactor(SurfaceMaterialId.Asphalt, 0, 0, 0) - .65f) < 1e-6f, "billes");
         Require(state.GripFactor(SurfaceMaterialId.Grass, 0, 0, 0) == 1, "herbe");
-        state.PublishIfDue(0); RubberSnapshot first = state.Latest!; state.PublishIfDue(.1);
+        state.PublishIfDue(0); RubberSnapshot first = state.Latest!; state.PublishIfDue(.5);
         Require(ReferenceEquals(first, state.Latest), "intervalle de publication");
-        state.PublishIfDue(.25); Require(state.Latest!.Version == first.Version + 1, "version de publication");
+        state.PublishIfDue(1); Require(state.Latest!.Version == first.Version + 1, "version de publication");
 
         // Exercise several vectors and a scalar tail, including exact midpoint rounding and clipping.
         RubberGrid channels = new(18.5f, 1.05f);

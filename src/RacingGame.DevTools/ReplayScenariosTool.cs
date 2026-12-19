@@ -47,7 +47,7 @@ internal static class ReplayScenariosTool
         {
             VehicleId = vehicleId, StageId = stageId, VehicleConfigSha256 = ReplayHash.OfFile(vehicleJson),
             StageConfigSha256 = ReplayHash.OfFile(stageJson), PhysicsHz = PhysicsSession.ReferenceFrequencyHz,
-            Origin = ReplayOrigin.VirtualDriver,
+            Origin = ReplayOrigin.VirtualDriver, PhysicsModelSignature = ReplayLapRecorder.SignatureOf(vehicleId, in specs),
             DriverParameters = new Dictionary<string, string>
             {
                 ["driver"] = nameof(AiDriver), ["mode"] = "optimal",

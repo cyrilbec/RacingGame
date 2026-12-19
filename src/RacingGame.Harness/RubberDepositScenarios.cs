@@ -10,28 +10,24 @@ public static class RubberDepositScenarios
 {
     public static void ReplayLap(string vehicleId, VehicleSpecs specs)
     {
-        StageSetup oval = SyntheticStage.Oval();
-        RubberGrid initial = new(oval.Course.Road.Length, 10);
+        StageSetup synthetic = SyntheticStage.Oval();
+        RubberGrid initial = new(synthetic.Course.Road.Length, 10);
         initial.Rubber.Fill(.25f);
+        // Gomme de référence du circuit, posée entière au départ (comme le niveau de gomme du jeu).
+        StageSetup oval = new(synthetic.Course, synthetic.Terrain, synthetic.PitLimitKph, initial,
+            new RubberSettings { DepositPerJoule = 1e-9f, MarblesPerJoule = 1e-9f });
         ReplayLapRecorder.LapRecording lap = ReplayLapRecorder.RecordLap(oval, "ovale_synthetique", vehicleId, specs,
-            "", "", .85f, initialRubber: initial);
+            "", "", .85f, rubberLevel: 1f);
         Require(lap.Finished, "tour enregistré complet");
         string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rubber-lap-") + ".replay");
         try
         {
             lap.File.Save(path);
             ReplayFile read = ReplayFile.Load(path);
-            TrackRubberState rubber = new(oval.Course.Road, read.RubberStart!,
-                new RubberSettings { DepositPerJoule = 1e-9f, MarblesPerJoule = 1e-9f });
-            VehicleSimulator simulator = new(new SimulationSetup(specs, oval.Terrain, oval.Terrain, Rubber: rubber));
-            PhysicsSession session = new(simulator, new ReplaySource(read), oval.Course, oval.Terrain);
-            session.ConfigureTrackRubber(rubber, read.RubberStart);
-            session.Reset(read.Spawn);
+            Require(read.RubberStart is not null, "gomme de départ absente du fichier");
+            List<PublishedStep> replayed = ReplayLapRecorder.Replay(oval, specs, read);
             for (int i = 0; i < read.StepCount; i++)
-            {
-                PublishedStep step = session.Advance();
-                Require(step.Vehicle.State == lap.States[i] && step.Stage == lap.Stages[i], $"rejeu divergent au pas {i + 1}");
-            }
+                Require(replayed[i].Vehicle.State == lap.States[i] && replayed[i].Stage == lap.Stages[i], $"rejeu divergent au pas {i + 1}");
         }
         finally { File.Delete(path); File.Delete(path + ".rubber.bin"); }
     }

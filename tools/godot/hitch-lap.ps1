@@ -5,15 +5,26 @@ param(
     [string]$Replay,
     [double]$ThresholdMs = 50,
     [double]$FailMs = 250,
+    # Allocations managees du fil principal tolerees en course (Ko/s, apres 5 s de roulage ; 0 : aucune, ni collection). Cliquet : 18,8 Ko/s
+    # mesures a Sebring le 2026-12-19, reste des textes du HUD ; a baisser quand ils n'allouent plus.
+    [double]$AllocBudgetKbps = 24,
     [double]$WarmupSeconds = 15,
-    [string]$Off,
+    [string[]]$Off,
     [switch]$ColdCache,
+    # Survol : la camera parcourt la ligne mediane (route.json) au lieu du rejeu ; profil du temps d'image par tranche de tour.
+    [switch]$Fly,
+    # Trace dotnet-trace du jeu (fil principal, code manage) de -TraceSeconds, -TraceDelay secondes apres le debut du rejeu.
+    [switch]$Trace,
+    # Rejeu sans synchro ni plafond : le temps d'image est le cout reel, pas un multiple de la periode de l'ecran.
+    [switch]$Uncapped,
+    [int]$TraceDelay = 15,
+    [int]$TraceSeconds = 40,
     [switch]$NoBuild,
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
 # Banc des figements sur un tour (tools/godot/hitch_lap.gd) : l'IA conduit un tour (DevTools --ai-lap ... --record), puis le client
-# Godot le rejoue avec affichage et regroupe les images de plus de -ThresholdMs en episodes situes sur le trace. Code 1 si une image
+# Godot le rejoue avec affichage et regroupe les images de plus de -ThresholdMs en episodes situes sur le trace. Code 1 si le fil principal alloue en course au-dela de -AllocBudgetKbps, si une image
 # depasse -FailMs ou en cas d'erreur. Verdict propre a la machine : un banc, pas un controle de la suite.
 # Dossier utilisateur isole ; le cache de shaders reel y est copie (mesure en regime etabli) sauf avec -ColdCache.
 # Sorties dans artifacts/hitch-lap/ : replay <stage>-<vehicule>.rgreplay et journal <stage>-<vehicule>-<qualite>.log.
@@ -61,17 +72,34 @@ try {
 
     $log = Join-Path $output "$Stage-$Vehicle-$Quality.log"
     if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
-    $extra = @(if ($Off) { '--off', $Off })
+    $extra = @(if ($Off) { '--off', ($Off -join ',') }) + @(if ($Uncapped) { '--uncapped' }) + @(if ($Fly) { '--fly', (Resolve-Path -LiteralPath "content/stages/$Stage/route.json").Path })
     $arguments = @('--path', $client, '--log-file', $log, '--script', (Join-Path $PSScriptRoot 'hitch_lap.gd'), '--',
-        '--hitch-lap', $Replay, '--session', $session, '--quality', $Quality, '--threshold', "$ThresholdMs", '--fail', "$FailMs", '--warmup', "$WarmupSeconds") + $extra
-    $process = Start-Process $godot -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" `
+        '--hitch-lap', $Replay, '--session', $session, '--quality', $Quality, '--threshold', "$ThresholdMs", '--fail', "$FailMs", '--warmup', "$WarmupSeconds", '--alloc-budget', "$AllocBudgetKbps") + $extra
+    $process = Start-Process $godot -NoNewWindow -PassThru -Wait:(-not $Trace) -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" `
         -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' })
+    if ($Trace) {
+        $null = $process.Handle # sans poignee gardee, ExitCode reste vide apres WaitForExit
+        # PID annonce par la ligne 'FIL   debut' (le lanceur console de Godot n'est pas le processus du jeu).
+        $deadline = [DateTime]::UtcNow.AddMinutes(5)
+        $started = $null
+        while (-not $process.HasExited -and [DateTime]::UtcNow -lt $deadline -and -not $started) {
+            Start-Sleep -Milliseconds 200
+            if (Test-Path -LiteralPath $log) { $started = Select-String -LiteralPath $log -Encoding UTF8 -Pattern '^FIL   d.but, pid (\d+)' | Select-Object -First 1 }
+        }
+        if (-not $started) { throw 'Rejeu jamais demarre : pas de trace.' }
+        Start-Sleep -Seconds $TraceDelay
+        $traceFile = Join-Path $output "$Stage-$Vehicle-$Quality-fil.nettrace"
+        & dotnet-trace collect -p $started.Matches[0].Groups[1].Value --profile dotnet-sampled-thread-time --providers Microsoft-Windows-DotNETRuntime:0x100003801D:5 `
+            --duration ('00:00:00:{0:D2}' -f [Math]::Min(59, $TraceSeconds)) -o $traceFile | Out-Null
+        Write-Host "INFO  trace : $traceFile"
+        $process.WaitForExit()
+    }
     $code = $process.ExitCode
     # Le journal peut etre rempli apres la sortie du processus : attente bornee (60 s) du verdict.
     $deadline = [DateTime]::UtcNow.AddSeconds(60)
     while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^(PASS|FAIL)  ' -Quiet))) { Start-Sleep -Milliseconds 200 }
     if (-not (Test-Path -LiteralPath $log)) { throw "Journal Godot absent : $log" }
-    Select-String -LiteralPath $log -Encoding UTF8 -Pattern '^(INFO|FIGEMENT|PERF|PASS|FAIL)  ' | ForEach-Object { Write-Host $_.Line }
+    Select-String -LiteralPath $log -Encoding UTF8 -Pattern '^(INFO|FIGEMENT|PROFIL|PERF|PASS|FAIL)  ' | ForEach-Object { Write-Host $_.Line }
     if (Select-String -LiteralPath $log -Pattern '^FAIL  ' -Quiet) { exit 1 }
     if ($code -ne 0) { throw "Godot a quitte avec le code $code." }
     if (-not (Select-String -LiteralPath $log -Pattern '^PASS  ' -Quiet)) { throw 'Aucun verdict : le jeu a ete ferme avant la fin.' }

@@ -47,6 +47,7 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
     private ScatterRoadIndex? _index;
     private Vector3[] _centres = [];
     private byte[] _blob = [];
+    private int _blobLength;
     private Vector3 _lastFocus;
     private bool _placed, _dirty = true;
     private uint _seenRubberRevision, _buildRubberRevision;
@@ -60,12 +61,19 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
     private bool _indexStarted, _discard;
     private byte[] _rubberCopy = [];
     private byte[]? _built;
+    private int _builtLength;
     private Vector3 _buildFocus;
     private float _buildRadiusEngine, _probedRadius;
     private OverlayMeshInfo? _indexSource;
     private ScatterRoadIndex? _indexBuilt;
     private Vector3[] _centresBuilt = [];
     private readonly byte[] _emptyBlob = new byte[HeaderBytes];
+    // Tampons de reconstruction réutilisés (le travailleur seul y écrit) : tables vidées à chaque construction, capacité gardée. Le résultat
+    // alterne entre deux tampons : le travailleur écrit toujours dans celui qui n'est pas publié, jamais dans celui que le client peut lire.
+    private readonly List<(int Chunk, ulong Hash, int MarbleFirst, int MarbleCount, int DebrisFirst, int DebrisCount)> _table = [];
+    private readonly List<float> _marbles = [], _debris = [];
+    private readonly byte[][] _blobs = [[], []];
+    private int _publishedSlot = 1;
 
     public ScatterPublisher(Func<float> radiusMeters)
     {
@@ -92,7 +100,8 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
                 _probedRadius = _radiusMeters();
                 break;
             case Job.Build:
-                _built = Build(_stage!, _index!, _centres, _rubberCopy, _buildFocus, _buildRadiusEngine, _coordinates);
+                _built = Build(_stage!.Rubber!.Value, _stage.RubberTexture!.Value.Width, _stage.RoadLengthMeters, _index!, _centres, _rubberCopy,
+                    _buildFocus, _buildRadiusEngine, _coordinates.MetersToEngineUnits, out _builtLength);
                 break;
         }
     }
@@ -106,7 +115,7 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
     }
 
     /// <summary>Contenu publié (voir les remarques de la classe) ; vide tant que <see cref="Revision"/> vaut 0.</summary>
-    public ReadOnlySpan<byte> Blob => Revision == 0 ? default : _blob;
+    public ReadOnlySpan<byte> Blob => Revision == 0 ? default : _blob.AsSpan(0, _blobLength);
     public uint Revision { get; private set; }
     public int ChunkCount { get; private set; }
     public int MarbleCount { get; private set; }
@@ -133,7 +142,7 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
         _placed = false;
         _seenRubberRevision = 0;
         _sinceBuild = 10f;
-        if (Revision != 0) Publish([], 0, 0, 0);
+        if (Revision != 0) Publish(0, 0, 0);
     }
 
     /// <summary>À appeler à chaque image : publie le résultat prêt, lance un recalcul quand la gomme ou le véhicule ont changé.</summary>
@@ -157,7 +166,7 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
         if (!EnsureIndex()) return;
         if (_radius <= 0f || rubber.Length == 0 || rubberRevision == 0)
         {
-            if (Revision != 0 && ChunkCount != 0) Publish([], 0, 0, 0);
+            if (Revision != 0 && ChunkCount != 0) Publish(0, 0, 0);
             return;
         }
         float unit = _coordinates.MetersToEngineUnits;
@@ -197,7 +206,7 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
                 if (!failed && _probedRadius != _radius) { _radius = _probedRadius; _dirty = true; }
                 break;
             case Job.Build:
-                if (!discard && !failed && _buildRadius == _radius && _built is { } built) Accept(built);
+                if (!discard && !failed && _buildRadius == _radius && _built is { } built) Accept(built, _builtLength);
                 _built = null;
                 break;
         }
@@ -212,31 +221,39 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
         return false;
     }
 
-    private void Accept(byte[] blob)
+    private void Accept(byte[] blob, int length)
     {
-        _blob = blob;
+        _publishedSlot ^= 1;
         ReadOnlySpan<byte> header = blob;
-        Publish(blob, BinaryPrimitives.ReadInt32LittleEndian(header[4..]), BinaryPrimitives.ReadInt32LittleEndian(header[8..]), BinaryPrimitives.ReadInt32LittleEndian(header[12..]));
+        Publish(blob, length, BinaryPrimitives.ReadInt32LittleEndian(header[4..]), BinaryPrimitives.ReadInt32LittleEndian(header[8..]), BinaryPrimitives.ReadInt32LittleEndian(header[12..]));
     }
 
-    private void Publish(byte[] blob, int chunks, int marbles, int debris)
+    private void Publish(int chunks, int marbles, int debris) => Publish(_emptyBlob, HeaderBytes, chunks, marbles, debris);
+
+    private void Publish(byte[] blob, int length, int chunks, int marbles, int debris)
     {
-        if (blob.Length == 0) blob = _emptyBlob;
         Revision++;
         BinaryPrimitives.WriteUInt32LittleEndian(blob, Revision);
         _blob = blob;
+        _blobLength = length;
         ChunkCount = chunks; MarbleCount = marbles; DebrisCount = debris;
     }
 
-    private static byte[] Build(StageInfo stage, ScatterRoadIndex index, Vector3[] centres, byte[] bytes, Vector3 focus, float radiusEngine, EngineCoordinates coordinates)
+    /// <summary>
+    /// Construit le contenu publié dans le tampon libre (jamais celui que le client peut lire) et rend ce tampon ; <paramref name="blobLength"/> en est la
+    /// partie utile. Aucune allocation une fois les tables et le tampon à leur taille.
+    /// </summary>
+    internal byte[] Build(RubberGridInfo grid, int width, float length, ScatterRoadIndex index, Vector3[] centres, byte[] bytes, Vector3 focus, float radiusEngine,
+        float unit, out int blobLength)
     {
-        RubberGridInfo grid = stage.Rubber!.Value;
-        int width = stage.RubberTexture!.Value.Width;
         int stationCells = grid.StationCells, lateralCells = grid.LateralCells;
-        float unit = coordinates.MetersToEngineUnits, halfWidth = grid.HalfWidthMeters, length = stage.RoadLengthMeters;
+        float halfWidth = grid.HalfWidthMeters;
         float keep = radiusEngine + ChunkMeters * 0.5f * unit;
-        List<(int Chunk, ulong Hash, int MarbleFirst, int MarbleCount, int DebrisFirst, int DebrisCount)> table = [];
-        List<float> marbles = [], debris = [];
+        List<(int Chunk, ulong Hash, int MarbleFirst, int MarbleCount, int DebrisFirst, int DebrisCount)> table = _table;
+        List<float> marbles = _marbles, debris = _debris;
+        table.Clear();
+        marbles.Clear();
+        debris.Clear();
         for (int chunk = 0; chunk < centres.Length && table.Count < MaxChunks; chunk++)
         {
             if (Vector3.Distance(centres[chunk], focus) > keep) continue;
@@ -282,8 +299,13 @@ internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisp
             table.Add((chunk, hash, marbleFirst, marbleCount, debrisFirst, debrisCount));
         }
         int marbleTotal = marbles.Count / MarbleFloats, debrisTotal = debris.Count / DebrisFloats;
-        byte[] blob = new byte[HeaderBytes + ChunkBytes * table.Count + marbles.Count * 4 + debris.Count * 4];
-        Span<byte> span = blob;
+        blobLength = HeaderBytes + ChunkBytes * table.Count + marbles.Count * 4 + debris.Count * 4;
+        // Les deux tampons grandissent ensemble : l'alternance ne réalloue pas à la deuxième publication.
+        for (int i = 0; i < _blobs.Length; i++)
+            if (_blobs[i].Length < blobLength) _blobs[i] = new byte[Math.Max(blobLength, _blobs[i].Length * 2)];
+        byte[] blob = _blobs[_publishedSlot ^ 1];
+        Span<byte> span = blob.AsSpan(0, blobLength);
+        span.Clear();
         BinaryPrimitives.WriteInt32LittleEndian(span[4..], table.Count);
         BinaryPrimitives.WriteInt32LittleEndian(span[8..], marbleTotal);
         BinaryPrimitives.WriteInt32LittleEndian(span[12..], debrisTotal);

@@ -44,4 +44,36 @@ internal sealed partial class GrassBlades
         }
         return [.. tufts];
     }
+
+    /// <summary>
+    /// Pour le contrôle : parcourt les zones publiées comme le ferait la caméra (centre d'une zone sur <paramref name="stride"/>, pas de 4 m entre deux
+    /// zones voisines, saut sinon) avec <see cref="Release"/>, <see cref="Show"/> et <see cref="Refresh"/>. Rend [nœuds et listes créés depuis le chargement, nœuds de la réserve au
+    /// chargement, listes de la réserve, plus grand nombre de nœuds montrés, étapes].
+    /// </summary>
+    public int[] WalkForVerification(int stride)
+    {
+        if (_densityScale < 0f) _densityScale = 1f;
+        int most = 0, steps = 0;
+        Vector2 previous = new(float.MaxValue, float.MaxValue);
+        void At(Vector2 at)
+        {
+            Release(at);
+            Show(at);
+            Refresh(at);
+            int parts = 0;
+            foreach (List<Part> list in _live.Values) parts += list.Count;
+            most = Math.Max(most, parts);
+            steps++;
+        }
+        for (int index = 0; index < _zoneList.Length; index += Math.Max(1, stride))
+        {
+            GrassZoneInfo zone = _zoneList[index];
+            Vector2 target = new((zone.CellX + 0.5f) * ChunkMeters, (zone.CellZ + 0.5f) * ChunkMeters);
+            if (previous.X != float.MaxValue && previous.DistanceTo(target) <= 30f)
+                for (float t = 4f; t < previous.DistanceTo(target); t += 4f) At(previous.MoveToward(target, t));
+            At(target);
+            previous = target;
+        }
+        return [CreatedDuringPlay, PrefilledParts, PrefilledLists, most, steps];
+    }
 }

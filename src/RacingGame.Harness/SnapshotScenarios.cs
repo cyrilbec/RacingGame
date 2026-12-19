@@ -339,7 +339,8 @@ public static class SnapshotScenarios
 
     private static void Rubber()
     {
-        TrackRubberState Create() => new(StraightRoad(100f), new RubberGrid(100f, 6f), new RubberSettings());
+        // Intervalle court : la suite de 1,25 s après LoadState doit réécrire toutes les cases de l'anneau de publication.
+        TrackRubberState Create() => new(StraightRoad(100f), new RubberGrid(100f, 6f), new RubberSettings { PublishIntervalSeconds = .25f });
 
         static void Advance(TrackRubberState state, int from, int to)
         {

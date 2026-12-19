@@ -62,7 +62,7 @@ internal sealed class RoadStateTextures
     }
 
     /// <summary>
-    /// Cartes de gomme et d'eau lues dans <paramref name="buffers"/> quand leur révision change (au plus tous les 0,25 s) ;
+    /// Cartes de gomme et d'eau lues dans <paramref name="buffers"/> quand leur révision change (au plus tous les 0,25 s ; l'hôte publie la gomme toutes les secondes) ;
     /// à appeler à chaque image après <see cref="IGameSession.Tick"/>.
     /// </summary>
     internal void Present(in FrameView view, IHostBuffers buffers, double delta)
@@ -75,7 +75,9 @@ internal sealed class RoadStateTextures
             _rubberExpansion = null;
             var pending = _rubberPending;
             if (expansion.IsCompletedSuccessfully && pending.Version >= 0 && view.Ground.RubberRevision != 0)
+            {
                 UploadExpandedRubber(pending.StationCells, pending.LateralCells, pending.HalfWidthMeters, pending.Width, pending.Height, pending.Version);
+            }
         }
         if (_stage.RubberTexture is { } rubberInfo && view.Ground.RubberRevision != 0)
         {

@@ -56,6 +56,15 @@ public partial class RacingGameRoot
     /// <summary>Verification API for tools/godot/capture_track_render.gd: the compositor of the game camera, to share it with the capture camera (null without effects).</summary>
     public Compositor? PostCompositorForVerification() => _postChain?.Compositor;
 
+    /// <summary>Verification API for tools/godot/hitch_lap.gd: managed bytes allocated so far by the calling thread (the main thread), exact.</summary>
+    public long MainThreadAllocatedBytesForVerification() => GC.GetAllocatedBytesForCurrentThread();
+
+    /// <summary>Verification API for tools/godot/hitch_lap.gd: managed bytes allocated so far by every thread (host workers included), exact.</summary>
+    public long TotalAllocatedBytesForVerification() => GC.GetTotalAllocatedBytes(precise: true);
+
+    /// <summary>Verification API for tools/godot/hitch_lap.gd: garbage collections so far (all generations count in generation 0).</summary>
+    public int CollectionsForVerification() => GC.CollectionCount(0);
+
     /// <summary>Verification API for tools/godot/capture_track_render.gd: imposes a quality preset (Bas, Moyen, Haut, Ultra) and applies it.</summary>
     public void SetQualityForVerification(string name)
     {

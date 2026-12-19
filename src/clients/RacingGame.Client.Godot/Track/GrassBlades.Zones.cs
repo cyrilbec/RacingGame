@@ -82,6 +82,82 @@ internal sealed partial class GrassBlades
         _zoneMaterials = zones.ZoneMaterials;
         for (int tile = 0; tile < _zoneList.Length; tile++) _zones[new Vector2I(_zoneList[tile].CellX, _zoneList[tile].CellZ)] = tile;
         _buckets = CreatePatches();
+        Prefill();
+    }
+
+    /// <summary>
+    /// Remplit au chargement la réserve de nœuds et de listes au maximum simultané : aucune création en course. Les zones montrées sont celles
+    /// à moins de <see cref="RadiusMeters"/> + <see cref="ReleaseMarginMeters"/> de la caméra (<see cref="Release"/> garde celles de la marge) ; le maximum
+    /// est compté sur la grille des zones publiées (sommes par rangée), caméra au centre et aux angles de chaque pavé, plus une marge de sûreté.
+    /// <see cref="Create"/> reste le filet si une position le dépasse (<see cref="CreatedDuringPlay"/>).
+    /// </summary>
+    private void Prefill()
+    {
+        if (_zoneList.Length == 0) return;
+        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue, maxMaterials = 1;
+        foreach (GrassZoneInfo zone in _zoneList)
+        {
+            minX = Math.Min(minX, zone.CellX); maxX = Math.Max(maxX, zone.CellX);
+            minZ = Math.Min(minZ, zone.CellZ); maxZ = Math.Max(maxZ, zone.CellZ);
+            maxMaterials = Math.Max(maxMaterials, zone.MaterialCount);
+        }
+        int width = maxX - minX + 1, height = maxZ - minZ + 1, stride = width + 1;
+        // Sommes cumulées par rangée : zones et nœuds (un par matériau présent).
+        int[] zoneSums = new int[height * stride], partSums = new int[height * stride];
+        foreach ((Vector2I cell, int tile) in _zones)
+        {
+            GrassZoneInfo zone = _zoneList[tile];
+            int present = 0;
+            for (int m = zone.FirstMaterial; m < zone.FirstMaterial + zone.MaterialCount; m++)
+                if (_materials[_zoneMaterials[m]] is not null) present++;
+            int at = (cell.Y - minZ) * stride + (cell.X - minX) + 1;
+            zoneSums[at] = 1;
+            partSums[at] = present;
+        }
+        for (int row = 0; row < height; row++)
+            for (int x = 1; x <= width; x++)
+            {
+                zoneSums[row * stride + x] += zoneSums[row * stride + x - 1];
+                partSums[row * stride + x] += partSums[row * stride + x - 1];
+            }
+        float window = RadiusMeters + ReleaseMarginMeters;
+        int reach = (int)MathF.Ceiling(window / ChunkMeters);
+        int mostZones = 0, mostParts = 0;
+        ReadOnlySpan<float> offsets = [0.02f, 0.5f, 0.98f];
+        foreach (Vector2I cell in _zones.Keys)
+        foreach (float fx in offsets)
+        foreach (float fz in offsets)
+        {
+            float atX = (cell.X + fx) * ChunkMeters, atZ = (cell.Y + fz) * ChunkMeters;
+            int zones = 0, parts = 0;
+            for (int z = Math.Max(minZ, cell.Y - reach); z <= Math.Min(maxZ, cell.Y + reach); z++)
+            {
+                float dz = MathF.Max(0f, MathF.Max(z * ChunkMeters - atZ, atZ - (z + 1) * ChunkMeters));
+                if (dz > window) continue;
+                float span = MathF.Sqrt(window * window - dz * dz);
+                int from = Math.Max(minX, (int)MathF.Floor((atX - span) / ChunkMeters)), to = Math.Min(maxX, (int)MathF.Floor((atX + span) / ChunkMeters));
+                if (to < from) continue;
+                int row = (z - minZ) * stride;
+                zones += zoneSums[row + to - minX + 1] - zoneSums[row + from - minX];
+                parts += partSums[row + to - minX + 1] - partSums[row + from - minX];
+            }
+            mostZones = Math.Max(mostZones, zones);
+            mostParts = Math.Max(mostParts, parts);
+        }
+        // Marge de sûreté : arrondis de la distance et zones qui entrent avant d'autres sorties.
+        mostZones += mostZones / 20 + 4;
+        mostParts += mostParts / 20 + 4;
+        _listCapacity = maxMaterials;
+        _live.EnsureCapacity(mostZones);
+        _leaving.EnsureCapacity(mostZones);
+        _pool.EnsureCapacity(mostParts);
+        _lists.EnsureCapacity(mostZones);
+        for (int i = 0; i < mostParts; i++) _pool.Push(Create());
+        for (int i = 0; i < mostZones; i++) _lists.Push(new List<Part>(_listCapacity));
+        PrefilledParts = mostParts;
+        PrefilledLists = mostZones;
+        _prefilled = true;
+        GD.Print($"Herbe : réserve de {mostParts} nœuds et {mostZones} listes (au plus {maxMaterials} matériaux par zone), aucune création en course.");
     }
 
     /// <summary>Texture de l'atlas ; l'image intermédiaire (copie native du moteur) est rendue dès l'envoi, sans attendre le ramasse-miettes.</summary>

@@ -65,6 +65,12 @@ internal sealed partial class GrassBlades : Node3D
     private readonly Dictionary<Vector2I, List<Part>> _live = [];
     private readonly Stack<Part> _pool = [];
     private readonly Stack<List<Part>> _lists = [];
+    /// <summary>Nœuds et listes créés en course (réserve épuisée, filet) : 0 attendu, la réserve étant remplie au chargement (<see cref="Prefill"/>).</summary>
+    internal int CreatedDuringPlay { get; private set; }
+    internal int PrefilledParts { get; set; }
+    internal int PrefilledLists { get; set; }
+    private bool _prefilled;
+    private int _listCapacity = 4;
     private static readonly StringName EyeParameter = "eye", DensityScaleParameter = "density_scale", ZoneTileParameter = "zone_tile",
         ZoneVariantParameter = "zone_variant";
     private readonly List<Vector2I> _leaving = [];
@@ -168,7 +174,7 @@ internal sealed partial class GrassBlades : Node3D
         {
             Vector2I cell = new(x, z);
             if (_live.ContainsKey(cell) || !_zones.TryGetValue(cell, out int tile) || Distance(cell, at) > RadiusMeters) continue;
-            List<Part> parts = _lists.Count > 0 ? _lists.Pop() : [];
+            List<Part> parts = _lists.Count > 0 ? _lists.Pop() : NewList();
             GrassZoneInfo zone = _zoneList[tile];
             for (int m = zone.FirstMaterial; m < zone.FirstMaterial + zone.MaterialCount; m++)
                 if (_materials[_zoneMaterials[m]] is { } material) parts.Add(Place(cell, tile, zone, material));
@@ -220,9 +226,16 @@ internal sealed partial class GrassBlades : Node3D
 
     private Part Create()
     {
+        if (_prefilled) CreatedDuringPlay++;
         MeshInstance3D node = new() { Layers = RenderLayer, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         AddChild(node);
         return new Part { Node = node };
+    }
+
+    private List<Part> NewList()
+    {
+        if (_prefilled) CreatedDuringPlay++;
+        return new List<Part>(_listCapacity);
     }
 
     /// <summary>Variante publiée de la zone (<see cref="GrassInfo.ZoneVariants"/>, modulo positif) ; table absente : motif tel quel.</summary>

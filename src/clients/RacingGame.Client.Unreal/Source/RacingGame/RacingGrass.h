@@ -70,6 +70,18 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** Matériaux, triangles par pavé et réserve de composants (BeginPlay ; le test l'appelle sans jeu en cours). */
+	void Prepare();
+
+	/** Composant d'instances de la réserve ; réserve vide : création (filet), comptée par GetRuntimeCreations. */
+	UInstancedStaticMeshComponent* Take();
+
+	/** Composants créés et enregistrés d'avance : pavés dans le rayon (plus marge de libération) x matériaux maximum d'un pavé x tranches. */
+	int32 GetPoolTarget() const { return PoolTarget; }
+	int32 GetPoolSize() const { return Pool.Num(); }
+	/** Créations hors chargement (filet de Take) : 0 tant que la réserve suffit. */
+	int32 GetRuntimeCreations() const { return RuntimeCreations; }
+
 private:
 	/** Triangle en repère Godot (m) : X = Y Unreal, Y = hauteur, Z = -X Unreal ; le placement reste celui de Godot. */
 	struct FTriangle
@@ -88,7 +100,10 @@ private:
 	/** Pose les touffes d'un pavé ; faux sans les tirages de l'hôte (pavé réessayé à une image suivante). */
 	bool Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk);
 	void Recycle(FRacingGrassChunk& Chunk);
-	UInstancedStaticMeshComponent* Take();
+	UInstancedStaticMeshComponent* MakeComponent();
+	/** Pavés simultanément vivants au plus : ceux dont la distance à la caméra est au plus rayon + marge, pour la pire position dans un pavé. */
+	int32 MaxChunksInReach() const;
+	void Prewarm();
 
 	UPROPERTY()
 	float RadiusMeters = 80.f;
@@ -136,6 +151,13 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Pool;
+
+	int32 PoolTarget = 0;
+	int32 RuntimeCreations = 0;
+	/** Vrai une fois la réserve remplie : toute création ensuite est une création en course. */
+	bool bPoolReady = false;
+	/** Matériaux distincts au plus dans un pavé (triangles de la carte). */
+	int32 MaxSurfacesPerCell = 0;
 
 	TArray<FTriangle> Triangles;
 	TMap<FIntPoint, TArray<int32>> Cells;

@@ -17,7 +17,7 @@ internal static class GrassDensityScenarios
         return t * t * (3 - 2 * t);
     }
 
-    private static double Law(double meters) => (1 - 0.75 * Smooth(9, 40, meters)) * (1 - (1 - 0.1 / 0.25) * Smooth(40, 70, meters));
+    private static double Law(double meters) => (1 - 0.85 * Smooth(9, 25, meters)) * (1 - (1 - 0.06 / 0.15) * Smooth(40, 70, meters));
 
     public static void Verify(string stagesDirectory)
     {
@@ -45,9 +45,9 @@ internal static class GrassDensityScenarios
         Require(worstSample < 1e-5, $"{stageId} : un échantillon s'écarte de la loi de {worstSample:0.#####}");
         Require(Math.Abs(table[0] - 1) < 1e-6 && Math.Abs(table[^1] - Law(80)) < 1e-6, $"{stageId} : bornes {table[0]} et {table[^1]}");
 
-        // Lecture client : interpolation linéaire de la table, tous les 0,25 m et aux paliers (0, 9, 40, 70, 80 m), à 0,01 près de la loi.
+        // Lecture client : interpolation linéaire de la table, tous les 0,25 m et aux paliers (0, 9, 25, 40, 70, 80 m), à 0,01 près de la loi.
         double worst = 0;
-        List<double> probes = [0, 9, 40, 70, 80, 8.99, 9.01, 39.99, 40.01, 69.99, 70.01];
+        List<double> probes = [0, 9, 25, 40, 70, 80, 8.99, 9.01, 24.99, 25.01, 39.99, 40.01, 69.99, 70.01];
         for (double d = 0; d <= 80; d += 0.25) probes.Add(d);
         foreach (double d in probes)
             worst = Math.Max(worst, Math.Abs(Interpolate(table, grass.RadiusMeters, d) - Law(d)));

@@ -57,7 +57,33 @@ void ARacingSkidMarks::BeginPlay()
 	}
 	Material->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
-	for (int32 Block = 0; Block < BlockCount; ++Block) Mesh->SetMaterial(Block, Material);
+	Prepare(Material);
+}
+
+void ARacingSkidMarks::Prepare(UMaterialInterface* Material)
+{
+	constexpr int32 Vertices = QuadsPerBlock * 4;
+	Positions.SetNumUninitialized(Vertices);
+	Normals.SetNumUninitialized(Vertices);
+	Uvs.SetNumUninitialized(Vertices);
+	Colors.SetNumUninitialized(Vertices);
+	Triangles.Reset(QuadsPerBlock * 6);
+	for (int32 Quad = 0; Quad < QuadsPerBlock; ++Quad)
+	{
+		const int32 Start = Quad * 4;
+		Triangles.Append({ Start, Start + 2, Start + 1, Start + 1, Start + 2, Start + 3 });
+	}
+	// Toutes les sections existent dès le chargement, à pleine capacité et sans surface : la course ne fait plus que les mettre à jour.
+	ResetBlock(FVector::ZeroVector, FVector::UpVector);
+	for (int32 Block = 0; Block < BlockCount; ++Block)
+	{
+		Mesh->SetMaterial(Block, Material);
+		Mesh->CreateMeshSection(Block, Positions, Triangles, Normals, Uvs, Colors, {}, false);
+		++CreateCalls;
+	}
+	Current = 0;
+	QuadsInBlock = 0;
+	bDirty = false;
 }
 
 void ARacingSkidMarks::Tick(float DeltaSeconds)
@@ -69,16 +95,7 @@ void ARacingSkidMarks::Tick(float DeltaSeconds)
 	SinceUpload += DeltaSeconds;
 	SinceLog += DeltaSeconds;
 	Host->TakeSkidPoints(Points);
-	PointTotal += Points.Num();
-	for (const rg_skid_point& Point : Points)
-	{
-		if (const rg_skid_point* Last = LastPoints.Find(Point.ribbon_id))
-		{
-			FRacingSkidQuad Quad;
-			if (RacingSkid::MakeQuad(*Last, Point, Quad)) AddQuad(Quad, *Last, Point);
-		}
-		LastPoints.Add(Point.ribbon_id, Point);
-	}
+	Ingest(Points);
 	if (bDirty && SinceUpload >= 0.1f) UploadCurrent();
 	if (SinceLog >= 5.f && QuadTotal != LoggedQuadTotal)
 	{
@@ -88,26 +105,57 @@ void ARacingSkidMarks::Tick(float DeltaSeconds)
 	}
 }
 
+void ARacingSkidMarks::Ingest(const TArray<rg_skid_point>& NewPoints)
+{
+	PointTotal += NewPoints.Num();
+	for (const rg_skid_point& Point : NewPoints)
+	{
+		if (const rg_skid_point* Last = LastPoints.Find(Point.ribbon_id))
+		{
+			FRacingSkidQuad Quad;
+			if (RacingSkid::MakeQuad(*Last, Point, Quad)) AddQuad(Quad, *Last, Point);
+		}
+		LastPoints.Add(Point.ribbon_id, Point);
+	}
+}
+
+void ARacingSkidMarks::Flush()
+{
+	if (bDirty) UploadCurrent();
+}
+
 void ARacingSkidMarks::AddQuad(const FRacingSkidQuad& Quad, const rg_skid_point& A, const rg_skid_point& B)
 {
-	if (Triangles.Num() == QuadsPerBlock * 6) NextBlock();
-	const int32 Start = Positions.Num();
+	if (QuadsInBlock == QuadsPerBlock) NextBlock();
+	// Premier quad d'un bloc : les sommets libres se confondent sur ce point (aire nulle, bornes du bloc = ses quads).
+	if (QuadsInBlock == 0) ResetBlock(Quad.P[0], ToVector(A.normal));
+	const int32 Start = QuadsInBlock * 4;
 	for (int32 I = 0; I < 4; ++I)
 	{
 		const int32 End = I / 2;
-		Positions.Add(Quad.P[I]);
-		Normals.Add(ToVector(End == 0 ? A.normal : B.normal));
-		Uvs.Add(FVector2D(Quad.U[I % 2], 0.f));
-		Colors.Add(FColor(255, 255, 255, static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Quad.Alpha[End], 0.f, 1.f) * 255.f))));
+		Positions[Start + I] = Quad.P[I];
+		Normals[Start + I] = ToVector(End == 0 ? A.normal : B.normal);
+		Uvs[Start + I] = FVector2D(Quad.U[I % 2], 0.f);
+		Colors[Start + I] = FColor(255, 255, 255, static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Quad.Alpha[End], 0.f, 1.f) * 255.f)));
 	}
-	Triangles.Append({ Start, Start + 2, Start + 1, Start + 1, Start + 2, Start + 3 });
+	++QuadsInBlock;
 	++QuadTotal;
 	bDirty = true;
 }
 
+void ARacingSkidMarks::ResetBlock(const FVector& At, const FVector& Normal)
+{
+	for (FVector& Position : Positions) Position = At;
+	for (FVector& N : Normals) N = Normal;
+	for (FVector2D& Uv : Uvs) Uv = FVector2D::ZeroVector;
+	for (FColor& Color : Colors) Color = FColor(255, 255, 255, 0);
+}
+
 void ARacingSkidMarks::UploadCurrent()
 {
-	Mesh->CreateMeshSection(Current, Positions, Triangles, Normals, Uvs, Colors, {}, false);
+	// Même nombre de sommets que la section créée : mise à jour sur place, sans recréer le proxy de rendu.
+	Mesh->UpdateMeshSection(Current, Positions, Normals, Uvs, Colors, {});
+	++UpdateCalls;
 	bDirty = false;
 	SinceUpload = 0.f;
 }
@@ -116,10 +164,5 @@ void ARacingSkidMarks::NextBlock()
 {
 	if (bDirty) UploadCurrent();   // les derniers quads du bloc plein
 	Current = (Current + 1) % BlockCount;
-	Mesh->ClearMeshSection(Current);
-	Positions.Reset();
-	Normals.Reset();
-	Uvs.Reset();
-	Colors.Reset();
-	Triangles.Reset();
+	QuadsInBlock = 0;   // l'ancien contenu du bloc est écrasé au premier quad (ResetBlock) et envoyé au prochain envoi
 }

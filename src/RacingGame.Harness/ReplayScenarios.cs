@@ -167,17 +167,23 @@ public static class ReplayScenarios
         ReplayLapRecorder.LapRecording lap = ReplayLapRecorder.RecordLap(oval, "ovale_synthetique", vehicleId, specs, "", "", ReplayLapRecorder.AiPace);
         Require(lap.Finished && lap.File.Header.Integrity is { CheckpointsPassed: 4 },
             $"l'IA doit boucler l'ovale pour enregistrer le tour (fini {lap.Finished})");
+        // Sans la signature du mode de calcul de la voiture, le client refuse le rejeu (banc hitch-lap).
+        Require(lap.File.Header.PhysicsModelSignature == ReplayLapRecorder.SignatureOf(vehicleId, in specs) &&
+                (specs.PhysicsModel is null || lap.File.Header.PhysicsModelSignature != "legacy"),
+            $"le tour enregistré porte le mode de calcul « {lap.File.Header.PhysicsModelSignature} » au lieu de celui de la voiture");
 
         ReplayFile read = ReadBack(lap.File, out byte[] bytes);
         Require(read.StepCount == lap.File.StepCount &&
                 Enumerable.Range(0, read.StepCount).All(i => FieldsEqual(lap.File.Commands[i], read.Commands[i])),
             "les commandes du tour doivent survivre à l'écriture et à la lecture");
 
-        // Rejeu dans une session neuve, à partir du seul fichier relu : aucun état de la première session n'est réutilisé.
-        VehicleSimulator simulator = new(new SimulationSetup(specs, oval.Terrain, oval.Terrain));
-        ReplaySource source = new(read);
-        PhysicsSession session = new(simulator, source, oval.Course, oval.Terrain, new SimulationRate(read.Header.PhysicsHz));
-        session.Reset(read.Spawn);
+        // Rejeu dans une session neuve, à partir du seul fichier relu, assemblée comme celle du jeu (SessionComposer, comme l'hôte) :
+        // aucun état de la première session n'est réutilisé.
+        RacingGame.Session.Hosting.ComposedSession composed = RacingGame.Session.Hosting.SessionComposer.Compose(
+            new(new RacingGame.Physics.Configuration.VehicleConfiguration(), specs, oval, new SimulationRate(read.Header.PhysicsHz), read));
+        ReplaySource source = composed.ReplaySource!;
+        PhysicsSession session = composed.Session;
+        session.Reset(composed.Spawn);
         int different = 0, firstDifferent = -1;
         float worstPosition = 0, worstSpeed = 0;
         PublishedStep last = default;

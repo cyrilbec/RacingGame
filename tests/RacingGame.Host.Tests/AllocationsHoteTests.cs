@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Controls;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
@@ -81,5 +82,41 @@ public sealed class AllocationsHoteTests
         Assert.Equal(maximum, GameHost.PrefilledBlocksFor(1_000_000));
         Assert.InRange(GameHost.PrefilledBlocksFor(1000) * blockBytes, 1, 64 * 1024 * 1024);
         Console.Error.WriteLine($"PREFILL octets/bloc={blockBytes} max={maximum} blocs@1000Hz={GameHost.PrefilledBlocksFor(1000)}");
+    }
+
+    /// <summary>Reconstruction des billes et débris (fil de travail) : la deuxième construction réutilise ses tables et son tampon, le résultat reste identique.</summary>
+    [Fact(DisplayName = "billes et débris : deuxième reconstruction sans allocation, contenu identique")]
+    public void Reconstruction_des_billes_sans_allocation()
+    {
+        const int Stations = 100, Lateral = 11, Width = 32;
+        float length = 200f;
+        // Bande plane de 200 m sur 10 m, UV = (station, décalage), repère moteur = mètres.
+        List<Vector3> positions = [];
+        List<Vector2> uvs = [];
+        List<int> indices = [];
+        for (int i = 0; i <= 100; i++)
+            for (int j = 0; j <= 10; j++) { positions.Add(new(i * 2f, 0f, j - 5f)); uvs.Add(new(i * 2f, j - 5f)); }
+        for (int i = 0; i < 100; i++)
+            for (int j = 0; j < 10; j++)
+            {
+                int a = i * 11 + j, b = a + 1, c = a + 11, d = c + 1;
+                indices.AddRange([a, b, c, b, d, c]);
+            }
+        ScatterRoadIndex index = ScatterRoadIndex.Build(new OverlayMeshInfo([.. positions], [.. positions.Select(_ => Vector3.UnitY)], [.. uvs], [.. indices]));
+        Vector3[] centres = [.. Enumerable.Range(0, 25).Select(k => new Vector3(k * 8f + 4f, 0f, 0f))];
+        byte[] rubber = new byte[3 * Width * ((Stations + Width - 1) / Width) * Lateral];
+        for (int pixel = 0; pixel < rubber.Length / 3; pixel++) { rubber[pixel * 3 + 1] = (byte)(60 + pixel % 150); rubber[pixel * 3 + 2] = (byte)(40 + pixel % 170); }
+        RubberGridInfo grid = new(Stations, Lateral, 5f);
+
+        using ScatterPublisher publisher = new(() => 40f);
+        byte[] Build(out int blobLength) => publisher.Build(grid, Width, length, index, centres, rubber, new Vector3(100f, 0f, 0f), 40f, 1f, out blobLength);
+        byte[] first = Build(out int firstLength).AsSpan(0, firstLength).ToArray();
+        Assert.True(firstLength > ScatterPublisher.HeaderBytes + ScatterPublisher.ChunkBytes, "la première construction ne pose aucun pavé");
+        Build(out _); // chauffe : capacité des tables
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        byte[] second = Build(out int secondLength);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(first, second.AsSpan(0, secondLength).ToArray());
+        Assert.True(allocated == 0, $"la reconstruction a alloué {allocated} octets (attendu 0)");
     }
 }

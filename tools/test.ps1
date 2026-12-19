@@ -427,6 +427,8 @@ try {
                 Add-GodotJob $jobs "stage-materials-test/$($stageFolder.Name)" 'verify_stage_materials.gd' @('--stage-materials') @('--stage', $stageFolder.Name)
             }
             Add-GodotJob $jobs 'wildlife-test' 'verify_wildlife.gd' @('--wildlife')
+            # Herbe en brins : aucune creation de noeud en course (reserve remplie au chargement), un parcours des zones d'un circuit.
+            Add-GodotJob $jobs 'grass-pool-test' 'verify_grass_pool.gd' @('--grass-pool')
             # Un controle par circuit qui declare des arbres 3D (vegetation.json) : un circuit importe est pris sans modifier ce fichier.
             foreach ($stageFolder in Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'stages') | Sort-Object Name) {
                 if (-not (Test-Path -LiteralPath (Join-Path $stageFolder.FullName 'vegetation.json') -PathType Leaf)) { continue }
