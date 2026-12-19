@@ -30,6 +30,14 @@ internal sealed class RoadMapFolder<TSnapshot> : IDisposable where TSnapshot : c
     /// <summary>Version de l'instantané présent dans le tampon publié (-1 : aucun).</summary>
     public int Version { get; private set; } = -1;
 
+    /// <summary>
+    /// Repli au fil de l'appelant (hôte sous horloge virtuelle ou à pas fixe) : même retard d'une image qu'avec le travailleur, mais la
+    /// révision publiée ne dépend plus de sa vitesse. Faux en jeu.
+    /// </summary>
+    public bool Synchronous { get; set; }
+
+    private Exception? _syncFailure;
+
     // Exécuté par le travailleur : l'instantané et la longueur sont déposés avant le lancement.
     private void Fold() => _fold(_folding!, _folded.AsSpan(0, _length));
 
@@ -42,7 +50,7 @@ internal sealed class RoadMapFolder<TSnapshot> : IDisposable where TSnapshot : c
         if (_folding is { } folding && _worker.IsIdle)
         {
             _folding = null;
-            bool intact = _worker.Failure is null && _version(folding) == _foldingVersion
+            bool intact = _worker.Failure is null && _syncFailure is null && _version(folding) == _foldingVersion
                 && (latest is null || _version(latest) - _foldingVersion < 2) && _length == target.Length;
             if (intact)
             {
@@ -57,7 +65,13 @@ internal sealed class RoadMapFolder<TSnapshot> : IDisposable where TSnapshot : c
             if (_folded.Length < _length) _folded = new byte[_length];
             _folding = latest;
             _foldingVersion = _version(latest);
-            _worker.Run();
+            if (!Synchronous) _worker.Run();
+            else
+            {
+                _syncFailure = null;
+                try { Fold(); }
+                catch (Exception exception) { _syncFailure = exception; }
+            }
         }
         return Version < 0 ? 0u : (uint)Version;
     }

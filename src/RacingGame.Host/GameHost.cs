@@ -78,6 +78,9 @@ public sealed partial class GameHost : IGameSession
         _router = new InputRouter(this);
         _opponentVehicles = opponents;
         _options = options;
+        // Horloge virtuelle ou rejeu à pas fixe : les images ne suivent pas le temps réel, le repli des cartes de route se fait donc au fil
+        // de Tick pour que la révision publiée ne dépende pas de la vitesse du travailleur (vue de l'hôte reproductible au bit près).
+        _rubberFolder.Synchronous = _waterFolder.Synchronous = options.OfflineStep || options.LoopOptions?.Clock is not null;
         _commands = new HostCommands(this);
         _definition = definition;
         _specs = specs;
