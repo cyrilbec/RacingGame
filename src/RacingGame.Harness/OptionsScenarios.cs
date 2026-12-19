@@ -18,7 +18,7 @@ public static partial class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true), AirTemperatureC = 20f, TireBlanketC = 0f };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife"];
+    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife"];
 
     private static readonly string[] ExpectedIds =
     [
@@ -28,7 +28,8 @@ public static partial class OptionsScenarios
         "weather.temperature", "weather.climate", "weather.propose",
         "time.mode", "time.date", "time.local", "time.rate", "time.season",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",
-        "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
+        "controls.transmission", "controls.clutch", "controls.wheelRange",
+        "hud.inputs", "hud.suspension", "hud.tyres",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
         "ffb.nominalGain", "ffb.lateral", "ffb.vertical", "ffb.longitudinal", "ffb.steeringSystem", "ffb.detail", "ffb.filter",
         "ffb.detailCutoff", "ffb.maxSampleAge", "ffb.gainRamp", "ffb.rate",

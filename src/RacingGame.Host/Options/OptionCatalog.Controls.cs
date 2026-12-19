@@ -2,7 +2,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-// Groupe « controls » : boîte, embrayage, débattement du volant, HUD des entrées, hub de suspension. Profil de commandes actif.
+// Groupe « controls » : boîte, embrayage, débattement du volant. Profil de commandes actif (le groupe « hud » est dans OptionCatalog.Hud.cs).
 public sealed partial class OptionCatalog
 {
     private static readonly IReadOnlyList<OptionChoice> TransmissionChoices =
@@ -35,9 +35,5 @@ public sealed partial class OptionCatalog
                 OptionBounds.WheelRangeMinDegrees, OptionBounds.WheelRangeMaxDegrees, OptionBounds.WheelRangeStepDegrees, "°"),
             () => OptionValue.Of(Math.Round(Profile.WheelRotationRangeDegrees)),
             v => ApplyProfile(p => p.WheelRotationRangeDegrees = (float)v.Number)));
-        Add(new(new("controls.inputHud", "controls", "Commandes dans le HUD", OptionKind.Toggle, OptionApply.Immediate, 0, 1, 1, ""),
-            () => OptionValue.Of(Profile.InputHudEnabled), v => ApplyProfile(p => p.InputHudEnabled = v.AsBool)));
-        Add(new(new("controls.suspensionHub", "controls", "Hub de suspension", OptionKind.Toggle, OptionApply.Immediate, 0, 1, 1, ""),
-            () => OptionValue.Of(Profile.SuspensionHubEnabled), v => ApplyProfile(p => p.SuspensionHubEnabled = v.AsBool)));
     }
 }

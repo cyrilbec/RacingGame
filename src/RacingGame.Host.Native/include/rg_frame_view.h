@@ -393,6 +393,7 @@ typedef struct rg_inputs_view {
     float handbrake01;
     uint8_t input_hud_visible;
     uint8_t suspension_hub_visible;
+    uint8_t tyres_hud_visible;
 } rg_inputs_view;
 
 typedef struct rg_ground_view {
@@ -1093,6 +1094,7 @@ RG_STATIC_ASSERT(offsetof(rg_inputs_view, clutch01) == 16, "rg_inputs_view.clutc
 RG_STATIC_ASSERT(offsetof(rg_inputs_view, handbrake01) == 20, "rg_inputs_view.handbrake01");
 RG_STATIC_ASSERT(offsetof(rg_inputs_view, input_hud_visible) == 24, "rg_inputs_view.input_hud_visible");
 RG_STATIC_ASSERT(offsetof(rg_inputs_view, suspension_hub_visible) == 25, "rg_inputs_view.suspension_hub_visible");
+RG_STATIC_ASSERT(offsetof(rg_inputs_view, tyres_hud_visible) == 26, "rg_inputs_view.tyres_hud_visible");
 RG_STATIC_ASSERT(sizeof(rg_ground_view) == 12, "rg_ground_view");
 RG_STATIC_ASSERT(offsetof(rg_ground_view, skid_point_count) == 0, "rg_ground_view.skid_point_count");
 RG_STATIC_ASSERT(offsetof(rg_ground_view, rubber_revision) == 4, "rg_ground_view.rubber_revision");

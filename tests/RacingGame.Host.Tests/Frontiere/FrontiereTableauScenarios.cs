@@ -126,12 +126,13 @@ internal static class FrontiereTableauScenarios
         {
             InputHudState hud = new(MathF.Sin(step * 0.1f), (step % 50) / 50f, step is >= 80 and < 120 ? 1f : 0f,
                 step < 20 ? 1f - step / 20f : 0f, step > 150 ? 1f : 0f, step % 3 == 0);
-            FrameInputs inputs = new FrameInputs(InputHudVisible: hud.Visible, SuspensionHubVisible: step % 5 == 0).WithCommands(in hud);
+            FrameInputs inputs = new FrameInputs(InputHudVisible: hud.Visible, SuspensionHubVisible: step % 5 == 0, TyresHudVisible: step % 7 != 0).WithCommands(in hud);
             FrameViewBuilder.Fill(in vehicle, default, step, 1, 0d, in camera, coordinates, ref view, in inputs);
             InputsView actual = view.Inputs;
             Require(actual.Steering01 == hud.Steering && actual.Throttle01 == hud.Throttle && actual.Brake01 == hud.Brake && actual.Clutch01 == hud.Clutch
                 && actual.Handbrake01 == hud.Handbrake, $"pas {step} : commandes");
-            Require((actual.InputHudVisible != 0) == hud.Visible && (actual.SuspensionHubVisible != 0) == (step % 5 == 0), $"pas {step} : drapeaux de visibilité");
+            Require((actual.InputHudVisible != 0) == hud.Visible && (actual.SuspensionHubVisible != 0) == (step % 5 == 0)
+                && (actual.TyresHudVisible != 0) == (step % 7 != 0), $"pas {step} : drapeaux de visibilité");
         }
         Console.WriteLine("  entrées : InputsView égale InputHudState sur 200 pas scriptés");
     }

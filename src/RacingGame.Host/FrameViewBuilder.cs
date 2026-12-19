@@ -12,7 +12,7 @@ internal readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
     uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
     float WheelRadiusMeters = 0f, float FrontWheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
-    float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
+    float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false, bool TyresHudVisible = false,
     bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null,
     bool Faulted = false, long FaultTick = 0)
 {
@@ -52,6 +52,7 @@ internal static class FrameViewBuilder
         view.Inputs.Handbrake01 = inputs.Handbrake01;
         view.Inputs.InputHudVisible = inputs.InputHudVisible ? (byte)1 : (byte)0;
         view.Inputs.SuspensionHubVisible = inputs.SuspensionHubVisible ? (byte)1 : (byte)0;
+        view.Inputs.TyresHudVisible = inputs.TyresHudVisible ? (byte)1 : (byte)0;
 
         FillStage(in status, inputs.SimulationRunning, ref view.Stage);
         view.Ground.SkidPointCount = inputs.SkidPointCount;

@@ -26,8 +26,11 @@ public partial class RacingGameRoot
         };
         _hud.Present(in _view, transmission, _host!.Buffers.GearDiagnostic);
         _hud.PresentWeather(in _view.Hud);
-        for (int wheel = 0; wheel < 4; wheel++)
-            _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
+        bool tyresVisible = _view.Inputs.TyresHudVisible != 0;
+        _hud.PresentTyresVisible(tyresVisible);
+        if (tyresVisible)
+            for (int wheel = 0; wheel < 4; wheel++)
+                _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
         _hud.PresentPause(_view.PauseState, _view.ResumeCountdown);
         _hud.PresentSteering(in _view.Hud);
         _hud.PresentSuspensionHub(_view.Inputs.SuspensionHubVisible != 0, in _view, delta);

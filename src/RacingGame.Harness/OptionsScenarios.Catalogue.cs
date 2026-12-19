@@ -146,6 +146,28 @@ public static partial class OptionsScenarios
             && reopened.GetState("car.damage").Value.Choice == nameof(HostDamageMode.VisualOnly), "réouverture = même valeur (car, view, controls, ffb)");
     }
 
+    /// <summary>Groupe « hud » : commandes, hub de suspension et pneus, application immédiate, mémorisés dans le profil, pneus affichés par défaut.</summary>
+    public static void Hud()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        string[] ids = [.. catalog.Descriptors.Where(d => d.Group == "hud").Select(d => d.Id)];
+        Require(ids.SequenceEqual(["hud.inputs", "hud.suspension", "hud.tyres"]), "groupe hud : " + string.Join(", ", ids));
+        Require(catalog.GroupLabel("hud") == "HUD", "libellé du groupe hud");
+        Require(catalog.Descriptors.All(d => d.Group != "controls" || !d.Id.Contains("Hud") && !d.Id.Contains("Hub")), "plus d'option de HUD dans controls");
+        Require(catalog.Descriptors.Where(d => d.Group == "hud").All(d => d.Kind == OptionKind.Toggle && d.Apply == OptionApply.Immediate), "hud : interrupteurs à effet immédiat");
+        Require(new RacingGame.Controls.ControlProfile().TyresHudEnabled, "un profil sans valeur enregistrée affiche les pneus");
+        Require(catalog.GetState("hud.tyres").Value.AsBool && catalog.Controls.TyresHudVisible, "pneus affichés par défaut");
+        Require(catalog.Set("hud.tyres", OptionValue.Of(false)).Status == OptionSetStatus.Applied && !catalog.Controls.TyresHudVisible, "pneus masqués, hôte à jour");
+        Require(!catalog.GetState("hud.inputs").Value.AsBool && catalog.Set("hud.inputs", OptionValue.Of(true)).Status == OptionSetStatus.Applied
+            && catalog.Controls.InputHudVisible, "commandes affichées par l'option");
+        catalog.Flush();
+        OptionCatalog reopened = OptionCatalog.Open(content);
+        Require(!reopened.GetState("hud.tyres").Value.AsBool && reopened.GetState("hud.inputs").Value.AsBool, "réouverture = mêmes valeurs");
+        Require(reopened.Set("hud.tyres", OptionValue.Of(true)).Status == OptionSetStatus.Applied && reopened.Controls.TyresHudVisible, "pneus de nouveau affichés");
+    }
+
     public static void PoidsDirectionParVoiture()
     {
         const string indy = "indycar_2026_road";

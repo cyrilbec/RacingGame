@@ -37,6 +37,7 @@ public sealed partial class HostControls
         draft.LegacyKeyboardReverse = defaults.LegacyKeyboardReverse;
         draft.InputHudEnabled = defaults.InputHudEnabled;
         draft.SuspensionHubEnabled = defaults.SuspensionHubEnabled;
+        draft.TyresHudEnabled = defaults.TyresHudEnabled;
         draft.WheelRotationRangeDegrees = defaults.WheelRotationRangeDegrees;
         draft.Ffb = defaults.Ffb;
         draft.Bindings.Clear();

@@ -23,6 +23,12 @@ public sealed class OptionsAndLinkTests
         OptionsScenarios.EcritureProfil();
     }
 
+    [Fact(DisplayName = "options : groupe hud (commandes, hub de suspension, pneus)")]
+    public void OptionsScenarios_Hud()
+    {
+        OptionsScenarios.Hud();
+    }
+
     [Fact(DisplayName = "poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur")]
     public void OptionsScenarios_PoidsDirectionParVoiture()
     {

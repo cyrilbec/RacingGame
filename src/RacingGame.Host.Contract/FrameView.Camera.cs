@@ -101,7 +101,7 @@ public struct ReplayView
 public struct InputsView
 {
     public float SteeringWheelRadians, Steering01, Throttle01, Brake01, Clutch01, Handbrake01;
-    public byte InputHudVisible, SuspensionHubVisible;
+    public byte InputHudVisible, SuspensionHubVisible, TyresHudVisible;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

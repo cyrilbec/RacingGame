@@ -66,6 +66,8 @@ public sealed class ControlProfile
     public bool InputHudEnabled { get; set; }
     /// <summary>Suspension hub drawing shown in game; hidden by default. Remembered when the driver toggles it.</summary>
     public bool SuspensionHubEnabled { get; set; }
+    /// <summary>Panneau des pneus du HUD (températures, usure, forme, fenêtre optimale) ; affiché par défaut, y compris pour un profil écrit avant cette option.</summary>
+    public bool TyresHudEnabled { get; set; } = true;
     /// <summary>0 pour un profil enregistré avant que les touches de la caméra libre soient affectables : elles lui sont ajoutées au chargement.</summary>
     public int FreeCameraKeysRevision { get; set; }
     /// <summary>0 : profil écrit avant le mode photo, ses touches par défaut sont à ajouter (<see cref="ControlDefaults.AddPhotoKeys"/>).</summary>
@@ -98,6 +100,7 @@ public sealed class ControlProfile
         LegacyKeyboardReverse = LegacyKeyboardReverse,
         InputHudEnabled = InputHudEnabled,
         SuspensionHubEnabled = SuspensionHubEnabled,
+        TyresHudEnabled = TyresHudEnabled,
         FreeCameraKeysRevision = FreeCameraKeysRevision,
         PhotoKeysRevision = PhotoKeysRevision,
         PowertrainKeysRevision = PowertrainKeysRevision,

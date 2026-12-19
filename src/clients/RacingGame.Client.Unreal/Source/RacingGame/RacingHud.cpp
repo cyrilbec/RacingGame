@@ -1061,7 +1061,8 @@ void ARacingHud::DrawHUD()
 		}
 	}
 
-	// Panneau des pneus, bas droite (MinimalHud.PresentTireShape, TireUDisplay, PresentTireTemperatures).
+	// Panneau des pneus, bas droite (MinimalHud.PresentTireShape, TireUDisplay, PresentTireTemperatures), masqué par l'option « hud.tyres ».
+	if (V.inputs.tyres_hud_visible != 0)
 	{
 		const float PanelX = W - P.Px(292.f), PanelY = H - P.Px(214.f);
 		P.Rect(ColTirePanel, PanelX, PanelY, P.Px(274.f), P.Px(196.f));

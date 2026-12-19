@@ -29,6 +29,7 @@ public partial class MinimalHud : CanvasLayer
     private Label? _notice;
     private double _noticeRemaining;
     private SuspensionHubView? _suspensionHub;
+    private PanelContainer? _tirePanel;
     private Utf8TextCache _weatherText, _speedText, _rpmText, _gearText, _stageText, _fuelText, _steeringText, _roadWheelsText;
     private string? _weatherShown, _speedShown, _rpmShown, _gearShown, _fuelShown, _stageSource, _steeringSource, _roadWheelsSource;
     private int _stageClockMinutes = -1;
@@ -135,6 +136,7 @@ public partial class MinimalHud : CanvasLayer
         };
         tirePanel.AddThemeStyleboxOverride("panel", tirePanelStyle);
         AddChild(tirePanel);
+        _tirePanel = tirePanel;
         VBoxContainer tireRows = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         tireRows.AddThemeConstantOverride("separation", 2);
         tirePanel.AddChild(tireRows);
@@ -295,6 +297,12 @@ public partial class MinimalHud : CanvasLayer
         }
         PresentStatus(in view, transmission, diagnostic);
         PresentTyreTexts(in view);
+    }
+
+    /// <summary>Panneau des pneus : affiché ou masqué selon l'option « hud.tyres » publiée par l'hôte.</summary>
+    internal void PresentTyresVisible(bool visible)
+    {
+        if (_tirePanel is not null) _tirePanel.Visible = visible;
     }
 
     /// <summary>
