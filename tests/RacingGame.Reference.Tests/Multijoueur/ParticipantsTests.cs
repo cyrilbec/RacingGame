@@ -106,4 +106,33 @@ public sealed class ParticipantsTests(ITestOutputHelper output)
         Assert.True(r.MaxCellMessagesInStep <= 16, $"{r.MaxCellMessagesInStep} messages de cellules en un pas");
         Assert.All(r.Dropped, n => Assert.Equal(0, n));
     }
+
+    private static readonly Lazy<ParticipantsScenarios.VraisemblanceResult> Vraisemblance = new(ParticipantsScenarios.Vraisemblance);
+
+    [Fact(DisplayName = "vraisemblance : le client honnête n'a aucune violation et touche une IA, tous ses pas sont faits")]
+    public void HonneteSansAlerte()
+    {
+        ParticipantsScenarios.VraisemblanceResult r = Vraisemblance.Value;
+        output.WriteLine($"A : {r.Violations[0]} violations, {r.AContacts} contacts, {r.Laps[0]} tours");
+        Assert.True(r.AContacts >= 1, $"{r.AContacts} contacts de A");
+        Assert.Equal(0, r.Violations[0]);
+        Assert.Equal(r.ServerSteps, r.Steps[0]);
+        Assert.Equal(0, r.Dropped[0]);
+    }
+
+    [Fact(DisplayName = "vraisemblance : B averti avant 35 s, exclu avant 80 s, aucun tour téléporté compté, jeton refusé ensuite")]
+    public void TricheurExclu()
+    {
+        ParticipantsScenarios.VraisemblanceResult r = Vraisemblance.Value;
+        output.WriteLine($"B : {r.Violations[1]} violations (vitesse/gain/téléportation {string.Join("/", r.ByKind)}), averti à {r.FirstWarningSeconds:F2} s, exclu à {r.ExcludedSeconds:F2} s, {r.BWarnings} avertissements, {r.BPenaltyMs} ms, {r.Laps[1]} tours, progression {r.BProgressMeters:F0} m");
+        Assert.InRange(r.FirstWarningSeconds, 20.0, 35.0);
+        Assert.InRange(r.ExcludedSeconds, 20.0, 80.0);
+        Assert.True(r.ByKind[2] >= 10, $"{r.ByKind[2]} téléportations");
+        Assert.True(r.BLeftOnServer);
+        Assert.True(r.BWarnings >= 1);
+        Assert.True(r.BPenaltyMs >= 5000);
+        Assert.Equal(0, r.Laps[1]);
+        Assert.Equal(JoinState.Refused, r.ReadmitState);
+        Assert.Equal(JoinRefusal.Excluded, r.ReadmitRefusal);
+    }
 }

@@ -164,6 +164,7 @@ public sealed partial class RaceServer
         _boundTo[address.Value] = (short)id;
         JoinsAccepted++;
         _lastHeard[id] = _step;
+        _plausibility?.Restart(id, _step);
         if (resumed) Resume(id);
         Span<byte> buffer = stackalloc byte[JoinPayloads.AcceptedBytes];
         int length = JoinPayloads.WriteAccepted(buffer, new ParticipantId((byte)id), _tokens![id], _step, Director.Phase, resumed);

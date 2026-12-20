@@ -46,6 +46,12 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
 
     private bool IsGhosted(ParticipantId participant) => participant.Value < _ghostUntil.Length && _step < _ghostUntil[participant.Value];
 
+    // Plausibility checks of the humans (contrat-participants.md, section 5): network mode only, created at the first Reset.
+    private Plausibility? _plausibility;
+
+    /// <summary>Contrôles de vraisemblance des humains ; null hors poignée de main (solo, liaison mémoire) ou avant la première remise à zéro.</summary>
+    public Plausibility? Plausibility => _plausibility;
+
     private ContactLedger? _ledger;
     private long _step;
     private bool _acceptContacts;
@@ -204,6 +210,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         Array.Clear(_snapshotActive);
         Array.Clear(_left);
         Array.Clear(_lastHeard);
+        if (_secrets is not null && Hz > 0) (_plausibility ??= new Plausibility(Hz)).Reset();
         if (_secrets is not null) _snapshotTrack ??= _track ?? (Hz > 0 ? new ServerTrack(null, null, Hz) : null);
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
@@ -274,6 +281,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
             if (!_hasDescription[id]) return;
             IntroduceLate(id, from);
         }
+        if (_plausibility is not null && !CheckPlausible(id, in message)) return;
         if (id == 0) LastPlayerStep = message.Header.EmitStep;
         _position[id] = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
         _speed[id] = message.State.LinearVelocityMps.Length();
@@ -285,12 +293,39 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
             Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
 
+    // A state that breaks a rule is counted: three in 10 s warn the human (and penalise it during the race), ten exclude it. False when it is excluded.
+    private bool CheckPlausible(int id, in CarStateMessage message)
+    {
+        Director.Verify(id);
+        PlausibilitySanction sanction = _plausibility!.Check(id, message.Header.EmitStep, message.State.PositionMeters, message.State.LinearVelocityMps, _step, out PlausibilityViolation violation);
+        if ((violation & PlausibilityViolation.Teleport) != 0) Director.VoidLap(id);
+        switch (sanction)
+        {
+            case PlausibilitySanction.Warning:
+                Director.AddWarning(id);
+                if (Director.IsRacing) Director.AddPenaltyMs(id, RaceTracker.PenaltyMsPerOffence);
+                Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Warning, new ParticipantId((byte)id), 100 + _plausibility.Violations(id)));
+                break;
+            case PlausibilitySanction.Exclusion:
+                _excluded[id] = true;
+                Depart(id, 1);
+                return false;
+        }
+        return true;
+    }
+
     // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.
     // Between two humans the server only relays: the target applies the impulse of the resolver (contrat-contacts.md, section 1).
     public void OnContact(in ContactMessage message)
     {
         if (!Accept(message.Header.From, message.Resolver, out ParticipantId from) || !_acceptContacts) return;
         if (IsGhosted(from) || IsGhosted(message.Target) || HasLeft(message.Target)) return;
+        if (_plausibility is { } plausibility)
+        {
+            long until = plausibility.ContactExcuseEnd(_step);
+            plausibility.Excuse(from.Value, until);
+            if (IsHuman(message.Target)) plausibility.Excuse(message.Target.Value, until);
+        }
         if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Target) } });
         else ai?.ApplyContact(in message, _step, _ledger);
     }

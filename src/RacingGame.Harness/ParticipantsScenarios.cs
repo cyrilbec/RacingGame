@@ -141,6 +141,52 @@ public static class ParticipantsScenarios
             intruder.Remote.State, intruder.Remote.Refusal, [reconnectStep, ghostEnd], [rig.Server.Dropped, a.Dropped], [a.Steps, b.Steps], rig.Server.Steps, leftOnServer);
     }
 
+    public const double TeleportStartSeconds = 20, TeleportEverySeconds = 3, TeleportMeters = 50, CheatSeconds = 90;
+    public const float HonestPace = 1f;
+
+    /// <param name="Violations">Violations comptées par le serveur pour A, puis pour B.</param>
+    /// <param name="ByKind">Pour B : vitesse, gain de vitesse, téléportation.</param>
+    /// <param name="FirstWarningSeconds">Temps de course (secondes de pas du serveur) du premier avertissement de B et de son exclusion, -1 sans.</param>
+    /// <param name="Laps">Tours comptés par le directeur pour A, puis pour B ; <paramref name="BProgressMeters"/> : progression cumulée de B (téléportations comprises).</param>
+    /// <param name="BWarnings">Avertissements de B dans le directeur ; <paramref name="BPenaltyMs"/> : sa pénalité.</param>
+    /// <param name="ReadmitState">État de la poignée de main d'un client qui revient avec le jeton de B après son exclusion, et la raison du refus.</param>
+    public sealed record VraisemblanceResult(int[] Violations, int[] ByKind, double FirstWarningSeconds, double ExcludedSeconds, long AContacts, int[] Laps, double BProgressMeters,
+        int BWarnings, int BPenaltyMs, bool BLeftOnServer, JoinState ReadmitState, JoinRefusal ReadmitRefusal, long[] Dropped, long[] Steps, long ServerSteps);
+
+    /// <summary>Ovale, 3 tours, 2 IA, client honnête A et client B dont la connexion de test déplace de 50 m vers l'avant ses états postés, toutes les 3 s à partir de 20 s.</summary>
+    public static VraisemblanceResult Vraisemblance()
+    {
+        NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, 2, new NetworkConditions(1, 0, 0, 0, 1), [0, 0],
+            RaceLaps: RaceLaps, ComposeNetwork: true, HumanPace: h => h == 0 ? HonestPace : .8f);
+        using NetworkRig rig = new(setup);
+        RigClient a = rig.Clients[0], b = rig.Clients[1];
+        System.Numerics.Vector3 offset = default;
+        long nextEvent = (long)(TeleportStartSeconds * Hz), every = (long)(TeleportEverySeconds * Hz);
+        b.Tamper = message =>
+        {
+            long step = message.Header.EmitStep;
+            if (step >= nextEvent)
+            {
+                nextEvent += every;
+                System.Numerics.Vector3 v = message.State.LinearVelocityMps;
+                System.Numerics.Vector3 forward = v.Length() > 1f ? v / v.Length() : System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, message.State.Orientation);
+                offset += (float)TeleportMeters * System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(forward.X, forward.Y, 0f));
+            }
+            return message with { State = message.State with { PositionMeters = message.State.PositionMeters + offset } };
+        };
+        rig.RunFor(CheatSeconds);
+        RacingGame.Race.Server.Plausibility p = rig.RaceServer.Plausibility!;
+        RacingGame.Race.Server.RaceDirector director = rig.RaceServer.Director;
+        RigClient again = rig.AddClient(previousToken: b.Remote.Token.ToArray());
+        rig.RunFor(.1);
+        return new VraisemblanceResult([p.Violations(a.Id.Value), p.Violations(b.Id.Value)],
+            [p.Violations(b.Id.Value, RacingGame.Race.Server.PlausibilityViolation.Speed), p.Violations(b.Id.Value, RacingGame.Race.Server.PlausibilityViolation.Gain), p.Violations(b.Id.Value, RacingGame.Race.Server.PlausibilityViolation.Teleport)],
+            p.FirstWarningStep(b.Id.Value) < 0 ? -1 : (double)p.FirstWarningStep(b.Id.Value) / Hz, p.ExcludedStep(b.Id.Value) < 0 ? -1 : (double)p.ExcludedStep(b.Id.Value) / Hz,
+            a.Session.CarContactCount, [director.LapsOf(a.Id.Value), director.LapsOf(b.Id.Value)], director.ProgressOf(b.Id.Value),
+            rig.RaceServer.Director.WarningsOf(b.Id.Value), rig.RaceServer.Director.PenaltyMsOf(b.Id.Value), rig.RaceServer.HasLeft(b.Id),
+            again.Remote.State, again.Remote.Refusal, [rig.Server.Dropped, a.Dropped], [a.Steps], rig.Server.Steps);
+    }
+
     // Tours, avertissements et pénalité (ms) de B dans le classement de A.
     private static int[] Standing(RigClient viewer, ParticipantId participant)
     {

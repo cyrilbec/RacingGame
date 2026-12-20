@@ -75,6 +75,12 @@ public sealed class RaceDirector
     /// <summary>Progression cumulée du participant en mètres (0 en partie libre ou s'il n'a pas été observé).</summary>
     public double ProgressOf(int participant) => _tracker?.Progress(participant) ?? 0;
 
+    /// <summary>Avertissements cumulés du participant.</summary>
+    public int WarningsOf(int participant) => _tracker?.Warnings(participant) ?? 0;
+
+    /// <summary>Pénalité cumulée du participant, en ms.</summary>
+    public int PenaltyMsOf(int participant) => _tracker?.PenaltyMs(participant) ?? 0;
+
     /// <summary>Tours finis du participant.</summary>
     public int LapsOf(int participant) => _tracker?.Laps(participant) ?? 0;
 
@@ -83,6 +89,21 @@ public sealed class RaceDirector
 
     /// <summary>Pénalité en ms, comptée dans le classement final.</summary>
     public void AddPenaltyMs(int participant, int ms) => _tracker?.AddPenaltyMs(participant, ms);
+
+    /// <summary>Les tours du participant sont vérifiés : un tour ne compte que s'il a été observé dans chacun des trois tiers et sans téléportation.</summary>
+    public void Verify(int participant)
+    {
+        if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.SetVerified(participant);
+    }
+
+    /// <summary>Le tour en cours du participant ne comptera pas (téléportation).</summary>
+    public void VoidLap(int participant)
+    {
+        if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.VoidLap(participant);
+    }
+
+    /// <summary>Phase de pénalité : la course est lancée.</summary>
+    public bool IsRacing => _phase is RacePhase.Racing or RacePhase.Finishing;
 
     /// <summary>Tours de la course ; 0 = partie libre.</summary>
     public int Laps { get; }

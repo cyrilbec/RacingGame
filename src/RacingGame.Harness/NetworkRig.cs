@@ -19,10 +19,11 @@ namespace RacingGame.Harness;
 /// <param name="RaceLaps">Tours de la course du directeur ; 0 : partie libre, sans classement.</param>
 /// <param name="ComposeNetwork">Les sessions reçoivent les conditions réseau : prédiction des voitures distantes, historique et rollback du joueur ; le serveur a sa propre piste.</param>
 /// <param name="Wet">Pluie de 50 mm/h sur la piste (la météo des scénarios de pluie) : l'eau existe, chez le serveur et chez chaque client.</param>
+/// <param name="HumanPace">Allure (part de la vitesse limite) du pilote par défaut de l'humain d'indice donné ; défaut : celle des adversaires.</param>
 /// <param name="Rubber">Le circuit a une grille de gomme (refusé sinon), au niveau 0 au départ : toute la gomme relevée a été déposée par les voitures.</param>
 public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
     double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false, int RaceLaps = 0,
-    bool Wet = false, bool Rubber = false);
+    bool Wet = false, bool Rubber = false, Func<int, float>? HumanPace = null);
 
 /// <summary>Un participant du banc : son horloge propre, sa connexion, ses pas et les octets alloués par ses pas après la mise en température.</summary>
 public class RigParticipant(ManualClock clock, IRaceConnection connection)
@@ -60,6 +61,8 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     public long StandingsSeen { get; internal set; }
     internal double NextMicros;
     public RigConnection Link { get; } = connection;
+    /// <summary>États postés modifiés par ce client (connexion de test) ; null : tels quels.</summary>
+    public Func<CarStateMessage, CarStateMessage>? Tamper { get => Link.Tamper; set => Link.Tamper = value; }
     /// <summary>Extrémité du réseau simulé de ce client ; change à chaque reconnexion (nouvelle adresse).</summary>
     internal IRaceConnection Transport { get; set; } = null!;
     /// <summary>Faux entre <see cref="Disconnect"/> et <see cref="Reconnect"/> : le client ne fait plus de pas.</summary>
@@ -110,12 +113,16 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void Post(in ClockMessage message) => inner.Post(in message);
     public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload) => inner.Post(in message, payload);
 
+    /// <summary>Connexion de test qui modifie les états postés (contrat-participants.md, scénario « Vraisemblance ») ; null : états tels quels.</summary>
+    public Func<CarStateMessage, CarStateMessage>? Tamper { get; set; }
+
     public void Post(in CarStateMessage message)
     {
-        int slot = (int)(message.Header.EmitStep & (Ring - 1));
-        _sent[slot] = message.State;
-        _sentStep[slot] = message.Header.EmitStep;
-        inner.Post(in message);
+        CarStateMessage posted = Tamper is null ? message : Tamper(message);
+        int slot = (int)(posted.Header.EmitStep & (Ring - 1));
+        _sent[slot] = posted.State;
+        _sentStep[slot] = posted.Header.EmitStep;
+        inner.Post(in posted);
     }
 
     public int Drain(long step, IRaceMessageSink sink)
@@ -210,7 +217,7 @@ public sealed class NetworkRig : IDisposable
         DriverCapability capability = AiDriverScenarios.CapabilityOf(setup.VehicleId, in specs);
         DrivableCorridor corridor = new(stage);
         RacingLine line = RacingLine.Constant(corridor, 0f);
-        IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, OpponentPace);
+        IDriverCommandSource NewDriver(float pace = OpponentPace) => new AiDriver(in specs, line, capability, pace);
 
         // Voitures réparties sur le tour, les humains d'abord ; l'humain 0 part du départ de la spéciale.
         VehicleSpawn start = stage.GetSpawn(in specs, out _);
@@ -262,7 +269,7 @@ public sealed class NetworkRig : IDisposable
             link.Clear();
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
-                DriverOverride: driver ?? setup.HumanDriver?.Invoke(h) ?? NewDriver(),
+                DriverOverride: driver ?? setup.HumanDriver?.Invoke(h) ?? (setup.HumanPace is { } pace ? NewDriver(pace(h)) : NewDriver()),
                 RubberLevel: rubberLevel,
                 Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
                 Network: setup.ComposeNetwork ? setup.Conditions : default));
