@@ -36,6 +36,8 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - Prompt 05 : écarts : scénario « Arrivée » et `ParticipantsTests` écrits d'après le contrat §6 (absents avant) ; Sebring sous la pluie ajoute ~60 s au palier reference ; l'instantané n'est envoyé que si le serveur a avancé (`_step > 0`). `HoteReference` non vérifié par le sous-agent (0 test exécuté).
 - Prompt 06 : `RaceServer` déclare un humain parti après 3 s sans message accepté ; diffuse `Left` (Value 0 délai, 1 exclusion), appelle `Director.Remove`, délie l'adresse et garde progression et jeton. Un jeton rejoué appelle `Resume` (`Director.Restore`, `Ghosted` de 5 s, instantané de piste). `RaceTracker` retiré ignoré par drapeaux, règles et décompte de fin (drapeau dans `RaceTracker`/`RaceDirector.IsRemoved`, pas dans `StandingsEntry` : `SerializedBytes` figé à 854).
 - Prompt 06 : `ClockSync.Reset` et `ClockedConnection.Restart` nécessaires au `Reset` de session. Banc : `SimulatedNetwork.Disconnect`, `NetworkRig.AddClient(previousToken)`, `RigClient.Disconnect()/Reconnect()`. Contrôles : `ParticipantsTests` 8/8, `JoinTests` 13/13, `RaceFlagTests` 8/8, unit,architecture verts ; `CourseConforme`, `Determinisme`, `HoteReference` non lancés.
+- Prompt 07 : `Plausibility` (Race.Server) : une violation par état d'humain ; avertissement au 3e en 10 s (+5 000 ms en course), exclusion au 10e (`Depart(id,1)`, jeton `Excluded`). Excuses 1 s après `Restart` et 0,5 s après un contact. `RaceDirector.Verify`/`VoidLap` annulent un tour sans les trois tiers ou avec téléportation, pour les seuls participants vérifiés.
+- Prompt 07 : scénario « Vraisemblance » : A 0 violation, B exclu à 47 s, 0 tour compté, jeton refusé. `-Only Plausibility` 13/13, `Participants` 10/10, `CourseTroisTours` 5/5 ; `CourseConforme`, `Determinisme`, `HoteReference` non lancés. Un échec unit « contrôles : profils … ReadOnly » (Host.Tests, hors périmètre) passe seul : à vérifier en finalisation.
 - Prompt 01 : en course, le banc a un one-shot de 128 octets sur le client 2 à 9,04 s, préexistant et non lié aux charges utiles. À surveiller si un prompt suivant impose 0 octet en course.
 
 ## Prompts
@@ -46,7 +48,7 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - [Prompt 04 — Poignée de main, clé de partie et jeton](prompt-04.md) — Fait
 - [Prompt 05 — Arrivée en cours de course](prompt-05.md) — Fait
 - [Prompt 06 — Déconnexion et reconnexion](prompt-06.md) — Fait
-- [Prompt 07 — Contrôles de vraisemblance](prompt-07.md) — À faire — dépend de 04
+- [Prompt 07 — Contrôles de vraisemblance](prompt-07.md) — Fait
 - [Prompt 08 — Revue](prompt-08.md) — À faire — dépend de 03, 06, 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
 
