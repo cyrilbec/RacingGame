@@ -48,10 +48,8 @@ public sealed class ContactAsymetriqueTests
         Within(.005f, impulse, sym.ImpulseA, "impulsion A");
     }
 
-    // Porte non franchie à la mesure du prompt 01 : sans correction des impulsions en vol, A résout plusieurs fois le même choc contre le
-    // fantôme de B (impulsion de A de +41 à +69 %, ΔV de A de +73 à +93 % au choc arrière). Rétabli si le plan est revu avec l'utilisateur.
-    [Theory(Skip = "porte : ΔV et impulsion hors de ±10 % (jusqu'à +93 %) dans les 4 combinaisons (plan 136, prompt 01)",
-        DisplayName = "contacts asymétriques : ΔV de A, ΔV de B et impulsion totale à ±10 % du symétrique, interpénétration au plus + 0,01 m")]
+    // Impulsions en vol acquittées (contrat-contacts.md) : le fantôme ne résout pas deux fois le même choc.
+    [Theory(DisplayName = "contacts asymétriques : ΔV de A, ΔV de B et impulsion totale à ±10 % du symétrique, interpénétration au plus + 0,01 m")]
     [MemberData(nameof(Combinations))]
     public void Asymetrique_DansLaPorte(ContactCase contactCase, int hz)
     {

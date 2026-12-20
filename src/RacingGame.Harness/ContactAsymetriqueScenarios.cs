@@ -73,6 +73,7 @@ public static class ContactAsymetriqueScenarios
     private sealed class Trace(int steps)
     {
         public readonly VehicleState[] A = new VehicleState[steps + 1], B = new VehicleState[steps + 1];
+        public readonly uint[] AppliedB = new uint[steps + 1];
         public readonly float[] ImpulseA = new float[steps + 1], Penetration = new float[steps + 1];
     }
 
@@ -105,7 +106,7 @@ public static class ContactAsymetriqueScenarios
         return worst;
     }
 
-    private readonly record struct Message(long DueStep, Vector3 Linear, Vector3 Angular, Vector3 Shift);
+    private readonly record struct Message(long DueStep, Vector3 Linear, Vector3 Angular, Vector3 Shift, uint Sequence);
 
     private static Trace Run(VehicleSpecs specs, ContactCase contactCase, int hz, bool asymmetric)
     {
@@ -123,25 +124,30 @@ public static class ContactAsymetriqueScenarios
         Vector3[] centers = new Vector3[2];
         float[] radii = new float[2];
         List<Message> inFlight = [];
+        uint acknowledged = 0, applying = 0;
         for (int s = 1; s <= steps; s++)
         {
             float time = (s - 1) * dt;
             trace.A[s] = a.Step(dt, time);
             trace.B[s] = b.Step(dt, time);
+            // B a fait un pas depuis ApplyExternalImpulse : l'effet des impulsions appliquées au pas précédent est dans son état.
+            acknowledged = Math.Max(acknowledged, applying);
+            trace.AppliedB[s] = acknowledged;
             trace.Penetration[s] = Overlap(a, b);
             tapA.StepImpulse = tapB.StepImpulse = Vector3.Zero;
             if (asymmetric)
             {
                 int sampled = Math.Max(0, s - latency);
-                ghost.SetSample(sampled, in trace.B[sampled]);
+                ghost.SetSample(sampled, in trace.B[sampled], trace.AppliedB[sampled]);
                 ghost.PredictTo(s);
                 CarContactSolver.Resolve(bodies, centers, radii, 2);
-                if (ghost.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift))
-                    inFlight.Add(new Message(s + latency, linear, angular, shift));
+                if (ghost.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift, out uint sequence))
+                    inFlight.Add(new Message(s + latency, linear, angular, shift, sequence));
                 for (int m = inFlight.Count - 1; m >= 0; m--)
                     if (inFlight[m].DueStep == s)
                     {
                         b.Solver.ApplyExternalImpulse(inFlight[m].Linear, inFlight[m].Angular, inFlight[m].Shift);
+                        applying = Math.Max(applying, inFlight[m].Sequence);
                         inFlight.RemoveAt(m);
                     }
             }

@@ -70,11 +70,12 @@ public sealed class RemoteCarBodyTests
         ghost.ApplyContactImpulse(point, impulse);
         Near(solver.ContactVelocityAt(point), ghost.ContactVelocityAt(point), 2e-4f);
         ghost.ApplyContactPositionShift(new Vector3(0f, .02f, 0f));
-        Assert.True(ghost.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift));
+        Assert.True(ghost.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift, out uint sequence));
+        Assert.Equal(1u, sequence);
         Near(impulse, linear, 1e-6f);
         Near(Vector3.Cross(point - ghost.PositionMeters + new Vector3(0f, .02f, 0f), impulse), angular, 1e-5f);
         Assert.Equal(new Vector3(0f, .02f, 0f), shift);
-        Assert.False(ghost.TakeImpulse(out _, out _, out _));
+        Assert.False(ghost.TakeImpulse(out _, out _, out _, out _));
     }
 
     [Fact(DisplayName = "RemoteCar : la prédiction avance à vitesse constante et fait tourner la caisse dans le sens de la vitesse angulaire")]
@@ -104,5 +105,24 @@ public sealed class RemoteCarBodyTests
         ghost.SetSample(5, in state);
         ghost.PredictTo(500);
         Assert.Equal(q, ghost.Orientation);
+    }
+
+    [Fact(DisplayName = "RemoteCar : une impulsion en vol modifie la prédiction jusqu'à son acquittement, sans débordement de l'anneau")]
+    public void RemoteCar_InFlightImpulseUntilAcknowledged()
+    {
+        (VehicleSimulator solver, VehicleState state) = Rolling();
+        RemoteCarBody ghost = Ghost(solver, in state);
+        solver.GetBoundingSphere(out Vector3 center, out _);
+        ghost.ApplyContactImpulse(center + new Vector3(-1.6f, .5f, .05f), new Vector3(1800f, -700f, 120f));
+        Assert.True(ghost.TakeImpulse(out _, out _, out _, out uint sequence));
+        Assert.Equal(1, ghost.InFlightCount);
+        Vector3 withoutImpulse = state.LinearVelocityMps;
+        ghost.PredictTo(14);
+        Assert.NotEqual(withoutImpulse, ghost.LinearVelocityMps);
+        ghost.SetSample(12, in state, sequence);
+        ghost.PredictTo(14);
+        Assert.Equal(0, ghost.InFlightCount);
+        Near(state.LinearVelocityMps + Vector3.Cross(state.AngularVelocityRadPerSec, Vector3.Transform(solver.Describe().CenterOfMassOffsetMeters, state.Orientation)), ghost.LinearVelocityMps, 1e-5f);
+        Assert.Equal(0, ghost.InFlightOverflow);
     }
 }
