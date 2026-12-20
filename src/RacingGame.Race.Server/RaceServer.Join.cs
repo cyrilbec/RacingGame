@@ -28,6 +28,9 @@ public sealed partial class RaceServer
     /// <summary>Messages dont le participant cité n'est pas celui de la connexion, ignorés.</summary>
     public long Spoofed { get; private set; }
 
+    /// <summary>Journaux de piste mal formés reçus d'un client, ignorés.</summary>
+    public long MalformedPayloads { get; private set; }
+
     /// <summary>Demandes acceptées et refusées, depuis la construction.</summary>
     public long JoinsAccepted { get; private set; }
     public long JoinsRefused { get; private set; }

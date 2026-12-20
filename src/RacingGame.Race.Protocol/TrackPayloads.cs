@@ -130,6 +130,9 @@ public sealed class TrackJournalWriter
     }
 }
 
+/// <summary>Verdict de <see cref="TrackJournalReader.Inspect"/> sur un message de journaux.</summary>
+public enum JournalCheck : byte { Valid = 0, Malformed = 1, ForeignCar = 2 }
+
 /// <summary>
 /// Relit des messages <see cref="PayloadKind.TrackJournals"/> et les rejoue sur une piste (eau puis gomme, voiture après voiture) par le code de
 /// <see cref="TrackWaterState.ReplayJournal"/> et <see cref="TrackRubberState.ReplayJournal"/>. Journaux de travail alloués à la construction.
@@ -138,6 +141,38 @@ public sealed class TrackJournalReader
 {
     private readonly WheelVolumeJournal _water = new(TrackPayloads.MaxPassesPerBlock);
     private readonly RubberDepositJournal _rubber = new(TrackPayloads.MaxRubberPerBlock);
+
+    /// <summary>
+    /// Contrôle sans rien rejouer qu'un message de journaux est bien formé (mêmes bornes que <see cref="Apply"/>, aucun octet en trop, que des valeurs finies : une
+    /// valeur non finie empoisonnerait la piste) et que tous ses blocs sont ceux de la voiture <paramref name="expectedCar"/> : le serveur ne relaie que cela d'un client.
+    /// </summary>
+    public static JournalCheck Inspect(ReadOnlySpan<byte> payload, int expectedCar)
+    {
+        if (payload.Length < TrackPayloads.JournalHeaderBytes) return JournalCheck.Malformed;
+        PayloadReader reader = new(payload);
+        reader.ReadInt64();
+        int cars = reader.ReadByte();
+        JournalCheck result = JournalCheck.Valid;
+        for (int block = 0; block < cars; block++)
+        {
+            if (reader.Remaining < 5) return JournalCheck.Malformed;
+            if (reader.ReadByte() != expectedCar) result = JournalCheck.ForeignCar;
+            int volumes = reader.ReadInt32();
+            if ((uint)volumes > WheelVolumeJournal.Capacity || reader.Remaining < volumes * TrackPayloads.VolumeBytes + 4) return JournalCheck.Malformed;
+            for (int i = 0; i < volumes; i++) if (!double.IsFinite(reader.ReadDouble())) return JournalCheck.Malformed;
+            int passes = reader.ReadInt32();
+            if ((uint)passes > TrackPayloads.MaxPassesPerBlock || reader.Remaining < passes * TrackPayloads.PassBytes + 4) return JournalCheck.Malformed;
+            for (int i = 0; i < passes * 5; i++) if (!float.IsFinite(reader.ReadSingle())) return JournalCheck.Malformed;
+            int entries = reader.ReadInt32();
+            if ((uint)entries > TrackPayloads.MaxRubberPerBlock || reader.Remaining < entries * TrackPayloads.RubberEntryBytes) return JournalCheck.Malformed;
+            for (int i = 0; i < entries; i++)
+            {
+                reader.ReadByte(); reader.ReadByte();
+                for (int f = 0; f < 8; f++) if (!float.IsFinite(reader.ReadSingle())) return JournalCheck.Malformed;
+            }
+        }
+        return reader.Remaining == 0 ? result : JournalCheck.Malformed;
+    }
 
     /// <summary>
     /// Rejoue les blocs de <paramref name="payload"/> dont la voiture n'est pas <paramref name="ignoredCar"/> (-1 : aucune). Faux si la charge utile est

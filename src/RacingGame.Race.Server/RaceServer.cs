@@ -338,6 +338,12 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         if (message.Kind == PayloadKind.JoinRequest) { OnJoinRequest(message.Header.From, payload); return; }
         if (!Accept(message.Header.From, null, out ParticipantId from)) return;
         if (_track is not { } track || !_acceptContacts || message.Kind != PayloadKind.TrackJournals || !IsHuman(from)) return;
+        // Only the journals of the car of the connection are applied and relayed: another car's blocks (an AI's, another human's) or a malformed message are dropped.
+        switch (TrackJournalReader.Inspect(payload, from.Value))
+        {
+            case JournalCheck.Malformed: MalformedPayloads++; return;
+            case JournalCheck.ForeignCar: Spoofed++; return;
+        }
         track.ApplyJournals(from, _step, payload);
         Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) }, payload);
     }
