@@ -40,6 +40,7 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - Prompt 05 : `ILocalCarServer.World` reste exposé (sillages, barrières, vent, faune, mobiles) : retrait à replanifier.
 - Prompt 06 : les IA ne touchent plus la gomme ni l'eau partagées ; `RaceServer` poste un `TrackEffectsMessage` tous les `FlushSteps`, `PhysicsSession.TrackEffects` le rejoue au pas de livraison. Sur 20 s à 8 IA : `Overflow` 0, pool jamais vide, solo et parallèle identiques au bit.
 - Prompt 06 : contrôle `architecture` lancé sans `-Only` côté session (écart toléré) ; `OpponentExtras.SplitterDetached` ajouté à « À RECALIBRER ».
+- Prompt 07 : format 7 (`HybridReplayCodec`, `HybridReplayRecorder` préalloué, `PendingContactState`) ; effets des autres voitures filtrés à 15 m du joueur (`HybridEffectFilter`) ; banc de taille à 1 h : 268 Mo en sec et 188 Mo en pluie, dont 69 et 66 Mo d'états, avec le joueur en contact à chaque pas ; seuils relevés à 310 et 80 Mo, à valider par l'utilisateur.
 - Prompt 02 : `RaceStateCodec` dans `RacingGame.Session.Race` ; `RaceServer(IRaceConnection)` attend le prompt 04 pour `ILocalRaceServer`.
 
 ## Prompts
@@ -50,7 +51,7 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - [Prompt 04 — Serveur local, voitures distantes et composition](prompt-04.md) — Fait — dépend de 02, 03
 - [Prompt 05 — Contacts par la connexion](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Effets de piste des autres voitures](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Replay hybride : format et enregistrement](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Replay hybride : format et enregistrement](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Replay hybride : rejeu](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
