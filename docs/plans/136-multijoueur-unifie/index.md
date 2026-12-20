@@ -1,0 +1,43 @@
+# Chantier « multijoueur unifié, plan 1 : connexion et IA locale » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnection` et un `RaceServer` en mémoire synchrone, avec des contacts asymétriques datés, les effets de piste livrés par la connexion et un replay hybride. Le ressenti solo et la cadence restent intacts ([cadrage](../etudes/cadrage-multijoueur-unifie.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 136-multijoueur-unifie
+
+## Règles communes
+
+- Le mode est synchrone : le serveur local avance dans le thread de simulation, pas par pas. Ni horloge, ni thread nouveau, ni réseau, ni paquet.
+- Sans adversaire, la sortie reste identique au bit près. Aucune allocation ni aucun verrou dans le pas.
+- `FrameView`, l'API C et les clients ne changent pas : les clients ignorent la provenance des voitures.
+- Les tests sous `tests/RacingGame.Reference.Tests/Multijoueur/` et leurs constantes sont intouchables après le prompt 01. Un écart est un `Bloqué (échec : …)`.
+- Validation : à chaque prompt, le palier de son projet avec `-Only`. Le banc ne tourne qu'aux prompts 01, 07 et 10. Les paliers entiers sont réservés à la finalisation.
+
+## Contrats figés
+
+- [contrat-mesures.md](contrat-mesures.md) : la porte des contacts, la parité du peloton, la référence du banc et les non-régressions.
+- [contrat-contacts.md](contrat-contacts.md) : le corps fantôme, l'impulsion externe et l'arbitrage des paires.
+- [contrat-protocole.md](contrat-protocole.md) : les projets, les messages, `IRaceConnection` et `InMemoryRaceLink`.
+- [contrat-monde.md](contrat-monde.md) : `CarWorld`, le serveur local, l'ordre du pas et la composition.
+- [contrat-piste.md](contrat-piste.md) : les journaux différés de gomme et d'eau, les lots et l'application datée.
+- [contrat-replay.md](contrat-replay.md) : le format 7, l'enregistrement, le rejeu et les critères.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesures préalables et porte des contacts](prompt-01.md) — À faire — porte : Bloqué arrête le plan
+- [Prompt 02 — Projets et protocole](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Monde des voitures extrait de la session](prompt-03.md) — À faire — dépend de 01
+- [Prompt 04 — Serveur local, voitures distantes et composition](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 05 — Contacts par la connexion](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Effets de piste des autres voitures](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Replay hybride : format et enregistrement](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Replay hybride : rejeu](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
