@@ -44,7 +44,7 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - [Prompt 03 — Progression, tours, arrivée et classement](prompt-03.md) — Fait
 - [Prompt 04 — Pénalités, drapeaux et course de trois tours](prompt-04.md) — Fait
 - [Prompt 05 — Statut de course dans la session et textes du HUD](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Affichage de la course dans les deux clients](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Affichage de la course dans les deux clients](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Fantôme : trace, fichier et lecture dans l'hôte](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Fantôme : rendu translucide dans les deux clients](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
