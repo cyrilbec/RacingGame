@@ -28,13 +28,15 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - Prompt 01 : `RaceDirector.SerializeStandings` est posé par `ComposeDirector` (réseau) et par `NetworkRig`. `StandingsTable.SerializedBytes` = 854 (22 octets d'en-tête + 32 × 26). `NetworkRigSetup.RaceLaps` et `DeuxClientsScenarios.EnCourse` servent de banc de classement.
 - Prompt 02 : `ServerTrack.Sweep` ne balaye que la gomme (eau avancée par chaque client, couche eau de `TrackCells` gardée pour l'instantané du prompt 05) ; (b') mesuré sur toute la grille après le dernier pas (`Result.WaterP999Meters/WaterOver02/WaterChecked`), diagnostic retiré.
 - Prompt 02 : bande passante par client 745 ko/s dont 98 % de journaux (730 ko/s) : à régler au plan 4.
+- Prompt 03 : `session.aiPipeline` (ignorée sans adversaire) compose le mode réseau sans conditions : `InMemoryRaceLink` SPSC (`threadSafe`), latence d'au moins 2 lots, `PipelinedLocalServer` (thread « AI pipeline »). Référence synchrone : `SeparateLocalServer` (`RaceCompositionContext.SeparateServer`). Les deux ont `World` nul : pas de sillage, vent, barrières de pneus ni faune côté IA ; `ILocalCarServer.WaitIdle()` appelé avant `Reset` et `Republish`.
+- Prompt 03 : avec conditions non nulles, `AiPipeline` reste sans effet (`SimulatedNetwork` non rendu SPSC) ; le contrat §1 « sinon SimulatedNetwork avec la même propriété » reste à faire. Coût par lot 31 IA : 1 000 Hz, 638-742 µs synchrone contre 496-553 µs pipeline ; 99e centile du pipeline au-delà de la période (AVERT, aussi en synchrone).
 - Prompt 01 : en course, le banc a un one-shot de 128 octets sur le client 2 à 9,04 s, préexistant et non lié aux charges utiles. À surveiller si un prompt suivant impose 0 octet en course.
 
 ## Prompts
 
 - [Prompt 01 — Messages à charge utile et classement sérialisé](prompt-01.md) — Fait
 - [Prompt 02 — Piste du serveur, journaux des clients et cellules qui font foi](prompt-02.md) — Fait
-- [Prompt 03 — Mode en pipeline du monde des IA](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Mode en pipeline du monde des IA](prompt-03.md) — Fait
 - [Prompt 04 — Poignée de main, clé de partie et jeton](prompt-04.md) — À faire — dépend de 01
 - [Prompt 05 — Arrivée en cours de course](prompt-05.md) — À faire — dépend de 02, 04
 - [Prompt 06 — Déconnexion et reconnexion](prompt-06.md) — À faire — dépend de 05
