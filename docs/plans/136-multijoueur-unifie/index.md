@@ -35,6 +35,9 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - Prompt 03 : `SaveSolvers`/`LoadSolvers`/`SaveScheduler`/`LoadScheduler` renvoient les octets lus ou écrits ; format de `SaveState` inchangé.
 - Prompt 04 : les IA passent par `RaceServer`/`AiWorld`/`InMemoryRaceLink` ; `LocalRaceComposer.AddOpponent` remplace `PhysicsSession.AddOpponent`. `PublishedStep.Opponents` a un pas de retard. Aucun contact joueur/IA avant le prompt 05 (`collisions : choc frontal` et `poussée de 5 s` en Skip). `ILocalCarServer.World` expose encore le monde à la session : à retirer au prompt 05.
 - Prompt 04 : `NoAllocation` de Parallélisme a échoué à 32 octets sur ~50 % des relances isolées, non reproduit en passe complète ; cause non identifiée, à surveiller.
+- Prompt 05 : contacts joueur contre IA résolus dans la session (`RemoteCarBody`, `ContactMessage` au pas s) ; `AiWorld.ApplyContact` acquitte après le premier pas effectif ; `ContactLedger` exposé par `PhysicsSession`.
+- Prompt 05 : `CarStateMessage.SampleLagSteps` (défaut 0) compense le retard d'une IA planifiée. Écarts par la pile complète : ΔV et impulsion à ±5 % du symétrique, interpénétration au plus +5 cm.
+- Prompt 05 : `ILocalCarServer.World` reste exposé (sillages, barrières, vent, faune, mobiles) : retrait à replanifier.
 - Prompt 02 : `RaceStateCodec` dans `RacingGame.Session.Race` ; `RaceServer(IRaceConnection)` attend le prompt 04 pour `ILocalRaceServer`.
 
 ## Prompts
@@ -43,7 +46,7 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - [Prompt 02 — Projets et protocole](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Monde des voitures extrait de la session](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Serveur local, voitures distantes et composition](prompt-04.md) — Fait — dépend de 02, 03
-- [Prompt 05 — Contacts par la connexion](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Contacts par la connexion](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Effets de piste des autres voitures](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Replay hybride : format et enregistrement](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Replay hybride : rejeu](prompt-08.md) — À faire — dépend de 07
