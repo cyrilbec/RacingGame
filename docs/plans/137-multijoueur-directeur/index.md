@@ -42,6 +42,8 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - Prompt 07 : actif seulement avec `Options.Ghost`, sans adversaire, sans tour de course ni rejeu ; un tour plus lent que le fichier chargé ne le remplace pas. Le README de l'hôte reste à mettre à jour (prompt 10 : `session.ghost`).
 - Prompt 08 : `FrameView.Ghost` et rendu translucide Godot et Unreal (commit 5aaaa8ab) ; Unreal compilé et testé après fermeture d'un éditeur d'un autre projet qui bloquait la compilation (Live Coding).
 - Prompt 08 : échecs Godot préexistants sur `main` (2d12eebd) : stage-materials road_atlanta et sebring, sebring-stage-test, godot replay et replay-cli ; Unreal : les 7 échecs connus.
+- Prompt 09 : `LocalRaceComposer` ne construit le directeur de course qu'avec `RaceLaps` > 0 (sinon `new RaceDirector()`), et `RaceHudComposer` n'existe qu'en course hors rejeu ; `HudPublisher.RaceHud` est null sinon.
+- Prompt 09 : revue du diff de formules, datation, déterminisme et frontière : aucun écart de calcul ; le seul défaut client était le bandeau Godot ré-affiché (corrigé).
 
 ## Prompts
 
@@ -53,7 +55,7 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - [Prompt 06 — Affichage de la course dans les deux clients](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Fantôme : trace, fichier et lecture dans l'hôte](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Fantôme : rendu translucide dans les deux clients](prompt-08.md) — Fait — dépend de 07 — essai en jeu
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 
 ## Critère de sortie
