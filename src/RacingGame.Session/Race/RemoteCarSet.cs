@@ -36,6 +36,12 @@ public sealed class RemoteCarSet : IRaceMessageSink
     /// <summary>Where the descriptions of the cars are noted for a hybrid replay; null: ignored.</summary>
     internal RacingGame.Session.Replay.HybridReplayRecorder? Hybrid { get; set; }
 
+    /// <summary>Drops the impulses in flight of every ghost: the cars they were sent to were restored, or the messages dropped.</summary>
+    internal void ClearInFlight()
+    {
+        for (int i = 0; i < _bodies.Length; i++) _bodies[i]?.ClearInFlight();
+    }
+
     public RemoteCarBody? Body(int slot) => (uint)slot < (uint)_bodies.Length ? _bodies[slot] : null;
 
     /// <summary>Writes the last received state of each present car, in slot order.</summary>

@@ -34,6 +34,18 @@ public sealed partial class PhysicsSession
         }
     }
 
+    /// <summary>Impulses sent to the remote cars and not yet acknowledged by a received state, over all the ghosts.</summary>
+    internal int RemoteInFlightCount
+    {
+        get
+        {
+            int total = 0;
+            if (_remote is { } remote)
+                for (int i = 0; i < remote.Count; i++) total += remote.Body(i)?.InFlightCount ?? 0;
+            return total;
+        }
+    }
+
     /// <summary>Messages the local end of the connection could not queue.</summary>
     internal long ConnectionDropped => _connection?.Dropped ?? 0;
 

@@ -48,6 +48,13 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     /// <summary>Number of impulses sent and not yet acknowledged.</summary>
     public int InFlightCount => _flightCount;
 
+    /// <summary>Forgets the impulses in flight: the car they were sent to will never apply them (restored snapshot, messages dropped).</summary>
+    public void ClearInFlight()
+    {
+        _flightHead = 0;
+        _flightCount = 0;
+    }
+
     /// <summary>
     /// Records the state received from the remote car at the end of step <paramref name="step"/>. <paramref name="appliedSequence"/> is the
     /// highest impulse number whose effect is already included in that state: the impulses up to it leave the ring.

@@ -9,7 +9,7 @@ namespace RacingGame.Physics.Contracts;
 public interface IExternalImpulseTarget
 {
     /// <summary>
-    /// Accumulates a linear impulse (N·s), an angular impulse about the reference position of the car (N·m·s) and a translation (m). The
+    /// Accumulates a linear impulse (N·s), an angular impulse about the center of mass of the car (N·m·s) and a translation (m). The
     /// effect on the velocities, through the mass and the inertia of the chassis, and the translation are applied at the start of the next step.
     /// </summary>
     void ApplyExternalImpulse(Vector3 linearNs, Vector3 angularNmsAboutPosition, Vector3 shiftMeters);
