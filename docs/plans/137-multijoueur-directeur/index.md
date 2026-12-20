@@ -25,9 +25,12 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 
 ## Acquis
 
+- Prompt 01 : c ≈ 88-130 µs/pas (restauration comprise), Dimm = 3 à 4 pas ; état de session ≈ 27 Mo contre 8 Ko pour le solveur seul, donc le rollback UDP doit restaurer le solveur seul ou étaler (k(100) = 11 lots).
+- Prompt 01 : `dotnet run --project src/RacingGame.DevTools -c Release -- --determinism-report <fichier>` (≈ 1 min 45 s) ; comparer hors `env.*` ; Linux x64 à mesurer avant le plan 4.
+
 ## Prompts
 
-- [Prompt 01 — Mesures 4 et 5](prompt-01.md) — À faire
+- [Prompt 01 — Mesures 4 et 5](prompt-01.md) — Fait
 - [Prompt 02 — Format, phases, feux et retenue des IA](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Progression, tours, arrivée et classement](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Pénalités, drapeaux et course de trois tours](prompt-04.md) — À faire — dépend de 03
