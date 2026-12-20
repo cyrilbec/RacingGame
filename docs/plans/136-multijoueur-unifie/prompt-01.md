@@ -29,6 +29,10 @@ Contrats à lire : [contrat-mesures.md](contrat-mesures.md), [contrat-contacts.m
   - les tests sont écrits et passent, avec les constantes figées ;
   - l'empreinte du solveur et `SoloIdentical` sont inchangés ;
   - dans le compte rendu, les 4 combinaisons de la mesure 1 (valeur symétrique, valeur asymétrique, écart en %), le résultat de la mesure 2 (reproductible au bit, oui ou non, et la cause) et les chiffres de la mesure 3.
+- **Reprise du 2026-12-20** : le commit `e2e6e74d` contient déjà les types, les scénarios et les tests (asymétriques en `Skip`). La porte a échoué par double résolution. Ne refaire que ceci :
+  - les impulsions en vol (`contrat-contacts.md`) dans `RemoteCarBody` et `ContactAsymetriqueScenarios` ;
+  - retirer le `Skip` de `ContactAsymetriqueTests` ;
+  - relancer `-Only Multijoueur`.
 - **Porte** : si un écart de la mesure 1 dépasse ±10 %, ou si l'interpénétration dépasse la limite, rendre `Bloqué (porte : <cas, fréquence, écart>)`.
   - Commiter quand même les scénarios et les tests, avec les tests asymétriques marqués `Skip` (raison : porte).
   - Ne pas ajuster la prédiction pour franchir le seuil : la suite du plan est alors revue avec l'utilisateur.

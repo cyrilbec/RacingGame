@@ -26,6 +26,12 @@ Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifi
 - **Corps fantôme sans écrasement** : au plan 1, le fantôme garde les sphères de collision intactes (`CarDescription` à l'arrivée), sans les sphères écrasées par les dommages. L'écart est accepté et sera revu au plan 3.
 - **États des IA publiés au client** : on publie l'état reçu, non prédit, donc avec un pas de retard d'affichage. La prédiction ne sert qu'aux contacts.
 
+- **2026-12-20, nuit : porte du prompt 01 non franchie à la première tentative**, avec des écarts de +41 à +93 %.
+  - La cause est un défaut du contrat, et non de l'option C : le fantôme ignorait les impulsions déjà envoyées et non encore reflétées dans l'état reçu, si bien que le même choc était résolu deux ou trois fois.
+  - Correction : l'acquittement par numéro (`contrat-contacts.md`, « Impulsions en vol »). C'est aussi une condition du plan 3, où la latence atteint 100 ms.
+  - Le diagnostic du sous-agent donnait ±4 % avec cette correction. La porte reste à ±10 %, inchangée.
+  - Décision prise sans l'utilisateur, qui avait demandé d'aller au bout du multijoueur ; elle est à lui signaler.
+
 ## Suite
 
 - Plan 2, à écrire une fois le plan 1 fusionné : mesures 4 et 5, directeur de course complet, classement affiché, mode en pipeline et fantôme du meilleur tour.

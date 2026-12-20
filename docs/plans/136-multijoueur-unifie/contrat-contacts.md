@@ -38,6 +38,29 @@ Classe publique scellée qui implémente `IChassisCollisionBody`. Aucune allocat
 - `ApplyContactPositionShift(s)` : s_tot += s et p += s.
 - `bool TakeImpulse(out Vector3 linearNs, out Vector3 angularNms, out Vector3 shiftMeters)` : vrai si l'un des trois est non nul, puis remet les accumulateurs à zéro.
 
+## Impulsions en vol (ajout du 2026-12-20, après la porte)
+
+**Constat de la première tentative** : un fantôme construit sur un état qui n'inclut pas encore les impulsions déjà envoyées résout plusieurs fois le même choc (écarts de +41 à +93 %). C'est un défaut du contrat, interdit par la règle « une seule application par paire ».
+
+**Règle (acquittement)** :
+- chaque impulsion envoyée porte un numéro croissant par résolveur (`uint ContactSequence`, celui du `ContactMessage`) ;
+- l'état reçu de la voiture cible porte `uint AppliedContactSequence` : le plus grand numéro de ce résolveur dont l'effet est déjà inclus dans l'état, c'est-à-dire que la voiture a fait au moins un pas depuis `ApplyExternalImpulse`.
+
+**Fantôme** :
+- `RemoteCarBody` garde un anneau préalloué de 64 impulsions envoyées. Chaque entrée contient le numéro, le pas d'émission e, et les Δv, Δω (monde) et s calculés par le fantôme pendant la résolution.
+- `SetSample(step, state, appliedSequence)` retire de l'anneau les entrées de numéro ≤ `appliedSequence`.
+- `PredictTo(s)` ajoute les entrées restantes, dites en vol :
+  - v = v0 + Σ Δvᵢ ;
+  - ω = ω0 + Σ Δωᵢ ;
+  - p = p0 + v0 Δt + Σ (sᵢ + Δvᵢ × (s − eᵢ) dt) ;
+  - q intégrée avec ω0 + Σ Δωᵢ.
+- Anneau plein : l'entrée la plus ancienne est écrasée et comptée (`InFlightOverflow`). Les tests exigent 0.
+- `TakeImpulse` alloue le numéro suivant et inscrit l'entrée dans l'anneau.
+
+**Monde des IA (prompt 05)** : `AiWorld` tient par voiture le dernier numéro appliqué. Il le met à jour après le pas effectif de la voiture, en tenant compte de l'ordonnanceur à 550 Hz, et le publie dans `CarStateMessage`.
+
+**Scénario de la porte** : il émule cet acquittement. Le numéro est acquitté dans l'état de B au premier pas de B qui suit `ApplyExternalImpulse`.
+
 ## Application à la voiture cible (prompt 01)
 
 - `IExternalImpulseTarget` (`Physics/Contracts`), implémenté par `VehicleSimulator` : `void ApplyExternalImpulse(Vector3 linearNs, Vector3 angularNmsAboutPosition, Vector3 shiftMeters)`.

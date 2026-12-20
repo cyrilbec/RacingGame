@@ -32,11 +32,11 @@ Lu par les prompts 02, 04, 05 et 06. Un prompt peut ajouter un membre, mais pas 
   - `Sequence` est croissant par émetteur.
   - Le transport remplit `DeliverAtStep` et `Sequence`.
 - `CarDescriptionMessage(MessageHeader Header, ParticipantId Car, CarDescription Description)` : envoyé à l'arrivée de la voiture.
-- `CarStateMessage(MessageHeader Header, ParticipantId Car, VehicleState State, CarControls Controls, CarAppearance Appearance)` :
+- `CarStateMessage(MessageHeader Header, ParticipantId Car, VehicleState State, CarControls Controls, CarAppearance Appearance, uint AppliedContactSequence)` (acquittement : `contrat-contacts.md`, « Impulsions en vol » ; au plan 1, il n'y a qu'un résolveur, le joueur, et le plan 3 généralisera à chaque résolveur) :
   - `CarControls(float Throttle01, float Brake01, float Clutch01, float SteerRoadWheelRad)` : les dernières commandes, réservées à la prédiction du plan 3 ;
   - `CarAppearance` : tous les champs d'`OpponentState` hors pose et vitesse linéaire (roues, eau, hors-piste, chaussée mouillée, feux, dommages), avec les mêmes types.
   - La conversion `RaceStateCodec.ToMessage(in OpponentState, …)` et `ToOpponentState(in CarStateMessage)` (Session) doit vérifier `OpponentState.SameAs` après un aller-retour.
-- `ContactMessage(MessageHeader Header, ParticipantId Resolver, ParticipantId Target, long ContactStep, Vector3 LinearImpulseNs, Vector3 AngularImpulseNms, Vector3 PositionShiftMeters)`.
+- `ContactMessage(MessageHeader Header, ParticipantId Resolver, ParticipantId Target, long ContactStep, uint ContactSequence, Vector3 LinearImpulseNs, Vector3 AngularImpulseNms, Vector3 PositionShiftMeters)`.
   - Les impulsions sont celles qu'il faut appliquer à `Target`.
   - Le moment est calculé autour de `VehicleState.PositionMeters` de la cible.
 - `TrackEffectsMessage(MessageHeader Header, long FlushStep, int Slot)` : emplacement de `TrackEffectsPool` (`contrat-piste.md`).

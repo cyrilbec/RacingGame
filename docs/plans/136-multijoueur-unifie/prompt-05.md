@@ -9,6 +9,7 @@ Contrats à lire : [contrat-contacts.md](contrat-contacts.md), [contrat-protocol
   - **Serveur** : `OnContact` appelle `IExternalImpulseTarget.ApplyExternalImpulse` sur l'IA cible au pas de livraison, avant `CarWorld.Advance`.
   - **Monde des IA** : `CarWorld.ResolveContacts` résout les paires entre IA seulement.
   - `ContactLedger` tient le registre.
+  - **Acquittement** (`contrat-contacts.md`, « Impulsions en vol ») : `AiWorld` publie `AppliedContactSequence` par voiture après son pas effectif, et `RemoteCarSet` le passe à `SetSample`.
 - **Fichiers de départ** :
   - `src/RacingGame.Session/CarContactSolver.cs` (`CarContactSolver.Resolve`) ;
   - `src/RacingGame.Session/PhysicsSession.cs` (`AdvanceCore`, `ResolveCarContacts`, `CarContactCount`) ;
