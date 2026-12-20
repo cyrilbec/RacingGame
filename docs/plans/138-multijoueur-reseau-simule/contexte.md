@@ -1,6 +1,6 @@
 # Contexte — multijoueur unifié, plan 3a : réseau simulé, horloge, prédiction et rollback
 
-Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », sections « Rollback de la voiture du joueur », « Compléments de la revue d'architecture » (points 1 et 3), « Multijoueur en réseau » et « Découpage décidé » (plan 3). Mesures 4 et 5 : même fiche, section « Mesures préalables ». Plans précédents : [136](../archives/136-multijoueur-unifie/index.md) (connexion et IA locale) et 137 (directeur de course, branche `feature/multijoueur-directeur`).
+Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », sections « Rollback de la voiture du joueur », « Compléments de la revue d'architecture » (points 1 et 3), « Multijoueur en réseau » et « Découpage décidé » (plan 3). Mesures 4 et 5 : même fiche, section « Mesures préalables ». Plans précédents : [136](../archives/136-multijoueur-unifie/index.md) (connexion et IA locale) et [137](../archives/137-multijoueur-directeur/index.md) (directeur de course, branche `feature/multijoueur-directeur`).
 
 ## Branche empilée
 
