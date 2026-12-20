@@ -29,12 +29,14 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - Prompt 01 : `dotnet run --project src/RacingGame.DevTools -c Release -- --determinism-report <fichier>` (≈ 1 min 45 s) ; comparer hors `env.*` ; Linux x64 à mesurer avant le plan 4.
 - Prompt 02 : `new RaceDirector(new RaceFormat(laps), course, rate)` ; `Director.Gate` (RaceStartGate, null en partie libre) lue par `StartGateDriver` ; pas relatif s = step - premier pas + 1 ; `FirstLightStep` = 2 x Hz, `StartStep` = 7 x Hz ; `RaceDirector()` sans argument = partie libre (AddOpponent, bancs).
 - Prompt 02 : les tests du directeur construisent un StageCourse par réflexion sur son constructeur interne (circuit circulaire de 64 points, rayon 90 m = bouclé).
+- Prompt 03 : le serveur appelle `Director.Observe(participant, Vector2)` avant `OnStep` (joueur = dernier `CarStateMessage`) ; le suivi est dans `RaceTracker` (tableaux préalloués, marques de 50 m, tri par insertion). `Director.Standings` (`StandingsPool`) est créé au premier pas et la session rend les créneaux (prompt 05).
+- Prompt 03 : pour le prompt 04, `AddWarning` et `AddPenaltyMs` existent déjà sur le directeur ; `LocalFlags` est à 0 et `RaceFlags` est défini dans Standings.cs. Le banc de test est `tests/RacingGame.Race.Tests/RaceRig.cs` (circuit bouclé de 200 points, `Step` et `StepRaw` sans allocation).
 
 ## Prompts
 
 - [Prompt 01 — Mesures 4 et 5](prompt-01.md) — Fait
 - [Prompt 02 — Format, phases, feux et retenue des IA](prompt-02.md) — Fait
-- [Prompt 03 — Progression, tours, arrivée et classement](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Progression, tours, arrivée et classement](prompt-03.md) — Fait
 - [Prompt 04 — Pénalités, drapeaux et course de trois tours](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Statut de course dans la session et textes du HUD](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Affichage de la course dans les deux clients](prompt-06.md) — À faire — dépend de 05 — essai en jeu
