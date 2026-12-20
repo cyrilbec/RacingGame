@@ -69,10 +69,18 @@ public static class SessionComposer
         ConfigureWheelImpacts(session, in specs);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
         IReadOnlyList<OpponentRequest> opponents = request.Opponents ?? [];
-        if (request.Race is null && opponents.Count > 0)
-            throw new InvalidOperationException("Opponents need a race composition: give SessionCompositionRequest.Race (LocalRaceComposer.Attach).");
         RaceAttachment? race = null;
-        if (request.Race is { } attach)
+        if (request.Replay?.Hybrid is { IsEmpty: false } hybrid)
+        {
+            // Rejeu d'une course contre d'autres voitures : les états enregistrés remplacent le serveur ; ni serveur ni IA ne sont composés.
+            ReplayRaceConnection connection = new(hybrid);
+            session.ConfigureRace(connection, null);
+            session.ConfigureHybridReplay(hybrid);
+            race = new RaceAttachment(connection, null, null);
+        }
+        else if (request.Race is null && opponents.Count > 0)
+            throw new InvalidOperationException("Opponents need a race composition: give SessionCompositionRequest.Race (LocalRaceComposer.Attach).");
+        else if (request.Race is { } attach)
         {
             race = attach(new RaceCompositionContext(request.Rate, stage, rubber, water, tires, setup.Damage, opponents,
                 request.OpponentDriverFactory, request.SimulationFactory, PhysicsSession.DefaultOpponentWorkers(opponents.Count)));

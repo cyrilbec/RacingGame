@@ -65,11 +65,12 @@ public sealed class HybridAttempt
     internal (HybridContactEntry[][] Blocks, int BlockCount, int Count) Contacts;
     internal (EffectHeader[][] Blocks, int BlockCount, int Count) Headers;
     internal (EffectCell[][] Blocks, int BlockCount, int Count) Cells;
+    internal (HybridWakeEntry[][] Blocks, int BlockCount, int Count) Wakes;
     internal int Interval;
 
     public long AttemptNumber => Attempt;
 
-    public bool IsEmpty => States.Count == 0 && Contacts.Count == 0 && Headers.Count == 0;
+    public bool IsEmpty => States.Count == 0 && Contacts.Count == 0 && Headers.Count == 0 && Wakes.Count == 0;
 }
 
 internal struct EffectHeader
@@ -98,6 +99,7 @@ public sealed class HybridReplayRecorder
     private readonly BlockLog<HybridContactEntry> _contacts = new(BlockLength, 256);
     private readonly BlockLog<EffectHeader> _headers = new(BlockLength, 1024);
     private readonly BlockLog<EffectCell> _cells = new(BlockLength, 8192);
+    private readonly BlockLog<HybridWakeEntry> _wakes = new(BlockLength, 1024);
     private readonly HybridAttempt?[] _completed = new HybridAttempt?[CompletedCapacity];
     private readonly ConcurrentQueue<HybridAttempt> _spareAttempts = new();
     private readonly CarDescription?[] _descriptions = new CarDescription?[32];
@@ -122,7 +124,7 @@ public sealed class HybridReplayRecorder
     }
 
     /// <summary>Entries lost for lack of a preallocated block (all logs together).</summary>
-    public long Dropped => _states.Dropped + _contacts.Dropped + _headers.Dropped + _cells.Dropped;
+    public long Dropped => _states.Dropped + _contacts.Dropped + _headers.Dropped + _cells.Dropped + _wakes.Dropped;
 
     public long DroppedAttempts => Volatile.Read(ref _droppedAttempts);
 
@@ -130,6 +132,7 @@ public sealed class HybridReplayRecorder
     public int ContactCount => _contacts.Count;
     public int EffectApplicationCount => _headers.Count;
     public int EffectCellCount => _cells.Count;
+    public int WakeCount => _wakes.Count;
 
     /// <summary>Description of the car <paramref name="participantId"/>, as the server published it.</summary>
     public void NoteDescription(int participantId, in CarDescription description)
@@ -150,6 +153,7 @@ public sealed class HybridReplayRecorder
         _contacts.Replenish(16);
         _headers.Replenish(4);
         _cells.Replenish(Math.Min(256, 4 + seconds / 4 * 2));
+        _wakes.Replenish(Math.Min(256, 4 + seconds / 2));
     }
 
     /// <summary>Main thread: keeps a few blocks ahead.</summary>
@@ -159,12 +163,13 @@ public sealed class HybridReplayRecorder
         _contacts.Replenish(8);
         _headers.Replenish(2);
         _cells.Replenish(24);
+        _wakes.Replenish(4);
     }
 
     /// <summary>Simulation thread, at a reset: closes the attempt in progress (if it recorded something) and starts the attempt <paramref name="attempt"/>.</summary>
     public void Reset(long attempt)
     {
-        if (_states.Count + _contacts.Count + _headers.Count > 0) Complete();
+        if (_states.Count + _contacts.Count + _headers.Count + _wakes.Count > 0) Complete();
         _attempt = attempt;
         _pendingRubber = _pendingWater = 0;
         _headerIndex = -1;
@@ -181,6 +186,7 @@ public sealed class HybridReplayRecorder
             slot.Contacts = _contacts.Detach();
             slot.Headers = _headers.Detach();
             slot.Cells = _cells.Detach();
+            slot.Wakes = _wakes.Detach();
             _completed[tail % CompletedCapacity] = slot;
             Volatile.Write(ref _tail, tail + 1);
         }
@@ -192,6 +198,7 @@ public sealed class HybridReplayRecorder
             var contacts = _contacts.Detach(); _contacts.ReturnBlocks(contacts.Blocks, contacts.BlockCount, 64);
             var headers = _headers.Detach(); _headers.ReturnBlocks(headers.Blocks, headers.BlockCount, 64);
             var cells = _cells.Detach(); _cells.ReturnBlocks(cells.Blocks, cells.BlockCount, 256);
+            var wakes = _wakes.Detach(); _wakes.ReturnBlocks(wakes.Blocks, wakes.BlockCount, 64);
         }
     }
 
@@ -206,6 +213,9 @@ public sealed class HybridReplayRecorder
     /// <summary>Simulation thread: the waiting contact of the player after the resolution of <paramref name="step"/>.</summary>
     public void PlayerCarContactRecorded(long step, in PendingContactState state) =>
         _contacts.TryAppend(new HybridContactEntry(step, state));
+
+    /// <summary>Simulation thread: the wake the player is in, from <paramref name="step"/> until the next entry (called when it changes).</summary>
+    public void PlayerWakeRecorded(long step, in AeroWake wake) => _wakes.TryAppend(new HybridWakeEntry(step, wake));
 
     /// <summary>Simulation thread: opens the record of the cells written by a batch of effects applied at <paramref name="step"/>.</summary>
     public void BeginEffects(long step)
@@ -255,7 +265,8 @@ public sealed class HybridReplayRecorder
         _contacts.ReturnBlocks(attempt.Contacts.Blocks, attempt.Contacts.BlockCount, 64);
         _headers.ReturnBlocks(attempt.Headers.Blocks, attempt.Headers.BlockCount, 64);
         _cells.ReturnBlocks(attempt.Cells.Blocks, attempt.Cells.BlockCount, 256);
-        attempt.States = default; attempt.Contacts = default; attempt.Headers = default; attempt.Cells = default;
+        _wakes.ReturnBlocks(attempt.Wakes.Blocks, attempt.Wakes.BlockCount, 64);
+        attempt.States = default; attempt.Contacts = default; attempt.Headers = default; attempt.Cells = default; attempt.Wakes = default;
         _spareAttempts.Enqueue(attempt);
     }
 
@@ -268,6 +279,9 @@ public sealed class HybridReplayRecorder
         HybridContactEntry[] contacts = new HybridContactEntry[attempt.Contacts.Count];
         for (int i = 0; i < contacts.Length; i++)
             contacts[i] = attempt.Contacts.Blocks[i / BlockLength][i % BlockLength];
+        HybridWakeEntry[] wakes = new HybridWakeEntry[attempt.Wakes.Count];
+        for (int i = 0; i < wakes.Length; i++)
+            wakes[i] = attempt.Wakes.Blocks[i / BlockLength][i % BlockLength];
         HybridEffectEntry[] effects = new HybridEffectEntry[attempt.Headers.Count];
         int cell = 0;
         for (int i = 0; i < effects.Length; i++)
@@ -295,6 +309,6 @@ public sealed class HybridReplayRecorder
             effects[i] = new HybridEffectEntry(header.Step, rubberCells, rubber, waterCells, water);
         }
         if (footprint.Rubber is not null || footprint.Water is not null) effects = HybridEffectFilter.Apply(effects, states, attempt.Interval, in footprint);
-        return new HybridReplayData(attempt.Interval, participants, states, contacts, effects);
+        return new HybridReplayData(attempt.Interval, participants, states, contacts, effects, wakes);
     }
 }

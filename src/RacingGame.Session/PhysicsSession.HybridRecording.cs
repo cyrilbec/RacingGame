@@ -10,6 +10,7 @@ public sealed partial class PhysicsSession
     private HybridReplayRecorder? _hybrid;
     private HybridEffectsObserver? _hybridObserver;
     private PendingContactState _lastPendingRecorded;
+    private AeroWake _lastWakeRecorded = AeroWake.CleanAir;
     private VehicleSimulator? _playerSimulator;
 
     /// <summary>The recorder of the race against other cars; set before the loop runs. Without one the session pays nothing and its bits do not change.</summary>
@@ -22,8 +23,12 @@ public sealed partial class PhysicsSession
     /// <summary>Geometry of the car of the player, for the participants of a hybrid replay.</summary>
     public CarDescription? PlayerDescription => (solver as VehicleSimulator)?.Describe();
 
-    /// <summary>Where the player may touch the track (grids of the rubber and of the water): lets the recording keep only the effects of the others that the replay needs.</summary>
-    public HybridTrackFootprint TrackFootprint => new(_trackRubber?.Grid.Layout, _trackWater?.Layout);
+    /// <summary>
+    /// Where the player may touch the track: lets the recording keep only the effects of the others that the replay needs. Only the rubber is limited
+    /// to the neighbourhood of the player: the water flows from cell to cell at every step, so a cell written far away still reaches the cells under
+    /// the wheels (a difference of one ulp, then the state of the player drifts); all the writes of the others on the water are kept.
+    /// </summary>
+    public HybridTrackFootprint TrackFootprint => new(_trackRubber?.Grid.Layout, null);
 
     private void ApplyHybridRecorder()
     {
@@ -36,13 +41,29 @@ public sealed partial class PhysicsSession
         }
     }
 
+    private long _hybridFlushedTick = -1;
+
+    /// <summary>
+    /// Closes the states of the attempt that ends: records the cars at the current step if it is not a sampling step, so that the replay ends on the last pose
+    /// of the race instead of extrapolating it. Called at a reset and by the host when it stops; once per step.
+    /// </summary>
+    public void FlushHybridRecording()
+    {
+        if (_hybrid is not { } recorder || _tick <= 0 || _tick == _hybridFlushedTick) return;
+        _hybridFlushedTick = _tick;
+        if (_tick % recorder.StateIntervalSteps != 0) RecordHybridStates(_tick);
+    }
+
     private void ResetHybridRecording(long attempt)
     {
+        _hybridFlushedTick = -1;
         _lastPendingRecorded = default;
+        _lastWakeRecorded = AeroWake.CleanAir;
+        if (_hybrid is not null) ResetHybridCars();
         _hybrid?.Reset(attempt);
     }
 
-    // At the end of a step: the waiting contact of the player if it changed, then the states if the step is at the interval.
+    // At the end of a step: the waiting contact of the player and the wake it was in, if they changed, then the states if the step is at the interval.
     private void RecordHybridStep(long step)
     {
         HybridReplayRecorder recorder = _hybrid!;
@@ -55,7 +76,13 @@ public sealed partial class PhysicsSession
                 _lastPendingRecorded = pending;
             }
         }
+        if (_wakes.Length > 0 && _wakes[0] != _lastWakeRecorded)
+        {
+            _lastWakeRecorded = _wakes[0];
+            recorder.PlayerWakeRecorded(step, in _lastWakeRecorded);
+        }
         if (step % recorder.StateIntervalSteps == 0) RecordHybridStates(step);
+        else RecordHybridCars(step, regular: false);
     }
 
     private void RecordHybridStates(long step)
@@ -68,9 +95,7 @@ public sealed partial class PhysicsSession
             station = stageCourse.Road.Project(new System.Numerics.Vector2(position.X, position.Y)).Station;
         }
         recorder.RecordState(step, 0, OpponentState.From(in _playerStep), _playerStep.State.AngularVelocityRadPerSec, station);
-        if (_remote is not { } remote) return;
-        for (int i = 0; i < remote.Count; i++)
-            if (remote.IsPresent(i)) recorder.RecordState(step, (byte)(i + 1), remote.StateOf(i), remote.AngularVelocityOf(i));
+        RecordHybridCars(step, regular: true);
     }
 
     private sealed class HybridEffectsObserver(PhysicsSession session) : Race.ITrackEffectsObserver

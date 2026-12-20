@@ -92,6 +92,69 @@ public sealed class RemoteCarBody : IChassisCollisionBody
         _impulse = _angularImpulse = _shift = _deltaVelocity = _deltaAngularVelocity = Vector3.Zero;
     }
 
+    // ---- Replay mode: the recorded samples are the truth, the body interpolates between the two around the step (no prediction, no impulse).
+    private Vector3 _replayP0, _replayV0, _replayW0, _replayP1, _replayV1, _replayW1;
+    private Quaternion _replayQ0 = Quaternion.Identity, _replayQ1 = Quaternion.Identity;
+    private long _replayStep0, _replayStep1;
+    private bool _replayHasSample;
+
+    /// <summary>Starts again from no sample (restart of the replay).</summary>
+    public void ResetReplay() => _replayHasSample = false;
+
+    /// <summary>Takes the sample of <paramref name="step"/> as the newer one of the pair; the previous newer one becomes the older one.</summary>
+    public void PushReplaySample(long step, in VehicleState state)
+    {
+        Vector3 offset = Vector3.Transform(_description.CenterOfMassOffsetMeters, state.Orientation);
+        if (_replayHasSample)
+        {
+            _replayStep0 = _replayStep1; _replayP0 = _replayP1; _replayV0 = _replayV1; _replayW0 = _replayW1; _replayQ0 = _replayQ1;
+        }
+        _replayStep1 = step;
+        _replayP1 = state.PositionMeters + offset;
+        _replayV1 = state.LinearVelocityMps + Vector3.Cross(state.AngularVelocityRadPerSec, offset);
+        _replayW1 = state.AngularVelocityRadPerSec;
+        _replayQ1 = state.Orientation;
+        if (!_replayHasSample)
+        {
+            _replayStep0 = step; _replayP0 = _replayP1; _replayV0 = _replayV1; _replayW0 = _replayW1; _replayQ0 = _replayQ1;
+            _replayHasSample = true;
+        }
+    }
+
+    /// <summary>
+    /// Pose at the end of step <paramref name="step"/>: the position by cubic Hermite between the two samples (their positions and velocities),
+    /// the orientation by spherical interpolation, the velocities linearly. Past the newer sample (end of the recording): extrapolated at its velocity for one interval.
+    /// </summary>
+    public void InterpolateTo(long step)
+    {
+        if (!_replayHasSample) return;
+        long span = _replayStep1 - _replayStep0;
+        if (span > 0 && step > _replayStep1)
+        {
+            // Past the last sample of the recording: the car goes on at its last velocity for one more interval, then stops.
+            float ahead = Math.Min(step - _replayStep1, span) * _stepSeconds;
+            _position = _replayP1 + _replayV1 * ahead;
+            float turn = _replayW1.Length();
+            _orientation = turn < 1e-6f ? _replayQ1 : Quaternion.Normalize(Quaternion.Concatenate(_replayQ1, Quaternion.CreateFromAxisAngle(_replayW1 / turn, turn * ahead)));
+            _velocity = _replayV1;
+            _angularVelocity = _replayW1;
+            _predictedStep = step;
+            return;
+        }
+        float t = span <= 0 ? 1f : Math.Clamp((step - _replayStep0) / (float)span, 0f, 1f);
+        float h = span * _stepSeconds;
+        float t2 = t * t, t3 = t2 * t;
+        float h00 = 2f * t3 - 3f * t2 + 1f, h10 = t3 - 2f * t2 + t, h01 = -2f * t3 + 3f * t2, h11 = t3 - t2;
+        _position = h00 * _replayP0 + h10 * h * _replayV0 + h01 * _replayP1 + h11 * h * _replayV1;
+        _orientation = Quaternion.Slerp(_replayQ0, _replayQ1, t);
+        _velocity = Vector3.Lerp(_replayV0, _replayV1, t);
+        _angularVelocity = Vector3.Lerp(_replayW0, _replayW1, t);
+        _predictedStep = step;
+    }
+
+    /// <summary>The position of the reference point of the car (the pose body works at the center of mass).</summary>
+    public Vector3 ReferencePositionMeters => _position - Vector3.Transform(_description.CenterOfMassOffsetMeters, _orientation);
+
     public int CollisionSphereCount => _description.SphereCount;
 
     public void GetBoundingSphere(out Vector3 centerMeters, out float radiusMeters)

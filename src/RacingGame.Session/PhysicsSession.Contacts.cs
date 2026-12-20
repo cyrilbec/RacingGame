@@ -77,6 +77,13 @@ public sealed partial class PhysicsSession
         }
     }
 
+    private void PostPlayerState(IRaceConnection connection, long step, in DriverInputs command)
+    {
+        MessageHeader header = new(connection.Local, ParticipantId.Server, step, 0, 0);
+        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, 0f);
+        connection.Post(new CarStateMessage(header, connection.Local, _playerStep.State, controls, default, 0));
+    }
+
     /// <summary>The body of the player in its contacts with the remote cars: forwards to the solver and sums the impulses it receives in the step.</summary>
     private sealed class LocalContactBody(IChassisCollisionBody body) : IChassisCollisionBody
     {

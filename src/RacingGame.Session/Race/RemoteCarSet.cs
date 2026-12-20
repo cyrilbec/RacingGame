@@ -14,6 +14,7 @@ public sealed class RemoteCarSet : IRaceMessageSink
     private readonly OpponentState[] _states = new OpponentState[CarWorld.MaxCars];
     private readonly bool[] _present = new bool[CarWorld.MaxCars];
     private readonly System.Numerics.Vector3[] _angular = new System.Numerics.Vector3[CarWorld.MaxCars];
+    private readonly long[] _lag = new long[CarWorld.MaxCars];
     private readonly SimulationRate _rate;
     private int _count;
 
@@ -28,6 +29,9 @@ public sealed class RemoteCarSet : IRaceMessageSink
     public OpponentState StateOf(int slot) => _states[slot];
 
     public System.Numerics.Vector3 AngularVelocityOf(int slot) => _angular[slot];
+
+    /// <summary>Steps between the last received state of a slot and the step of its emission: the car did not step at the emission step (see <see cref="CarStateMessage.SampleLagSteps"/>).</summary>
+    public long LagOf(int slot) => _lag[slot];
 
     /// <summary>Where the descriptions of the cars are noted for a hybrid replay; null: ignored.</summary>
     internal RacingGame.Session.Replay.HybridReplayRecorder? Hybrid { get; set; }
@@ -56,8 +60,101 @@ public sealed class RemoteCarSet : IRaceMessageSink
         if ((uint)slot >= (uint)_present.Length) return;
         _states[slot] = RaceStateCodec.ToOpponentState(in message);
         _angular[slot] = message.State.AngularVelocityRadPerSec;
-        _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
+        _lag[slot] = message.SampleLagSteps;
+        if (_window is not null) PushReplaySample(slot, in message);
+        else _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
         Mark(slot);
+    }
+
+    // ---- Replay mode: the states come from a recording (ReplayRaceConnection), two samples per car around the step, interpolated at each step.
+    private ReplayWindow[]? _window;
+
+    private struct ReplayWindow
+    {
+        public long Step0, Step1;
+        public OpponentState A, B;
+        public System.Numerics.Vector3 AngularA, AngularB;
+        public bool HasSample;
+    }
+
+    /// <summary>True when the states delivered are samples of a recording, interpolated by <see cref="InterpolateTo"/>.</summary>
+    internal bool ReplayMode
+    {
+        get => _window is not null;
+        set => _window = value ? _window ?? new ReplayWindow[CarWorld.MaxCars] : null;
+    }
+
+    /// <summary>Restart of the replay: no car is present until the connection delivers them again.</summary>
+    internal void ResetReplay()
+    {
+        if (_window is null) return;
+        Array.Clear(_window);
+        Array.Clear(_present);
+        Array.Clear(_bodies);
+        _count = 0;
+    }
+
+    private void PushReplaySample(int slot, in CarStateMessage message)
+    {
+        ref ReplayWindow w = ref _window![slot];
+        OpponentState state = _states[slot];
+        long step = message.Header.EmitStep;
+        if (w.HasSample)
+        {
+            w.A = w.B; w.AngularA = w.AngularB; w.Step0 = w.Step1;
+        }
+        w.B = state; w.AngularB = message.State.AngularVelocityRadPerSec; w.Step1 = step;
+        if (!w.HasSample)
+        {
+            w.A = w.B; w.AngularA = w.AngularB; w.Step0 = w.Step1;
+            w.HasSample = true;
+        }
+        _bodies[slot]?.PushReplaySample(step, message.State);
+    }
+
+    /// <summary>Replay mode: the state of every present car at the end of <paramref name="step"/> (pose by Hermite and Slerp, the other fields linearly).</summary>
+    internal void InterpolateTo(long step)
+    {
+        if (_window is null) return;
+        for (int slot = 0; slot < _count; slot++)
+        {
+            if (!_present[slot]) continue;
+            ref ReplayWindow w = ref _window[slot];
+            if (!w.HasSample) continue;
+            long span = w.Step1 - w.Step0;
+            float t = span <= 0 ? 1f : Math.Clamp((step - w.Step0) / (float)span, 0f, 1f);
+            ref readonly OpponentState a = ref w.A;
+            ref readonly OpponentState b = ref w.B;
+            System.Numerics.Vector3 position, linear;
+            System.Numerics.Quaternion orientation;
+            if (_bodies[slot] is { } body)
+            {
+                body.InterpolateTo(step);
+                position = body.ReferencePositionMeters;
+                orientation = body.Orientation;
+            }
+            else
+            {
+                position = System.Numerics.Vector3.Lerp(a.PositionMeters, b.PositionMeters, t);
+                orientation = System.Numerics.Quaternion.Slerp(a.Orientation, b.Orientation, t);
+            }
+            linear = System.Numerics.Vector3.Lerp(a.LinearVelocityMps, b.LinearVelocityMps, t);
+            DamageZoneValues crush = default;
+            for (int zone = 0; zone < DamageZoneValues.Length; zone++) crush[zone] = float.Lerp(a.CrushMeters[zone], b.CrushMeters[zone], t);
+            ref readonly OpponentState nearest = ref (t < .5f ? ref a : ref b);
+            _states[slot] = new OpponentState(position, orientation, linear,
+                System.Numerics.Vector4.Lerp(a.WheelSpeedsRadPerSec, b.WheelSpeedsRadPerSec, t),
+                System.Numerics.Vector4.Lerp(a.WheelSteerRad, b.WheelSteerRad, t),
+                System.Numerics.Vector4.Lerp(a.SuspensionMeters, b.SuspensionMeters, t))
+            {
+                WaterSprayKgPerS = System.Numerics.Vector4.Lerp(a.WaterSprayKgPerS, b.WaterSprayKgPerS, t),
+                WaterDepthMeters = System.Numerics.Vector4.Lerp(a.WaterDepthMeters, b.WaterDepthMeters, t),
+                OffRoadShare01 = float.Lerp(a.OffRoadShare01, b.OffRoadShare01, t),
+                WetTarmac = nearest.WetTarmac, BrakeLightOn = nearest.BrakeLightOn, CrushMeters = crush,
+                BrokenWheelMask = nearest.BrokenWheelMask, SplitterDetached = nearest.SplitterDetached, WingDetached = nearest.WingDetached,
+            };
+            _angular[slot] = System.Numerics.Vector3.Lerp(w.AngularA, w.AngularB, t);
+        }
     }
 
     public void OnContact(in ContactMessage message) { }

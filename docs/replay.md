@@ -42,12 +42,19 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ### Sections hybrides (version 7)
 
-La charge utile v7 est celle de la v6 suivie de quatre sections, chacune précédée de sa longueur (entier 7 bits) ; vides pour une course solo (`ReplayFile.Hybrid` nul, aussi pour les v3 à v6). Entiers en LEB128, signés en zigzag.
+La charge utile v7 est celle de la v6 suivie de quatre sections (cinq pour une course hybride), chacune précédée de sa longueur (entier 7 bits) ; vides pour une course solo (`ReplayFile.Hybrid` nul, aussi pour les v3 à v6). Entiers en LEB128, signés en zigzag.
 
 - **Participants** : `ParticipantId`, `VehicleId`, `LiveryId`, empreinte du véhicule et `CarDescription` (octets bruts) de chaque voiture, joueur compris.
 - **États** : un échantillon tous les `round(Hz / 60)` pas (17 à 1 000 Hz) par voiture, joueur compris, en colonnes (une colonne par champ, écart avec l'échantillon précédent de la même voiture). Quantification (`HybridStateSample`) : position 1/1 024 m, prédite par les vitesses (seul le résidu est écrit) ; quaternion × 8 191, vitesse linéaire × 20, vitesse angulaire × 100, vitesse des roues × 2, braquage et suspension × 1 000, éclaboussures × 10, profondeur d'eau × 1 000, hors-piste × 255, écrasement × 1 000, plus drapeaux et masque des roues cassées. La pose relue est à moins de 1 mm de la pose publiée.
 - **Contacts du joueur** : à chaque pas où l'attente de contact du joueur a changé, l'état absolu (`PendingContactState`, flottants bruts) après la résolution contre les fantômes (`VehicleSimulator.ReadPendingContact` / `WritePendingContact`).
 - **Effets de piste** : à chaque application des lots d'effets des autres voitures, les cellules de gomme puis d'eau écrites, valeur brute lue après application (OU exclusif avec la dernière valeur de la même cellule, par plans d'octets). À l'écriture du fichier, seules les écritures que la voiture du joueur peut lire sont gardées (`HybridEffectFilter` : le joueur passe à moins de 15 m le long de la route entre cette écriture et la suivante de la cellule) ; les traces des autres voitures loin de sa trajectoire ne sont pas rejouées.
+- **Sillage du joueur** (cinquième section, écrite seulement si une des quatre autres n'est pas vide) : le `AeroWake` (traînée, appui, déficits) que le joueur subit, à chaque pas où il change ; il agit sur la physique du joueur et ne se recalcule pas sans les voitures.
+
+Le filtre spatial des effets ne s'applique qu'à la gomme : l'eau se propage d'environ une cellule par pas (flux non local), donc toutes ses écritures sont gardées, sinon le joueur diverge (constaté à 15 m et 30 m).
+
+Le label d'un échantillon d'IA est `pas - retard` (le temps propre de la voiture, les IA tournent à une cadence propre) ; un échantillon supplémentaire est écrit avant et après chaque saut de vitesse (> 0,1 m/s) ou de position (> 4 mm) et un dernier à la fin de la tentative (`PhysicsSession.FlushHybridRecording`).
+
+**Rejeu hybride** : `SessionComposer` compose `ReplayRaceConnection` (ni serveur ni IA). Le joueur est re-simulé depuis ses commandes ; les cellules de piste et le sillage sont réinjectés en début de pas, les attentes de contact (`WritePendingContact`) en fin de pas, aux pas enregistrés ; la résolution des contacts contre les fantômes est coupée. Les IA sont affichées depuis leurs états enregistrés, interpolés (Hermite en position, Slerp en orientation, extrapolation d'au plus un intervalle) par le mode rejeu de `RemoteCarBody` / `RemoteCarSet`. Mesuré (Sebring, 60 s, 8 IA, pluie et gomme) : état du joueur identique au bit à chaque pas ; erreur de pose des IA 5,2 mm sur les poses exactes (pas où l'IA a été simulée), 4,8 cm contre l'escalier publié à 550 Hz. Limites : les barrières de pneus et objets mobiles heurtés par les IA ne sont pas reproduits pour le joueur.
 
 L'enregistrement (`HybridReplayRecorder`, branché par `PhysicsSession.HybridRecorder`) est préalloué par blocs de 1 024 entrées, comme `ReplayRecorder` ; l'hôte le crée dès qu'il y a des adversaires. `ReplayCompatibility.Check` compare en avertissement l'empreinte de chaque participant.
 

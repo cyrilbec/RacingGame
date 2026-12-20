@@ -58,6 +58,7 @@ public sealed partial class PhysicsSession
     // Stale messages of the previous attempt are consumed first; the server then publishes the cars at their spawn (delivered at step 0).
     private void ResetCars(long attempt)
     {
+        if (_hybridReplay is not null) { ResetHybridReplayCars(); return; }
         if (_localServer is not ILocalCarServer server) { _world.Reset(attempt); return; }
         DiscardInFlight();
         server.Reset(attempt);

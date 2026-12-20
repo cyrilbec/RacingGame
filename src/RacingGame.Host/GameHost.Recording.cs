@@ -208,6 +208,7 @@ public sealed partial class GameHost
     {
         if (_composed?.Recorder is not { } recorder) return;
         recorder.Reset();
+        Composed.Session.FlushHybridRecording();
         _hybrid?.Reset(Composed.Session.Attempt + 1);
         ServiceRecorder(null);
     }

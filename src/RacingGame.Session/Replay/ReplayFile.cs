@@ -323,7 +323,10 @@ public sealed class ReplayFile
             ReadOnlySpan<byte> states = r.Take(r.Int7Bit());
             ReadOnlySpan<byte> contacts = r.Take(r.Int7Bit());
             ReadOnlySpan<byte> effects = r.Take(r.Int7Bit());
-            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, hz);
+            // Le sillage du joueur est la cinquième section, présente dès qu'une des quatre autres l'est (une course seule n'en a que quatre, vides).
+            bool hybridRace = !participants.IsEmpty || !states.IsEmpty || !contacts.IsEmpty || !effects.IsEmpty;
+            ReadOnlySpan<byte> wakes = hybridRace ? r.Take(r.Int7Bit()) : default;
+            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, wakes, hz);
         }
         if (!r.AtEnd) throw Inconsistent("octets en trop après les commandes");
         return new ReplayFile(header, new VehicleSpawn(spawnPosition, spawnOrientation, spawnGear), commands) { Hybrid = hybrid };

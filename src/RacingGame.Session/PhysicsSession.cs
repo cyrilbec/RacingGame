@@ -243,6 +243,7 @@ public sealed partial class PhysicsSession(
         long nextAttempt = requestedAttempt ?? checked(Attempt + 1);
         if (nextAttempt <= Attempt)
             throw new ArgumentOutOfRangeException(nameof(requestedAttempt), "Attempt must increase at each reset.");
+        FlushHybridRecording();
 
         if (_trackRubber is { } rubber)
         {
@@ -335,6 +336,7 @@ public sealed partial class PhysicsSession(
 
         long nextTick = checked(_tick + 1);
         _connection?.Drain(nextTick, _remote!);
+        if (_hybridReplay is not null) BeginHybridReplayStep(nextTick);
         ApplyWind(nextTick);
         ComputeWakesIfDue();
         ApplyTireAmbient(nextTick);
@@ -360,7 +362,8 @@ public sealed partial class PhysicsSession(
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
         if (_stepSource is { } lightSource)
-            _playerStep = _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
+            _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
+                : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
                 : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
         else
         {
@@ -370,7 +373,8 @@ public sealed partial class PhysicsSession(
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
-        if (_connection is { } connection)
+        if (_hybridReplay is not null) EndHybridReplayStep(nextTick);
+        else if (_connection is { } connection)
         {
             ResolveRemoteContacts(connection, nextTick);
             if (_hybrid is not null) RecordHybridStep(nextTick);
@@ -438,13 +442,6 @@ public sealed partial class PhysicsSession(
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
             Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
         });
-    }
-
-    private void PostPlayerState(IRaceConnection connection, long step, in DriverInputs command)
-    {
-        MessageHeader header = new(connection.Local, ParticipantId.Server, step, 0, 0);
-        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, 0f);
-        connection.Post(new CarStateMessage(header, connection.Local, _playerStep.State, controls, default, 0));
     }
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>
