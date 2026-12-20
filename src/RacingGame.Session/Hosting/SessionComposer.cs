@@ -88,6 +88,9 @@ public static class SessionComposer
             session.ConfigureRace(race.Connection, race.LocalServer, race.PredictsRemoteCars);
         }
         session.ConfigureTireAmbient(stage.Weather);
+        // Conditions réseau : l'historique du joueur et sa copie fantôme (rien en solo, bits inchangés).
+        if (!request.Network.IsNone && request.Replay is null && solver is VehicleSimulator)
+            session.ConfigureRollback(new VehicleSimulator(setup with { AdvancesTrackState = false }));
         if (wind is { ActsOnCar: true } windSettings) session.ConfigureWind(new WindModel(stage.Weather, windSettings));
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder, race);
     }
