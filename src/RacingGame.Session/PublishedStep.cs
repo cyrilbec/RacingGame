@@ -1,4 +1,4 @@
-﻿using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using System.Numerics;

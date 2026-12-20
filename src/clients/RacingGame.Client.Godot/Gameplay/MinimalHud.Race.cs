@@ -155,6 +155,7 @@ public partial class MinimalHud
         if (!shown)
         {
             if (_raceBanner!.Visible) _raceBanner.Visible = false;
+            _bannerShown = false;
             return;
         }
         string text = _bannerText.Read(in race.Banner);

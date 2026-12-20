@@ -11,7 +11,8 @@ public static class LocalRaceComposer
     public static RaceAttachment Attach(RaceCompositionContext context)
     {
         InMemoryRaceLink link = new(new RaceLinkOptions(context.LatencyBatches, 1));
-        RaceDirector director = new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate);
+        // Partie libre (0 tour) : le directeur d'avant, sans suivi ni barrière.
+        RaceDirector director = context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
         AiWorld? ai = null;
         if (context.Opponents.Count > 0)
         {

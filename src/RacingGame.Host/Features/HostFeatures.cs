@@ -106,7 +106,8 @@ internal static class HostFeatures
         FuelDensityKgPerLiter = context.FuelDensityKgPerLiter,
         ReplayDurationSeconds = context.ReplayDurationSeconds,
         ReplayVerdictMessage = context.Options.ReplayVerdictMessage,
-        RaceHud = new RaceHudComposer(context.Info.Opponents, context.StepsPerSecond),
+        // Composé seulement pour une course : en partie libre ou en rejeu, rien à composer ni à effacer à chaque image.
+        RaceHud = context.Options.RaceLaps > 0 && context.Options.ReplayPath is null ? new RaceHudComposer(context.Info.Opponents, context.StepsPerSecond) : null,
         StandingsEnabled = context.StandingsHudEnabled,
     };
 
