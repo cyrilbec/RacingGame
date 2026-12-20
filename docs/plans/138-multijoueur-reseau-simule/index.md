@@ -24,10 +24,13 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - [contrat-contacts.md](contrat-contacts.md) : résolveur entre humains, provisoires, accusé, conservation.
 
 ## Acquis
+- Prompt 01 : `SimulatedNetwork` prend `int rateHz` (et non `SimulationRate`, dans `Session`) ; les suivants passent `rate.FrequencyHz`.
+- Prompt 01 : un tas par sens émetteur vers destinataire ; seul état global, la séquence d'émission (ordre à égalité d'échéance).
+- Prompt 01 : `Drain` fusionne les sens entrants par `(deliver, séquence)` ; en `Bypass`, détection d'états périmés désactivée.
 
 ## Prompts
 
-- [Prompt 01 — Transport simulé : latence, gigue, pertes](prompt-01.md) — À faire
+- [Prompt 01 — Transport simulé : latence, gigue, pertes](prompt-01.md) — Fait
 - [Prompt 02 — Serveur autonome et banc à deux clients](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Horloge : synchronisation et correction de cadence](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Prédiction des voitures distantes et réseau simulé en jeu](prompt-04.md) — À faire — dépend de 01 — essai en jeu
