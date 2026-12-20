@@ -23,7 +23,7 @@ public static partial class OptionsScenarios
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.livery", "session.fuel", "session.driverMass", "session.rubber",
-        "session.opponents", "session.opponentVehicle", "session.tireBlankets",
+        "session.opponents", "session.raceLaps", "session.opponentVehicle", "session.tireBlankets",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "weather.temperature", "weather.climate", "weather.propose",
         "time.mode", "time.date", "time.local", "time.rate", "time.season",

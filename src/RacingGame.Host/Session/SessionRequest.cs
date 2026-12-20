@@ -19,6 +19,8 @@ public sealed record SessionRequest
     public string? LiveryId { get; init; }
     public float RubberLevel { get; init; }
     public IReadOnlyList<string> Opponents { get; init; } = [];
+    /// <summary>Tours de la course (0 à 50) ; 0 ou absent d'une requête ancienne = partie libre.</summary>
+    public int RaceLaps { get; init; }
     public required HostConditions Conditions { get; init; }
     /// <summary>Densité des oiseaux (plan 64) ; absente d'une requête ancienne = « Normal ».</summary>
     public HostBirdDensity Birds { get; init; } = HostBirdDensity.Normal;
@@ -70,6 +72,7 @@ public sealed record SessionRequest
         LiveryId = LiveryId,
         RubberLevel = RubberLevel,
         Opponents = Opponents,
+        RaceLaps = RaceLaps,
         Conditions = Conditions,
         Birds = Birds,
     };

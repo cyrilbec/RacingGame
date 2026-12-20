@@ -15,7 +15,7 @@ public sealed record SessionCompositionRequest(
     float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
     IReadOnlyList<OpponentRequest>? Opponents = null,
     Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null,
-    Func<RaceCompositionContext, RaceAttachment>? Race = null);
+    Func<RaceCompositionContext, RaceAttachment>? Race = null, int RaceLaps = 0);
 
 /// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
@@ -83,7 +83,7 @@ public static class SessionComposer
         else if (request.Race is { } attach)
         {
             race = attach(new RaceCompositionContext(request.Rate, stage, rubber, water, tires, setup.Damage, opponents,
-                request.OpponentDriverFactory, request.SimulationFactory, PhysicsSession.DefaultOpponentWorkers(opponents.Count)));
+                request.OpponentDriverFactory, request.SimulationFactory, PhysicsSession.DefaultOpponentWorkers(opponents.Count), RaceLaps: request.RaceLaps));
             session.ConfigureRace(race.Connection, race.LocalServer);
         }
         session.ConfigureTireAmbient(stage.Weather);

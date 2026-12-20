@@ -14,7 +14,7 @@ public sealed partial class OptionCatalog
     private StageOption[] _stages = [];
     private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
     private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [], _liveryChoices = [];
-    private int _vehicleIndex, _stageIndex, _opponents;
+    private int _vehicleIndex, _stageIndex, _opponents, _raceLaps;
     private double? _fuelLiters, _driverKg;
     private string? _opponentVehicle;
 
@@ -95,6 +95,9 @@ public sealed partial class OptionCatalog
         Add(new(new("session.opponents", "session", "Adversaires", OptionKind.Integer, OptionApply.NextStart, 0, OpponentViews.MaxOpponents, 1, ""),
             () => OptionValue.Of(_opponents), v => { _opponents = (int)v.Number; return true; })
         { InRequest = true });
+        Add(new(new("session.raceLaps", "session", "Tours de course (0 = libre)", OptionKind.Integer, OptionApply.NextStart, 0, RacingGame.Race.Protocol.RaceFormat.MaxLaps, 1, ""),
+            () => OptionValue.Of(_raceLaps), v => { _raceLaps = (int)v.Number; return true; })
+        { InRequest = true });
         Add(new(new("session.opponentVehicle", "session", "Véhicule des adversaires", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(OpponentVehicleId), v => { _opponentVehicle = v.Choice; return true; })
         { Choices = () => _vehicleChoices, Visible = () => _opponents > 0, InRequest = true });
@@ -128,6 +131,7 @@ public sealed partial class OptionCatalog
         LiveryId = Vehicle.Liveries is { Count: > 0 } ? Livery : null,
         RubberLevel = _settings.RubberLevel(Stage.Id),
         Opponents = [.. Enumerable.Repeat(OpponentVehicleId, _opponents)],
+        RaceLaps = _raceLaps,
         Conditions = _settings.Conditions(Compound),
         Birds = _settings.Wildlife.Birds,
     };

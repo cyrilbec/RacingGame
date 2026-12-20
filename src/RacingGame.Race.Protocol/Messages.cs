@@ -24,7 +24,28 @@ public readonly record struct RaceLinkOptions(int LatencyBatches = 1, int SubSte
 /// <summary>En-tête commun. <c>DeliverAtStep</c> et <c>Sequence</c> sont remplis par le transport.</summary>
 public readonly record struct MessageHeader(ParticipantId From, ParticipantId To, long EmitStep, long DeliverAtStep, uint Sequence);
 
-public enum RaceEventKind { Joined = 1, Left = 2, Started = 3 }
+public enum RaceEventKind
+{
+    Joined = 1, Left = 2, Started = 3,
+    /// <summary>Feu allumé ; <c>Value</c> = numéro du feu (1 à 5).</summary>
+    LightOn = 4,
+    /// <summary>Extinction des feux : le départ.</summary>
+    LightsOut = 5,
+    LapCompleted = 6, Chequered = 7, Finished = 8, Warning = 9, FalseStart = 10, TrackLimitsPenalty = 11, RaceOver = 12,
+}
+
+/// <summary>Phase de la course vue du directeur.</summary>
+public enum RacePhase : byte { Free = 0, Grid = 1, Lights = 2, Racing = 3, Finishing = 4, Finished = 5 }
+
+/// <summary>Format de la course : nombre de tours, de 0 à 50 (borné à la construction) ; 0 = partie libre.</summary>
+public readonly record struct RaceFormat
+{
+    public const int MaxLaps = 50;
+
+    public RaceFormat(int laps) => Laps = Math.Clamp(laps, 0, MaxLaps);
+
+    public int Laps { get; }
+}
 
 /// <summary>Dernières commandes d'une voiture, réservées à la prédiction.</summary>
 public readonly record struct CarControls(float Throttle01, float Brake01, float Clutch01, float SteerRoadWheelRad);
