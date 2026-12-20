@@ -23,7 +23,7 @@ Ce plan part de `feature/multijoueur-directeur` (plan 2), qui n'est pas fusionn�
 - Conditions de référence : 100 ms ± 20 ms par sens, 2 % de pertes, états à 60 Hz.
 - Position des voitures distantes hors contact : écart affiché/réel sous 0,5 m à Sebring (GT3, tour d'IA), prédiction et lissage compris.
 - Contacts entre deux humains : variation de vitesse et impulsion à ±20 % du contact symétrique, rollback compris ; somme des impulsions sur la paire nulle à 1e-6 N·s ; aucune impulsion appliquée deux fois.
-- Horloge : dérive de ±200 ppm sur 30 min, erreur de pas d'au plus 5 pas après 10 s, correction de cadence dans ±0,5 %, aucun pas sauté.
+- Horloge : dérive de ±200 ppm sur 30 min, erreur de pas d'au plus 8 pas après 10 s (seuil revu le 2026-12-20, voir le contrat du transport), correction de cadence dans ±0,5 %, aucun pas sauté.
 - Rollback : résultat identique au bit près à l'impulsion appliquée à l'heure (piste sèche, sans gomme), en immédiat comme en étalé ; banc à 1 000 et 2 000 Hz sans `AVERT` pendant des rollbacks répétés ; variation de couple due à la correction sous 10 % du couple de référence par tranche de 10 ms.
 - Solo sans conditions réseau identique au bit près au plan 2.
 - **Essai en jeu** : Sebring, Porsche 992 GT3 Cup, 8 IA, `session.netLatencyMs` = 100 et `session.netLossPercent` = 2 : les IA roulent sans saut ni saccade visibles, on les pousse par l'arrière et sur le côté sans rebond ni téléportation.

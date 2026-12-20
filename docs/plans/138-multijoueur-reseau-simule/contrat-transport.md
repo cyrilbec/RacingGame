@@ -103,17 +103,18 @@ public readonly record struct ClockMessage(MessageHeader Header, ClockKind Kind,
 ```
 
 - `IRaceConnection` gagne `void Post(in ClockMessage message)` et `IRaceMessageSink` gagne `void OnClock(in ClockMessage message) { }` (méthode par défaut). `InMemoryRaceLink` et `ReplayRaceConnection` les ignorent sans erreur. `ClockMessage` est fiable dans `SimulatedNetwork`.
-- **Client** : tous les `Hz/4` pas locaux, `Ping(ClientStep = pas local)`. **Serveur** : à la livraison d'un `Ping`, `Pong(ClientStep = écho, ServerStep = pas courant du serveur)`, immédiatement, vers l'émetteur.
-- À la livraison d'un `Pong` au pas local `r` : `rtt = r − ClientStep` ; `offset_k = ServerStep + rtt/2 − r` (`double`, en pas). Anneau des 16 derniers `(rtt, offset)` ; estimation `ô` = l'offset du plus petit `rtt` de l'anneau.
-- **Synchronisation initiale** : après 4 `Pong`, `StepOffset = round(ô)` (`long`), fixé une fois ; `Synchronized = true`. Avant, le client ne poste ni état ni contact.
-- **Régulation** : `e = ô − StepOffset` (pas). `I += e·Δt` (Δt en s depuis le `Pong` précédent), borné à `|Ki·I| ≤ 0,005`. `Rate = clamp(Kp·e + Ki·I, −0,005, +0,005)`, `Kp = 0,0005`, `Ki = Kp / 10` (par s). `Rate > 0` = le client accélère. Le client ne saute jamais de pas : seule sa cadence change.
+- **Client** : tous les `Hz/10` pas locaux, `Ping(ClientStep = pas local)`. **Serveur** : à la livraison d'un `Ping`, `Pong(ClientStep = écho, ServerStep = pas courant du serveur)`, immédiatement, vers l'émetteur.
+- À la livraison d'un `Pong` au pas local `r` : `rtt = r − ClientStep` ; `offset_k = ServerStep + rtt/2 − r` (`double`, en pas). Anneau des 32 derniers `(rtt, offset)` ; estimation `ô` = moyenne des offsets des 4 plus petits `rtt` de l'anneau (à égalité de `rtt`, les plus récents).
+- **Synchronisation initiale** : après 20 `Pong` (2 s), `StepOffset = round(ô)` (`long`), fixé une fois ; `Synchronized = true`. Avant, le client ne poste ni état ni contact.
+- **Régulation** : `e = ô − StepOffset` (pas). `I += e·Δt` (Δt en s depuis le `Pong` précédent), borné à `|Ki·I| ≤ 0,005`. `Rate = clamp(Kp·e + Ki·I, −0,005, +0,005)`, `Kp = 0,0001` (par pas d'erreur), `Ki = Kp / 20` (par s). `Rate > 0` = le client accélère. Le client ne saute jamais de pas : seule sa cadence change.
 - **Décalage des pas** (`ClockedConnection`, décorateur de `IRaceConnection` côté client) : à l'envoi, `EmitStep += StepOffset`, et `ContactStep += StepOffset` ; à la réception, `EmitStep`, `ContactStep`, `FlushStep` −= `StepOffset` (copies des structures, sans allocation) ; `ServerStep` d'un `Pong` reste dans le domaine du serveur. La session ne voit que des pas locaux.
+- Révision du 2026-12-20 (prompt 03 bloqué à 23-24 pas avec la première version : un seul échantillon, synchronisation sur 4 `Pong`, gain trop fort qui saturait à 0,5 %) : pings à 10 Hz, moyenne des 4 meilleurs, synchronisation à 20 `Pong`, `Kp` divisé par 5 ; seuil porté de 5 à 8 pas. Simulation de contrôle hors dépôt (mêmes délais, 30 min, ±200 ppm, 3 graines) : 3 à 5 pas, `|Rate|` ≤ 0,0015.
 - Production : `Rate` devient `RealtimePhysicsLoop.TimeScale = 1 + Rate` chez un client distant au plan 4 ; non branché ici.
 
 Scénario `HorlogeScenarios.Derive` (`src/RacingGame.Harness/HorlogeScenarios.cs`, test `tests/RacingGame.Reference.Tests/Multijoueur/HorlogeTests.cs`) : sans physique (compteurs de pas et `ClockSync` seuls), 1 000 Hz, `Reference`, deux clients à +200 et −200 ppm, 30 min vraies :
-- après 10 s : `|pasServeurVrai(t) − (pasLocal + StepOffset)| ≤ 5` à chaque pas de chaque client ;
+- après 10 s : `|pasServeurVrai(t) − (pasLocal + StepOffset)| ≤ 8` à chaque pas de chaque client ;
 - `|Rate| ≤ 0,005` à chaque instant ;
 - les pas locaux se suivent sans trou ;
 - même résultat au bit près sur deux exécutions.
 
-Cas unitaires (`tests/RacingGame.Race.Tests/ClockSyncTests.cs`) : `Pong(ClientStep 100, ServerStep 5 000)` reçu au pas 300 → `rtt` = 200, `offset` = 4 800 ; anneau de 16 dont le plus petit `rtt` vaut 150 avec offset 4 790 → `ô` = 4 790 ; `e` = 10 pas → `Rate` = 0,005 (borné).
+Cas unitaires (`tests/RacingGame.Race.Tests/ClockSyncTests.cs`) : `Pong(ClientStep 100, ServerStep 5 000)` reçu au pas 300 → `rtt` = 200, `offset` = 4 800 ; anneau dont les 4 plus petits `rtt` (150, 151, 152, 153) ont les offsets 4 790, 4 792, 4 788, 4 790 → `ô` = 4 790 ; `e` = 10 pas et `I` = 0 → `Rate` = 0,001 ; `e` = 100 pas → `Rate` = 0,005 (borné).

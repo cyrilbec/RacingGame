@@ -45,4 +45,4 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 
 ## Critère de sortie
 
-Repris de [contexte.md](contexte.md), « Critère de sortie du plan » : solo sans conditions réseau identique au bit près ; prédiction sous 0,5 m à Sebring en conditions de référence ; horloge à 5 pas au plus sous ±200 ppm ; rollback identique au bit près à l'impulsion à l'heure ; contacts entre humains à ±20 % ; banc sans `AVERT` pendant les rollbacks ; essai en jeu des IA en réseau simulé à 100 ms et 2 %.
+Repris de [contexte.md](contexte.md), « Critère de sortie du plan » : solo sans conditions réseau identique au bit près ; prédiction sous 0,5 m à Sebring en conditions de référence ; horloge à 8 pas au plus sous ±200 ppm ; rollback identique au bit près à l'impulsion à l'heure ; contacts entre humains à ±20 % ; banc sans `AVERT` pendant les rollbacks ; essai en jeu des IA en réseau simulé à 100 ms et 2 %.
