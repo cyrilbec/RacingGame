@@ -38,6 +38,7 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - Prompt 06 : `ClockSync.Reset` et `ClockedConnection.Restart` nécessaires au `Reset` de session. Banc : `SimulatedNetwork.Disconnect`, `NetworkRig.AddClient(previousToken)`, `RigClient.Disconnect()/Reconnect()`. Contrôles : `ParticipantsTests` 8/8, `JoinTests` 13/13, `RaceFlagTests` 8/8, unit,architecture verts ; `CourseConforme`, `Determinisme`, `HoteReference` non lancés.
 - Prompt 07 : `Plausibility` (Race.Server) : une violation par état d'humain ; avertissement au 3e en 10 s (+5 000 ms en course), exclusion au 10e (`Depart(id,1)`, jeton `Excluded`). Excuses 1 s après `Restart` et 0,5 s après un contact. `RaceDirector.Verify`/`VoidLap` annulent un tour sans les trois tiers ou avec téléportation, pour les seuls participants vérifiés.
 - Prompt 07 : scénario « Vraisemblance » : A 0 violation, B exclu à 47 s, 0 tour compté, jeton refusé. `-Only Plausibility` 13/13, `Participants` 10/10, `CourseTroisTours` 5/5 ; `CourseConforme`, `Determinisme`, `HoteReference` non lancés. Un échec unit « contrôles : profils … ReadOnly » (Host.Tests, hors périmètre) passe seul : à vérifier en finalisation.
+- Prompt 08 : revue : `TrackJournalReader.Inspect` filtre les journaux d'un client (voiture = participant lié, bornes, valeurs finies) ; `RaceServer.MalformedPayloads` et `Spoofed` comptent les rejets. Failles laissées au plan 4 : `EmitStep` choisi par le client contourne la vraisemblance ; excuse de contact sans preuve ; impulsions vers IA non bornées ; `TrackCells` garde une couche par message (écart § 5) ; `_step` non remis à 0 au `Reset`.
 - Prompt 01 : en course, le banc a un one-shot de 128 octets sur le client 2 à 9,04 s, préexistant et non lié aux charges utiles. À surveiller si un prompt suivant impose 0 octet en course.
 
 ## Prompts
@@ -49,7 +50,7 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - [Prompt 05 — Arrivée en cours de course](prompt-05.md) — Fait
 - [Prompt 06 — Déconnexion et reconnexion](prompt-06.md) — Fait
 - [Prompt 07 — Contrôles de vraisemblance](prompt-07.md) — Fait
-- [Prompt 08 — Revue](prompt-08.md) — À faire — dépend de 03, 06, 07
+- [Prompt 08 — Revue](prompt-08.md) — Fait
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
 
 ## Critère de sortie
