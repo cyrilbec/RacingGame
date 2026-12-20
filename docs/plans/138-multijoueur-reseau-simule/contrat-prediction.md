@@ -25,7 +25,7 @@ Modèles, horizon `τ = (step − step_k)·dt`, intégration par sous-pas de 5 m
 ## 3. Correction lissée et affichage
 
 - Pose affichée = pose prédite au pas courant + décalage `(Δp, Δq)`.
-- À chaque nouvel échantillon : `Δp ← Δp + (affichée_avant − prédite_après)` au pas courant ; `Δq ← Δq · (q_affichée_avant · conj(q_prédite_après))`.
+- À chaque nouvel échantillon, pour que la pose affichée reste continue : `Δp ← affichée_avant − prédite_après` au pas courant ; `Δq ← q_affichée_avant · conj(q_prédite_après)` (la pose affichée avant contient déjà l'ancien décalage ; révision du 2026-12-20, la première rédaction le comptait deux fois).
 - Décroissance par pas : facteur `λ = e^{−dt/0,15 s}` ; `Δp ← λ·Δp` ; `Δq ← slerp(identité, Δq, λ)`.
 - `|Δp| > 3 m` après un échantillon : décalage remis à zéro (saut assumé, compté dans `Snaps`).
 - **Contacts** : `RemoteCarBody.PredictTo` utilise la pose **prédite sans décalage** (plus les impulsions en vol, inchangé). **Affichage** : `RemoteCarSet.Fill` publie la pose **affichée** et la vitesse prédite.

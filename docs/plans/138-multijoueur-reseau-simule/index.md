@@ -37,7 +37,7 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - [Prompt 01 — Transport simulé : latence, gigue, pertes](prompt-01.md) — Fait
 - [Prompt 02 — Serveur autonome et banc à deux clients](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Horloge : synchronisation et correction de cadence](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Prédiction des voitures distantes et réseau simulé en jeu](prompt-04.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 04 — Prédiction des voitures distantes et réseau simulé en jeu](prompt-04.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 05 — Historique du joueur et rollback immédiat](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Rollback étalé sur un thread de travail](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Lissage de la pose et du couple, replay format 8, banc](prompt-07.md) — À faire — dépend de 06 — essai en jeu
