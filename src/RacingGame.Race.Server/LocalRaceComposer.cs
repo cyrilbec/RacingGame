@@ -1,0 +1,55 @@
+using RacingGame.Physics.Contracts;
+using RacingGame.Race.Protocol;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
+
+namespace RacingGame.Race.Server;
+
+/// <summary>Compose le serveur local : transport en mémoire, monde des IA (s'il y a des adversaires), directeur et serveur. Un seul chemin, avec ou sans adversaire.</summary>
+public static class LocalRaceComposer
+{
+    public static RaceAttachment Attach(RaceCompositionContext context)
+    {
+        InMemoryRaceLink link = new(new RaceLinkOptions(context.LatencyBatches, 1));
+        AiWorld? ai = null;
+        if (context.Opponents.Count > 0)
+        {
+            ai = new AiWorld(context.Rate, context.Stage.Terrain);
+            int index = 0;
+            foreach (OpponentRequest opponent in context.Opponents)
+            {
+                IVehicleSimulation solver = OpponentSolverFactory.Create(opponent, context);
+                IDriverCommandSource driver = opponent.Driver
+                    ?? context.OpponentDriverFactory?.Invoke(index)
+                    ?? throw new NotSupportedException("Opponent without driver: give an OpponentDriverFactory (the caller references RacingGame.AI).");
+                index++;
+                VehicleSpawn spawn = opponent.Spawn;
+                ai.Add(solver, driver, in spawn);
+            }
+            ai.World.ConfigureTrack(context.Water, context.Rubber);
+            ai.World.ConfigureWorkers(context.Workers);
+        }
+        RaceServer server = new(link.Server, ai, new RaceDirector());
+        return new RaceAttachment(link.Client(ParticipantId.Local), server, server);
+    }
+
+    /// <summary>Ajoute un adversaire déjà construit (contrôles et bancs) : le serveur local se crée au premier appel, avant le premier <c>Reset</c>.</summary>
+    public static ParticipantId AddOpponent(PhysicsSession session, IVehicleSimulation solver, IDriverCommandSource driver, in VehicleSpawn spawn)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (!Attached.TryGetValue(session, out AiWorld? ai))
+        {
+            ai = new AiWorld(session.Rate, session.AssistTrack);
+            InMemoryRaceLink link = new(new RaceLinkOptions());
+            RaceServer server = new(link.Server, ai, new RaceDirector());
+            Attached.Add(session, ai);
+            ParticipantId first = ai.Add(solver, driver, in spawn);
+                session.ConfigureRace(link.Client(ParticipantId.Local), server);
+            return first;
+        }
+        ParticipantId id = ai.Add(solver, driver, in spawn);
+        return id;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PhysicsSession, AiWorld> Attached = new();
+}

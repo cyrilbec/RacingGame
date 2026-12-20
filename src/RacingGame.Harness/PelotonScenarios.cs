@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -41,7 +42,7 @@ public static class PelotonScenarios
             opponents[i] = new OpponentRequest(configuration, specs, AdversairesScenarios.RoadPose(stage, player, corridor.FirstStation + relative, 0f), null);
         }
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(), Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
+            DriverOverride: NewDriver(), Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver()));
         PhysicsSession session = composed.Session;
         session.Reset(composed.Spawn);
 

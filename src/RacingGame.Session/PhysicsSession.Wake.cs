@@ -11,7 +11,7 @@ public sealed partial class PhysicsSession
     /// <summary>Wake sub-cadence target (Hz): above it, the wakes are computed every <c>Rate / 250</c> steps and held in between.</summary>
     internal const int WakeFrequencyHz = 250;
 
-    // Index 0 is the player, then the opponents. Allocated once by the first AddOpponent.
+    // Index 0 is the player, then the opponents. Allocated once, when the world holds its first car.
     private AeroWake[] _wakes = [];
     private float[] _wakeAreaM2 = [], _wakeFrontAxleM = [], _wakeRearAxleM = [];
     private bool[] _wakeGeometryKnown = [];

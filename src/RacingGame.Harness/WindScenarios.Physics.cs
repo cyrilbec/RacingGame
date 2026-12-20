@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -27,7 +28,7 @@ public static partial class WindScenarios
         DriverInputs[] script = WeatherScript(3000 + 1400);
         PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, Flat)), new ScriptedDriver(script), rate: new SimulationRate(Hz));
         if (opponents is > 0)
-            session.AddOpponent(new VehicleSimulator(new SimulationSetup(specs, Flat, AdvancesTrackState: false)), new ScriptedDriver(script),
+            LocalRaceComposer.AddOpponent(session, new VehicleSimulator(new SimulationSetup(specs, Flat, AdvancesTrackState: false)), new ScriptedDriver(script),
                 Pose(specs, 0f, 200f));
         session.ConfigureOpponentWorkers(0);
         if (wind is { ActsOnCar: true } w) session.ConfigureWind(new WindModel(WeatherTimeline.Dry, w));

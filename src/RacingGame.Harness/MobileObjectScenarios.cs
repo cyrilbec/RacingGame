@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -76,7 +77,7 @@ public static class MobileObjectScenarios
         Particle a = new(), b = new();
         using PhysicsSession session = new(a, Neutral);
         session.ConfigureMobileObjects([Cone("cone", new(0, 0, 1))], Terrain);
-        session.AddOpponent(b, Neutral, new(new(.2745f, 0, 1), Quaternion.Identity));
+        LocalRaceComposer.AddOpponent(session, b, Neutral, new(new(.2745f, 0, 1), Quaternion.Identity));
         session.Reset(new(new(-.2745f, 0, 1), Quaternion.Identity));
         a.Velocity = new(5, 0, 0); b.Velocity = new(-5, 0, 0);
         session.Advance();

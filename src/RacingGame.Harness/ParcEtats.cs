@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
@@ -217,7 +218,7 @@ public static class ParcEtats
         VehicleSimulator player = AdversairesScenarios.Solver(specs, opponent: false);
         PhysicsSession session = new(player, driver, rate: new SimulationRate(1000));
         VehicleSimulator[] opponents = [.. Enumerable.Range(0, 6).Select(_ => AdversairesScenarios.Solver(specs, opponent: true))];
-        for (int i = 0; i < opponents.Length; i++) session.AddOpponent(opponents[i], driver, AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
+        for (int i = 0; i < opponents.Length; i++) LocalRaceComposer.AddOpponent(session, opponents[i], driver, AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
         e.Is("session : le joueur garde la phase 0", player.ModelState!.SubRatePhase == 0 && player.ModelState.SubRateSeconds == 0d);
         for (int i = 0; i < opponents.Length; i++)

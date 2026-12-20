@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
@@ -43,7 +44,7 @@ public static class CollisionsScenarios
         VehicleSimulator solverA = AdversairesScenarios.Solver(porsche, false), solverB = AdversairesScenarios.Solver(mercedes, true);
         IDriverCommandSource idle = new AdversairesScenarios.ConstantDriver(new DriverInputs());
         PhysicsSession session = new(solverA, idle, rate: Rate);
-        session.AddOpponent(solverB, idle, AdversairesScenarios.Pose(mercedes, gap, 0f, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI)));
+        LocalRaceComposer.AddOpponent(session, solverB, idle, AdversairesScenarios.Pose(mercedes, gap, 0f, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI)));
         session.Reset(AdversairesScenarios.Pose(porsche, 0f, 0f));
         Velocity.SetValue(solverA, new Vector3(speed, 0, 0));
         Velocity.SetValue(solverB, new Vector3(-speed, 0, 0));
@@ -109,7 +110,7 @@ public static class CollisionsScenarios
         DriverInputs push = new() { RequestedGear = 2, Throttle = 1f }, hold = new() { RequestedGear = 0, Brake = 1f, Handbrake = 1f };
         VehicleSimulator pusher = AdversairesScenarios.Solver(specs, false), front = AdversairesScenarios.Solver(specs, true);
         PhysicsSession session = new(pusher, new AdversairesScenarios.ConstantDriver(push), rate: Rate);
-        session.AddOpponent(front, new AdversairesScenarios.ConstantDriver(hold), AdversairesScenarios.Pose(specs, 4.4f, 0f));
+        LocalRaceComposer.AddOpponent(session, front, new AdversairesScenarios.ConstantDriver(hold), AdversairesScenarios.Pose(specs, 4.4f, 0f));
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
         float deepest = 0f;
         for (int i = 0; i < steps; i++)
@@ -245,7 +246,7 @@ public static class CollisionsScenarios
         PhysicsSession session = new(AdversairesScenarios.Solver(specs, false), Driver(false), rate: Rate);
         const float spacing = 4.4f;
         for (int i = 1; i < cars; i++)
-            session.AddOpponent(AdversairesScenarios.Solver(specs, true), Driver(i == cars - 1), AdversairesScenarios.Pose(specs, spacing * i, 0f));
+            LocalRaceComposer.AddOpponent(session, AdversairesScenarios.Solver(specs, true), Driver(i == cars - 1), AdversairesScenarios.Pose(specs, spacing * i, 0f));
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
         for (int i = 0; i < warmUp; i++) session.Advance();
         long contactsBefore = session.CarContactCount;

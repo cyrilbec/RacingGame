@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
@@ -70,7 +71,7 @@ public static class TireBarrierScenarios
         VehicleSimulator a = new(new SimulationSetup(specs, stage.Terrain)), b = new(new SimulationSetup(specs, stage.Terrain));
         using PhysicsSession session = new(a, new AdversairesScenarios.ConstantDriver(default));
         session.ConfigureTireBarriers([Definition(start + .15f * Vector3.UnitX, "a"), Definition(start + .15f * Vector3.UnitX + 10 * Vector3.UnitY, "b")]);
-        session.AddOpponent(b, new AdversairesScenarios.ConstantDriver(default), new(start + Vector3.UnitY, Quaternion.Identity));
+        LocalRaceComposer.AddOpponent(session, b, new AdversairesScenarios.ConstantDriver(default), new(start + Vector3.UnitY, Quaternion.Identity));
         session.Reset(new(start, Quaternion.Identity));
         ChassisContactFields.LinearVelocity.SetValue(a, 5 * Vector3.UnitX);
         ChassisContactFields.LinearVelocity.SetValue(b, 5 * Vector3.UnitX);

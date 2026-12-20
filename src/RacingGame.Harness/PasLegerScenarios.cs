@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -78,7 +79,7 @@ public static class PasLegerScenarios
         PhysicsSession session = new(Wrap(AdversairesScenarios.Solver(specs, opponent: false)),
             new ScriptDriver(maneuvers[0], specs.SteeringRatio, hz), rate: rate);
         for (int i = 0; i < SessionOpponents; i++)
-            session.AddOpponent(Wrap(AdversairesScenarios.Solver(specs, opponent: true)),
+            LocalRaceComposer.AddOpponent(session, Wrap(AdversairesScenarios.Solver(specs, opponent: true)),
                 new ScriptDriver(maneuvers[(i + 1) % maneuvers.Length], specs.SteeringRatio, hz),
                 AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
         session.ConfigureWipers(new WiperSpecs { Blades = [new WiperBladeSpecs()] }, audio: false);

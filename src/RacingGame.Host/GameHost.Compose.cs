@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using System.Numerics;
 using RacingGame.AI;
 using RacingGame.Audio;
@@ -68,7 +69,7 @@ public sealed partial class GameHost
         _recordedDamage = _replayFile?.Header.Damage ?? _controls.Cockpit.Current.DamageMode;
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
-            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: OpponentRequests(),
+            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: OpponentRequests(), Race: LocalRaceComposer.Attach,
             OpponentDriverFactory: _options.OpponentDriverFactory ?? AiOpponentFactory(), Wind: _conditions.Wind));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 

@@ -4,6 +4,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
+using RacingGame.Race.Protocol;
 using RacingGame.Session.Race;
 
 namespace RacingGame.Session;
@@ -36,6 +37,7 @@ public sealed partial class PhysicsSession(
     /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
     public SimulationRate Rate { get; } = Normalize(rate);
+    public ITrackQuery? AssistTrack => assistTrack; // shared with the cars of the server
     private static SimulationRate Normalize(SimulationRate rate) => rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
     /// <summary>Horloge des horodatages de couple (Stopwatch en jeu) ; la boucle temps réel y met la sienne, un contrôle une horloge virtuelle.</summary>
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
@@ -44,36 +46,41 @@ public sealed partial class PhysicsSession(
     public const int MaxOpponents = CarWorld.MaxCars;
 
     // The cars stepped after the player (solvers, drivers, scheduler, workers): extracted to CarWorld.
-    private readonly CarWorld _world = new(Normalize(rate), assistTrack);
+    private CarWorld _world = new(Normalize(rate), assistTrack);
     // Light step: detected once; a solver without the interface goes through Step.
     private readonly IVehicleStepSource? _stepSource = solver as IVehicleStepSource;
     private VehicleStepResult _playerStep;
-    // Contacts between cars: index 0 is the player, then the opponents; null for a solver without chassis spheres.
-    private IChassisCollisionBody?[] _bodies = [];
-    private Vector3[] _boundCenters = [];
-    private float[] _boundRadii = [];
+    // The cars stepped after the player are simulated by the local race server and reach the session through the connection.
+    private IRaceConnection? _connection;
+    private ILocalRaceServer? _localServer;
+    private RemoteCarSet? _remote;
 
-    /// <summary>Number of car pairs in closing contact resolved since the last <see cref="Reset"/>.</summary>
-    public long CarContactCount { get; private set; }
+    /// <summary>Number of car pairs (opponents among themselves) in closing contact resolved since the last <see cref="Reset"/>.</summary>
+    public long CarContactCount => _world.ContactCount;
 
     /// <summary>
-    /// Adds an opponent car stepped after the player at every physics step, in the order of addition. Its solver must share the track
-    /// of the player with <c>AdvancesTrackState = false</c>. Call before the loop runs; <see cref="Reset"/> puts it at <paramref name="spawn"/>.
+    /// Connects the session to the race: the opponents are simulated by <paramref name="localServer"/> (advanced after the player's step) and
+    /// reach the session as messages of <paramref name="connection"/>. Call before the loop runs; without it the session is solo and pure.
     /// </summary>
-    public void AddOpponent(IVehicleSimulation opponentSolver, IDriverCommandSource source, in VehicleSpawn spawn)
+    public void ConfigureRace(IRaceConnection connection, ILocalRaceServer? localServer)
     {
-        bool first = _world.Count == 0;
-        _world.Add(opponentSolver, source, in spawn);
-        if (first)
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _localServer = localServer;
+        _remote = new RemoteCarSet(Rate);
+        if (localServer is ILocalCarServer { World: { } world })
         {
-            AllocateWakeBuffers();
-            _world.UseWakes(_wakes);
-            _bodies = new IChassisCollisionBody?[MaxOpponents + 1];
-            _boundCenters = new Vector3[MaxOpponents + 1];
-            _boundRadii = new float[MaxOpponents + 1];
-            _bodies[0] = solver as IChassisCollisionBody;
+            _world = world;
+            _world.ConfigureTrack(_trackWater, _trackRubber);
         }
-        _bodies[_world.Count] = _world.Body(_world.Count - 1);
+        EnsureOpponentBuffers();
+    }
+
+    // Wake buffers, shared with the world: allocated once, when the world holds its first car.
+    private void EnsureOpponentBuffers()
+    {
+        if (_world.Count == 0 || _wakes.Length > 0) return;
+        AllocateWakeBuffers();
+        _world.UseWakes(_wakes);
     }
 
     // Snapshot. Order: player solver, opponent solvers by index, water, rubber, timing. A part that is
@@ -134,6 +141,7 @@ public sealed partial class PhysicsSession(
         LoadOne(_mobileWorld, source, ref offset);
         _world.LoadScheduler(source[offset..]);
         _world.AfterLoad();
+        RepublishCars();
         _wakesStale = true;
     }
 
@@ -245,10 +253,10 @@ public sealed partial class PhysicsSession(
         _mobileWorld?.Reset();
         _vehicle = solver.Reset(in spawn);
         _playerStep = VehicleStepResult.From(in _vehicle);
-        _world.Reset(nextAttempt);
+        EnsureOpponentBuffers();
+        ResetCars(nextAttempt);
         ResetWakes();
         Attempt = nextAttempt;
-        CarContactCount = 0;
         _tick = 0;
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
@@ -277,7 +285,7 @@ public sealed partial class PhysicsSession(
         return PublishTrackside(new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
         {
             Telemetry = ReadTelemetry(), Throttle01 = 0f,
-            Opponents = CollectOpponents(), OpponentCount = (byte)_world.Count
+            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
         });
     }
 
@@ -321,6 +329,7 @@ public sealed partial class PhysicsSession(
             throw new InvalidOperationException("Reset the session before its first step.");
 
         long nextTick = checked(_tick + 1);
+        _connection?.Drain(nextTick, _remote!);
         ApplyWind(nextTick);
         ComputeWakesIfDue();
         ApplyTireAmbient(nextTick);
@@ -335,7 +344,7 @@ public sealed partial class PhysicsSession(
         if (_mobileWorld is { } mobiles)
         {
             mobiles.ContactCar(solver as IChassisCollisionBody);
-            for (int i = 1; i <= _world.Count; i++) mobiles.ContactCar(_bodies[i]);
+            for (int i = 0; i < _world.Count; i++) mobiles.ContactCar(_world.Body(i));
             mobiles.Advance();
         }
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
@@ -356,7 +365,11 @@ public sealed partial class PhysicsSession(
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
-        if (_world.Count > 0) { _world.Advance(nextTick); ResolveCarContacts(); }
+        if (_connection is { } connection)
+        {
+            PostPlayerState(connection, nextTick, in command);
+            _localServer?.AdvanceStep(nextTick);
+        }
         SampleWildlifeTraffic();
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         if (_hoodMount is { } hoodMount)
@@ -416,8 +429,15 @@ public sealed partial class PhysicsSession(
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
-            Opponents = CollectOpponents(), OpponentCount = (byte)_world.Count
+            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
         });
+    }
+
+    private void PostPlayerState(IRaceConnection connection, long step, in DriverInputs command)
+    {
+        MessageHeader header = new(connection.Local, ParticipantId.Server, step, 0, 0);
+        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, 0f);
+        connection.Post(new CarStateMessage(header, connection.Local, _playerStep.State, controls, default, 0));
     }
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>

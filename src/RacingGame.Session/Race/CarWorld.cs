@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Physics.Components.Aero;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -20,6 +21,8 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
     private VehicleStepResult[] _opponentResults = [];
     private IVehicleStepSource?[] _opponentStepSources = [];
     private IChassisCollisionBody?[] _bodies = [];
+    private Vector3[] _boundCenters = [];
+    private float[] _boundRadii = [];
     private int _opponentCount;
     private long _attempt;
     // Aero wake of each car (index 0 is the player), owned by the session; read by the light step.
@@ -50,6 +53,8 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
             _opponentResults = new VehicleStepResult[MaxCars];
             _opponentStepSources = new IVehicleStepSource?[MaxCars];
             _bodies = new IChassisCollisionBody?[MaxCars];
+            _boundCenters = new Vector3[MaxCars];
+            _boundRadii = new float[MaxCars];
             AllocateBuffers();
         }
         _bodies[_opponentCount] = solver as IChassisCollisionBody;
@@ -89,6 +94,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
         _footprintsStale = true;
         EnsureWorkerThreads();
         _attempt = attempt;
+        ContactCount = 0;
         for (int i = 0; i < _opponentCount; i++)
         {
             _opponentSources[i].Reset();
@@ -119,9 +125,27 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
     /// <summary>Collision body of car <paramref name="i"/>, null for a solver without chassis spheres.</summary>
     public IChassisCollisionBody? Body(int i) => _bodies[i];
 
+    /// <summary>Center of the bounding sphere of car <paramref name="i"/> as of the last resolution.</summary>
+    public Vector3 BoundCenter(int i) => _boundCenters[i];
+
+    /// <summary>Radius of the bounding sphere of car <paramref name="i"/> as of the last resolution; negative for a body without spheres.</summary>
+    public float BoundRadius(int i) => _boundRadii[i];
+
+    /// <summary>Number of car pairs in closing contact resolved since the last <see cref="Reset"/>.</summary>
+    public long ContactCount { get; private set; }
+
+    /// <summary>Resolves the contacts between the cars of the world only (the player is not part of it); returns the pairs in closing contact.</summary>
+    public int ResolveContacts()
+    {
+        if (_opponentCount < 2) return 0;
+        int pairs = CarContactSolver.Resolve(_bodies, _boundCenters, _boundRadii, _opponentCount);
+        ContactCount += pairs;
+        return pairs;
+    }
+
     internal IVehicleSimulation Solver(int i) => _opponentSolvers[i];
     internal IVehicleStepSource? StepSource(int i) => _opponentStepSources[i];
-    internal ref VehicleStepResult Result(int i) => ref _opponentResults[i];
+    public ref VehicleStepResult Result(int i) => ref _opponentResults[i];
 
     /// <summary>Writes the published state of each car, in order of addition.</summary>
     public void FillStates(Span<OpponentState> destination)
