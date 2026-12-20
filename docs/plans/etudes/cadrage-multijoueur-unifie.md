@@ -345,6 +345,10 @@ La mesure est manuelle, faute d'intégration continue. Elle doit être consigné
   - L'IA locale à parité.
   - Le replay hybride.
   - Les prérequis du pipeline et du rollback.
+  - **Résultats des mesures 1 à 3** (prompt 01, « Acquis » du plan) :
+    - mesure 1 (porte des contacts) : écarts max de -3,2 % sur le ΔV de B et de +3,8 % sur l'impulsion de A, dans le seuil de ±10 % ; porte franchie ;
+    - mesure 2 (peloton) : reproductible au bit sur l'ovale et sur Sebring ;
+    - mesure 3 (coût du pas, CircuitLoad, en µs par lot, réparti / peloton) : 1 000 Hz 584,5 / 536,8 ; 2 000 Hz 696,1 / 645,2 ; aucun `AVERT`.
 - **Plan 2 — Directeur de course complet.** Phases, drapeaux, pénalités et classement officiel.
 - **Plan 3 — Comportement réseau simulé en mémoire.**
   - **Défauts injectés** : latence, gigue et pertes dans le transport en mémoire.

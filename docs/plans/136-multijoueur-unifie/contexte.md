@@ -39,4 +39,4 @@ Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifi
 
 ## Décision de la nuit du 2026-12-20 (2), à valider par l'utilisateur
 
-Prompt 07 : seuils de taille du replay hybride relevés à 310 Mo et 80 Mo par heure (pire cas mesuré : 268 Mo et 69 Mo, joueur en contact à chaque pas dans le peloton de stress). Filtre des effets des autres voitures loin du joueur accepté. Détail dans [contrat-replay.md](contrat-replay.md).
+Prompt 07 : seuils de taille du replay hybride relevés à 310 Mo et 80 Mo par heure (pire cas mesuré : 268 Mo et 69 Mo, joueur en contact à chaque pas dans le peloton de stress). Ils sont portés à 360 Mo et 120 Mo au prompt 10, après le rejeu exact (306 Mo et 100 Mo). Les références `b-sebring-adversaires-gt3r` et `hote-reference.txt` sont régénérées : elles restent identiques jusqu'au prompt 03, puis le contact et la vue des adversaires passent par la connexion, avec un lot de latence (vitesse à 3,9 s : 22,57 m/s contre 22,37 m/s). Filtre des effets des autres voitures loin du joueur accepté. Détail dans [contrat-replay.md](contrat-replay.md).

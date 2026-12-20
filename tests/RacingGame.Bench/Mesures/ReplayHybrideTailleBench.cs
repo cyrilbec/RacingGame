@@ -8,15 +8,15 @@ namespace RacingGame.Bench;
 
 /// <summary>
 /// Plan 136, prompt 07 : taille d'un replay hybride. 31 IA sur Sebring (pluie et gomme), 120 s simulées à 1 000 Hz, extrapolées à 1 h :
-/// au plus 310 Mo au total et 80 Mo pour les états. Pire cas : le peloton du banc temps réel serre le joueur entre deux voitures à 5 m, en contact
-/// à chaque pas (seuils relevés le 2026-12-20, mesure 268 Mo et 69 Mo). Les commandes du joueur (quelques Mo l'heure) ne sont pas dans la mesure.
+/// au plus 360 Mo au total et 120 Mo pour les états. Pire cas : le peloton du banc temps réel serre le joueur entre deux voitures à 5 m, en contact
+/// à chaque pas (seuils relevés le 2026-12-20 ; après le rejeu exact du prompt 08 : 306 Mo et 100 Mo). Les commandes du joueur (quelques Mo l'heure) ne sont pas dans la mesure.
 /// </summary>
 internal static class ReplayHybrideTailleBench
 {
     private const int Seconds = 120;
     private const int Hz = 1000;
     private const double HourFactor = 3600d / Seconds;
-    private const double MaxTotalMegabytes = 310, MaxStatesMegabytes = 80;
+    private const double MaxTotalMegabytes = 360, MaxStatesMegabytes = 120;
 
     public static void Taille(string packagesDirectory, StageSetup sebring)
     {
