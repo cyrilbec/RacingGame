@@ -32,6 +32,8 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - Prompt 03 : avec conditions non nulles, `AiPipeline` reste sans effet (`SimulatedNetwork` non rendu SPSC) ; le contrat §1 « sinon SimulatedNetwork avec la même propriété » reste à faire. Coût par lot 31 IA : 1 000 Hz, 638-742 µs synchrone contre 496-553 µs pipeline ; 99e centile du pipeline au-delà de la période (AVERT, aussi en synchrone).
 - Prompt 04 : le transport écrit `Header.From` (adresse 128 à 135, `JoinPayloads.Address`) pour les seuls clients ; le serveur relaie avec `From` = participant. `Connect(adresse, horloge, randomStream)` : `randomStream` (participant attendu) garde les flux de perte et gigue identiques à ceux d'avant, sinon `ContactReseau` change. `RaceServer.UseSessionSecrets(ISessionSecrets)` exige la poignée de main (sans elle : solo, liaison mémoire et `LocalRaceComposer` inchangés) ; `ServeHandshakes()` et `RemoteRaceClient.Begin()/Poll()` la terminent avant `Reset`.
 - Prompt 04 : `RemoteRaceClient` (Race.Protocol) expose `Local` = participant attendu (la session le lit à la construction) et refuse une acceptation d'un autre ; il retient les messages de la session jusqu'à l'acceptation. Reprise par jeton déjà liée (`Resumed`, rebind de l'adresse) ; `Excluded` et `Left` restent aux prompts 06 et 07.
+- Prompt 05 : `NetworkRig.AddClient` fait la poignée de main par le réseau simulé ; `PhysicsSession.AwaitTrackSnapshot()`/`TrackSynced` tiennent la voiture à l'arrêt jusqu'au dernier morceau. Le serveur diffuse `RaceEventKind.Ghosted` et ignore les contacts avec une voiture dans sa fenêtre sans contact. `ServerTrack.SendSnapshot` envoie gomme puis eau, budget partagé de 16 messages par pas avec le balayage ; le directeur prend `Join(late: true)`.
+- Prompt 05 : écarts : scénario « Arrivée » et `ParticipantsTests` écrits d'après le contrat §6 (absents avant) ; Sebring sous la pluie ajoute ~60 s au palier reference ; l'instantané n'est envoyé que si le serveur a avancé (`_step > 0`). `HoteReference` non vérifié par le sous-agent (0 test exécuté).
 - Prompt 01 : en course, le banc a un one-shot de 128 octets sur le client 2 à 9,04 s, préexistant et non lié aux charges utiles. À surveiller si un prompt suivant impose 0 octet en course.
 
 ## Prompts
@@ -40,7 +42,7 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - [Prompt 02 — Piste du serveur, journaux des clients et cellules qui font foi](prompt-02.md) — Fait
 - [Prompt 03 — Mode en pipeline du monde des IA](prompt-03.md) — Fait
 - [Prompt 04 — Poignée de main, clé de partie et jeton](prompt-04.md) — Fait
-- [Prompt 05 — Arrivée en cours de course](prompt-05.md) — À faire — dépend de 02, 04
+- [Prompt 05 — Arrivée en cours de course](prompt-05.md) — Fait
 - [Prompt 06 — Déconnexion et reconnexion](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Contrôles de vraisemblance](prompt-07.md) — À faire — dépend de 04
 - [Prompt 08 — Revue](prompt-08.md) — À faire — dépend de 03, 06, 07
