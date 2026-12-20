@@ -364,6 +364,7 @@ public sealed partial class PhysicsSession(
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
         _smoother?.Advance();
+        AdvanceHumanContacts(nextTick);
         _rollback?.BeginStep(nextTick, in command);
         if (_rollback is not null) OnRollbackStep(nextTick);
         if (_replayCorrections.Length > 0) ReplayCorrection(nextTick);

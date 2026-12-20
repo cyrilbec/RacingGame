@@ -26,6 +26,19 @@ public sealed partial class VehicleSimulator : IWheelContactBody, IExternalImpul
         _pendingPositionShift += shiftMeters;
     }
 
+    /// <summary>
+    /// The velocity changes the external impulse would cause if the car had <paramref name="orientation"/> (the one it had when the impulse was resolved);
+    /// nothing is applied. For a late correction of a contact that another client resolved.
+    /// </summary>
+    public void ExternalImpulseResponse(Quaternion orientation, Vector3 linearNs, Vector3 angularNmsAboutPosition, out Vector3 deltaLinearVelocity, out Vector3 deltaAngularVelocity)
+    {
+        if (!_configured) { deltaLinearVelocity = deltaAngularVelocity = Vector3.Zero; return; }
+        Quaternion inverse = Quaternion.Inverse(orientation);
+        var (linear, angular) = _bodyResponse.Solve(Vector3.Transform(linearNs, inverse), Vector3.Transform(angularNmsAboutPosition, inverse));
+        deltaLinearVelocity = Vector3.Transform(linear, orientation);
+        deltaAngularVelocity = Vector3.Transform(angular, orientation);
+    }
+
     private void AccumulateImpulse(Vector3 impulseNs, Vector3 angularImpulse)
     {
         Quaternion inverse = Quaternion.Inverse(_orientation);

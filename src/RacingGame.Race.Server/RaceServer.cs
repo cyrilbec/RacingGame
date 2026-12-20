@@ -168,7 +168,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         if (!_introduced[id])
         {
             _introduced[id] = true;
-            Director.Join(Connection, message.Car, _step);
+            Director.Join(Connection, message.Car, _step, human: true);
         }
         Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
@@ -188,14 +188,22 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     }
 
     // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.
+    // Between two humans the server only relays: the target applies the impulse of the resolver (contrat-contacts.md, section 1).
     public void OnContact(in ContactMessage message)
     {
-        if (_acceptContacts) ai?.ApplyContact(in message, _step, _ledger);
+        if (!_acceptContacts) return;
+        if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { To = message.Target } });
+        else ai?.ApplyContact(in message, _step, _ledger);
     }
 
     public void OnTrackEffects(in TrackEffectsMessage message) { }
 
-    public void OnRaceEvent(in RaceEventMessage message) { }
+    // The acknowledgement of a contact goes from the target to the resolver it names.
+    public void OnRaceEvent(in RaceEventMessage message)
+    {
+        if (_acceptContacts && message.Kind == RaceEventKind.ContactApplied && IsHuman(message.Subject))
+            Connection.Post(message with { Header = message.Header with { To = message.Subject } });
+    }
 
     // The clock of a client: the Ping is answered at once with the current step of the server.
     public void OnClock(in ClockMessage message)

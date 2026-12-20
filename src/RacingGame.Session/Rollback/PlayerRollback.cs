@@ -66,6 +66,8 @@ internal sealed class PlayerRollback : IDisposable
     }
 
     public PlayerHistory? History => _history;
+    /// <summary>Un travail étalé est en cours.</summary>
+    public bool JobActive => _worker?.Active ?? false;
     public bool WorkerAlive => _worker?.IsAlive ?? false;
     public long Immediate { get; private set; }
     /// <summary>Rollbacks étalés lancés (un travail par lot de corrections).</summary>

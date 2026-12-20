@@ -24,9 +24,11 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     private long _predictedStep;
 
     // Impulses sent to the remote car and not yet acknowledged in a received state ("in flight"), oldest first, in a preallocated ring.
-    public const int InFlightCapacity = 64;
+    public const int InFlightCapacity = 512;
     private readonly uint[] _flightSequence = new uint[InFlightCapacity];
     private readonly long[] _flightStep = new long[InFlightCapacity];
+    // Step from which a received state holds the effect of the impulse (long.MaxValue: not known, only the sequence acknowledges it).
+    private readonly long[] _flightAck = new long[InFlightCapacity];
     private readonly Vector3[] _flightVelocity = new Vector3[InFlightCapacity], _flightAngular = new Vector3[InFlightCapacity], _flightShift = new Vector3[InFlightCapacity];
     private int _flightHead, _flightCount;
     private uint _nextSequence = 1;
@@ -51,6 +53,9 @@ public sealed class RemoteCarBody : IChassisCollisionBody
         _stepSeconds = rate.StepDeltaSeconds;
         if (predict) _predictor = new RemoteCarPredictor(rate, model);
     }
+
+    /// <summary>True once a state was received: before it the body has no pose and does not take part in contacts (a human describes itself before its first state).</summary>
+    public bool HasSample { get; private set; }
 
     /// <summary>True when the body extrapolates with a <see cref="RemoteCarPredictor"/> and smooths its display.</summary>
     public bool IsPredicted => _predictor is not null;
@@ -83,6 +88,9 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     /// <summary>Impulses overwritten in the ring before being acknowledged. Must stay 0.</summary>
     public int InFlightOverflow { get; private set; }
 
+    /// <summary>Norm of the linear impulse accumulated since the last prediction (N·s).</summary>
+    public float PendingImpulseNorm => _impulse.Length();
+
     /// <summary>Number of impulses sent and not yet acknowledged.</summary>
     public int InFlightCount => _flightCount;
 
@@ -99,11 +107,8 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     /// </summary>
     public void SetSample(long step, in VehicleState state, uint appliedSequence = 0, float steerRoadWheelRad = 0f)
     {
-        while (_flightCount > 0 && _flightSequence[_flightHead] <= appliedSequence)
-        {
-            _flightHead = (_flightHead + 1) % InFlightCapacity;
-            _flightCount--;
-        }
+        ReleaseAcknowledged(appliedSequence, step);
+        HasSample = true;
         _sampleStep = step;
         // The state is read at the reference position of the car; the body works at its center of mass.
         Vector3 offset = Vector3.Transform(_description.CenterOfMassOffsetMeters, state.Orientation);
@@ -112,6 +117,30 @@ public sealed class RemoteCarBody : IChassisCollisionBody
         _sampledVelocity = state.LinearVelocityMps + Vector3.Cross(state.AngularVelocityRadPerSec, offset);
         _sampledAngularVelocity = state.AngularVelocityRadPerSec;
         if (_predictor is not null) FeedPredictor(step, steerRoadWheelRad);
+    }
+
+    // Oldest first: an impulse leaves the ring once a sequence or a step acknowledges it.
+    private void ReleaseAcknowledged(uint appliedSequence, long sampleStep)
+    {
+        while (_flightCount > 0 && (_flightSequence[_flightHead] <= appliedSequence || _flightAck[_flightHead] <= sampleStep))
+        {
+            _flightHead = (_flightHead + 1) % InFlightCapacity;
+            _flightCount--;
+        }
+    }
+
+    /// <summary>
+    /// The target applied the impulses up to number <paramref name="sequence"/> from step <paramref name="step"/> on (a human, contrat-contacts.md, section 3):
+    /// they leave the ring at the first state sampled at <paramref name="step"/> or later, at once if one already was.
+    /// </summary>
+    public void Acknowledge(uint sequence, long step)
+    {
+        for (int i = 0; i < _flightCount; i++)
+        {
+            int k = (_flightHead + i) % InFlightCapacity;
+            if (_flightSequence[k] <= sequence) _flightAck[k] = Math.Min(_flightAck[k], step);
+        }
+        ReleaseAcknowledged(0, _sampleStep);
     }
 
     private void FeedPredictor(long step, float steer)
@@ -182,6 +211,8 @@ public sealed class RemoteCarBody : IChassisCollisionBody
         _impulse = _angularImpulse = _shift = _deltaVelocity = _deltaAngularVelocity = Vector3.Zero;
     }
 
+    // A body that was hit does not keep the extra yaw rate or the extra lateral velocity of the impulse: the tires bring both back (time constants of a road car).
+    private const float YawTau = .1f, LatTau = .45f;
     private void PredictWithModel(long step)
     {
         if (_hasDisplay)
@@ -193,18 +224,23 @@ public sealed class RemoteCarBody : IChassisCollisionBody
         _decayStep = step;
         _hasDisplay = true;
         _predictor!.Predict(step, out Vector3 position, out Quaternion orientation, out Vector3 velocity, out Vector3 angular);
-        Vector3 flightAngular = Vector3.Zero;
+        Vector3 forward = Vector3.Transform(Vector3.UnitX, orientation);
+        forward = new Vector3(forward.X, forward.Y, 0f);
+        forward = forward.LengthSquared() > 1e-6f ? Vector3.Normalize(forward) : Vector3.UnitX;
         for (int i = 0; i < _flightCount; i++)
         {
             int k = (_flightHead + i) % InFlightCapacity;
-            velocity += _flightVelocity[k];
-            angular += _flightAngular[k];
-            flightAngular += _flightAngular[k];
-            position += _flightShift[k] + _flightVelocity[k] * ((step - _flightStep[k]) * _stepSeconds);
+            float elapsed = (step - _flightStep[k]) * _stepSeconds, turn = _flightAngular[k].Length();
+            float decay = MathF.Exp(-elapsed / YawTau), angle = turn * YawTau * (1f - decay);
+            Vector3 dv = _flightVelocity[k], along = forward * Vector3.Dot(dv, forward), across = dv - along;
+            float lateralDecay = MathF.Exp(-elapsed / LatTau);
+            velocity += along + across * lateralDecay;
+            angular += _flightAngular[k] * decay;
+            position += _flightShift[k] + along * elapsed + across * (LatTau * (1f - lateralDecay));
+            // The turn an impulse gives has lasted since the impulse, not since the sample: a state many steps old (the latency of a link) must not turn the body at once.
+            if (turn > 1e-6f)
+                orientation = Quaternion.Normalize(Quaternion.Concatenate(orientation, Quaternion.CreateFromAxisAngle(_flightAngular[k] / turn, angle)));
         }
-        float turn = flightAngular.Length();
-        if (turn > 1e-6f)
-            orientation = Quaternion.Normalize(Quaternion.Concatenate(orientation, Quaternion.CreateFromAxisAngle(flightAngular / turn, turn * (step - _sampleStep) * _stepSeconds)));
         _position = position;
         _orientation = orientation;
         _velocity = velocity;
@@ -329,9 +365,9 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     /// <summary>
     /// Hands over the impulses accumulated since the last prediction: linear (N·s), angular about the position of the body (N·m·s) and the
     /// shift (m). True when one of them is not zero; the accumulators are then cleared, the impulse gets the next number and enters the ring of
-    /// impulses in flight until a received state acknowledges it.
+    /// impulses in flight until a received state acknowledges it (a state sampled at <paramref name="expiresAtSampleStep"/> or later acknowledges it too).
     /// </summary>
-    public bool TakeImpulse(out Vector3 linearNs, out Vector3 angularNms, out Vector3 shiftMeters, out uint sequence)
+    public bool TakeImpulse(out Vector3 linearNs, out Vector3 angularNms, out Vector3 shiftMeters, out uint sequence, long expiresAtSampleStep = long.MaxValue)
     {
         linearNs = _impulse;
         angularNms = _angularImpulse;
@@ -350,6 +386,7 @@ public sealed class RemoteCarBody : IChassisCollisionBody
             int k = (_flightHead + _flightCount) % InFlightCapacity;
             _flightSequence[k] = sequence;
             _flightStep[k] = _predictedStep;
+            _flightAck[k] = expiresAtSampleStep;
             _flightVelocity[k] = _deltaVelocity;
             _flightAngular[k] = _deltaAngularVelocity;
             _flightShift[k] = shiftMeters;

@@ -43,6 +43,22 @@ public sealed partial class PhysicsSession
         _rollback.Receive(in correction);
     }
 
+    /// <summary>
+    /// Vitesse linéaire du joueur à la fin du pas <paramref name="step"/>, telle que l'historique corrigé la porte (mesure et tests, entre deux pas, jamais pendant une course) :
+    /// l'état du début du pas suivant est chargé dans le solveur, lu, puis l'état courant est rétabli. Faux si l'entrée n'est plus lisible.
+    /// </summary>
+    internal bool TryReadCorrectedVelocity(long step, out Vector3 velocity)
+    {
+        velocity = default;
+        if (_rollback?.History is not { } history || solver is not VehicleSimulator player || !history.IsReadable(step + 1)) return false;
+        byte[] current = new byte[player.StateSizeBytes];
+        player.SaveState(current);
+        player.LoadState(history.StateOf(step + 1));
+        velocity = player.ReadSnapshot().LinearVelocityMps;
+        player.LoadState(current);
+        return true;
+    }
+
     /// <summary>Vrai si l'historique et la copie fantôme sont composés.</summary>
     internal bool HasRollback => _rollback?.History is not null;
 
@@ -51,6 +67,8 @@ public sealed partial class PhysicsSession
     internal long RollbackRestarts => _rollback?.Restarts ?? 0;
     internal long RollbackAtPresent => _rollback?.AtPresent ?? 0;
     internal long RollbackSwitches => _rollback?.Switches ?? 0;
+    /// <summary>Un travail étalé du rollback est en cours (le banc cadence alors ses pas à la période, comme en temps réel).</summary>
+    internal bool RollbackJobActive => _rollback?.JobActive ?? false;
     /// <summary>Bascules d'un rollback étalé, somme et maximum des pas entre la réception et la bascule (<c>k</c>).</summary>
     internal long RollbackSpreadSwitches => _rollback?.SpreadSwitches ?? 0;
     internal long RollbackLagSum => _rollback?.LagSum ?? 0;
@@ -64,6 +82,7 @@ public sealed partial class PhysicsSession
     private void OnRollbackStep(long step)
     {
         PlayerRollback rollback = _rollback!;
+        FlushAcknowledgements(rollback, step);
         if (rollback.LastSwitchStep != step) return;
         _hybrid?.PlayerCorrectionRecorded(step, rollback.History!.StateOf(step));
         VehicleState before = _playerStep.State;

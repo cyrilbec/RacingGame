@@ -3,6 +3,7 @@ using RacingGame.AI;
 using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Race.Protocol;
 using RacingGame.Race.Server;
 using RacingGame.Session;
@@ -10,12 +11,13 @@ using RacingGame.Session.Hosting;
 
 namespace RacingGame.Harness;
 
-/// <param name="StageId">« oval » : l'ovale synthétique ; sinon un circuit de <c>content/stages</c> ; null : le terrain plat des contacts (prompt 08).</param>
+/// <param name="StageId">« oval » : l'ovale synthétique ; sinon un circuit de <c>content/stages</c> ; null : un terrain plat d'asphalte (ligne droite de 4 km, 1,6 km de large).</param>
 /// <param name="ClientDriftPpm">Dérive de l'horloge de chaque client en ppm, une par humain ; positive = le client va plus vite.</param>
 /// <param name="HumanSpawn">Position de départ de l'humain d'indice donné ; défaut : voitures réparties sur le tour, humains d'abord.</param>
 /// <param name="HumanDriver">Pilote de l'humain d'indice donné ; défaut : l'<see cref="AiDriver"/> des adversaires.</param>
+/// <param name="ComposeNetwork">Les sessions reçoivent les conditions réseau : prédiction des voitures distantes, historique et rollback du joueur.</param>
 public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
-    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null);
+    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false);
 
 /// <summary>Un participant du banc : son horloge propre, sa connexion, ses pas et les octets alloués par ses pas après la mise en température.</summary>
 public class RigParticipant(ManualClock clock, IRaceConnection connection)
@@ -34,6 +36,8 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
 {
     public ParticipantId Id { get; } = id;
     public PhysicsSession Session { get; } = session;
+    /// <summary>Solveur du joueur de ce client.</summary>
+    public IVehicleSimulation? Solver { get; internal init; }
     public double DriftPpm { get; } = driftPpm;
     /// <summary>Correction de cadence du régulateur d'horloge, lue à chaque pas.</summary>
     public double Rate => Clocked.Sync.Rate;
@@ -152,7 +156,7 @@ public sealed class NetworkRig : IDisposable
         StageSetup stage = setup.StageId switch
         {
             "oval" => SyntheticStage.Oval(),
-            null => throw new NotSupportedException("Terrain plat : prompt 08."),
+            null => SyntheticStage.Build([SyntheticStage.Segment.Straight(4000f)], loop: false, SurfaceMaterialId.Asphalt, halfWidth: 800f),
             var id => HarnessLoader.LoadStage(Path.Combine(root, "content", "stages"), id),
         };
         DriverCapability capability = AiDriverScenarios.CapabilityOf(setup.VehicleId, in specs);
@@ -192,8 +196,10 @@ public sealed class NetworkRig : IDisposable
             link.Clear();
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
-                DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(), Race: _ => new RaceAttachment(clocked, null, null)));
-            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]));
+                DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(),
+                Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
+                Network: setup.ComposeNetwork ? setup.Conditions : default));
+            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]) { Solver = composed.Solver });
             spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
         }
 
@@ -212,6 +218,9 @@ public sealed class NetworkRig : IDisposable
     public RaceServer RaceServer => _server;
     public SimulatedNetwork Network => _network;
     public double TrueSeconds => _now / 1e6;
+
+    /// <summary>Appelé après chaque pas d'un client, sur le thread du banc.</summary>
+    public Action<RigClient>? AfterClientStep { get; set; }
 
     internal RigClient? Sender(ParticipantId id)
     {
@@ -251,6 +260,7 @@ public sealed class NetworkRig : IDisposable
                 if (measured) who.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
                 who.Steps++;
                 who.RemoteCars = step.OpponentCount;
+                AfterClientStep?.Invoke(who);
                 who.NextMicros += Period(who);
             }
         }

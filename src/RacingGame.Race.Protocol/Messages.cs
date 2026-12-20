@@ -32,6 +32,8 @@ public enum RaceEventKind
     /// <summary>Extinction des feux : le départ.</summary>
     LightsOut = 5,
     LapCompleted = 6, Chequered = 7, Finished = 8, Warning = 9, FalseStart = 10, TrackLimitsPenalty = 11, RaceOver = 12,
+    /// <summary>Accusé d'un contact entre deux humains : émis par la cible, relayé au résolveur (<c>Subject</c>) ; <c>Value</c> = numéro d'impulsion, <c>EmitStep</c> = pas où la correction commence.</summary>
+    ContactApplied = 13,
 }
 
 /// <summary>Phase de la course vue du directeur.</summary>

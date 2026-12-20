@@ -14,6 +14,7 @@ public sealed class RemoteCarSet : IRaceMessageSink
     private readonly RemoteCarBody?[] _bodies = new RemoteCarBody?[CarWorld.MaxCars];
     private readonly OpponentState[] _states = new OpponentState[CarWorld.MaxCars];
     private readonly bool[] _present = new bool[CarWorld.MaxCars];
+    private readonly bool[] _human = new bool[CarWorld.MaxCars];
     private readonly System.Numerics.Vector3[] _angular = new System.Numerics.Vector3[CarWorld.MaxCars];
     private readonly long[] _lag = new long[CarWorld.MaxCars];
     private readonly SimulationRate _rate;
@@ -40,6 +41,9 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     /// <summary>Number of published cars: the highest present slot + 1 (identifiers are consecutive).</summary>
     public int Count => _count;
+
+    /// <summary>True for a slot announced as a human (the <c>Joined</c> event of the server carries <c>Value = 1</c>): its contacts with the player have one resolver.</summary>
+    public bool IsHuman(int slot) => (uint)slot < (uint)_human.Length && _human[slot];
 
     public bool IsPresent(int slot) => (uint)slot < (uint)_present.Length && _present[slot];
 
@@ -189,7 +193,12 @@ public sealed class RemoteCarSet : IRaceMessageSink
         }
     }
 
-    public void OnContact(in ContactMessage message) { }
+    /// <summary>Receives the contact impulses the server relays to the player (a human target); null: they are ignored.</summary>
+    internal delegate void ContactReceiver(in ContactMessage message);
+
+    internal ContactReceiver? Contacts { get; set; }
+
+    public void OnContact(in ContactMessage message) => Contacts?.Invoke(in message);
 
     /// <summary>Where the track effects delivered by the server go; null: they are ignored.</summary>
     internal TrackEffectsApplier? Effects { get; set; }
@@ -204,6 +213,9 @@ public sealed class RemoteCarSet : IRaceMessageSink
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);
+        if (message.Kind == RaceEventKind.Joined && SlotOf(message.Subject) is var joined and >= 0) _human[joined] = message.Value == 1;
+        if (message.Kind == RaceEventKind.ContactApplied && SlotOf(message.Header.From) is var target and >= 0)
+            _bodies[target]?.Acknowledge((uint)message.Value, message.Header.EmitStep);
         if (message.Kind == RaceEventKind.Left && SlotOf(message.Subject) is var slot and >= 0)
         {
             _present[slot] = false;
