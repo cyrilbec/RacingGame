@@ -8,6 +8,7 @@ Messages de course, `IRaceConnection` et transport en mémoire (`InMemoryRaceLin
 | `MessageHeader` | Émetteur, destinataire, pas d'émission, pas de livraison (rempli par le transport) et séquence par émetteur. |
 | `CarDescriptionMessage`, `CarStateMessage`, `ContactMessage`, `TrackEffectsMessage`, `RaceEventMessage` | Messages blittables (`readonly record struct`). |
 | `IRaceConnection`, `IRaceMessageSink`, `ILocalRaceServer` | Émission (`Post`), livraison (`Drain(step, sink)`) et pas du serveur local. |
+| `TrackEffectsBatch`, `TrackEffectsPool` | Lot des journaux d'eau et de gomme des 31 voitures sur `FlushSteps` pas (`max(1, Hz / 4)`) et ses emplacements préalloués ; pool vide et débordement comptés. |
 | `InMemoryRaceLink` | Deux files FIFO préallouées (une par sens), livraison au pas `EmitStep + LatencySteps`, débordement compté dans `Dropped`. Un seul thread. |
 
 Un message émis au pas s est livré au premier `Drain(step)` avec `step >= s + LatencySteps`, dans l'ordre d'émission.

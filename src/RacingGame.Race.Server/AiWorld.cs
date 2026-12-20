@@ -22,7 +22,7 @@ public sealed class AiWorld : IDisposable
 
     public AiWorld(SimulationRate rate, ITrackQuery? assistTrack = null)
     {
-        World = new CarWorld(rate, assistTrack);
+        World = new CarWorld(rate, assistTrack) { DeferTrackEffects = true };
         Array.Fill(_sampleTick, long.MinValue);
     }
 

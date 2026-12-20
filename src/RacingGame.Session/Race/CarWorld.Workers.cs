@@ -13,11 +13,14 @@ public sealed partial class CarWorld
         bool byIndex = BuildOpponentOrder();
         // The water volumes thrown by the opponents go to one journal per car, replayed by index after them:
         // the order of the additions to the cumulated volume stays player, opponent 0, 1, ... whatever the execution order.
-        bool journaled = _trackWater is not null;
+        // Deferred: the cars write their water passes and rubber deposits into the journals of the current batch, which the session replays when it receives it.
+        bool deferred = DeferTrackEffects && (_trackWater is not null || _trackRubber is not null);
+        if (deferred && _effects is null) throw new InvalidOperationException("Deferred track effects without a batch.");
+        bool journaled = _trackWater is not null || deferred;
         if (!byIndex && _opponentWorkers > 0 && _workerThreads.Length > 0)
         {
             _parallelOpponentSteps++;
-            AdvanceOpponentsParallel(tick, in step, journaled);
+            AdvanceOpponentsParallel(tick, in step, journaled, deferred);
             return;
         }
         _serialOpponentSteps++;
@@ -29,7 +32,7 @@ public sealed partial class CarWorld
             for (int k = 0; k < _opponentCount; k++)
             {
                 int i = _opponentOrder[k];
-                if (journaled) TrackWaterState.JournalOnThisThread = _opponentJournals[i];
+                if (journaled) BindJournals(i, deferred);
                 if (StepOpponent(i, in step) is not { } nonFinite) continue;
                 // Outside the index order the lowest failing index is reported, as the serial order would have.
                 if (faulted < 0 || i < faulted) { faulted = i; faultField = nonFinite; }
@@ -37,16 +40,28 @@ public sealed partial class CarWorld
             }
             completed = faulted < 0;
         }
-        finally { FinishJournals(journaled, completed); }
+        finally { FinishJournals(journaled, deferred, completed); }
         if (faulted >= 0) throw new SimulationFaultException(tick, $"opponent {faulted} {faultField}");
         _footprintsStale = false;
     }
 
-    /// <summary>Replays the opponents' water journals by index when the phase succeeded, else drops them.</summary>
-    private void FinishJournals(bool journaled, bool completed)
+    /// <summary>Points the journals of this thread at the ones of car <paramref name="i"/>: the batch's when deferred, else its water volume journal.</summary>
+    private void BindJournals(int i, bool deferred)
+    {
+        if (deferred)
+        {
+            TrackWaterState.JournalOnThisThread = _effects!.Water[i];
+            TrackRubberState.JournalOnThisThread = _effects.Rubber[i];
+        }
+        else TrackWaterState.JournalOnThisThread = _opponentJournals[i];
+    }
+
+    /// <summary>Replays the opponents' water journals by index when the phase succeeded, else drops them. Deferred: the entries stay in the batch.</summary>
+    private void FinishJournals(bool journaled, bool deferred, bool completed)
     {
         if (!journaled) return;
         TrackWaterState.JournalOnThisThread = null;
+        if (deferred) { TrackRubberState.JournalOnThisThread = null; return; }
         for (int i = 0; i < _opponentCount; i++)
         {
             if (completed) _trackWater!.ReplayJournal(_opponentJournals[i]);
@@ -97,7 +112,7 @@ public sealed partial class CarWorld
     private bool _workerPrioritySynced, _disposed;
     private long _claim, _generation;
     private int _clustersDone, _workersStarted;
-    private bool _phaseJournaled;
+    private bool _phaseJournaled, _phaseDeferred;
     private DriverStep _phaseStep;
     private string?[] _faultFields = [];
     private Exception?[] _faultExceptions = [];
@@ -151,6 +166,9 @@ public sealed partial class CarWorld
     private void WorkerLoop()
     {
         ManualResetEventSlim wake = _wake!;
+        // The thread-static storage of the journals is allocated at the first access: take it now, not at the first cluster of the thread (0 byte per step).
+        TrackWaterState.JournalOnThisThread = null;
+        TrackRubberState.JournalOnThisThread = null;
         Interlocked.Increment(ref _workersStarted);
         long idleSince = Stopwatch.GetTimestamp();
         while (!_stopWorkers)
@@ -183,19 +201,20 @@ public sealed partial class CarWorld
             int i = _opponentOrder[k];
             try
             {
-                if (_phaseJournaled) TrackWaterState.JournalOnThisThread = _opponentJournals[i];
+                if (_phaseJournaled) BindJournals(i, _phaseDeferred);
                 if (StepOpponent(i, in _phaseStep) is { } nonFinite) { _faultFields[i] = nonFinite; break; }
             }
             catch (Exception exception) { _faultExceptions[i] = exception; break; }
         }
-        if (_phaseJournaled) TrackWaterState.JournalOnThisThread = null;
+        if (_phaseJournaled) { TrackWaterState.JournalOnThisThread = null; if (_phaseDeferred) TrackRubberState.JournalOnThisThread = null; }
     }
 
-    private void AdvanceOpponentsParallel(long tick, in DriverStep step, bool journaled)
+    private void AdvanceOpponentsParallel(long tick, in DriverStep step, bool journaled, bool deferred)
     {
         int clusters = _clusterCount;
         _phaseStep = step;
         _phaseJournaled = journaled;
+        _phaseDeferred = deferred;
         Volatile.Write(ref _clustersDone, 0);
         Volatile.Write(ref _claim, (++_generation << 16) | ((long)clusters << 8));
         // The simulation thread takes clusters like a worker: a late wake-up costs parallelism, never a wait.
@@ -205,7 +224,7 @@ public sealed partial class CarWorld
         int faulted = -1;
         for (int i = 0; i < _opponentCount && faulted < 0; i++)
             if (_faultFields[i] is not null || _faultExceptions[i] is not null) faulted = i;
-        FinishJournals(journaled, completed: faulted < 0);
+        FinishJournals(journaled, deferred, completed: faulted < 0);
         if (faulted >= 0)
         {
             string? field = _faultFields[faulted];

@@ -70,8 +70,9 @@ public sealed partial class PhysicsSession(
         if (localServer is ILocalCarServer { World: { } world })
         {
             _world = world;
-            _world.ConfigureTrack(_trackWater, _trackRubber);
+            ConfigureTrackStates();
         }
+        ConfigureTrackEffects(localServer);
         ConfigureContacts();
         EnsureOpponentBuffers();
     }
@@ -90,7 +91,7 @@ public sealed partial class PhysicsSession(
     private TrackWaterState? _trackWater;
 
     /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
-    public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; _world.ConfigureTrack(_trackWater, _trackRubber); }
+    public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; ConfigureTrackStates(); }
 
     private RacingGame.Physics.Weather.WindModel? _wind;
 
@@ -175,7 +176,7 @@ public sealed partial class PhysicsSession(
     private RubberGrid? _replayRubber;
     public RubberGrid? AttemptRubber { get; private set; }
     public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
-    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); _world.ConfigureTrack(_trackWater, _trackRubber); }
+    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); ConfigureTrackStates(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
 
     /// <summary>Enables wheel impact events (bump stop, landing, kerb) from the suspension travel of each wheel (FL, FR, RL, RR). Call before the loop runs.</summary>

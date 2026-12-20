@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Race.Protocol;
 using RacingGame.Session.Race;
 
 namespace RacingGame.Session;
@@ -26,22 +27,49 @@ public sealed partial class PhysicsSession
     /// <summary>Default composition: half the logical processors minus two, at most 6; none below 4 opponents.</summary>
     public static int DefaultOpponentWorkers(int opponents) => CarWorld.DefaultWorkers(opponents);
 
+    private TrackEffectsApplier? _effects;
+
+    /// <summary>The track effects of the other cars, delivered by the server: counters, and the observer of the cells they wrote. Null until <see cref="ConfigureRace"/>.</summary>
+    public TrackEffectsApplier? TrackEffects => _effects;
+
+    // The water and the rubber of the stage reach the world of the cars and the applier of the track effects.
+    private void ConfigureTrackStates()
+    {
+        _world.ConfigureTrack(_trackWater, _trackRubber);
+        _effects?.Configure(_trackWater, _trackRubber);
+    }
+
+    private void ConfigureTrackEffects(ILocalRaceServer? localServer)
+    {
+        _effects = new TrackEffectsApplier { Server = localServer as ILocalCarServer };
+        _remote!.Effects = _effects;
+        _effects.Configure(_trackWater, _trackRubber);
+    }
+
+    // The effects still in flight belong to the attempt or to the state being left: they are given back unapplied.
+    private void DiscardInFlight()
+    {
+        if (_effects is { } effects) effects.Discard = true;
+        _connection!.Drain(long.MaxValue, _remote!);
+        if (_effects is { } after) after.Discard = false;
+    }
+
     // Stale messages of the previous attempt are consumed first; the server then publishes the cars at their spawn (delivered at step 0).
     private void ResetCars(long attempt)
     {
         if (_localServer is not ILocalCarServer server) { _world.Reset(attempt); return; }
-        _connection!.Drain(long.MaxValue, _remote!);
+        DiscardInFlight();
         server.Reset(attempt);
-        _connection.Drain(0, _remote!);
+        _connection!.Drain(0, _remote!);
     }
 
     // After a restored snapshot the states in flight are stale: the server publishes the restored cars again.
     private void RepublishCars()
     {
         if (_localServer is not ILocalCarServer server) return;
-        _connection!.Drain(long.MaxValue, _remote!);
+        DiscardInFlight();
         server.Republish();
-        _connection.Drain(0, _remote!);
+        _connection!.Drain(0, _remote!);
     }
 
     private OpponentStates CollectOpponents()

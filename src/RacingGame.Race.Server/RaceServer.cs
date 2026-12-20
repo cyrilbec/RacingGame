@@ -24,14 +24,73 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     public void UseLedger(ContactLedger ledger) => _ledger = ledger;
 
+    // Track effects of the cars: journals of the current slot, posted every FlushSteps steps (contrat-piste.md). The spare batch takes the
+    // effects while the pool has no free slot; they are dropped, and counted by the pool.
+    private TrackEffectsPool? _effects;
+    private TrackEffectsBatch? _spare;
+    private int _slot = -1, _flushSteps = 1;
+
+    public TrackEffectsPool? TrackEffects => _effects;
+
+    /// <summary>Steps between two deliveries of the track effects.</summary>
+    public int FlushSteps => _flushSteps;
+
+    private void EnsureEffects()
+    {
+        if (_effects is not null || ai is null || !ai.World.HasTrackState) return;
+        int hz = ai.World.Rate.FrequencyHz;
+        _flushSteps = TrackEffectsPool.FlushStepsFor(hz);
+        int perCar = TrackEffectsPool.EntriesPerCar(_flushSteps, hz, hz);
+        _effects = new TrackEffectsPool(TrackEffectsPool.SlotsFor(Connection.LatencySteps, _flushSteps), CarWorld.MaxCars, perCar);
+        _spare = new TrackEffectsBatch(CarWorld.MaxCars, perCar);
+        RentSlot();
+    }
+
+    private void RentSlot()
+    {
+        _slot = _effects!.Rent();
+        ai!.World.UseEffectsBatch(_slot >= 0 ? _effects[_slot] : _spare);
+    }
+
+    // At the end of step s, every FlushSteps steps: the window of effects goes out, a new slot takes the next ones.
+    private void FlushTrackEffects(long step)
+    {
+        if (_effects is not { } pool || step % _flushSteps != 0) return;
+        if (_slot < 0)
+        {
+            _spare!.Clear();
+            RentSlot();
+            return;
+        }
+        TrackEffectsBatch batch = pool[_slot];
+        if (batch.IsEmpty) return;
+        batch.FlushStep = step;
+        long dropped = Connection.Dropped;
+        Connection.Post(new TrackEffectsMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), step, _slot));
+        if (Connection.Dropped != dropped) pool.Return(_slot);
+        RentSlot();
+    }
+
+    // A restart or a restored snapshot leaves the effects of the old run behind.
+    private void ResetEffects()
+    {
+        EnsureEffects();
+        if (_effects is null) return;
+        _effects.Reset();
+        _spare!.Clear();
+        RentSlot();
+    }
+
     public void AdvanceStep(long step)
     {
         _step = step;
         _acceptContacts = true;
         Connection.Drain(step, this);
+        EnsureEffects();
         ai?.Advance(step);
         Director.OnStep(Connection, step);
         ai?.PostStates(Connection, step);
+        FlushTrackEffects(step);
     }
 
     public void Reset(long attempt)
@@ -39,6 +98,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
+        ResetEffects();
         Director.Reset();
         LastPlayerStep = -1;
         // Everything is emitted so as to be delivered at step 0: the session reads the cars at their spawn when its Reset returns.
@@ -56,6 +116,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.ForgetSampleLag();
+        ResetEffects();
         ai?.PostStates(Connection, -Connection.LatencySteps);
     }
 

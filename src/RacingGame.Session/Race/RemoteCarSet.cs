@@ -50,7 +50,10 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnContact(in ContactMessage message) { }
 
-    public void OnTrackEffects(in TrackEffectsMessage message) { }
+    /// <summary>Where the track effects delivered by the server go; null: they are ignored.</summary>
+    internal TrackEffectsApplier? Effects { get; set; }
+
+    public void OnTrackEffects(in TrackEffectsMessage message) => Effects?.Apply(in message);
 
     public void OnRaceEvent(in RaceEventMessage message)
     {
@@ -85,6 +88,9 @@ public interface ILocalCarServer : ILocalRaceServer
 
     /// <summary>Donne au serveur le registre des impulsions échangées avec le joueur.</summary>
     void UseLedger(ContactLedger ledger);
+
+    /// <summary>Emplacements des effets de piste du serveur, null sans eau ni gomme partagées ni voiture.</summary>
+    TrackEffectsPool? TrackEffects { get; }
 
     /// <summary>Republie l'état courant des voitures après une restauration d'instantané : les états en vol sont périmés.</summary>
     void Republish();

@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Components.Aero;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Race.Protocol;
 
 namespace RacingGame.Session.Race;
 
@@ -39,6 +40,23 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
 
     /// <summary>Number of cars.</summary>
     public int Count => _opponentCount;
+
+    /// <summary>Simulation rate of the world.</summary>
+    public SimulationRate Rate => rate;
+
+    /// <summary>
+    /// True: the cars never write into the shared water and rubber; their wheel passes and deposits go to the journals of the batch given by
+    /// <see cref="UseEffectsBatch"/> (the server's world). False: they write as before, the session solo.
+    /// </summary>
+    public bool DeferTrackEffects { get; set; }
+
+    /// <summary>True when a water or rubber state is shared with the cars.</summary>
+    public bool HasTrackState => _trackWater is not null || _trackRubber is not null;
+
+    /// <summary>The batch that receives the journals of the next steps; set between two steps.</summary>
+    public void UseEffectsBatch(TrackEffectsBatch? batch) => _effects = batch;
+
+    private TrackEffectsBatch? _effects;
 
     /// <summary>Adds a car stepped after the player, in the order of addition. Its solver must share the track of the player with <c>AdvancesTrackState = false</c>.</summary>
     public void Add(IVehicleSimulation solver, IDriverCommandSource driver, in VehicleSpawn spawn)
