@@ -59,7 +59,7 @@ public enum JoinState : byte { Idle, Pending, Accepted, Refused }
 /// </summary>
 public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
 {
-    private readonly IRaceConnection _transport;
+    private IRaceConnection _transport;
     private readonly byte[] _sessionKey = new byte[JoinPayloads.KeyBytes];
     private readonly byte[] _token = new byte[JoinPayloads.TokenBytes];
     private IRaceMessageSink? _sink;
@@ -87,6 +87,20 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
 
     /// <summary>Messages de la session retenus tant que la poignée de main n'est pas faite.</summary>
     public long Held { get; private set; }
+
+    /// <summary>
+    /// Reconnexion : la même session reprend, par une autre adresse, avec le jeton rendu à l'acceptation. La demande repart avec ce jeton ; ce que la session
+    /// poste d'ici l'acceptation est retenu comme à la première arrivée.
+    /// </summary>
+    public void Rebind(IRaceConnection transport)
+    {
+        _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+        State = JoinState.Idle;
+        Refusal = 0;
+        Resumed = false;
+        _hasHeldDescription = false;
+        Begin();
+    }
 
     /// <summary>Poste la demande ; sans effet si déjà faite.</summary>
     public void Begin()

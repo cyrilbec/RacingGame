@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using RacingGame.Race.Protocol;
+using RacingGame.Session;
 
 namespace RacingGame.Race.Server;
 
@@ -70,7 +71,63 @@ public sealed partial class RaceServer
         if (bound < 0) { Unauthenticated++; return false; }
         participant = new ParticipantId((byte)bound);
         if (claimed is { } c && c != participant) { Spoofed++; return false; }
+        _lastHeard[bound] = _step;
         return true;
+    }
+
+    // ---- Déconnexion et reconnexion (contrat-participants.md, section 4).
+    private readonly long[] _lastHeard = new long[ParticipantId.MaxParticipants];
+    private readonly bool[] _left = new bool[ParticipantId.MaxParticipants];
+
+    /// <summary>Silence au-delà duquel un humain est déclaré parti, en secondes.</summary>
+    public const int SilenceSeconds = 3;
+
+    /// <summary>Humains retirés pour un silence ou une exclusion, depuis la construction.</summary>
+    public long Departures { get; private set; }
+
+    /// <summary>Le participant a quitté la partie (silence ou exclusion) et n'a pas repris sa place.</summary>
+    public bool HasLeft(ParticipantId participant) => participant.Value < _left.Length && _left[participant.Value];
+
+    /// <summary>Dernier état reçu du participant humain depuis le dernier <see cref="Reset"/> ; faux s'il n'en a pas posté.</summary>
+    public bool TryGetLastState(ParticipantId participant, out CarStateMessage state)
+    {
+        bool known = participant.Value < _hasState.Length && _hasState[participant.Value];
+        state = known ? _state[participant.Value] : default;
+        return known;
+    }
+
+    // An accepted connection silent for 3 s is gone: the participant is removed everywhere, its connection unbound; its token stays valid.
+    private void CheckSilence()
+    {
+        int hz = Hz;
+        if (_secrets is null || hz <= 0) return;
+        long limit = (long)SilenceSeconds * hz;
+        for (int id = 0; id < _lastHeard.Length; id++)
+            if (!_left[id] && _addressOf[id] >= 0 && _step - _lastHeard[id] > limit) Depart(id, 0);
+    }
+
+    /// <summary><c>Left</c> en diffusion (<paramref name="value"/> : 0 délai, 1 exclusion), participant retiré du directeur et des contacts, connexion déliée. Il garde sa progression et son jeton.</summary>
+    private void Depart(int id, int value)
+    {
+        if (_left[id]) return;
+        _left[id] = true;
+        _seen[id] = false;
+        Departures++;
+        Director.Remove(id);
+        Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Left, new ParticipantId((byte)id), value));
+        if (_addressOf[id] >= 0) _boundTo[_addressOf[id]] = -1;
+        _addressOf[id] = -1;
+    }
+
+    // The token of a removed participant (or of one still bound: its old connection is then unbound by the caller) takes its place back: no contact for 5 s.
+    private void Resume(int id)
+    {
+        _left[id] = false;
+        Director.Restore(id);
+        if (_step <= 0 || Hz <= 0) return;
+        long until = _step + (long)PhysicsSession.GhostSeconds * Hz;
+        _ghostUntil[id] = until;
+        Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Ghosted, new ParticipantId((byte)id), (int)until));
     }
 
     private void OnJoinRequest(ParticipantId address, ReadOnlySpan<byte> payload)
@@ -106,6 +163,8 @@ public sealed partial class RaceServer
         _addressOf[id] = address.Value;
         _boundTo[address.Value] = (short)id;
         JoinsAccepted++;
+        _lastHeard[id] = _step;
+        if (resumed) Resume(id);
         Span<byte> buffer = stackalloc byte[JoinPayloads.AcceptedBytes];
         int length = JoinPayloads.WriteAccepted(buffer, new ParticipantId((byte)id), _tokens![id], _step, Director.Phase, resumed);
         Connection.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, address, _step, 0, 0), PayloadKind.JoinAccepted, _step, length), buffer[..length]);

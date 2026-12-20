@@ -155,6 +155,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         _step = step;
         _acceptContacts = true;
         Connection.Drain(step, this);
+        CheckSilence();
         EnsureEffects();
         if (_track is not null && ai is not null) _track.StepWater(step, ai.World.Rate.StepDeltaSeconds);
         ai?.Advance(step);
@@ -201,6 +202,8 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         Array.Clear(_hasState);
         Array.Clear(_ghostUntil);
         Array.Clear(_snapshotActive);
+        Array.Clear(_left);
+        Array.Clear(_lastHeard);
         if (_secrets is not null) _snapshotTrack ??= _track ?? (Hz > 0 ? new ServerTrack(null, null, Hz) : null);
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
@@ -287,7 +290,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     public void OnContact(in ContactMessage message)
     {
         if (!Accept(message.Header.From, message.Resolver, out ParticipantId from) || !_acceptContacts) return;
-        if (IsGhosted(from) || IsGhosted(message.Target)) return;
+        if (IsGhosted(from) || IsGhosted(message.Target) || HasLeft(message.Target)) return;
         if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Target) } });
         else ai?.ApplyContact(in message, _step, _ledger);
     }
@@ -308,7 +311,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     public void OnRaceEvent(in RaceEventMessage message)
     {
         if (!Accept(message.Header.From, null, out ParticipantId from)) return;
-        if (_acceptContacts && message.Kind == RaceEventKind.ContactApplied && IsHuman(message.Subject))
+        if (_acceptContacts && message.Kind == RaceEventKind.ContactApplied && IsHuman(message.Subject) && !HasLeft(message.Subject))
             Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Subject) } });
     }
 

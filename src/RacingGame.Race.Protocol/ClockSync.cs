@@ -50,6 +50,20 @@ public sealed class ClockSync
 
     public long Pongs => _pongs;
 
+    /// <summary>Repart de zéro : la session du client recommence ses pas locaux (nouvelle connexion), l'écart est à refaire.</summary>
+    public void Reset()
+    {
+        _count = _next = 0;
+        _pongs = 0;
+        _lastLocalStep = 0;
+        _integral = 0;
+        StepOffset = 0;
+        Synchronized = false;
+        Estimate = 0;
+        BestRtt = 0;
+        Rate = 0;
+    }
+
     /// <summary>Un Pong de <paramref name="clientStep"/> et <paramref name="serverStep"/> reçu au pas local <paramref name="localStep"/>.</summary>
     public void OnPong(long clientStep, long serverStep, long localStep)
     {

@@ -83,4 +83,71 @@ public static class ParticipantsScenarios
             rig.RaceServer.MaxCellMessagesInStep, rig.RaceServer.SnapshotMessages, b.Session.TrackEffects!.SnapshotChunks,
             [rig.Server.Dropped, a.Dropped, b.Dropped], [a.Steps, b.Steps], rig.Server.Steps, [a.RemoteCars, b.RemoteCars]);
     }
+
+    public const double DisconnectSeconds = 30, ReconnectSeconds = 40, ReconnectRunSeconds = 8;
+
+    /// <param name="LeftSeenSeconds">Temps vrai où la voiture de B disparaît chez A (nombre de voitures distantes qui baisse), -1 si elle ne disparaît pas.</param>
+    /// <param name="Cars">Voitures distantes de A : juste avant la déconnexion, après le <c>Left</c>, à la fin.</param>
+    /// <param name="Progress">Chiffres de B avant la déconnexion, puis juste après la reprise : tours, avertissements, pénalité (ms), progression (m).</param>
+    /// <param name="OldAddressBound">Participant encore lié à l'ancienne adresse de B après la reprise (-1 : déliée) ; <paramref name="NewAddressBound"/> : à la nouvelle.</param>
+    /// <param name="Intruder">Poignée de main du troisième client (jeton inconnu) : état et raison du refus.</param>
+    /// <param name="GhostWindow">Pas du serveur à la reconnexion de B, et fin de sa fenêtre sans contact.</param>
+    public sealed record ReconnexionResult(double LeftSeenSeconds, int[] Cars, ParticipantId IdBefore, ParticipantId IdAfter, bool Resumed, bool SameToken,
+        int[] ProgressBefore, int[] ProgressAfter, double MetersBefore, double MetersAfter, int OldAddressBound, int NewAddressBound,
+        double TrackSyncedSeconds, JoinState IntruderState, JoinRefusal IntruderRefusal, long[] GhostWindow, long[] Dropped, long[] Steps, long ServerSteps, bool LeftOnServer);
+
+    public static ReconnexionResult Reconnexion()
+    {
+        NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, 2, new NetworkConditions(1, 0, 0, 0, 1), [0, 0],
+            RaceLaps: RaceLaps, ComposeNetwork: true);
+        using NetworkRig rig = new(setup);
+        RigClient a = rig.Clients[0], b = rig.Clients[1];
+        ParticipantId id = b.Id;
+        double leftSeen = -1;
+        int carsBefore = 0;
+        bool disconnected = false;
+        rig.AfterClientStep = who =>
+        {
+            if (who != a || !disconnected || leftSeen >= 0) return;
+            if (a.RemoteCars < carsBefore) leftSeen = rig.TrueSeconds;
+        };
+
+        rig.RunFor(DisconnectSeconds);
+        byte[] token = b.Remote.Token.ToArray();
+        int oldAddress = rig.RaceServer.AddressOf(id);
+        carsBefore = a.RemoteCars;
+        int[] before = Standing(a, id);
+        double metersBefore = rig.RaceServer.Director.ProgressOf(id.Value);
+        b.Disconnect();
+        disconnected = true;
+        rig.RunFor(ReconnectSeconds - DisconnectSeconds);
+        int carsAfterLeft = a.RemoteCars;
+        bool leftOnServer = rig.RaceServer.HasLeft(id);
+
+        long reconnectStep = rig.Server.Steps;
+        b.Reconnect();
+        RigClient intruder = rig.AddClient(previousToken: Enumerable.Repeat((byte)0x5A, JoinPayloads.TokenBytes).ToArray());
+        rig.RunFor(.1);
+        int[] after = Standing(a, id);
+        double metersAfter = rig.RaceServer.Director.ProgressOf(id.Value);
+        int oldBound = rig.RaceServer.ParticipantAt(new ParticipantId((byte)oldAddress));
+        rig.RunFor(ReconnectRunSeconds);
+        int newAddress = rig.RaceServer.AddressOf(id);
+        int newBound = newAddress >= 0 ? rig.RaceServer.ParticipantAt(new ParticipantId((byte)newAddress)) : -1;
+        if (newAddress == oldAddress) newBound = -2;
+        long ghostEnd = rig.RaceServer.GhostEndStep(id);
+        return new ReconnexionResult(leftSeen, [carsBefore, carsAfterLeft, a.RemoteCars], id, b.Remote.Participant, b.Remote.Resumed,
+            token.AsSpan().SequenceEqual(b.Remote.Token), before, after, metersBefore, metersAfter, oldBound, newBound, b.TrackSyncedAfterSeconds,
+            intruder.Remote.State, intruder.Remote.Refusal, [reconnectStep, ghostEnd], [rig.Server.Dropped, a.Dropped], [a.Steps, b.Steps], rig.Server.Steps, leftOnServer);
+    }
+
+    // Tours, avertissements et pénalité (ms) de B dans le classement de A.
+    private static int[] Standing(RigClient viewer, ParticipantId participant)
+    {
+        RacingGame.Session.Race.RaceStatus status = viewer.Race;
+        ReadOnlySpan<RacingGame.Race.Protocol.StandingsEntry> entries = status.Entries;
+        for (int i = 0; i < status.Count && i < entries.Length; i++)
+            if (entries[i].Participant == participant.Value) return [entries[i].LapsCompleted, entries[i].Warnings, entries[i].PenaltyMs];
+        return [-1, -1, -1];
+    }
 }

@@ -60,6 +60,18 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     public long StandingsSeen { get; internal set; }
     internal double NextMicros;
     public RigConnection Link { get; } = connection;
+    /// <summary>Extrémité du réseau simulé de ce client ; change à chaque reconnexion (nouvelle adresse).</summary>
+    internal IRaceConnection Transport { get; set; } = null!;
+    /// <summary>Faux entre <see cref="Disconnect"/> et <see cref="Reconnect"/> : le client ne fait plus de pas.</summary>
+    public bool Online { get; internal set; } = true;
+    /// <summary>Adresses de connexion prises par ce client, la première comprise.</summary>
+    public int Connections { get; internal set; } = 1;
+
+    /// <summary>Le client disparaît du réseau (contrat-participants.md, section 4) : il ne fait plus de pas, ses messages en vol sont perdus.</summary>
+    public void Disconnect() => Link.Rig!.DisconnectClient(this);
+
+    /// <summary>Le client revient par une nouvelle adresse avec son jeton : même participant, sa voiture reprend à la dernière pose connue du serveur, vitesse nulle.</summary>
+    public void Reconnect() => Link.Rig!.ReconnectClient(this);
     /// <summary>Temps vrai (µs) de l'arrivée en cours de course, -1 pour un client présent au départ.</summary>
     public double JoinedAtMicros { get; internal set; } = -1;
     /// <summary>Secondes vraies entre l'arrivée et le dernier morceau de l'instantané de la piste, -1 tant qu'il n'est pas reçu.</summary>
@@ -173,7 +185,7 @@ public sealed class NetworkRig : IDisposable
     private readonly double _period;
     private double _serverNext;
     private double _now;
-    private readonly Func<int, double, IDriverCommandSource?, RigClient> _makeClient;
+    private readonly Func<int, double, IDriverCommandSource?, byte[]?, RigClient> _makeClient;
     private readonly Func<float, VehicleSpawn> _poseAtRelative;
     private readonly float _lapMeters;
 
@@ -239,12 +251,13 @@ public sealed class NetworkRig : IDisposable
         _server.UseSessionSecrets(new SeededSessionSecrets(setup.Conditions.Seed ^ 0x5EC7E75UL));
         Server = new RigParticipant(serverClock, serverLink);
 
-        _makeClient = (h, drift, driver) =>
+        _makeClient = (h, drift, driver, token) =>
         {
             ManualClock clock = new();
             ParticipantId id = RaceServer.HumanId(h, setup.AiCount);
             // Le client est une adresse de connexion ; son participant lui est attribué par la poignée de main.
-            RemoteRaceClient remote = new(_network.Connect(JoinPayloads.Address(h), clock, id), id, _server.SessionKey);
+            IRaceConnection transport = _network.Connect(JoinPayloads.Address(_network.ClientCount), clock, id);
+            RemoteRaceClient remote = new(transport, id, _server.SessionKey, token);
             RigConnection link = new(remote) { Rig = this };
             link.Clear();
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
@@ -253,7 +266,7 @@ public sealed class NetworkRig : IDisposable
                 RubberLevel: rubberLevel,
                 Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
                 Network: setup.ComposeNetwork ? setup.Conditions : default));
-            return new RigClient(clock, link, clocked, id, composed.Session, drift) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote };
+            return new RigClient(clock, link, clocked, id, composed.Session, drift) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote, Transport = transport };
         };
         _poseAtRelative = relative =>
         {
@@ -265,7 +278,7 @@ public sealed class NetworkRig : IDisposable
         List<VehicleSpawn> spawns = [];
         for (int h = 0; h < setup.HumanCount; h++)
         {
-            _clients.Add(_makeClient(h, setup.ClientDriftPpm[h], null));
+            _clients.Add(_makeClient(h, setup.ClientDriftPpm[h], null, null));
             spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
         }
 
@@ -294,10 +307,10 @@ public sealed class NetworkRig : IDisposable
     /// main, session), mais sans remise à zéro du serveur, et la poignée de main passe par le réseau simulé. Sans <paramref name="spawn"/>, la voiture prend sa
     /// place de grille normale (derrière la ligne) en partie libre ou sur la grille, la dernière place (la progression la plus faible) feux allumés ou en course.
     /// </summary>
-    public RigClient AddClient(double driftPpm = 0, Func<VehicleSpawn>? spawn = null, IDriverCommandSource? driver = null)
+    public RigClient AddClient(double driftPpm = 0, Func<VehicleSpawn>? spawn = null, IDriverCommandSource? driver = null, byte[]? previousToken = null)
     {
         int h = _clients.Count;
-        RigClient client = _makeClient(h, driftPpm, driver);
+        RigClient client = _makeClient(h, driftPpm, driver, previousToken);
         client.Clock.NowMicros = (long)Math.Round(_now);
         _clients.Add(client);
         client.Remote.Begin();
@@ -310,6 +323,35 @@ public sealed class NetworkRig : IDisposable
         client.JoinedAtMicros = _now;
         client.NextMicros = _now + Period(client);
         return client;
+    }
+
+    internal void DisconnectClient(RigClient client)
+    {
+        if (!client.Online) return;
+        _network.Disconnect(client.Transport);
+        client.Online = false;
+    }
+
+    /// <summary>Nouvelle adresse, même jeton : la session reprend comme à une arrivée en cours de course (poignée de main, instantané de la piste), à la dernière pose connue du serveur.</summary>
+    internal void ReconnectClient(RigClient client)
+    {
+        if (client.Online) throw new InvalidOperationException("Le client est déjà connecté.");
+        IRaceConnection transport = _network.Connect(JoinPayloads.Address(_network.ClientCount), client.Clock, client.Id);
+        client.Transport = transport;
+        client.Connections++;
+        client.Clock.NowMicros = (long)Math.Round(_now);
+        client.Remote.Rebind(transport);
+        client.Clocked.Restart();
+        client.Link.Clear();
+        client.Session.AwaitTrackSnapshot();
+        VehicleSpawn at = _server.TryGetLastState(client.Id, out CarStateMessage last)
+            ? new VehicleSpawn(last.State.PositionMeters, last.State.Orientation)
+            : _poseAtRelative(_lapMeters / 2f + 10f);
+        client.Session.Reset(at);
+        client.JoinedAtMicros = _now;
+        client.TrackSyncedAfterSeconds = -1;
+        client.NextMicros = _now + Period(client);
+        client.Online = true;
     }
 
     public NetworkRigSetup Setup { get; }
@@ -341,7 +383,7 @@ public sealed class NetworkRig : IDisposable
             double next = _serverNext;
             RigClient? who = null;
             foreach (RigClient client in _clients)
-                if (client.NextMicros < next) { next = client.NextMicros; who = client; }
+                if (client.Online && client.NextMicros < next) { next = client.NextMicros; who = client; }
             if (next > end) break;
             _now = next;
             long micros = (long)Math.Round(next);

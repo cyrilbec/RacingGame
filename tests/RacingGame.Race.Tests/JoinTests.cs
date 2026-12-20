@@ -38,7 +38,8 @@ public sealed class JoinTests
         public void Post(in CarStateMessage message) => Broadcast.Add(message.Header.From);
         public void Post(in ContactMessage message) { }
         public void Post(in TrackEffectsMessage message) { }
-        public void Post(in RaceEventMessage message) { }
+        public readonly List<(RaceEventKind Kind, int Subject, int Value)> Events = [];
+        public void Post(in RaceEventMessage message) => Events.Add((message.Kind, message.Subject.Value, message.Value));
         public void Post(in StandingsMessage message) { }
         public void Post(in ClockMessage message) { }
         public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload) => Payloads.Add((message.Header.To, message.Kind, payload.ToArray()));
@@ -150,6 +151,57 @@ public sealed class JoinTests
             Assert.Equal(JoinRefusal.BadToken, Refusal(link, 130));
             Assert.Equal(0, server.ParticipantAt(new ParticipantId(131)));
             Assert.Equal(-1, server.ParticipantAt(new ParticipantId(128)));
+        }
+    }
+
+    [Fact(DisplayName = "reconnexion : le jeton d'un participant encore lié délie l'ancienne connexion, qui n'est plus écoutée")]
+    public void TokenOfBoundParticipantUnbindsOldConnection()
+    {
+        (RaceServer server, ScriptedServerLink link) = NewServer();
+        using (server)
+        {
+            link.Join(128, server.SessionKey.ToArray());
+            server.AdvanceStep(1);
+            byte[] token = link.Payloads.Single(p => p.Kind == PayloadKind.JoinAccepted).Bytes[1..(1 + JoinPayloads.TokenBytes)];
+            link.Join(131, server.SessionKey.ToArray(), token);
+            server.AdvanceStep(2);
+            Assert.Equal(0, server.ParticipantAt(new ParticipantId(131)));
+            Assert.Equal(-1, server.ParticipantAt(new ParticipantId(128)));
+            Assert.Equal(131, server.AddressOf(new ParticipantId(0)));
+            (ParticipantId To, PayloadKind Kind, byte[] Bytes) resumed = link.Payloads.Last(p => p.To.Value == 131);
+            Assert.Equal(PayloadKind.JoinAccepted, resumed.Kind);
+            Assert.Equal(1, resumed.Bytes[1 + JoinPayloads.TokenBytes + 9]);
+            long before = server.Unauthenticated;
+            link.State(128, 0, 5);
+            server.AdvanceStep(3);
+            Assert.Equal(before + 1, server.Unauthenticated);
+            Assert.Equal(-1, server.LastPlayerStep);
+        }
+    }
+
+    [Fact(DisplayName = "déconnexion : 3 s de silence donnent Left, la connexion est déliée, le jeton reprend la même place")]
+    public void SilenceOfThreeSecondsLeaves()
+    {
+        (RaceServer server, ScriptedServerLink link) = NewServer();
+        using (server)
+        {
+            server.UseRate(1000);
+            link.Join(128, server.SessionKey.ToArray());
+            server.AdvanceStep(1);
+            byte[] token = link.Payloads.Single(p => p.Kind == PayloadKind.JoinAccepted).Bytes[1..(1 + JoinPayloads.TokenBytes)];
+            for (long step = 2; step <= 3001; step++) server.AdvanceStep(step);
+            Assert.False(server.HasLeft(new ParticipantId(0)));
+            Assert.DoesNotContain(link.Events, e => e.Kind == RaceEventKind.Left);
+            server.AdvanceStep(3002);
+            Assert.True(server.HasLeft(new ParticipantId(0)));
+            Assert.Single(link.Events, e => e.Kind == RaceEventKind.Left && e.Subject == 0 && e.Value == 0);
+            Assert.Equal(-1, server.ParticipantAt(new ParticipantId(128)));
+            link.Join(130, server.SessionKey.ToArray(), token);
+            server.AdvanceStep(3003);
+            Assert.False(server.HasLeft(new ParticipantId(0)));
+            Assert.Equal(0, server.ParticipantAt(new ParticipantId(130)));
+            for (long step = 3004; step <= 4000; step++) server.AdvanceStep(step);
+            Assert.Single(link.Events, e => e.Kind == RaceEventKind.Left);
         }
     }
 

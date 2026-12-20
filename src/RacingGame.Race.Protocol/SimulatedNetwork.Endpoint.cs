@@ -38,6 +38,14 @@ public sealed partial class SimulatedNetwork
 
         public void ForgetOrdering() { for (int i = 0; i < _outgoingCount; i++) _outgoing[i].ForgetOrdering(); }
 
+        /// <summary>Le client n'est plus joignable : ce qu'il a posté et qui est en vol est perdu, ce que le serveur lui envoie ensuite aussi.</summary>
+        public void Close()
+        {
+            if (_isServer) return;
+            for (int i = 0; i < _outgoingCount; i++) _outgoing[i].Closed = true;
+            for (int i = 0; i < _incomingCount; i++) _incoming[i].Closed = true;
+        }
+
         public void AddIncoming(Direction d) => _incoming[_incomingCount++] = d;
 
         public void AddOutgoing(Direction d, ParticipantId to)
@@ -64,6 +72,7 @@ public sealed partial class SimulatedNetwork
             long send = _clock.NowMicros;
             if (!_isServer)
             {
+                if (_outgoing[0].Closed) return;
                 PayloadMessage stamped = message with { Header = message.Header with { From = Local } };
                 _outgoing[0].Post(in stamped, payload, send);
                 return;
@@ -74,6 +83,7 @@ public sealed partial class SimulatedNetwork
             {
                 if (to != ParticipantId.Broadcast && to != _outgoingTo[i]) continue;
                 found = true;
+                if (_outgoing[i].Closed) continue;
                 PayloadMessage copy = message with { Header = message.Header with { To = _outgoingTo[i] } };
                 _outgoing[i].Post(in copy, payload, send);
             }
@@ -87,6 +97,7 @@ public sealed partial class SimulatedNetwork
             long send = _clock.NowMicros;
             if (!_isServer)
             {
+                if (_outgoing[0].Closed) return;
                 // Le transport écrit l'adresse de l'émetteur : un client ne choisit pas son From.
                 T stamped = retarget(in message, Local, message.Header.To);
                 post(_outgoing[0], in stamped, send);
@@ -98,6 +109,7 @@ public sealed partial class SimulatedNetwork
             {
                 if (to != ParticipantId.Broadcast && to != _outgoingTo[i]) continue;
                 found = true;
+                if (_outgoing[i].Closed) continue;
                 T copy = retarget(in message, message.Header.From, _outgoingTo[i]);
                 post(_outgoing[i], in copy, send);
             }
@@ -115,7 +127,7 @@ public sealed partial class SimulatedNetwork
                 for (int i = 0; i < _incomingCount; i++)
                 {
                     Direction d = _incoming[i];
-                    if (!d.HasMessage) continue;
+                    if (!d.HasMessage || d.Closed) continue;
                     ref readonly Key head = ref d.Head;
                     if (!bypass && head.Deliver > now) continue;
                     if (best is null) { best = d; continue; }

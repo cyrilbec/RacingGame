@@ -1,4 +1,5 @@
 using RacingGame.Harness;
+using RacingGame.Race.Protocol;
 using Xunit;
 
 namespace RacingGame.Reference.Tests.Multijoueur;
@@ -47,6 +48,49 @@ public sealed class ParticipantsTests(ITestOutputHelper output)
         Assert.All(r.Dropped, n => Assert.Equal(0, n));
         Assert.Equal(ParticipantsScenarios.AiCount + 1, r.RemoteCars[1]);
         Assert.Equal(ParticipantsScenarios.AiCount + 1, r.RemoteCars[0]);
+    }
+
+    private static readonly Lazy<ParticipantsScenarios.ReconnexionResult> Reconnexion = new(ParticipantsScenarios.Reconnexion);
+
+    [Fact(DisplayName = "reconnexion : Left reçu par A entre 33 s et 33,5 s, la voiture de B disparaît chez A")]
+    public void LeftApresTroisSecondes()
+    {
+        ParticipantsScenarios.ReconnexionResult r = Reconnexion.Value;
+        output.WriteLine($"Left vu à {r.LeftSeenSeconds:F3} s, voitures distantes chez A : {string.Join(" -> ", r.Cars)}");
+        Assert.True(r.LeftOnServer);
+        Assert.InRange(r.LeftSeenSeconds, 33.0, 33.5);
+        Assert.Equal(r.Cars[0] - 1, r.Cars[1]);
+    }
+
+    [Fact(DisplayName = "reconnexion : B revient avec son jeton, même identifiant, progression conservée, de nouveau visible chez A")]
+    public void ReprisePourB()
+    {
+        ParticipantsScenarios.ReconnexionResult r = Reconnexion.Value;
+        output.WriteLine($"avant {string.Join("/", r.ProgressBefore)} {r.MetersBefore:F1} m, après {string.Join("/", r.ProgressAfter)} {r.MetersAfter:F1} m ; piste en {r.TrackSyncedSeconds * 1000:F1} ms ; fenêtre {r.GhostWindow[0]} à {r.GhostWindow[1]}");
+        Assert.Equal(r.IdBefore, r.IdAfter);
+        Assert.True(r.Resumed);
+        Assert.True(r.SameToken);
+        Assert.True(r.ProgressBefore[0] >= 0, "B figure au classement avant la déconnexion");
+        Assert.True(r.ProgressAfter[0] >= r.ProgressBefore[0], "tours conservés");
+        Assert.True(r.ProgressAfter[1] >= r.ProgressBefore[1], "avertissements conservés");
+        Assert.True(r.ProgressAfter[2] >= r.ProgressBefore[2], "pénalités conservées");
+        Assert.True(r.MetersAfter >= r.MetersBefore - 1, $"progression {r.MetersBefore:F1} m puis {r.MetersAfter:F1} m");
+        Assert.InRange(r.TrackSyncedSeconds, 0.0, 2.0);
+        Assert.Equal(r.Cars[0], r.Cars[2]);
+        Assert.Equal(-1, r.OldAddressBound);
+        Assert.Equal(r.IdBefore.Value, r.NewAddressBound);
+        Assert.InRange(r.GhostWindow[1] - r.GhostWindow[0], 5 * ParticipantsScenarios.Hz, 5 * ParticipantsScenarios.Hz + 50);
+    }
+
+    [Fact(DisplayName = "reconnexion : un troisième client avec un jeton inconnu est refusé, A fait tous ses pas")]
+    public void JetonInconnu()
+    {
+        ParticipantsScenarios.ReconnexionResult r = Reconnexion.Value;
+        Assert.Equal(JoinState.Refused, r.IntruderState);
+        Assert.Equal(JoinRefusal.BadToken, r.IntruderRefusal);
+        Assert.Equal(r.ServerSteps, r.Steps[0]);
+        Assert.Equal(0, r.Dropped[0]);
+        Assert.Equal(0, r.Dropped[1]);
     }
 
     private static readonly Lazy<ParticipantsScenarios.ArriveeResult> Sebring = new(() => ParticipantsScenarios.Arrivee("sebring", wet: true, 1, 1));

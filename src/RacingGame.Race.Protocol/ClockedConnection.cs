@@ -18,6 +18,14 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
     /// <summary>États et contacts de la session retenus avant la synchronisation.</summary>
     public long Held { get; private set; }
 
+    /// <summary>La session recommence ses pas locaux (reconnexion) : l'horloge se resynchronise.</summary>
+    public void Restart()
+    {
+        Sync.Reset();
+        _localStep = 0;
+        _lastPingStep = 0;
+    }
+
     private long Shift => Sync.StepOffset;
 
     private MessageHeader Out(MessageHeader h) => h with { EmitStep = h.EmitStep + Shift };

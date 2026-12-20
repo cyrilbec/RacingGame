@@ -99,6 +99,9 @@ public sealed partial class SimulatedNetwork
 
         public bool HasMessage => _heapCount > 0;
 
+        /// <summary>Connexion fermée : plus rien n'y est posté, plus rien n'en est livré.</summary>
+        public bool Closed { get; set; }
+
         public void ForgetOrdering() { _lastReliableDeliver = long.MinValue; Array.Fill(_lastTransmitted, long.MinValue); Array.Fill(_lastDelivered, long.MinValue); }
 
         public ref readonly Key Head => ref _heap[0];
@@ -409,6 +412,16 @@ public sealed partial class SimulatedNetwork
         _clients[_clientCount++] = client;
         if (_server is not null) Link(_server, client);
         return client;
+    }
+
+    /// <summary>Adresses déjà prises par <see cref="Connect"/>, fermées comprises : la suivante est <see cref="JoinPayloads.Address"/>(ClientCount).</summary>
+    public int ClientCount => _clientCount;
+
+    /// <summary>Le client de cette extrémité disparaît du réseau : ses messages en vol sont perdus et le serveur ne lui envoie plus rien. Son adresse n'est pas rendue.</summary>
+    public void Disconnect(IRaceConnection client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        if (client is Endpoint endpoint) endpoint.Close();
     }
 
     private void Link(Endpoint server, Endpoint client)

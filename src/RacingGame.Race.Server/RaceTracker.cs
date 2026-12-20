@@ -28,7 +28,7 @@ internal sealed class RaceTracker
     private readonly Vector2[] _pose = new Vector2[Max], _startPose = new Vector2[Max];
     private readonly float[] _speed = new float[Max], _offRoad = new float[Max];
     private readonly int[] _slowSteps = new int[Max], _offSteps = new int[Max];
-    private readonly bool[] _falseStart = new bool[Max];
+    private readonly bool[] _falseStart = new bool[Max], _removed = new bool[Max];
     internal const float FalseStartMeters = 0.5f, OffRoadThreshold = 0.999f, SlowMps = 8f, YellowMeters = 300f, BlueMinMeters = 30f;
     internal const int PenaltyMsPerOffence = 5000, WarningsPerPenalty = 3;
     private int _rankCount;
@@ -51,6 +51,11 @@ internal sealed class RaceTracker
     public int Rank(int position) => _rank[position];
 
     public bool IsActive(int participant) => _active[participant];
+
+    /// <summary>Participant déconnecté : il garde sa progression, mais ne compte plus ni pour les drapeaux, ni pour la fin de course, ni pour les règles.</summary>
+    public bool IsRemoved(int participant) => _removed[participant];
+
+    public void SetRemoved(int participant, bool removed) => _removed[participant] = removed;
 
     public bool IsFinished(int participant) => _finished[participant];
 
@@ -78,6 +83,7 @@ internal sealed class RaceTracker
         Array.Clear(_slowSteps);
         Array.Clear(_offSteps);
         Array.Clear(_falseStart);
+        Array.Clear(_removed);
         Array.Fill(_finishStep, -1L);
         Array.Fill(_marks, -1L);
         FinishedCount = 0;
@@ -143,7 +149,7 @@ internal sealed class RaceTracker
         get
         {
             int n = 0;
-            for (int i = 0; i < Max; i++) if (_active[i]) n++;
+            for (int i = 0; i < Max; i++) if (_active[i] && !_removed[i]) n++;
             return n;
         }
     }
@@ -197,7 +203,7 @@ internal sealed class RaceTracker
         int slow = 2 * _hz;
         for (int j = 1; j < Max; j++)
         {
-            if (!_active[j] || _finished[j]) continue;
+            if (!_active[j] || _finished[j] || _removed[j]) continue;
             if ((flags & (byte)RaceFlags.Yellow) == 0 && _slowSteps[j] >= slow)
             {
                 double ahead = WrapPos(_station[j] - me);
