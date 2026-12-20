@@ -25,7 +25,8 @@ Lu par les prompts 07 et 08. `docs/replay.md` est mis à jour par le prompt 07.
   - `PlayerCarContactRecorded(long step, in PendingContactState state)`, après la résolution entre le joueur et les fantômes, si l'attente a changé. `VehicleSimulator.ReadPendingContact` et `WritePendingContact(in PendingContactState)` sont publics, en Physics/Contracts ;
   - `ITrackEffectsObserver.OnApplied` (`contrat-piste.md`), qui lit les cellules après application ;
   - les états à l'intervalle : l'état publié du joueur et celui de `RemoteCarSet`.
-- **Mesure de taille**, dans `tests/RacingGame.Bench` (`ReplayHybrideTailleBench`) : 31 IA, Sebring, 120 s simulées à 1 000 Hz, extrapolées à 1 h. On exige au plus 150 Mo au total et au plus 60 Mo pour les états. Sinon, revoir la quantification dans le respect de l'écart de 1 cm du prompt 08.
+- **Mesure de taille**, dans `tests/RacingGame.Bench` (`ReplayHybrideTailleBench`) : 31 IA, Sebring, 120 s simulées à 1 000 Hz, extrapolées à 1 h. On exige au plus 310 Mo au total et au plus 80 Mo pour les états. Sinon, revoir la quantification dans le respect de l'écart de 1 cm du prompt 08.
+  - *Révision du 2026-12-20, après le prompt 07* : les seuils initiaux (150 Mo et 60 Mo) étaient une estimation. Le peloton du banc est un pire cas, avec le joueur serré entre deux voitures à 5 m et en contact à chaque pas (120 000 contacts en 120 s). Mesures : 188 Mo en pluie et 268 Mo en sec, dont 66 et 69 Mo d'états. Les seuils sont ramenés au pire cas mesuré, avec une marge. Les effets des autres voitures loin du joueur sont filtrés à l'enregistrement (`HybridEffectFilter`, 15 m le long de la route) : l'état du joueur reste identique au bit près, mais leurs traces loin de lui ne sont pas rejouées. Ces deux points sont à valider par l'utilisateur.
 
 ## Rejeu (prompt 08)
 

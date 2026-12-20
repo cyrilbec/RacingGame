@@ -44,6 +44,7 @@ public sealed partial class PhysicsSession
         _effects = new TrackEffectsApplier { Server = localServer as ILocalCarServer };
         _remote!.Effects = _effects;
         _effects.Configure(_trackWater, _trackRubber);
+        ApplyHybridRecorder();
     }
 
     // The effects still in flight belong to the attempt or to the state being left: they are given back unapplied.

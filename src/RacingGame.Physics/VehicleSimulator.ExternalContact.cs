@@ -62,6 +62,19 @@ public sealed partial class VehicleSimulator : IWheelContactBody, IExternalImpul
         _hasPendingContact = true;
     }
 
+    /// <summary>The contact waiting to be applied at the start of the next step, as it is now (absolute state).</summary>
+    public PendingContactState ReadPendingContact() =>
+        new(_pendingLinearVelocity, _pendingAngularVelocity, _pendingPositionShift, _hasPendingContact);
+
+    /// <summary>Replaces the waiting contact by <paramref name="state"/> (the replay of a recorded resolution).</summary>
+    public void WritePendingContact(in PendingContactState state)
+    {
+        _pendingLinearVelocity = state.LinearVelocity;
+        _pendingAngularVelocity = state.AngularVelocity;
+        _pendingPositionShift = state.PositionShift;
+        _hasPendingContact = state.HasContact;
+    }
+
     private void ApplyPendingContact()
     {
         _velocity += _pendingLinearVelocity;

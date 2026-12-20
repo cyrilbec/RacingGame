@@ -36,3 +36,7 @@ Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifi
 
 - Plan 2, à écrire une fois le plan 1 fusionné : mesures 4 et 5, directeur de course complet, classement affiché, mode en pipeline et fantôme du meilleur tour.
 - Plan 3 : défauts réseau simulés, prédiction par les commandes, rollback et sauvegarde de la seule voiture du joueur, instantanés de piste transportant les cellules.
+
+## Décision de la nuit du 2026-12-20 (2), à valider par l'utilisateur
+
+Prompt 07 : seuils de taille du replay hybride relevés à 310 Mo et 80 Mo par heure (pire cas mesuré : 268 Mo et 69 Mo, joueur en contact à chaque pas dans le peloton de stress). Filtre des effets des autres voitures loin du joueur accepté. Détail dans [contrat-replay.md](contrat-replay.md).

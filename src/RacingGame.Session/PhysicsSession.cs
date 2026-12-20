@@ -257,6 +257,7 @@ public sealed partial class PhysicsSession(
         _playerStep = VehicleStepResult.From(in _vehicle);
         EnsureOpponentBuffers();
         ResetContacts();
+        ResetHybridRecording(nextAttempt);
         ResetCars(nextAttempt);
         ResetWakes();
         Attempt = nextAttempt;
@@ -285,6 +286,7 @@ public sealed partial class PhysicsSession(
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
+        if (_hybrid is not null) RecordHybridStates(0);
         return PublishTrackside(new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
         {
             Telemetry = ReadTelemetry(), Throttle01 = 0f,
@@ -371,6 +373,7 @@ public sealed partial class PhysicsSession(
         if (_connection is { } connection)
         {
             ResolveRemoteContacts(connection, nextTick);
+            if (_hybrid is not null) RecordHybridStep(nextTick);
             PostPlayerState(connection, nextTick, in command);
             _localServer?.AdvanceStep(nextTick);
         }

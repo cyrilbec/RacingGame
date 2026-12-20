@@ -13,6 +13,9 @@ public sealed record ReplayEnvironment(
     string VehicleId, string StageId, string VehicleConfigSha256, string StageConfigSha256, int PhysicsHz,
     string SolverVersion, string PhysicsModelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Legacy)
 {
+    /// <summary>Current SHA-256 of the configuration of the vehicles of the other cars (identifier to hash), to check the participants of a hybrid replay; null: not checked.</summary>
+    public IReadOnlyDictionary<string, string>? ParticipantVehicleSha256 { get; init; }
+
     public static ReplayEnvironment Current(
         string vehicleId, string stageId, string vehicleConfigSha256, string stageConfigSha256, int physicsHz,
         string physicsModelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Legacy) =>
@@ -29,7 +32,7 @@ public sealed record ReplayEnvironment(
 /// </summary>
 public static class ReplayCompatibility
 {
-    public static ReplayVerdict Check(ReplayHeader header, ReplayEnvironment current)
+    public static ReplayVerdict Check(ReplayHeader header, ReplayEnvironment current, HybridReplayData? hybrid = null)
     {
         ArgumentNullException.ThrowIfNull(header);
         ArgumentNullException.ThrowIfNull(current);
@@ -51,6 +54,13 @@ public static class ReplayCompatibility
         List<string> warnings = [];
         Fingerprint(warnings, "du véhicule", header.VehicleConfigSha256, current.VehicleConfigSha256);
         Fingerprint(warnings, "du circuit", header.StageConfigSha256, current.StageConfigSha256);
+        if (hybrid is not null && current.ParticipantVehicleSha256 is { } shas)
+            foreach (HybridParticipant participant in hybrid.Participants)
+            {
+                if (participant.ParticipantId == 0) continue;
+                shas.TryGetValue(participant.VehicleId, out string? now);
+                Fingerprint(warnings, $"du véhicule « {participant.VehicleId} » (participant {participant.ParticipantId})", participant.VehicleConfigSha256, now ?? "");
+            }
         return warnings.Count == 0
             ? new ReplayVerdict(ReplayVerdictKind.Exact, "")
             : new ReplayVerdict(ReplayVerdictKind.Avertissement,

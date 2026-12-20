@@ -13,6 +13,7 @@ public sealed class RemoteCarSet : IRaceMessageSink
     private readonly RemoteCarBody?[] _bodies = new RemoteCarBody?[CarWorld.MaxCars];
     private readonly OpponentState[] _states = new OpponentState[CarWorld.MaxCars];
     private readonly bool[] _present = new bool[CarWorld.MaxCars];
+    private readonly System.Numerics.Vector3[] _angular = new System.Numerics.Vector3[CarWorld.MaxCars];
     private readonly SimulationRate _rate;
     private int _count;
 
@@ -22,6 +23,14 @@ public sealed class RemoteCarSet : IRaceMessageSink
     public int Count => _count;
 
     public bool IsPresent(int slot) => (uint)slot < (uint)_present.Length && _present[slot];
+
+    /// <summary>Last received state of a slot (valid when <see cref="IsPresent"/>) and its angular velocity.</summary>
+    public OpponentState StateOf(int slot) => _states[slot];
+
+    public System.Numerics.Vector3 AngularVelocityOf(int slot) => _angular[slot];
+
+    /// <summary>Where the descriptions of the cars are noted for a hybrid replay; null: ignored.</summary>
+    internal RacingGame.Session.Replay.HybridReplayRecorder? Hybrid { get; set; }
 
     public RemoteCarBody? Body(int slot) => (uint)slot < (uint)_bodies.Length ? _bodies[slot] : null;
 
@@ -36,6 +45,8 @@ public sealed class RemoteCarSet : IRaceMessageSink
         int slot = message.Car.Value - 1;
         if ((uint)slot >= (uint)_present.Length) return;
         _bodies[slot] = new RemoteCarBody(message.Description, _rate);
+        CarDescription description = message.Description;
+        Hybrid?.NoteDescription(message.Car.Value, in description);
         Mark(slot);
     }
 
@@ -44,6 +55,7 @@ public sealed class RemoteCarSet : IRaceMessageSink
         int slot = message.Car.Value - 1;
         if ((uint)slot >= (uint)_present.Length) return;
         _states[slot] = RaceStateCodec.ToOpponentState(in message);
+        _angular[slot] = message.State.AngularVelocityRadPerSec;
         _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
         Mark(slot);
     }

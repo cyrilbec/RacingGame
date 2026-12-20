@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using RacingGame.Frontend.Content;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
@@ -23,6 +24,8 @@ public sealed partial class GameHost
     private DamageMode _recordedDamage;
     private Task? _lastWrite;
     private string? _recordingError;
+    private HybridReplayRecorder? _hybrid;
+    private readonly Queue<HybridAttempt> _hybridPending = new();
 
     /// <summary>Un essai qui n'a pas franchi l'arrivée n'est écrit qu'à partir de cette durée simulée, en secondes (réglable par les contrôles).</summary>
     internal double MinimumRecordedSeconds { get; set; } = 30d;
@@ -47,6 +50,13 @@ public sealed partial class GameHost
         int blocks = PrefilledBlocksFor(composed.Session.Rate.FrequencyHz);
         recorder.ReserveCap = blocks;
         recorder.Replenish(blocks);
+        // Course contre d'autres voitures : états, contacts du joueur et effets de piste sont enregistrés avec les commandes (format 7).
+        if (_opponentVehicles.Count > 0)
+        {
+            _hybrid = new HybridReplayRecorder();
+            _hybrid.Prefill(composed.Session.Rate.FrequencyHz, 1 + _opponentVehicles.Count, PrefilledSeconds);
+            composed.Session.HybridRecorder = _hybrid;
+        }
     }
 
     /// <summary>Appelé par <see cref="Tick"/> : réserve, essais finis, écriture des tours utiles. Sans allocation tant qu'aucun tour n'est écrit.</summary>
@@ -55,15 +65,47 @@ public sealed partial class GameHost
         if (_composed is not { Recorder: { } recorder } composed) return;
         if (newest is { } latest && latest.Stage.IsFinished) _finishedAttempt = latest.Attempt;
         recorder.Replenish();
+        if (_hybrid is { } hybrid)
+        {
+            hybrid.Replenish();
+            while (hybrid.TryTakeCompleted(out HybridAttempt? finished)) _hybridPending.Enqueue(finished!);
+        }
         while (recorder.TryTakeCompleted(out RecordedAttempt attempt))
         {
+            HybridAttempt? hybridAttempt = TakeHybridAttempt(attempt.Attempt);
             if (attempt.Attempt == _finishedAttempt || attempt.Count >= MinimumRecordedSeconds * composed.Session.Rate.FrequencyHz)
-                StartWrite(recorder, attempt);
+                StartWrite(recorder, attempt, hybridAttempt);
             else
+            {
+                if (hybridAttempt is not null) _hybrid!.Return(hybridAttempt);
                 recorder.Return(in attempt);
+            }
         }
         if (_recordingError is not null && Interlocked.Exchange(ref _recordingError, null) is { } error)
             Report(HostLogLevel.Warning, error);
+    }
+
+    // Les essais hybrides plus anciens que celui des commandes ne seront plus écrits : ils sont rendus.
+    private HybridAttempt? TakeHybridAttempt(long attempt)
+    {
+        while (_hybridPending.Count > 0 && _hybridPending.Peek().AttemptNumber < attempt) _hybrid!.Return(_hybridPending.Dequeue());
+        return _hybridPending.Count > 0 && _hybridPending.Peek().AttemptNumber == attempt ? _hybridPending.Dequeue() : null;
+    }
+
+    private List<HybridParticipant> HybridParticipants()
+    {
+        List<HybridParticipant> list = [];
+        CarDescription? player = Composed.Session.PlayerDescription;
+        if (player is { } playerDescription)
+            list.Add(new HybridParticipant(0, _vehicleId, Info.Vehicle.Visual.LiveryId ?? "", _vehicleSha ?? "", HybridParticipant.ToBytes(in playerDescription)));
+        for (int i = 0; i < _opponentVehicles.Count; i++)
+        {
+            if (_hybrid!.Description(i + 1) is not { } description) continue;
+            string id = _options.Opponents![i];
+            list.Add(new HybridParticipant((byte)(i + 1), id, Info.Opponents.Count > i ? Info.Opponents[i].Visual.LiveryId ?? "" : "",
+                Fingerprint($"{VehicleCatalog.Root}/{id}/vehicle.json"), HybridParticipant.ToBytes(in description)));
+        }
+        return list;
     }
 
     /// <summary>Identité du mode de calcul de la grille (joueur d'abord) : <c>legacy</c> tant qu'aucune voiture n'a de bloc <c>physicsModel</c>.</summary>
@@ -78,7 +120,7 @@ public sealed partial class GameHost
         return PhysicsModelSignature.Build(grid);
     }
 
-    private void StartWrite(ReplayRecorder recorder, RecordedAttempt attempt)
+    private void StartWrite(ReplayRecorder recorder, RecordedAttempt attempt, HybridAttempt? hybridAttempt)
     {
         ComposedSession composed = Composed;
         _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json");
@@ -90,6 +132,8 @@ public sealed partial class GameHost
             PhysicsModelSignature = PhysicsModelSignatureOfGrid(), LiveryId = Info.Vehicle.Visual.LiveryId,
         }.With(in _conditions);
         VehicleSpawn spawn = composed.Spawn;
+        List<HybridParticipant>? participants = hybridAttempt is { IsEmpty: false } ? HybridParticipants() : null;
+        HybridTrackFootprint footprint = composed.Session.TrackFootprint;
         string directory = ReplayDirectory;
         string vehicleId = _vehicleId, stageId = _stageId;
         TimeProvider clock = _loop?.Clock ?? TimeProvider.System;
@@ -99,6 +143,7 @@ public sealed partial class GameHost
             try
             {
                 ReplayFile file = recorder.ToFile(in attempt, header, in spawn, attempt.RubberStart, 1f);
+                if (participants is not null) file.Hybrid = _hybrid!.ToData(hybridAttempt!, participants, in footprint);
                 WriteReplayFiles(directory, vehicleId, stageId, file, clock);
             }
             catch (Exception exception)
@@ -108,6 +153,7 @@ public sealed partial class GameHost
             finally
             {
                 recorder.Return(in attempt);
+                if (hybridAttempt is not null) _hybrid!.Return(hybridAttempt);
             }
         }, TaskScheduler.Default);
     }
@@ -162,6 +208,7 @@ public sealed partial class GameHost
     {
         if (_composed?.Recorder is not { } recorder) return;
         recorder.Reset();
+        _hybrid?.Reset(Composed.Session.Attempt + 1);
         ServiceRecorder(null);
     }
 
