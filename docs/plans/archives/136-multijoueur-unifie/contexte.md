@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) ». Elle fait foi pour le symptôme, « Réussi si », les options, la décision et le pré-mortem. Ce fichier ne garde que le découpage.
+Source de la conception : [fiche de cadrage](../../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) ». Elle fait foi pour le symptôme, « Réussi si », les options, la décision et le pré-mortem. Ce fichier ne garde que le découpage.
 
 ## Faits établis (2026-12-20)
 

@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnection` et un `RaceServer` en mémoire synchrone, avec des contacts asymétriques datés, les effets de piste livrés par la connexion et un replay hybride. Le ressenti solo et la cadence restent intacts ([cadrage](../etudes/cadrage-multijoueur-unifie.md)).
+Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnection` et un `RaceServer` en mémoire synchrone, avec des contacts asymétriques datés, les effets de piste livrés par la connexion et un replay hybride. Le ressenti solo et la cadence restent intacts ([cadrage](../../etudes/cadrage-multijoueur-unifie.md)).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -44,6 +44,7 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - Prompt 02 : `RaceStateCodec` dans `RacingGame.Session.Race` ; `RaceServer(IRaceConnection)` attend le prompt 04 pour `ILocalRaceServer`.
 - Prompt 09 : à la restauration d'un instantané, les fantômes vident leur anneau d'impulsions en vol (`RemoteCarSet.ClearInFlight` dans `RepublishCars`) ; le moment d'une impulsion externe s'exprime autour du centre de masse (`_position`). Revue : aucun autre écart sur signes, datation, unicité, allocations, déterminisme, frontière.
 - Prompt 08 : rejeu hybride v7 livré (`ReplayRaceConnection`, mode rejeu de `RemoteCarBody` et `RemoteCarSet`, `PhysicsSession.HybridReplay`) ; joueur identique au bit sur 60 s à Sebring, 8 IA, pluie et gomme ; erreur de pose des IA 5,2 mm sur les poses exactes (4,8 cm contre l'escalier à 550 Hz) ; section v7 « sillage du joueur » ajoutée ; filtre spatial limité à la gomme.
+- Prompt 10 : paliers unit, architecture, reference (153) et e2e (61) passés ; bancs RealtimeAdversaire et RealtimeBench sans AVERT (session Console) ; ReplayHybrideTaille : 306 Mo et 100 Mo d'états, sous 360 et 120 ; références b-sebring-adversaires-gt3r et hote-reference.txt régénérées (un lot de latence) ; essai en jeu non fait.
 
 ## Prompts
 
@@ -56,4 +57,4 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - [Prompt 07 — Replay hybride : format et enregistrement](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Replay hybride : rejeu](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09 — essai en jeu

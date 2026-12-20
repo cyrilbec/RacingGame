@@ -2,7 +2,7 @@
 
 **Statut** : décidé (C)
 **Date** : 2026-12-14 (mise à jour le 2026-12-20 : état existant revérifié, questions ouvertes 1 et 2 tranchées, découpage du plan 1)
-**Plan 1** : [`docs/plans/136-multijoueur-unifie`](../136-multijoueur-unifie/index.md)
+**Plan 1** : [`docs/plans/archives/136-multijoueur-unifie`](../archives/136-multijoueur-unifie/index.md)
 
 **Schémas** (images SVG dans [`docs/schemas/`](../../schemas/)) :
 - [vue d'ensemble](../../schemas/multijoueur-01-vue-ensemble.svg)

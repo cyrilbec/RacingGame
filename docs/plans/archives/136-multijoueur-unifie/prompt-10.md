@@ -8,7 +8,7 @@ Contrats à lire : [contrat-mesures.md](contrat-mesures.md).
 - **Documentation** :
   - `docs/ARCHITECTURE.md` : « Threads » (le serveur local avance dans le thread de simulation), « Couplages à surveiller » et « Points d'extension » (adversaires par `RaceServer`) ;
   - `src/RacingGame.Session/README.md` et `src/RacingGame.Host/README.md` (composition par `LocalRaceComposer`) ;
-  - la fiche [cadrage](../etudes/cadrage-multijoueur-unifie.md) : sous « Plan 1 », les résultats des mesures 1 à 3, avec les chiffres pris dans « Acquis ».
+  - la fiche [cadrage](../../etudes/cadrage-multijoueur-unifie.md) : sous « Plan 1 », les résultats des mesures 1 à 3, avec les chiffres pris dans « Acquis ».
 - **Contrôles**, chacun lancé une fois :
   - `./tools/test.ps1 -Palier unit,architecture` ;
   - `-Palier reference` ;
