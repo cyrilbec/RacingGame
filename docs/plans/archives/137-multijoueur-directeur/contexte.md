@@ -1,6 +1,6 @@
 # Contexte — multijoueur unifié, plan 2 : directeur de course complet
 
-Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », section « Découpage décidé » (plan 2) et décision 4 du 2026-12-20. Plan 1 : [136](../archives/136-multijoueur-unifie/index.md), sur la branche `feature/multijoueur-unifie`.
+Source de la conception : [fiche de cadrage](../../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », section « Découpage décidé » (plan 2) et décision 4 du 2026-12-20. Plan 1 : [136](../archives/136-multijoueur-unifie/index.md), sur la branche `feature/multijoueur-unifie`.
 
 ## Branche empilée
 

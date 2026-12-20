@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : des courses en tours avec départ arrêté à 5 feux, classement en direct et final, drapeaux et pénalités, affichés dans le HUD des deux clients ; le fantôme du meilleur tour en contre-la-montre ; les mesures 4 et 5 de la fiche. La partie libre reste identique au bit près ([cadrage](../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
+Objectif : des courses en tours avec départ arrêté à 5 feux, classement en direct et final, drapeaux et pénalités, affichés dans le HUD des deux clients ; le fantôme du meilleur tour en contre-la-montre ; les mesures 4 et 5 de la fiche. La partie libre reste identique au bit près ([cadrage](../../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

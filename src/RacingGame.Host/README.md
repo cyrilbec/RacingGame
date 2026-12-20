@@ -179,6 +179,12 @@ Scénarios `pare-brise simulé : …` (`tests/`, `WindscreenDropScenarios`) : im
 - L'enregistreur est réapprovisionné et préremplis sur le thread principal. Le préremplissage couvre 300 s de commandes à la fréquence de la session, borné à 64 Mo et à au moins 16 blocs ; la réserve de blocs reste égale à ce nombre.
 - Le thread principal reprend les essais finis et écrit les tours utiles en tâche de fond. Tant qu'aucun tour n'est écrit, `Tick` ne fait aucune allocation.
 
+## Course et fantôme (options)
+
+- **`session.raceLaps`** (groupe `session`, à la prochaine session) : nombre de tours de la course, 0 pour la partie libre. Avec des tours, la grille s'allume (cinq feux) puis le départ ; les IA restent retenues jusqu'à l'extinction. Le directeur (`RaceDirector`) porte les phases, les drapeaux et les pénalités.
+- **`session.ghost`** (groupe `session`, à la prochaine session) : fantôme du meilleur tour. Actif seulement en contre-la-montre (0 adversaire, 0 tour) ; un tour plus lent que le fichier chargé ne le remplace pas.
+- **`hud.standings`** (groupe `hud`, immédiate) : tour du classement de course dans le HUD. Affiché par défaut ; le choix est mémorisé dans le profil actif et relu à chaque image par `HudPublisher`.
+
 ## Voir aussi
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.

@@ -8,7 +8,7 @@ Contrats à lire : [contrat-mesures.md](contrat-mesures.md).
 - **Documentation** :
   - `docs/ARCHITECTURE.md` : directeur de course (phases, classement par `StandingsMessage`), fantôme dans l'hôte ;
   - `src/RacingGame.Host/README.md` (options `session.raceLaps`, `session.ghost`, `hud.standings`) et `src/RacingGame.Launcher/README.md` (page Partie) ;
-  - fiche [cadrage](../etudes/cadrage-multijoueur-unifie.md) : ligne « Plan 2 » vers ce plan archivé, mode en pipeline reporté au plan 3 (voir `contexte.md`).
+  - fiche [cadrage](../../etudes/cadrage-multijoueur-unifie.md) : ligne « Plan 2 » vers ce plan archivé, mode en pipeline reporté au plan 3 (voir `contexte.md`).
 - **Contrôles**, chacun lancé une fois :
   - `./tools/test.ps1 -Palier unit,architecture` ;
   - `-Palier reference` ;
