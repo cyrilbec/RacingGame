@@ -26,12 +26,12 @@ public sealed class ClockSync
     {
         if (hz < 4) throw new ArgumentOutOfRangeException(nameof(hz));
         Hz = hz;
-        PingIntervalSteps = hz / 10;
+        PingIntervalSteps = Math.Max(1, hz / 10);
     }
 
     public int Hz { get; }
 
-    /// <summary>Un Ping tous les <c>Hz/10</c> pas locaux.</summary>
+    /// <summary>Un Ping tous les <c>Hz/10</c> pas locaux (au moins 1).</summary>
     public int PingIntervalSteps { get; }
 
     /// <summary>Pas ajouté au pas local pour obtenir le pas du serveur ; fixé une fois par la synchronisation initiale.</summary>

@@ -20,6 +20,24 @@ public sealed class ClockSyncTests
         return sync;
     }
 
+    [Fact(DisplayName = "horloge : à moins de 10 Hz, un Ping reste posé à chaque pas (intervalle d'au moins 1, pas de division par zéro)")]
+    public void IntervalleDePingJamaisNul()
+    {
+        ClockSync sync = new(5);
+        Assert.True(sync.PingIntervalSteps >= 1);
+        ClockedConnection connection = new(new InMemoryRaceLink(new RaceLinkOptions(1, 1)).Client(ParticipantId.Local), sync);
+        Assert.Equal(0, connection.Drain(5, new NullSink()));
+    }
+
+    private sealed class NullSink : IRaceMessageSink
+    {
+        public void OnCarDescription(in CarDescriptionMessage message) { }
+        public void OnCarState(in CarStateMessage message) { }
+        public void OnContact(in ContactMessage message) { }
+        public void OnTrackEffects(in TrackEffectsMessage message) { }
+        public void OnRaceEvent(in RaceEventMessage message) { }
+    }
+
     [Fact(DisplayName = "horloge : Pong(100, 5 000) reçu au pas 300 donne un aller-retour de 200 et un écart de 4 800")]
     public void CasDuContrat()
     {

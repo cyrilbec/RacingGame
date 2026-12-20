@@ -93,6 +93,8 @@ public sealed class SimulatedNetwork
 
         public bool HasMessage => _heapCount > 0;
 
+        public void ForgetOrdering() { _lastReliableDeliver = long.MinValue; Array.Fill(_lastTransmitted, long.MinValue); Array.Fill(_lastDelivered, long.MinValue); }
+
         public ref readonly Key Head => ref _heap[0];
 
         /// <summary>Calcule l'en-tête et l'échéance d'un message ; faux s'il est perdu (non fiable).</summary>
@@ -331,6 +333,8 @@ public sealed class SimulatedNetwork
             }
         }
 
+        public void ForgetOrdering() { for (int i = 0; i < _outgoingCount; i++) _outgoing[i].ForgetOrdering(); }
+
         public void AddIncoming(Direction d) => _incoming[_incomingCount++] = d;
 
         public void AddOutgoing(Direction d, ParticipantId to)
@@ -420,7 +424,18 @@ public sealed class SimulatedNetwork
     }
 
     /// <summary>Vrai : délai nul, aucune perte ni limite, <c>Drain</c> livre tout (remise à zéro, republication).</summary>
-    public bool Bypass { get; set; }
+    public bool Bypass
+    {
+        get => _bypass;
+        set
+        {
+            // Une remise à zéro rembobine pas et horloge : ordre des fiables, cadence et pas livrés de la tentative précédente sont oubliés.
+            if (value && !_bypass) { _server?.ForgetOrdering(); for (int i = 0; i < _clientCount; i++) _clients[i]!.ForgetOrdering(); }
+            _bypass = value;
+        }
+    }
+
+    private bool _bypass;
 
     /// <summary>États perdus.</summary>
     public long Lost { get; private set; }

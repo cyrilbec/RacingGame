@@ -248,6 +248,33 @@ public sealed class SimulatedNetworkTests
     }
 
     [Fact]
+    public void Remise_a_zero_en_bypass_oublie_l_ordre_et_la_cadence_de_la_tentative_precedente()
+    {
+        SimulatedNetwork net = new(new NetworkConditions(10, 0, 0, 60, 1), 1000);
+        ManualClock serverClock = new(), clientClock = new();
+        IRaceConnection server = net.Server(serverClock), client = net.Connect(ParticipantId.Local, clientClock);
+        Counter sink = new();
+        // Une tentative longue : le dernier état transmis et le dernier message fiable sont loin dans le temps.
+        clientClock.NowMicros = 5_000_000;
+        client.Post(State(ParticipantId.Local, ParticipantId.Server, 5000, ParticipantId.Local));
+        client.Post(Event(ParticipantId.Local, ParticipantId.Server, 5000));
+        serverClock.NowMicros = 6_000_000;
+        server.Drain(6000, sink);
+        // Remise à zéro : le pas et l'horloge repartent de zéro.
+        net.Bypass = true;
+        server.Drain(long.MaxValue, sink);
+        net.Bypass = false;
+        clientClock.NowMicros = 0;
+        serverClock.NowMicros = 0;
+        sink.Count = 0;
+        client.Post(State(ParticipantId.Local, ParticipantId.Server, 1, ParticipantId.Local));
+        client.Post(Event(ParticipantId.Local, ParticipantId.Server, 1));
+        serverClock.NowMicros = 10_000;
+        Assert.Equal(2, server.Drain(10, sink));
+        Assert.Equal(0, net.Decimated + net.Stale);
+    }
+
+    [Fact]
     public void Etat_livre_plus_vieux_que_le_dernier_est_ignore()
     {
         SimulatedNetwork net = new(new NetworkConditions(10, 5, 0, 0, 3), 1000);
