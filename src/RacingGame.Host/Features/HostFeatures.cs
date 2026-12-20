@@ -98,6 +98,7 @@ internal static class HostFeatures
         ReplayDurationSeconds = context.ReplayDurationSeconds,
         ReplayVerdictMessage = context.Options.ReplayVerdictMessage,
         RaceHud = new RaceHudComposer(context.Info.Opponents, context.StepsPerSecond),
+        StandingsEnabled = context.StandingsHudEnabled,
     };
 
     private static IHostFeature CreateDashboard(HostFeatureContext context)

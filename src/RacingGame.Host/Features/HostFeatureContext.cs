@@ -28,6 +28,8 @@ internal sealed class HostFeatureContext
     public required float FuelDensityKgPerLiter { get; init; }
     /// <summary>Pas de simulation par seconde (durées des bandeaux de course du HUD).</summary>
     public int StepsPerSecond { get; init; } = 1000;
+    /// <summary>Option <c>hud.standings</c> du profil actif ; null : tour du classement toujours affichée.</summary>
+    public Func<bool>? StandingsHudEnabled { get; init; }
     public required double ReplayDurationSeconds { get; init; }
     public required SessionInfo Info { get; init; }
     public required HostSettings Settings { get; init; }

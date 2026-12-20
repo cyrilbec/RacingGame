@@ -23,10 +23,12 @@ internal sealed class HudPublisher : IHostFeature
     /// <summary>Durée du rejeu (s) et message du verdict de lecture, affichés par le bandeau de rejeu.</summary>
     internal double ReplayDurationSeconds { get; set; }
     internal string ReplayVerdictMessage { get; set; } = "";
-    /// <summary>Textes de la course (prompt 05) ; leur publication dans <c>FrameView</c> vient avec le prompt 06.</summary>
+    /// <summary>Textes de la course, publiés dans <c>FrameView.Race</c>.</summary>
     internal RaceHudComposer? RaceHud { get; set; }
     /// <summary>Tour du classement affiché (option <c>hud.standings</c>).</summary>
     internal bool StandingsVisible { get; set; } = true;
+    /// <summary>Source de l'option <c>hud.standings</c> (profil actif), relue à chaque image ; null : toujours affichée.</summary>
+    internal Func<bool>? StandingsEnabled { get; set; }
 
 
     public void Publish(in FrameContext context, ref FrameView view)
@@ -39,7 +41,32 @@ internal sealed class HudPublisher : IHostFeature
         PublishTires(in view, ref hud);
         PublishWeather(in view, ref hud);
         PublishReplay(in context, in view, ref hud);
-        RaceHud?.Compose(context.Latest.Race, StandingsVisible);
+        PublishRace(in context, ref view.Race);
+    }
+
+    private void PublishRace(in FrameContext context, ref RaceHudView race)
+    {
+        race = default;
+        RaceHudComposer? composer = RaceHud;
+        if (composer is null) return;
+        if (StandingsEnabled is not null) StandingsVisible = StandingsEnabled();
+        composer.Compose(context.Latest.Race, StandingsVisible);
+        if (context.ReplayActive || !composer.Visible) return;
+        race.Visible = 1;
+        race.LightsVisible = composer.LightsVisible ? (byte)1 : (byte)0;
+        race.LightsOn = (byte)composer.LightsOn;
+        composer.Position.CopyTo(race.Position);
+        composer.Lap.CopyTo(race.Lap);
+        composer.GapAhead.CopyTo(race.GapAhead);
+        composer.Penalty.CopyTo(race.Penalty);
+        composer.Banner.CopyTo(race.Banner);
+        race.BannerColor = composer.BannerColor;
+        race.BannerVisible = composer.BannerVisible ? (byte)1 : (byte)0;
+        race.StandingsVisible = composer.StandingsVisible ? (byte)1 : (byte)0;
+        race.StandingsCount = (byte)composer.StandingsCount;
+        race.StandingsHighlight = composer.StandingsHighlight;
+        int lines = Math.Min(composer.StandingsCount, RaceHudComposer.MaxStandingLines);
+        for (int i = 0; i < lines; i++) composer.StandingsLine(i).CopyTo(race.StandingsLines[i]);
     }
 
     private static void PublishDriving(in FrameView view, ref HudView hud)

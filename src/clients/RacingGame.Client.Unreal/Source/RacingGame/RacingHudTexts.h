@@ -12,7 +12,12 @@ class FRacingHudTexts
 {
 public:
 	/** Champs UTF-8 publiés par l'hôte. */
-	enum class EField : uint8 { Speed, Rpm, Gear, Stage, Fuel, Weather, GearDiagnostic, Steering, RoadWheels, ReplayStatus, ReplayWarning, ReplayHelp, Count };
+	enum class EField : uint8 { Speed, Rpm, Gear, Stage, Fuel, Weather, GearDiagnostic, Steering, RoadWheels, ReplayStatus, ReplayWarning, ReplayHelp,
+		RacePosition, RaceLap, RaceGap, RacePenalty, RaceBanner,
+		RaceLine0, RaceLine1, RaceLine2, RaceLine3, RaceLine4, RaceLine5, RaceLine6, RaceLine7, RaceLine8, RaceLine9, Count };
+	/** Lignes de la tour du classement de course (rg_race_standing_lines). */
+	static constexpr int32 RaceLineCount = 10;
+	static EField RaceLine(int32 Index) { return static_cast<EField>(static_cast<int32>(EField::RaceLine0) + Index); }
 	/** Textes découpés aux mots (largeur donnée par le dessin). */
 	enum class EWrap : uint8 { Status, ReplayWarning, Count };
 
