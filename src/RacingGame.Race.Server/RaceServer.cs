@@ -1,6 +1,7 @@
 using RacingGame.Physics.Contracts;
 using System.Numerics;
 using RacingGame.Race.Protocol;
+using RacingGame.Session;
 using RacingGame.Session.Race;
 
 namespace RacingGame.Race.Server;
@@ -26,6 +27,24 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         if (humanIndex < 0 || aiCount < 0 || aiCount + humanIndex >= ParticipantId.MaxParticipants) throw new ArgumentOutOfRangeException(nameof(humanIndex));
         return humanIndex == 0 ? ParticipantId.Local : new ParticipantId((byte)(aiCount + humanIndex));
     }
+
+    // A human who arrived during the race: its description and last state (sent to the next arrivals), and the step its window without contact ends.
+    private readonly CarDescriptionMessage[] _description = new CarDescriptionMessage[ParticipantId.MaxParticipants];
+    private readonly CarStateMessage[] _state = new CarStateMessage[ParticipantId.MaxParticipants];
+    private readonly bool[] _hasDescription = new bool[ParticipantId.MaxParticipants], _hasState = new bool[ParticipantId.MaxParticipants], _late = new bool[ParticipantId.MaxParticipants];
+    private readonly long[] _ghostUntil = new long[ParticipantId.MaxParticipants];
+    private int _hz;
+
+    /// <summary>Fréquence du serveur en Hz : celle du monde des IA, ou celle posée par <see cref="UseRate"/>.</summary>
+    public int Hz => _hz > 0 ? _hz : ai?.World.Rate.FrequencyHz ?? 0;
+
+    /// <summary>Pose la fréquence du serveur quand il n'a pas d'IA.</summary>
+    public void UseRate(int frequencyHz) => _hz = frequencyHz;
+
+    /// <summary>Pas où se termine la fenêtre sans contact du participant arrivé en cours de course ; 0 s'il n'en a pas.</summary>
+    public long GhostEndStep(ParticipantId participant) => participant.Value < _ghostUntil.Length ? _ghostUntil[participant.Value] : 0;
+
+    private bool IsGhosted(ParticipantId participant) => participant.Value < _ghostUntil.Length && _step < _ghostUntil[participant.Value];
 
     private ContactLedger? _ledger;
     private long _step;
@@ -143,7 +162,9 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         Director.OnStep(Connection, step);
         ai?.PostStates(Connection, step);
         FlushTrackEffects(step);
-        _track?.Sweep(Connection, step);
+        int cells = _track?.Sweep(Connection, step) ?? 0;
+        cells += ServeSnapshots(step, ServerTrack.MaxCellMessagesPerStep - cells);
+        if (cells > MaxCellMessagesInStep) MaxCellMessagesInStep = cells;
     }
 
     /// <summary>Pool des classements du directeur ; null en partie libre.</summary>
@@ -175,6 +196,12 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     {
         Array.Clear(_seen);
         Array.Clear(_introduced);
+        Array.Clear(_late);
+        Array.Clear(_hasDescription);
+        Array.Clear(_hasState);
+        Array.Clear(_ghostUntil);
+        Array.Clear(_snapshotActive);
+        if (_secrets is not null) _snapshotTrack ??= _track ?? (Hz > 0 ? new ServerTrack(null, null, Hz) : null);
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
@@ -204,11 +231,15 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     // A human is the participant 0 or an identifier above the AI (1 to N): any other identifier is not one.
     private bool IsHuman(ParticipantId car) => car.Value < ParticipantId.MaxParticipants && (car.Value == 0 || car.Value > (ai?.Count ?? 0));
 
-    // A human introduces itself with its description: the director registers it once, and every client receives the description.
+    // A human introduces itself with its description: the director registers it once, and every client receives the description. A human who arrived
+    // during the race (contrat-participants.md, section 3) is introduced at its first state instead: it is invisible until then.
     public void OnCarDescription(in CarDescriptionMessage message)
     {
         int id = message.Car.Value;
         if (!Accept(message.Header.From, message.Car, out ParticipantId from) || !IsHuman(message.Car)) return;
+        _description[id] = message;
+        _hasDescription[id] = true;
+        if (_late[id]) return;
         if (!_introduced[id])
         {
             _introduced[id] = true;
@@ -217,16 +248,36 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
 
+    // The first state of a human who arrived during the race: it joins the director, everyone receives its description, and it has no contact for a few seconds.
+    private void IntroduceLate(int id, ParticipantId from)
+    {
+        _late[id] = false;
+        _introduced[id] = true;
+        Director.Join(Connection, new ParticipantId((byte)id), _step, human: true, late: true);
+        CarDescriptionMessage description = _description[id];
+        Connection.Post(description with { Header = new MessageHeader(from, ParticipantId.Broadcast, description.Header.EmitStep, 0, 0) });
+        long until = _step + (long)PhysicsSession.GhostSeconds * Hz;
+        _ghostUntil[id] = until;
+        Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Ghosted, new ParticipantId((byte)id), (int)until));
+    }
+
     // The state of a human is observed by the director; one that introduced itself is relayed to everyone with the step of its emission.
     public void OnCarState(in CarStateMessage message)
     {
         int id = message.Car.Value;
         if (!Accept(message.Header.From, message.Car, out ParticipantId from) || !IsHuman(message.Car)) return;
+        if (_late[id])
+        {
+            if (!_hasDescription[id]) return;
+            IntroduceLate(id, from);
+        }
         if (id == 0) LastPlayerStep = message.Header.EmitStep;
         _position[id] = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
         _speed[id] = message.State.LinearVelocityMps.Length();
         _offRoad[id] = message.Appearance.OffRoadShare01;
         _seen[id] = true;
+        _state[id] = message;
+        _hasState[id] = true;
         if (_introduced[id])
             Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
@@ -236,6 +287,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     public void OnContact(in ContactMessage message)
     {
         if (!Accept(message.Header.From, message.Resolver, out ParticipantId from) || !_acceptContacts) return;
+        if (IsGhosted(from) || IsGhosted(message.Target)) return;
         if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Target) } });
         else ai?.ApplyContact(in message, _step, _ledger);
     }

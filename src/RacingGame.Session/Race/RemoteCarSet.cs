@@ -216,9 +216,23 @@ public sealed class RemoteCarSet : IRaceMessageSink
         Effects?.OnPayload(in message, payload);
     }
 
+    // Cars that arrived during the race: no contact until this step (in local steps), per slot, and for the local car.
+    private readonly long[] _ghostUntil = new long[CarWorld.MaxCars];
+
+    /// <summary>End step of the window without contact of the local car, <see cref="long.MinValue"/> when none was announced.</summary>
+    public long LocalGhostUntil { get; private set; } = long.MinValue;
+
+    /// <summary>True while the car of the slot has no contact at <paramref name="step"/>.</summary>
+    public bool IsGhosted(int slot, long step) => (uint)slot < (uint)_ghostUntil.Length && step < _ghostUntil[slot];
+
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);
+        if (message.Kind == RaceEventKind.Ghosted)
+        {
+            if (SlotOf(message.Subject) is var ghost and >= 0) _ghostUntil[ghost] = Math.Max(_ghostUntil[ghost], message.Value);
+            else if (message.Subject == _local) LocalGhostUntil = Math.Max(LocalGhostUntil, message.Value);
+        }
         if (message.Kind == RaceEventKind.Joined && SlotOf(message.Subject) is var joined and >= 0) _human[joined] = message.Value == 1;
         if (message.Kind == RaceEventKind.ContactApplied && SlotOf(message.Header.From) is var target and >= 0)
             _bodies[target]?.Acknowledge((uint)message.Value, message.Header.EmitStep);

@@ -134,10 +134,11 @@ public sealed class ServerTrack
     /// <see cref="MaxCellMessagesPerStep"/> messages ; le balayage reprend au pas suivant où il s'est arrêté. L'eau n'est pas balayée : chaque client
     /// l'avance lui-même et reçoit tous les journaux (contrat-piste.md, section 5).
     /// </summary>
-    public void Sweep(IRaceConnection connection, long step)
+    public int Sweep(IRaceConnection connection, long step)
     {
         int messages = 0;
         if (Rubber is { } rubber && !SweepRubber(connection, step, rubber, ref messages)) CellBacklogSteps++;
+        return messages;
     }
 
     private bool SweepRubber(IRaceConnection connection, long step, TrackRubberState rubber, ref int messages)
@@ -166,6 +167,55 @@ public sealed class ServerTrack
         Post(connection, step);
         if (_builder.Count > 0) messages++;
         return complete;
+    }
+
+    /// <summary>Avancement de l'instantané de la piste envoyé à une connexion qui arrive en cours de course : couche de gomme, puis couche d'eau, par cellule.</summary>
+    public struct SnapshotCursor
+    {
+        internal int Layer, Cell;
+        public bool Done;
+        /// <summary>Messages envoyés depuis le début de l'instantané.</summary>
+        public int Messages;
+    }
+
+    /// <summary>
+    /// Envoie à <paramref name="to"/> au plus <paramref name="maxMessages"/> morceaux de l'instantané de la piste (toutes les cellules de gomme puis d'eau, des
+    /// morceaux de <see cref="PayloadMessage.MaxPayloadBytes"/> au plus). Le dernier porte un <c>Step</c> négatif (<c>−Step</c>) ; sans cellule il part seul, vide.
+    /// Un morceau que le transport refuse (arène pleine) est renvoyé au pas suivant.
+    /// </summary>
+    public void SendSnapshot(IRaceConnection connection, ParticipantId to, long step, ref SnapshotCursor cursor, int maxMessages)
+    {
+        int sent = 0;
+        while (!cursor.Done && sent < maxMessages)
+        {
+            if (cursor.Layer == 0 && Rubber is null) cursor.Layer = 1;
+            if (cursor.Layer == 1 && Water is null) cursor.Layer = 2;
+            bool rubber = cursor.Layer == 0, water = cursor.Layer == 1;
+            int count = rubber ? Rubber!.CellCount : water ? Water!.CellCount : 0;
+            int capacity = rubber ? TrackPayloads.MaxRubberCellsPerMessage : TrackPayloads.MaxCellsPerMessage;
+            int take = Math.Min(capacity, count - cursor.Cell);
+            // The chunk is the last when no cell remains after it, in this layer and in the ones that follow.
+            bool last = cursor.Cell + take >= count && (water || (rubber && Water is null) || cursor.Layer == 2);
+            byte layers = water ? TrackPayloads.LayerWater : TrackPayloads.LayerRubber;
+            _builder.Begin(last ? -step : step, layers);
+            for (int i = 0; i < take; i++)
+            {
+                int cell = cursor.Cell + i;
+                if (rubber) { RubberCell value = Rubber!.ReadCell(cell); _builder.AddRubber(cell, in value); }
+                else { WaterCell value = Water!.ReadCell(cell); _builder.AddWater(cell, in value); }
+            }
+            ReadOnlySpan<byte> bytes = _builder.FinishAlways();
+            long dropped = connection.Dropped;
+            connection.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, to, step, 0, 0), PayloadKind.TrackCells, last ? -step : step, bytes.Length), bytes);
+            if (connection.Dropped != dropped) return;
+            sent++;
+            cursor.Messages++;
+            CellMessages++;
+            CellBytes += bytes.Length;
+            cursor.Cell += take;
+            if (last) { cursor.Done = true; return; }
+            if (cursor.Cell >= count) { cursor.Layer++; cursor.Cell = 0; }
+        }
     }
 
     private void Post(IRaceConnection connection, long step)

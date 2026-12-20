@@ -80,12 +80,14 @@ public sealed partial class PhysicsSession
         int count = remote.Count;
         if (count == 0 || _localBody is not { } local) return;
         RecordOrientation(step);
+        // Arrived during the race: no pair with this car for the first seconds, and none while it waits for the track.
+        if (HoldingForTrack || LocalGhosted(step)) return;
         _provisional.Expire(step, 2L * ProvisionalWindow + 2L * connection.LatencySteps);
         bool asTarget = false;
         _contactBodies[0] = local;
         for (int i = 0; i < count; i++)
         {
-            RemoteCarBody? body = remote.IsPresent(i) && remote.Body(i) is { HasSample: true } sampled ? sampled : null;
+            RemoteCarBody? body = remote.IsPresent(i) && !remote.IsGhosted(i, step) && remote.Body(i) is { HasSample: true } sampled ? sampled : null;
             body?.PredictTo(step);
             _contactBodies[1 + i] = body;
             asTarget |= body is not null && IsResolverOf(remote, i, connection.Local);

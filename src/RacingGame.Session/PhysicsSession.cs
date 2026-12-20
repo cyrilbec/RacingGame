@@ -364,7 +364,7 @@ public sealed partial class PhysicsSession(
         DriverObservation observation = DriverObservation.FromState(
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
             commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
-        DriverInputs command = commands.GetCommand(in step, in observation);
+        DriverInputs command = HoldingForTrack ? HoldCommand : commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
         _smoother?.Advance();
         AdvanceHumanContacts(nextTick);
@@ -395,7 +395,11 @@ public sealed partial class PhysicsSession(
         {
             ResolveRemoteContacts(connection, nextTick);
             if (_hybrid is not null) RecordHybridStep(nextTick);
-            PostPlayerState(connection, nextTick, in command);
+            if (!HoldingForTrack)
+            {
+                StartGhostWindow(nextTick);
+                PostPlayerState(connection, nextTick, in command);
+            }
             _localServer?.AdvanceStep(nextTick);
         }
         SampleWildlifeTraffic();

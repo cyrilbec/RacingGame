@@ -60,6 +60,10 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     public long StandingsSeen { get; internal set; }
     internal double NextMicros;
     public RigConnection Link { get; } = connection;
+    /// <summary>Temps vrai (µs) de l'arrivée en cours de course, -1 pour un client présent au départ.</summary>
+    public double JoinedAtMicros { get; internal set; } = -1;
+    /// <summary>Secondes vraies entre l'arrivée et le dernier morceau de l'instantané de la piste, -1 tant qu'il n'est pas reçu.</summary>
+    public double TrackSyncedAfterSeconds { get; internal set; } = -1;
 }
 
 /// <summary>Connexion d'un client du banc : note les états qu'il poste et compare ceux qu'il reçoit des autres humains.</summary>
@@ -169,6 +173,9 @@ public sealed class NetworkRig : IDisposable
     private readonly double _period;
     private double _serverNext;
     private double _now;
+    private readonly Func<int, double, IDriverCommandSource?, RigClient> _makeClient;
+    private readonly Func<float, VehicleSpawn> _poseAtRelative;
+    private readonly float _lapMeters;
 
     public NetworkRig(NetworkRigSetup setup)
     {
@@ -232,8 +239,7 @@ public sealed class NetworkRig : IDisposable
         _server.UseSessionSecrets(new SeededSessionSecrets(setup.Conditions.Seed ^ 0x5EC7E75UL));
         Server = new RigParticipant(serverClock, serverLink);
 
-        List<VehicleSpawn> spawns = [];
-        for (int h = 0; h < setup.HumanCount; h++)
+        _makeClient = (h, drift, driver) =>
         {
             ManualClock clock = new();
             ParticipantId id = RaceServer.HumanId(h, setup.AiCount);
@@ -243,11 +249,23 @@ public sealed class NetworkRig : IDisposable
             link.Clear();
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
-                DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(),
+                DriverOverride: driver ?? setup.HumanDriver?.Invoke(h) ?? NewDriver(),
                 RubberLevel: rubberLevel,
                 Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
                 Network: setup.ComposeNetwork ? setup.Conditions : default));
-            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote });
+            return new RigClient(clock, link, clocked, id, composed.Session, drift) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote };
+        };
+        _poseAtRelative = relative =>
+        {
+            relative %= lap;
+            if (relative < 0f) relative += lap;
+            return AdversairesScenarios.RoadPose(stage, start, corridor.FirstStation + relative, 0f);
+        };
+        _lapMeters = lap;
+        List<VehicleSpawn> spawns = [];
+        for (int h = 0; h < setup.HumanCount; h++)
+        {
+            _clients.Add(_makeClient(h, setup.ClientDriftPpm[h], null));
             spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
         }
 
@@ -266,6 +284,32 @@ public sealed class NetworkRig : IDisposable
         _network.Bypass = false;
         _serverNext = _period;
         foreach (RigClient client in _clients) client.NextMicros = Period(client);
+    }
+
+    /// <summary>Écart derrière la ligne de départ de la place d'un client qui arrive pendant la partie libre ou la grille.</summary>
+    public const float LateGridMeters = 8f;
+
+    /// <summary>
+    /// Un humain de plus se connecte pendant <see cref="RunFor"/> (contrat-participants.md, section 3) : même séquence que le constructeur (adresse, poignée de
+    /// main, session), mais sans remise à zéro du serveur, et la poignée de main passe par le réseau simulé. Sans <paramref name="spawn"/>, la voiture prend sa
+    /// place de grille normale (derrière la ligne) en partie libre ou sur la grille, la dernière place (la progression la plus faible) feux allumés ou en course.
+    /// </summary>
+    public RigClient AddClient(double driftPpm = 0, Func<VehicleSpawn>? spawn = null, IDriverCommandSource? driver = null)
+    {
+        int h = _clients.Count;
+        RigClient client = _makeClient(h, driftPpm, driver);
+        client.Clock.NowMicros = (long)Math.Round(_now);
+        _clients.Add(client);
+        client.Remote.Begin();
+        client.Session.AwaitTrackSnapshot();
+        RacePhase phase = _server.Director.Phase;
+        VehicleSpawn at = spawn?.Invoke() ?? (phase is RacePhase.Free or RacePhase.Grid
+            ? _poseAtRelative(-LateGridMeters * (h - Setup.HumanCount + 1))
+            : _poseAtRelative(_lapMeters / 2f + 10f + LateGridMeters * (h - Setup.HumanCount)));
+        client.Session.Reset(at);
+        client.JoinedAtMicros = _now;
+        client.NextMicros = _now + Period(client);
+        return client;
     }
 
     public NetworkRigSetup Setup { get; }
@@ -320,6 +364,7 @@ public sealed class NetworkRig : IDisposable
                 who.RemoteCars = step.OpponentCount;
                 if (step.Race.Active && step.Race.Step != who.Race.Step) who.StandingsSeen++;
                 who.Race = step.Race;
+                if (who.JoinedAtMicros >= 0 && who.TrackSyncedAfterSeconds < 0 && who.Session.TrackSynced) who.TrackSyncedAfterSeconds = (_now - who.JoinedAtMicros) / 1e6;
                 AfterClientStep?.Invoke(who);
                 who.NextMicros += Period(who);
             }

@@ -107,10 +107,12 @@ public sealed class RaceDirector
     public bool Started => _started;
 
     /// <summary>Registers a participant and announces it, emitted at <paramref name="step"/>. The announcement carries <c>Value = 1</c> for a human.</summary>
-    public void Join(IRaceConnection server, ParticipantId id, long step, bool human = false)
+    public void Join(IRaceConnection server, ParticipantId id, long step, bool human = false, bool late = false)
     {
         if (_participants >= ParticipantId.MaxParticipants - 1) throw new InvalidOperationException("Too many participants.");
         _participants++;
+        // Arrived during the race: no false start, laps counted from its own start (the tracker starts its progress at its first pose).
+        if (late) _tracker?.ExemptFalseStart(id.Value);
         server.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), RaceEventKind.Joined, id, human ? 1 : 0));
     }
 
@@ -235,7 +237,14 @@ public sealed class RaceDirector
         if (server.Dropped != dropped) _standings.Return(slot);
     }
 
-    private void PostSerializedStandings(IRaceConnection server, long step, long s, RaceTracker t)
+    /// <summary>Sends the current standings to the connection <paramref name="to"/> alone (a participant who arrives during the race); nothing in a free game.</summary>
+    public void SendStandings(IRaceConnection server, long step, ParticipantId to)
+    {
+        if (_tracker is null) return;
+        PostSerializedStandings(server, step, step - _origin, _tracker, to);
+    }
+
+    private void PostSerializedStandings(IRaceConnection server, long step, long s, RaceTracker t, ParticipantId? to = null)
     {
         StandingsTable table = _scratch ??= new StandingsTable();
         bool racing = _phase is RacePhase.Racing or RacePhase.Finishing or RacePhase.Finished;
@@ -249,7 +258,7 @@ public sealed class RaceDirector
         table.ChequeredStep = _chequeredAbsolute;
         PayloadWriter writer = new(_payload);
         table.Write(ref writer);
-        server.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), PayloadKind.Standings, step, writer.Position), writer.Written);
+        server.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, to ?? ParticipantId.Broadcast, step, 0, 0), PayloadKind.Standings, step, writer.Position), writer.Written);
     }
 
     // Drapeaux du joueur à ce pas : vert pendant 3 s après le départ, jaune, bleu, damier jusqu'à son arrivée (le pas d'arrivée compris).

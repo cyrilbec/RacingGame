@@ -120,7 +120,16 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
         }
     }
 
-    public void Post(in CarDescriptionMessage message) { if (Open) _transport.Post(in message); }
+    // The description is the only message kept for the acceptance: the car of a client that arrives during the race introduces itself when it is accepted.
+    private CarDescriptionMessage _heldDescription;
+    private bool _hasHeldDescription;
+
+    public void Post(in CarDescriptionMessage message)
+    {
+        if (Open) _transport.Post(in message);
+        else { _heldDescription = message; _hasHeldDescription = true; }
+    }
+
     public void Post(in CarStateMessage message) { if (Open) _transport.Post(in message); }
     public void Post(in ContactMessage message) { if (Open) _transport.Post(in message); }
     public void Post(in TrackEffectsMessage message) { if (Open) _transport.Post(in message); }
@@ -161,6 +170,11 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
                 Phase = phase;
                 Resumed = resumed;
                 State = JoinState.Accepted;
+                if (_hasHeldDescription)
+                {
+                    _hasHeldDescription = false;
+                    _transport.Post(in _heldDescription);
+                }
                 break;
             case PayloadKind.JoinRefused:
                 if (State != JoinState.Pending || payload.Length < JoinPayloads.RefusedBytes) return;

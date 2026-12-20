@@ -109,6 +109,62 @@ public sealed partial class RaceServer
         Span<byte> buffer = stackalloc byte[JoinPayloads.AcceptedBytes];
         int length = JoinPayloads.WriteAccepted(buffer, new ParticipantId((byte)id), _tokens![id], _step, Director.Phase, resumed);
         Connection.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, address, _step, 0, 0), PayloadKind.JoinAccepted, _step, length), buffer[..length]);
+        if (_step > 0) BeginSnapshot(address, id);
+    }
+
+    // ---- Arrivée en cours de course (contrat-participants.md, section 3).
+    private ServerTrack? _snapshotTrack;
+    private readonly ServerTrack.SnapshotCursor[] _snapshots = new ServerTrack.SnapshotCursor[SimulatedNetwork.MaxClients];
+    private readonly bool[] _snapshotActive = new bool[SimulatedNetwork.MaxClients];
+
+    /// <summary>Morceaux de piste envoyés aux arrivées en cours de course, depuis la construction.</summary>
+    public long SnapshotMessages { get; private set; }
+
+    /// <summary>Plus grand nombre de messages de cellules (balayage et instantanés) envoyés en un pas.</summary>
+    public int MaxCellMessagesInStep { get; private set; }
+
+    // The arrival gets, in this order, the cars present (descriptions and last states), the standings, then the track in chunks over the following steps.
+    private void BeginSnapshot(ParticipantId address, int id)
+    {
+        int slot = address.Value - JoinPayloads.FirstAddress;
+        if ((uint)slot >= (uint)_snapshots.Length) return;
+        _late[id] = !_introduced[id];
+        _hasDescription[id] &= !_late[id];
+        ai?.PostDescriptions(Connection, _step, address);
+        for (int other = 0; other < ParticipantId.MaxParticipants; other++)
+        {
+            if (other == id || !_introduced[other] || !_hasDescription[other]) continue;
+            ParticipantId from = new((byte)other);
+            Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, address, _step, 0, 0), RaceEventKind.Joined, from, 1));
+            Connection.Post(_description[other] with { Header = new MessageHeader(from, address, _description[other].Header.EmitStep, 0, 0) });
+        }
+        ai?.PostStates(Connection, _step, address);
+        for (int other = 0; other < ParticipantId.MaxParticipants; other++)
+        {
+            if (other == id || !_introduced[other] || !_hasState[other]) continue;
+            Connection.Post(_state[other] with { Header = new MessageHeader(new ParticipantId((byte)other), address, _state[other].Header.EmitStep, 0, 0) });
+        }
+        Director.SendStandings(Connection, _step, address);
+        _snapshots[slot] = default;
+        _snapshotActive[slot] = _snapshotTrack is not null;
+    }
+
+    // Sends the chunks of the track of the arrivals, at most <paramref name="budget"/> messages in all this step.
+    private int ServeSnapshots(long step, int budget)
+    {
+        int total = 0;
+        if (_snapshotTrack is not { } track) return 0;
+        for (int slot = 0; slot < _snapshots.Length && total < budget; slot++)
+        {
+            if (!_snapshotActive[slot]) continue;
+            int before = _snapshots[slot].Messages;
+            track.SendSnapshot(Connection, new ParticipantId((byte)(JoinPayloads.FirstAddress + slot)), step, ref _snapshots[slot], budget - total);
+            int sent = _snapshots[slot].Messages - before;
+            total += sent;
+            SnapshotMessages += sent;
+            if (_snapshots[slot].Done) _snapshotActive[slot] = false;
+        }
+        return total;
     }
 
     // Plus petit identifiant humain libre : 0, puis au-dessus des IA.

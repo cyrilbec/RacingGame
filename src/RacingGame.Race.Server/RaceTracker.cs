@@ -165,6 +165,9 @@ internal sealed class RaceTracker
         return true;
     }
 
+    /// <summary>Le participant n'aura pas de pénalité de départ anticipé (il arrive en cours de course).</summary>
+    public void ExemptFalseStart(int participant) => _falseStart[participant] = true;
+
     /// <summary>Limites de piste : compte les pas hors piste ; au retour sur la piste, rend le total d'avertissements si la sortie a duré au moins <paramref name="minSteps"/> pas, sinon 0.</summary>
     public int UpdateLimits(int participant, int minSteps)
     {

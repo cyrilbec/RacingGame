@@ -80,7 +80,25 @@ public sealed class TrackEffectsApplier
     {
         if (_journalReader is null || Discard) return;
         if (message.Kind == PayloadKind.TrackJournals) ApplyJournals(in message, payload);
-        else if (message.Kind == PayloadKind.TrackCells) ApplyCells(in message, payload);
+        else if (message.Kind == PayloadKind.TrackCells)
+        {
+            ApplyCells(in message, payload);
+            // The last chunk of the snapshot of the track has a negative step (the one in the bytes: the header step is shifted by the clock).
+            if (payload.Length >= 8 && System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(payload) < 0) { SnapshotComplete = true; SnapshotChunks++; }
+            else if (!SnapshotComplete) SnapshotChunks++;
+        }
+    }
+
+    /// <summary>Vrai quand le dernier morceau de l'instantané de la piste a été appliqué (arrivée en cours de course).</summary>
+    public bool SnapshotComplete { get; internal set; }
+
+    /// <summary>Morceaux de cellules reçus jusqu'au dernier morceau de l'instantané compris.</summary>
+    public long SnapshotChunks { get; private set; }
+
+    internal void ResetSnapshot()
+    {
+        SnapshotComplete = false;
+        SnapshotChunks = 0;
     }
 
     private void ApplyJournals(in PayloadMessage message, ReadOnlySpan<byte> payload)

@@ -98,7 +98,8 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
     }
     public void OnRaceEvent(in RaceEventMessage message)
     {
-        RaceEventMessage copy = message with { Header = In(message.Header) };
+        // Le pas de fin d'une voiture sans contact est un pas du serveur : la session le lit en pas locaux.
+        RaceEventMessage copy = message with { Header = In(message.Header), Value = message.Kind == RaceEventKind.Ghosted ? (int)(message.Value - Shift) : message.Value };
         _sink!.OnRaceEvent(in copy);
     }
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);

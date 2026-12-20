@@ -25,6 +25,9 @@ public static class TrackPayloads
     /// <summary>Cellules qu'un message porte au plus.</summary>
     public const int MaxCellsPerMessage = (PayloadMessage.MaxPayloadBytes - CellsHeaderBytes) / WaterCellBytes;
 
+    /// <summary>Cellules de gomme qu'un message porte au plus.</summary>
+    public const int MaxRubberCellsPerMessage = (PayloadMessage.MaxPayloadBytes - CellsHeaderBytes) / RubberCellBytes;
+
     /// <summary>Plus grand nombre de passes ou d'entrées de gomme d'un bloc de voiture ; dimensionne les journaux du lecteur.</summary>
     public const int MaxPassesPerBlock = (PayloadMessage.MaxPayloadBytes - JournalHeaderBytes - CarBlockBytes) / PassBytes;
     public const int MaxRubberPerBlock = (PayloadMessage.MaxPayloadBytes - JournalHeaderBytes - CarBlockBytes) / RubberEntryBytes;
@@ -218,6 +221,13 @@ public sealed class TrackCellsBuilder
         PayloadWriter writer = new(_buffer.AsSpan(TrackPayloads.CellsHeaderBytes + _count * TrackPayloads.WaterCellBytes));
         writer.WriteInt32(index); writer.WriteSingle(cell.DepthMeters);
         _count++;
+    }
+
+    /// <summary>Les octets du message même sans cellule (le dernier morceau d'un instantané de la piste, repéré par son <c>Step</c> négatif).</summary>
+    public ReadOnlySpan<byte> FinishAlways()
+    {
+        BinaryPrimitives.WriteInt32LittleEndian(_buffer.AsSpan(9, 4), _count);
+        return _buffer.AsSpan(0, TrackPayloads.CellsHeaderBytes + _count * CellBytes);
     }
 
     /// <summary>Les octets du message ; vide (longueur 0) s'il n'y a aucune cellule.</summary>
