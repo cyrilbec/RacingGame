@@ -6,7 +6,7 @@ namespace RacingGame.Race.Protocol;
 /// </summary>
 public sealed class InMemoryRaceLink
 {
-    private enum Kind : byte { Description, State, Contact, TrackEffects, Event }
+    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings }
 
     private sealed class Ring<T> where T : struct, IRaceMessage
     {
@@ -42,6 +42,7 @@ public sealed class InMemoryRaceLink
         private readonly Ring<ContactMessage> _contacts;
         private readonly Ring<TrackEffectsMessage> _effects;
         private readonly Ring<RaceEventMessage> _events;
+        private readonly Ring<StandingsMessage> _standings;
         private readonly Kind[] _order;
         private int _orderHead, _orderCount;
         private uint _sequence;
@@ -53,6 +54,7 @@ public sealed class InMemoryRaceLink
             _contacts = new(capacity);
             _effects = new(capacity);
             _events = new(capacity);
+            _standings = new(capacity);
             _order = new Kind[capacity];
         }
 
@@ -113,6 +115,13 @@ public sealed class InMemoryRaceLink
             Commit(Kind.Event);
         }
 
+        public void Post(in StandingsMessage m, int latency)
+        {
+            if (!Reserve(_standings.IsFull)) return;
+            _standings.TryEnqueue(m with { Header = Stamp(m.Header, latency) });
+            Commit(Kind.Standings);
+        }
+
         public int Drain(long step, IRaceMessageSink sink)
         {
             int delivered = 0;
@@ -141,6 +150,11 @@ public sealed class InMemoryRaceLink
                         sink.OnTrackEffects(in _effects.Peek());
                         _effects.Pop();
                         break;
+                    case Kind.Standings:
+                        if (_standings.Peek().Header.DeliverAtStep > step) return delivered;
+                        sink.OnStandings(in _standings.Peek());
+                        _standings.Pop();
+                        break;
                     default:
                         if (_events.Peek().Header.DeliverAtStep > step) return delivered;
                         sink.OnRaceEvent(in _events.Peek());
@@ -165,6 +179,7 @@ public sealed class InMemoryRaceLink
         public void Post(in ContactMessage message) => outgoing.Post(in message, LatencySteps);
         public void Post(in TrackEffectsMessage message) => outgoing.Post(in message, LatencySteps);
         public void Post(in RaceEventMessage message) => outgoing.Post(in message, LatencySteps);
+        public void Post(in StandingsMessage message) => outgoing.Post(in message, LatencySteps);
         public int Drain(long step, IRaceMessageSink sink) => incoming.Drain(step, sink);
     }
 

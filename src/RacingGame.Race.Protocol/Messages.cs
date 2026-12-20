@@ -82,6 +82,8 @@ public interface IRaceMessageSink
     void OnContact(in ContactMessage message);
     void OnTrackEffects(in TrackEffectsMessage message);
     void OnRaceEvent(in RaceEventMessage message);
+    /// <summary>Classement de la course ; ignoré par défaut. Le receveur qui le lit rend le créneau au pool du serveur.</summary>
+    void OnStandings(in StandingsMessage message) { }
 }
 
 public interface IRaceConnection
@@ -93,6 +95,7 @@ public interface IRaceConnection
     void Post(in ContactMessage message);
     void Post(in TrackEffectsMessage message);
     void Post(in RaceEventMessage message);
+    void Post(in StandingsMessage message);
     /// <summary>Livre au sink les messages dont <c>DeliverAtStep</c> ≤ <paramref name="step"/>, dans l'ordre d'émission ; rend leur nombre.</summary>
     int Drain(long step, IRaceMessageSink sink);
     /// <summary>Messages émis par cette extrémité et ignorés faute de place.</summary>

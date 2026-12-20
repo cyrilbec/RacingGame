@@ -65,6 +65,7 @@ public sealed class ReplayRaceConnection : IRaceConnection
     public void Post(in ContactMessage message) { }
     public void Post(in TrackEffectsMessage message) { }
     public void Post(in RaceEventMessage message) { }
+    public void Post(in StandingsMessage message) { }
 
     public int Drain(long step, IRaceMessageSink sink)
     {

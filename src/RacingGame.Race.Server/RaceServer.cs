@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Race.Protocol;
 using RacingGame.Session.Race;
 
@@ -88,13 +89,36 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         Connection.Drain(step, this);
         EnsureEffects();
         ai?.Advance(step);
+        ObserveCars();
         Director.OnStep(Connection, step);
         ai?.PostStates(Connection, step);
         FlushTrackEffects(step);
     }
 
+    /// <summary>Pool des classements du directeur ; null en partie libre.</summary>
+    public StandingsPool? Standings => Director.Standings;
+
+    private Vector2 _playerPosition;
+    private bool _playerSeen;
+
+    // The poses the director tracks: the cars as the step left them (what PostStates publishes), the player as last received.
+    private void ObserveCars()
+    {
+        if (Director.Laps == 0) return;
+        if (ai is not null)
+        {
+            for (int i = 0; i < ai.Count; i++)
+            {
+                System.Numerics.Vector3 p = ai.World.Result(i).State.PositionMeters;
+                Director.Observe(i + 1, new Vector2(p.X, p.Y));
+            }
+        }
+        if (_playerSeen) Director.Observe(0, _playerPosition);
+    }
+
     public void Reset(long attempt)
     {
+        _playerSeen = false;
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
@@ -124,7 +148,10 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     public void OnCarState(in CarStateMessage message)
     {
-        if (message.Car.Value == 0) LastPlayerStep = message.Header.EmitStep;
+        if (message.Car.Value != 0) return;
+        LastPlayerStep = message.Header.EmitStep;
+        _playerPosition = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
+        _playerSeen = true;
     }
 
     // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.
