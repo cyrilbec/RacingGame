@@ -27,6 +27,8 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - Prompt 01 : `SimulatedNetwork` prend `int rateHz` (et non `SimulationRate`, dans `Session`) ; les suivants passent `rate.FrequencyHz`.
 - Prompt 01 : un tas par sens émetteur vers destinataire ; seul état global, la séquence d'émission (ordre à égalité d'échéance).
 - Prompt 01 : `Drain` fusionne les sens entrants par `(deliver, séquence)` ; en `Bypass`, détection d'états périmés désactivée.
+- Prompt 03 : `ClockSync` au § 5 révisé ; pings à Hz/10, moyenne des 4 plus petits rtt, synchronisation après 20 Pong ; `ClockedConnection` décale les pas, branché dans `NetworkRig`.
+- Prompt 03 : erreur d'horloge max mesurée 5 pas (seuil 8) à ±200 ppm sur 30 min.
 - Prompt 02 : en mode distant, la session se présente à chaque Reset ; le serveur ne relaie un humain que s'il s'est présenté (solo sans message en plus).
 - Prompt 02 : `NetworkRig` prend un StageId (`oval` synthétique ou circuit) ; terrain plat lève NotSupported jusqu'au prompt 08 ; `StepOffset = 0`, à brancher au prompt 03.
 
@@ -34,7 +36,7 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 
 - [Prompt 01 — Transport simulé : latence, gigue, pertes](prompt-01.md) — Fait
 - [Prompt 02 — Serveur autonome et banc à deux clients](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Horloge : synchronisation et correction de cadence](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Horloge : synchronisation et correction de cadence](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Prédiction des voitures distantes et réseau simulé en jeu](prompt-04.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 05 — Historique du joueur et rollback immédiat](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Rollback étalé sur un thread de travail](prompt-06.md) — À faire — dépend de 05
