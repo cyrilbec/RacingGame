@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 7;
+    public const int CurrentFormatVersion = 8;
     /// <summary>Plus ancienne version encore lue : la 3, sans signature du mode de calcul (lue <c>legacy</c>).</summary>
     public const int OldestReadableFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
@@ -326,7 +326,9 @@ public sealed class ReplayFile
             // Le sillage du joueur est la cinquième section, présente dès qu'une des quatre autres l'est (une course seule n'en a que quatre, vides).
             bool hybridRace = !participants.IsEmpty || !states.IsEmpty || !contacts.IsEmpty || !effects.IsEmpty;
             ReadOnlySpan<byte> wakes = hybridRace ? r.Take(r.Int7Bit()) : default;
-            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, wakes, hz);
+            // Format 8 : la section des corrections du joueur (bascules du rollback) suit toujours.
+            ReadOnlySpan<byte> corrections = version >= 8 ? r.Take(r.Int7Bit()) : default;
+            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, wakes, corrections, hz);
         }
         if (!r.AtEnd) throw Inconsistent("octets en trop après les commandes");
         return new ReplayFile(header, new VehicleSpawn(spawnPosition, spawnOrientation, spawnGear), commands) { Hybrid = hybrid };

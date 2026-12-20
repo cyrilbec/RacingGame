@@ -77,6 +77,11 @@ internal sealed class PlayerRollback : IDisposable
     public long SpreadSwitches { get; private set; }
     public long LagSum { get; private set; }
     public long LagMax { get; private set; }
+    /// <summary>Pas de la dernière bascule (0 si aucune) et, si la copie a rejoué au moins un pas, sa pose de fin du pas précédent (sur la ligne corrigée).</summary>
+    public long LastSwitchStep { get; private set; }
+    public bool SwitchHasPose { get; private set; }
+    public Vector3 SwitchPosition => _run!.LastPosition;
+    public Quaternion SwitchOrientation => _run!.LastOrientation;
 
     /// <summary>Oublie l'historique, les corrections reçues et celles en cours d'étalement (nouvelle tentative).</summary>
     public void Reset()
@@ -87,6 +92,7 @@ internal sealed class PlayerRollback : IDisposable
             worker.WaitParked(TimeSpan.FromMilliseconds(200));
         }
         _incomingCount = 0;
+        LastSwitchStep = 0;
         Array.Clear(_spread);
         _history?.Reset();
     }
@@ -141,6 +147,7 @@ internal sealed class PlayerRollback : IDisposable
         if (batch > 0 && !needsJob)
         {
             if (start < step) Resimulate(start, step);
+            SwitchHasPose = start < step;
             FinishSwitch(h, step);
             Immediate++;
         }
@@ -149,6 +156,7 @@ internal sealed class PlayerRollback : IDisposable
             _run!.CopyState(_scratch!);
             _player.LoadState(_scratch!);
             _worker.Cancel();
+            SwitchHasPose = true;
             FinishSwitch(h, step);
             long lag = step - _jobReceivedAt;
             SpreadSwitches++;
@@ -238,6 +246,7 @@ internal sealed class PlayerRollback : IDisposable
         _player.WritePendingContact(in pending);
         history.PendingOf(step) = pending;
         _player.SaveState(history.StateOf(step));
+        LastSwitchStep = step;
         Switches++;
     }
 }

@@ -264,6 +264,7 @@ public sealed partial class PhysicsSession(
         Attempt = nextAttempt;
         _tick = 0;
         _rollback?.Reset();
+        ResetRollbackPresentation();
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
         _shiftAnnounced = false;
@@ -362,7 +363,10 @@ public sealed partial class PhysicsSession(
             commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
+        _smoother?.Advance();
         _rollback?.BeginStep(nextTick, in command);
+        if (_rollback is not null) OnRollbackStep(nextTick);
+        if (_replayCorrections.Length > 0) ReplayCorrection(nextTick);
         if (_stepSource is { } lightSource)
             _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
                 : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
@@ -420,6 +424,7 @@ public sealed partial class PhysicsSession(
         ForceFeedbackOutput torque = _playerStep.ForceFeedback.GetValueOrDefault();
         SteeringTorqueSample instant = SteeringTorqueSample.From(in torque, Attempt, _tick, 0,
             lockExcess, command.SteeringWheelAngleRad);
+        if (_smoother is not null) instant = SmoothTorque(in instant);
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)
         {
@@ -434,6 +439,7 @@ public sealed partial class PhysicsSession(
         StageStatus stage = _stage?.Advance(new StageSample(_playerStep.State.PositionMeters, time)) ?? default;
         if (!publishSteering) return default;
         VehicleFrame frame = ReadPlayerFrame();
+        if (_smoother is not null) frame = _smoother.Apply(in frame);
         if (_wipers is { } publishedWipers)
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
         if (_hoodMount is { } publishedHood)

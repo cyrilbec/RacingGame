@@ -17,7 +17,7 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 7)
+## Format du fichier (version 8)
 
 Tous les entiers sont en petit-boutiste.
 
@@ -40,7 +40,7 @@ Une commande est représentée par douze mots de 32 bits (volant, accélérateur
 
 Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas) pèse environ 53 Ko, un tour d'Imola (63 082 pas, 157 s) environ 300 Ko. Un flux de 160 000 pas qui varient à chaque pas fait environ 0,9 Mo avec des signaux lisses et 2,8 Mo avec des flottants aléatoires (pire cas) ; le scénario impose moins de 4 Mo.
 
-### Sections hybrides (version 7)
+### Sections hybrides (version 7) et corrections (version 8)
 
 La charge utile v7 est celle de la v6 suivie de quatre sections (cinq pour une course hybride), chacune précédée de sa longueur (entier 7 bits) ; vides pour une course solo (`ReplayFile.Hybrid` nul, aussi pour les v3 à v6). Entiers en LEB128, signés en zigzag.
 
@@ -60,7 +60,7 @@ L'enregistrement (`HybridReplayRecorder`, branché par `PhysicsSession.HybridRec
 
 ### Lecture et fichiers invalides
 
-Les versions 3 à 7 sont lues (la 7 ajoute les sections hybrides décrites plus bas ; la 5 ajoute les commandes de push-to-pass et d'hybride, la 6 la livrée du joueur : `ReplayHeader.LiveryId`, présentation seulement, vide avant la 6, ce qui donne la livrée par défaut ; le rejeu la réapplique au véhicule). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 7.
+Les versions 3 à 8 sont lues (la 8 ajoute une dernière section, toujours présente, les bascules du rollback du joueur (réseau simulé, plan 138) : nombre d'entrées, puis par entrée l'écart de pas, la longueur et l'état du solveur du joueur après la bascule, rechargé au début de ce pas à la lecture ; vide hors réseau simulé ; la 7 ajoute les sections hybrides décrites plus bas ; la 5 ajoute les commandes de push-to-pass et d'hybride, la 6 la livrée du joueur : `ReplayHeader.LiveryId`, présentation seulement, vide avant la 6, ce qui donne la livrée par défaut ; le rejeu la réapplique au véhicule). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 8.
 
 `ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 

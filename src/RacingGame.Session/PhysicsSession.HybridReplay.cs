@@ -24,6 +24,7 @@ public sealed partial class PhysicsSession
         if (_connection is not ReplayRaceConnection || _remote is null)
             throw new InvalidOperationException("A hybrid replay needs ConfigureRace with a ReplayRaceConnection.");
         _hybridReplay = data ?? throw new ArgumentNullException(nameof(data));
+        ConfigureCorrectionReplay(data.Corrections);
         _playerSimulator = solver as VehicleSimulator;
         _remote.ReplayMode = true;
         RestartHybridReplay();

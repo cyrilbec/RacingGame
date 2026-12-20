@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -17,6 +18,10 @@ internal sealed class ShadowRun(VehicleSimulator shadow, PlayerHistory history, 
     private readonly RubberDepositJournal _rubberJournal = new(JournalCapacity);
     private readonly WheelVolumeJournal _waterJournal = new(JournalCapacity);
     private long _passStart;
+
+    /// <summary>Pose de la copie à la fin du dernier pas rejoué (celle de la ligne corrigée, au pas qui précède la bascule).</summary>
+    public Vector3 LastPosition { get; private set; }
+    public Quaternion LastOrientation { get; private set; } = Quaternion.Identity;
 
     /// <summary>Météo des pneus : ces deux valeurs ne sont pas dans l'état du solveur.</summary>
     public WeatherTimeline? TireWeather { get; set; }
@@ -50,7 +55,10 @@ internal sealed class ShadowRun(VehicleSimulator shadow, PlayerHistory history, 
         shadow.WritePendingContact(in pending);
         history.PendingOf(step) = pending;
         shadow.SaveState(history.StateOf(step));
-        shadow.Advance(dt, in history.InputsOf(step));
+        VehicleStepResult result = shadow.Advance(dt, in history.InputsOf(step));
+        // Pose de la fin du pas, lue par le thread de simulation après l'accusé du thread de travail (CompletedStep, Volatile).
+        LastPosition = result.State.PositionMeters;
+        LastOrientation = result.State.Orientation;
         _rubberJournal.Clear();
         _waterJournal.Clear();
     }

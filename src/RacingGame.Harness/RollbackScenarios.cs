@@ -46,12 +46,12 @@ public static class RollbackScenarios
     }
 
     /// <summary>Session du joueur seul, remise à zéro ; le rollback est composé (conditions de référence).</summary>
-    internal static (PhysicsSession Session, VehicleSimulator Player) Compose(int hz)
+    internal static (PhysicsSession Session, VehicleSimulator Player) Compose(int hz, bool withRollback = true)
     {
         var (configuration, specs, stage) = Assets.Value;
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: new OpenLoopDriver(hz), Network: NetworkConditions.Reference));
-        if (!composed.Session.HasRollback) throw new InvalidOperationException("Rollback : le rollback n'est pas composé.");
+            DriverOverride: new OpenLoopDriver(hz), Network: withRollback ? NetworkConditions.Reference : NetworkConditions.None));
+        if (withRollback && !composed.Session.HasRollback) throw new InvalidOperationException("Rollback : le rollback n'est pas composé.");
         composed.Session.Reset(composed.Spawn);
         return (composed.Session, (VehicleSimulator)composed.Solver);
     }

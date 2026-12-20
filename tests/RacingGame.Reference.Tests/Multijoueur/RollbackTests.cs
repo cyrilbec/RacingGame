@@ -105,4 +105,42 @@ public sealed class RollbackTests(ITestOutputHelper output)
         Assert.True(r.AliveBefore);
         Assert.False(r.AliveAfter);
     }
+
+    [Theory(DisplayName = "décalage de pose : un saut de 0,5 m vaut 0,5·e^−1 m 100 ms plus tard ; au-delà de 2 m, pas de décalage")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void PoseShiftDecays(int hz)
+    {
+        var (jump, largeSmoothed) = RollbackLissageScenarios.PoseDecay(hz);
+        output.WriteLine($"{hz} Hz : attendu {jump.Expected:F5} m, mesuré {jump.Measured:F5} m");
+        Assert.InRange(jump.Measured, jump.Expected * .995f, jump.Expected * 1.005f);
+        Assert.False(largeSmoothed);
+    }
+
+    [Theory(DisplayName = "rampe du couple : |ΔT_pub − ΔT_phys| ≤ 1,2 N·m sur toute fenêtre de 10 ms, couple publié continu à la bascule")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void TorqueRampIsBounded(int hz)
+    {
+        RollbackLissageScenarios.TorqueResult r = RollbackLissageScenarios.Torque(hz, 200);
+        output.WriteLine($"{hz} Hz, D = {r.Depth} : bascule au pas {r.SwitchStep}, fenêtre max {r.MaxWindowNm:F3} N·m (limite {r.LimitNm:F2}), saut publié {r.SwitchStepJumpNm:F3} N·m, "
+            + $"saut physique {r.PhysicalJumpNm:F3} N·m, décalage de pose {r.PoseShiftMeters:F4} m puis {r.PoseShiftAfter100msMeters:F4} m 100 ms plus tard");
+        Assert.NotEqual(0, r.SwitchStep);
+        Assert.True(r.MaxWindowNm <= r.LimitNm + 1e-3f, $"fenêtre de 10 ms à {r.MaxWindowNm} N·m (limite {r.LimitNm})");
+        Assert.True(r.SwitchStepJumpNm <= r.LimitNm, $"saut du couple publié à la bascule : {r.SwitchStepJumpNm} N·m");
+    }
+
+    [Theory(DisplayName = "replay format 8 : la course avec rollback, écrite puis relue, se rejoue avec le même solveur à chaque pas")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void ReplayWithRollbacksIsIdentical(int hz)
+    {
+        RollbackLissageScenarios.ReplayResult r = RollbackLissageScenarios.Replay(hz, 200);
+        output.WriteLine($"{hz} Hz, D = {r.Depth} : bascule au pas {r.SwitchStep}, {r.Steps} pas, corrections enregistrées {r.Corrections} lues {r.CorrectionsRead}, "
+            + $"fichier {r.FileBytes} octets, format {r.FormatVersion}, premier écart {r.FirstMismatchStep}");
+        Assert.Equal(8, r.FormatVersion);
+        Assert.Equal(1, r.Corrections);
+        Assert.Equal(1, r.CorrectionsRead);
+        Assert.Equal(-1, r.FirstMismatchStep);
+    }
 }
