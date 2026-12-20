@@ -34,6 +34,8 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 
 - Prompt 04 : `Director.Observe(i, pos, vitesse, partHorsPiste)` ; longueur d'un tour = `RaceDirector.LapLength` (Finish − Start si les repères coïncident, sinon `Road.Length`) ; le scénario `CourseTroisToursScenarios.Run` (prise sur la connexion `Tap`, pilote du joueur retenu jusqu'à `Gate.Released`) est la référence, aucun seuil à changer.
 - Prompt 04 : la course de trois tours dure environ 7 min de temps réel pour la suite `CourseTroisTours` (≈ 3 min), et un fil de simulation sans allocation exige un stockage de référence préalloué dans `StageTiming`.
+- Prompt 05 : `PublishedStep.Race` (`RaceStatus`, `Initial`, `SameAs`) est tenu par `RaceStatusTracker` (`RemoteCarSet.Race`, rendu des créneaux, `Discard` et `Reset` dans `ResetCars`). Les événements du joueur donnent les marques « Last… », et `LightsOut` donne `GreenStep`.
+- Prompt 05 : `RaceHudComposer(opponents, stepsPerSecond).Compose(status, standingsEnabled)` expose des propriétés (`Position`, `Lap`, `GapAhead`, `Penalty`, `Banner`, `BannerColor`, `Lights*`, `Standings*`, `StandingsLine(i)`, `StandingsHighlight`), à copier dans `view.Race` au prompt 06. `HudPublisher` l'appelle déjà et expose `RaceHud` et `StandingsVisible`.
 
 ## Prompts
 
@@ -41,7 +43,7 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - [Prompt 02 — Format, phases, feux et retenue des IA](prompt-02.md) — Fait
 - [Prompt 03 — Progression, tours, arrivée et classement](prompt-03.md) — Fait
 - [Prompt 04 — Pénalités, drapeaux et course de trois tours](prompt-04.md) — Fait
-- [Prompt 05 — Statut de course dans la session et textes du HUD](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Statut de course dans la session et textes du HUD](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Affichage de la course dans les deux clients](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Fantôme : trace, fichier et lecture dans l'hôte](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Fantôme : rendu translucide dans les deux clients](prompt-08.md) — À faire — dépend de 07 — essai en jeu
