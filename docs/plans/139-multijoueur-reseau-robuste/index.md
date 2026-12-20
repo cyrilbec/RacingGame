@@ -24,9 +24,13 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 
 ## Acquis
 
+- Prompt 01 : `IRaceConnection.Post(in PayloadMessage, ReadOnlySpan<byte>)` et `IRaceMessageSink.OnPayload` existent. `PayloadArena` rend les emplacements dans n'importe quel ordre, `PayloadMessage.MaxPayloadBytes` = 65 536, arène par défaut 8 Mio allouée à la première charge utile.
+- Prompt 01 : `RaceDirector.SerializeStandings` est posé par `ComposeDirector` (réseau) et par `NetworkRig`. `StandingsTable.SerializedBytes` = 854 (22 octets d'en-tête + 32 × 26). `NetworkRigSetup.RaceLaps` et `DeuxClientsScenarios.EnCourse` servent de banc de classement.
+- Prompt 01 : en course, le banc a un one-shot de 128 octets sur le client 2 à 9,04 s, préexistant et non lié aux charges utiles. À surveiller si un prompt suivant impose 0 octet en course.
+
 ## Prompts
 
-- [Prompt 01 — Messages à charge utile et classement sérialisé](prompt-01.md) — À faire
+- [Prompt 01 — Messages à charge utile et classement sérialisé](prompt-01.md) — Fait
 - [Prompt 02 — Piste du serveur, journaux des clients et cellules qui font foi](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Mode en pipeline du monde des IA](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Poignée de main, clé de partie et jeton](prompt-04.md) — À faire — dépend de 01
