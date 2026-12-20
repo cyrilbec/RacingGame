@@ -2,158 +2,14 @@ using System.Diagnostics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Session;
+namespace RacingGame.Session.Race;
 
-/// <summary>Opponent workers: clusters, execution order, water journal and worker threads.</summary>
-public sealed partial class PhysicsSession
+public sealed partial class CarWorld
 {
-    // Planification à 550 Hz des adversaires du mode nouveau (C2) ; null tant qu'aucun adversaire n'en est : la session est alors celle d'avant.
-    private OpponentScheduler? _scheduler;
-
-    /// <summary>Planification des adversaires du mode nouveau, null sans eux (contrôles).</summary>
-    internal OpponentScheduler? Scheduler => _scheduler;
-
-    private void ScheduleIfNewMode(IVehicleSimulation opponentSolver, int index)
-    {
-        if (opponentSolver is IPhysicsModelSource { PhysicsModelRevision: > PhysicsModelRevision.Historical })
-            (_scheduler ??= new OpponentScheduler(Rate.FrequencyHz, MaxOpponents)).Schedule(index);
-        // Phase de la sous-cadence thermique : indice de grille (le joueur est 0) modulo N (C2). Le joueur garde la phase 0.
-        if (opponentSolver is ITireAmbientReceiver receiver) receiver.SetTireSubRatePhase(index + 1, Rate.FrequencyHz);
-    }
-
-    // Un adversaire du mode nouveau garde son dernier état publié entre deux de ses pas : il se relit du solveur restauré.
-    private void RefreshScheduledOpponents()
-    {
-        for (int i = 0; i < _opponentCount; i++)
-            if (_scheduler?.IsScheduled(i) == true && _opponentStepSources[i] is { } stepSource)
-            {
-                VehicleFrame frame = stepSource.ReadFrame();
-                _opponentResults[i] = VehicleStepResult.From(in frame);
-            }
-    }
-
-    private int _opponentWorkers;
-    private long _parallelOpponentSteps, _serialOpponentSteps;
-
-    // Clusters. Buffers allocated by the first AddOpponent; R and K derived once by the Configure* calls.
-    private WheelFootprint[] _footprints = [];
-    private float[] _opponentSpeeds = [];
-    // _clusterEnd[c] = end, in _opponentOrder, of cluster c; cluster c starts where cluster c - 1 ends.
-    private int[] _clusterOf = [], _opponentOrder = [], _clusterEnd = [];
-    private int _clusterCount;
-    private WheelVolumeJournal[] _opponentJournals = [];
-    private float _clusterReachMeters, _clusterCurvatureFactor = 1f;
-    // Footprints are read after each step for the next one: unusable after a Reset or a LoadState (the cars have moved).
-    private bool _footprintsStale = true;
-
-    /// <summary>0 keeps the serial path. Call before the first <see cref="Reset"/> (which creates the threads), never during a batch.</summary>
-    public void ConfigureOpponentWorkers(int workers) { _opponentWorkers = Math.Max(0, workers); _footprintsStale = true; }
-
-    /// <summary>Default composition: half the logical processors minus two (the simulation, the force feedback and the main thread), at most 6; none below 4 opponents.</summary>
-    public static int DefaultOpponentWorkers(int opponents) =>
-        opponents < 4 ? 0 : Math.Clamp(Environment.ProcessorCount / 2 - 2, 0, 6);
-
-    /// <summary>Opponent steps done in parallel since construction.</summary>
-    public long ParallelOpponentSteps => _parallelOpponentSteps;
-
-    /// <summary>Opponent steps done serially since construction.</summary>
-    public long SerialOpponentSteps => _serialOpponentSteps;
-
-    private void AllocateOpponentBuffers()
-    {
-        _footprints = new WheelFootprint[MaxOpponents];
-        _opponentSpeeds = new float[MaxOpponents];
-        _clusterOf = new int[MaxOpponents];
-        _opponentOrder = new int[MaxOpponents];
-        _clusterEnd = new int[MaxOpponents + 1];
-        _faultFields = new string?[MaxOpponents];
-        _faultExceptions = new Exception?[MaxOpponents];
-        _opponentJournals = new WheelVolumeJournal[MaxOpponents];
-        for (int i = 0; i < MaxOpponents; i++) _opponentJournals[i] = new WheelVolumeJournal();
-    }
-
-    /// <summary>
-    /// R = max of the access reaches of the rubber and water grids, K = 1 + (half width + R)·κmax with κmax the largest route curvature
-    /// (the road coordinates stretch in a bend): computed once, at configuration.
-    /// </summary>
-    private void RefreshClusterGeometry()
-    {
-        float reach = 0f, half = 0f;
-        RoadAlignment? road = null;
-        if (_trackRubber is { } rubber) { reach = rubber.AccessReachMeters; half = rubber.Grid.HalfWidthMeters; road = rubber.Road; }
-        if (_trackWater is { } water)
-        {
-            reach = MathF.Max(reach, water.AccessReachMeters);
-            half = MathF.Max(half, water.Layout.HalfWidthMeters);
-            road ??= water.Road;
-        }
-        float maxCurvature = 0f;
-        if (road is not null)
-            for (int i = 0; i < road.Frames.Count; i++) maxCurvature = MathF.Max(maxCurvature, MathF.Abs(road.Frames[i].Curvature));
-        _clusterReachMeters = reach;
-        _clusterCurvatureFactor = 1f + (half + reach) * maxCurvature;
-    }
-
-    /// <summary>
-    /// Fills <see cref="_opponentOrder"/>: opponents by index when no cluster applies (no worker, a shared track the sources read or
-    /// calibrate on, or stale footprints), else cluster by cluster and by index inside a cluster. Equal to the index order for the
-    /// state of the grids because two clusters share no cell. Returns true for the index order.
-    /// </summary>
-    private bool BuildOpponentOrder()
-    {
-        int count = _opponentCount;
-        bool grids = _trackRubber is not null || _trackWater is not null;
-        bool clustered = _opponentWorkers > 0 && (!grids || !_footprintsStale) && _trackRubber?.DepositObserved is null;
-        for (int i = 0; clustered && i < count; i++) clustered = !_opponentSources[i].ReadsSharedTrackState;
-        int clusters = 1;
-        if (clustered && grids)
-        {
-            for (int i = 0; i < count; i++) _opponentSpeeds[i] = _opponentResults[i].State.LinearVelocityMps.Length();
-            clusters = OpponentClusters.Build(_footprints.AsSpan(0, count), _opponentSpeeds.AsSpan(0, count), _clusterReachMeters,
-                _clusterCurvatureFactor, Rate.StepDeltaSeconds, sharedTrack: true, _clusterOf.AsSpan(0, count));
-        }
-        else if (clustered)
-        {
-            // No shared rubber or water: nothing couples the cars, one cluster each.
-            clusters = count;
-            for (int i = 0; i < count; i++) _clusterOf[i] = i;
-        }
-        _clusterCount = clusters;
-        if (!clustered || clusters <= 1)
-        {
-            for (int i = 0; i < count; i++) _opponentOrder[i] = i;
-            return true;
-        }
-        // Stable counting sort on the cluster number: clusters by smallest index, indices increasing inside a cluster.
-        Span<int> end = _clusterEnd.AsSpan(0, clusters + 1);
-        end.Clear();
-        for (int i = 0; i < count; i++) end[_clusterOf[i] + 1]++;
-        for (int c = 0; c < clusters; c++) end[c + 1] += end[c];
-        // Here end[c] is the start of cluster c; filling advances it to the end of cluster c.
-        for (int i = 0; i < count; i++) _opponentOrder[end[_clusterOf[i]]++] = i;
-        return false;
-    }
-
-    private void ResolveCarContacts() =>
-        CarContactCount += CarContactSolver.Resolve(_bodies, _boundCenters, _boundRadii, _opponentCount + 1);
-
-    private OpponentStates CollectOpponents()
-    {
-        OpponentStates states = default;
-        for (int i = 0; i < _opponentCount; i++) states[i] = OpponentState.From(in _opponentResults[i]);
-        return states;
-    }
-    /// <summary>Reads the footprint of opponent <paramref name="i"/> after its step; a solver without it forces the serial order.</summary>
-    private void ReadOpponentFootprint(int i)
-    {
-        if (_opponentStepSources[i] is { } source) source.ReadFootprint(out _footprints[i]);
-        else _footprints[i] = new WheelFootprint { OffGrid = true };
-    }
-
     /// <summary>Steps the opponents with the same observation as the player (same step, same assist track): by index, or by cluster on the workers.</summary>
     private void AdvanceOpponents(long tick)
     {
-        DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
+        DriverStep step = new(tick, rate.StepDeltaSeconds, _attempt);
         bool byIndex = BuildOpponentOrder();
         // The water volumes thrown by the opponents go to one journal per car, replayed by index after them:
         // the order of the additions to the cumulated volume stays player, opponent 0, 1, ... whatever the execution order.
@@ -204,12 +60,12 @@ public sealed partial class PhysicsSession
         IDriverCommandSource source = _opponentSources[i];
         // Adversaire du mode nouveau : un tick sur deux environ (550 Hz), avec le pas exact écoulé ; entre deux pas son dernier état est maintenu.
         // Un adversaire historique avance à chaque tick avec le pas de session, comme avant (les mêmes opérations, les mêmes bits).
-        float dt = Rate.StepDeltaSeconds;
+        float dt = rate.StepDeltaSeconds;
         DriverStep carStep = step;
         if (_scheduler is { } scheduler && scheduler.IsScheduled(i))
         {
             if (!scheduler.TryAdvance(i, out int ticks)) return null;
-            dt = ticks * Rate.StepDeltaSeconds;
+            dt = ticks * rate.StepDeltaSeconds;
             carStep = step with { DeltaSeconds = dt };
         }
         VehicleState state = _opponentResults[i].State;
@@ -251,7 +107,7 @@ public sealed partial class PhysicsSession
     private void EnsureWorkerThreads()
     {
         if (_opponentWorkers <= 0 || _opponentCount < 2 || _workerThreads.Length > 0 || _disposed) return;
-        int count = Math.Min(_opponentWorkers, MaxOpponents - 1);
+        int count = Math.Min(_opponentWorkers, MaxCars - 1);
         _wake = new ManualResetEventSlim(false);
         // The first blocking wait allocates the event's lock object: take it now, not at the first sleep of a worker (possibly mid-batch).
         _wake.Wait(1);
@@ -270,7 +126,7 @@ public sealed partial class PhysicsSession
     }
 
     /// <summary>Arms the workers for the batch: they spin between its sub-steps. A priority raised after the first Reset is copied once.</summary>
-    private void BeginBatch()
+    internal void BeginBatch()
     {
         if (_workerThreads.Length == 0) return;
         if (!_workerPrioritySynced)
@@ -284,7 +140,7 @@ public sealed partial class PhysicsSession
     }
 
     /// <summary>Lets the workers fall asleep after 50 µs without work.</summary>
-    private void EndBatch()
+    internal void EndBatch()
     {
         if (_workerThreads.Length == 0) return;
         _batchActive = false;

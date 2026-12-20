@@ -26,6 +26,7 @@ RacingGame.Host.Native;RacingGame.Host.Native.NativeHost;production : API native
 RacingGame.Session;RacingGame.Session.MonotonicDeadlineWaiter;production : attente d'échéance du système
 RacingGame.Session;RacingGame.Session.CadenceTimer;production : minuterie précise du système
 RacingGame.Session;RacingGame.Session.PhysicsSession;production : session temps réel et travailleurs des adversaires, horloge injectable
+RacingGame.Session;RacingGame.Session.Race.CarWorld;production : travailleurs des adversaires, attente active bornée entre deux lots
 RacingGame.Session;RacingGame.Session.Driving.ConfiguredDriver;production : TimeProvider.System par défaut, injectable
 RacingGame.AI;RacingGame.AI.OptimalLapSearch;production : budget en durée, horloge injectable
 RacingGame.DevTools;RacingGame.DevTools.MltpExportTool;outil hors suite : durée de l'export affichée (--export-mltp)
