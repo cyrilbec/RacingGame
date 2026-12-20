@@ -200,7 +200,7 @@ public struct LampsView
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 27;
+    public const uint CurrentVersion = 28;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -299,4 +299,8 @@ public struct FrameView
     public RenderScheduleView RenderSchedule;
     /// <summary>Statut de course et textes du HUD de course (version 27).</summary>
     public RaceHudView Race;
+    /// <summary>Fantôme du meilleur tour (version 28) : pose de la caisse et des roues, comme un adversaire ; valide si <see cref="GhostVisible"/> vaut 1.</summary>
+    public OpponentView Ghost;
+    /// <summary>1 : le fantôme est à montrer (contre-la-montre, meilleur tour connu, essai en cours) ; 0 : masqué.</summary>
+    public byte GhostVisible;
 }

@@ -236,7 +236,8 @@ public static partial class FrontiereClientScenarios
             RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
             return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .85f);
         });
-        HostOptions options = Options(clientRoot, userData, pace, ai);
+        // Fantôme du meilleur tour : le second essai le montre.
+        HostOptions options = Options(clientRoot, userData, pace, ai) with { Ghost = true };
         int resetFrame = -1;
         return Drive(ProbeScript.Lap, options, pace, 60 * 400, null, (GameHost host, int i, in FrameView last) =>
         {

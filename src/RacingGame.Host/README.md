@@ -32,6 +32,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 28 | 25 | — | livrée choisie : `rg_vehicle_visual_info.livery_id` (champ ajouté en fin de structure, 456 → 464 octets) ; catalogue dans la description de scène (`visual.liveries`) |
 | 29 | 25 | 128 | `rg_host_render_setting_effective` (valeur décidée par l'hôte : choix, sinon préréglage de la qualité pour le moteur ; `-1` si l'hôte ne décide pas, `-2` erreur), rangs 111 à 116 de `HostRenderSetting` |
 | — | 27 | 137 | `FrameView.Race` (`RaceHudView`, `rg_race_hud_view`) : statut de course et textes du HUD de course composés par `RaceHudComposer`, dessinés par les deux clients |
+| — | 28 | 137 | `FrameView.Ghost` (`OpponentView`) et `FrameView.GhostVisible` : pose du fantôme du meilleur tour (contre-la-montre), écrite par `GhostLap`, montrée en translucide par les deux clients |
 
 Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `RenderSettingsFile`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
 
@@ -40,7 +41,7 @@ Sans changer ces versions (champs ajoutés en fin de structure, testés par `str
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` (27 actuellement) si la disposition change.
+2. Incrémenter `FrameView.CurrentVersion` (28 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; il n'existe aucune exception d'écriture : des sessions factices (`FrontiereClientSessions*.cs`) provoquent chaque état, véhicule de test sous `testdata/vehicules/` compris ; les exceptions de lecture sont la table `ReadElsewhere` de `FrontiereClientScenarios.cs`. Une exception de lecture est `[hôte]` (lue par un publieur, fichier cité) ou `[contrat]` ; toute autre est transitoire, nomme le plan qui la supprime et fait échouer le scénario « frontière : aucune exception transitoire » (plan 73).
 5. Relancer `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write` et versionner `rg_frame_view.h` (le build de `Host.Native` échoue sinon, `RG0004`).

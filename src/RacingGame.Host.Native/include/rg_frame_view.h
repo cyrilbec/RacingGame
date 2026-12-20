@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 27
+#define RG_FRAME_VIEW_VERSION 28
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -903,6 +903,8 @@ typedef struct rg_frame_view {
     rg_powertrain_view powertrain;
     rg_render_schedule_view render_schedule;
     rg_race_hud_view race;
+    rg_opponent_view ghost;
+    uint8_t ghost_visible;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -1444,7 +1446,7 @@ RG_STATIC_ASSERT(offsetof(rg_race_hud_view, standings_visible) == 200, "rg_race_
 RG_STATIC_ASSERT(offsetof(rg_race_hud_view, standings_count) == 201, "rg_race_hud_view.standings_count");
 RG_STATIC_ASSERT(offsetof(rg_race_hud_view, standings_highlight) == 202, "rg_race_hud_view.standings_highlight");
 RG_STATIC_ASSERT(offsetof(rg_race_hud_view, standings_lines) == 203, "rg_race_hud_view.standings_lines");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 37140, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 37220, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1498,6 +1500,8 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 36580, "rg_f
 RG_STATIC_ASSERT(offsetof(rg_frame_view, powertrain) == 36584, "rg_frame_view.powertrain");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, render_schedule) == 36608, "rg_frame_view.render_schedule");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, race) == 36616, "rg_frame_view.race");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, ghost) == 37140, "rg_frame_view.ghost");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, ghost_visible) == 37216, "rg_frame_view.ghost_visible");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

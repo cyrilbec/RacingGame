@@ -80,6 +80,8 @@ internal sealed class GhostLap : IHostFeature, IResettableFeature
     {
         PublishedStep previous = context.Previous, latest = context.Latest;
         Step(in previous, in latest, context.Blend, context.AdvancedSeconds, context.Coordinates);
+        view.GhostVisible = Visible ? (byte)1 : (byte)0;
+        if (Visible) view.Ghost = Pose;
     }
 
     internal void Step(in PublishedStep previous, in PublishedStep latest, float blend, float deltaSeconds, EngineCoordinates coordinates)

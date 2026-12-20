@@ -6,6 +6,7 @@
 #include "RacingHostSettings.h"
 #include "Components/MeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Components/LightComponent.h"
 #include "RacingCarSurface.h"
 
 using namespace RacingCarModel;
@@ -28,9 +29,9 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 {
 	if (bBuilt) return true;
 	const rg_session_info* Session = Host.GetSessionInfo();
-	if (!Session || !Session->opponents || Index < 0 || Index >= Session->opponent_count) return false;
-	const rg_vehicle_info& Vehicle = Session->opponents[Index];
-	const rg_vehicle_visual_info* Visual = Host.GetVehicleVisual(Index + 1);
+	if (!Session || (!bGhost && (!Session->opponents || Index < 0 || Index >= Session->opponent_count))) return false;
+	const rg_vehicle_info& Vehicle = bGhost ? Session->vehicle : Session->opponents[Index];
+	const rg_vehicle_visual_info* Visual = Host.GetVehicleVisual(bGhost ? 0 : Index + 1);
 	if (!Visual) return false;
 	const FString VehicleId = UTF8_TO_TCHAR(Vehicle.id ? Vehicle.id : "");
 	FNodeMap Nodes;
@@ -145,8 +146,8 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 		if (Found != Nodes.end() && Found->second.Component) Found->second.Component->SetVisibility(false, true);
 	}
 
-	// Dégâts : cibles de morphing dmg_<zone> (visual.damage_zone_names) et pièces dmg_splitter, dmg_wing, comme le joueur.
-	if (Visual->damage_zone_count > 0 && Visual->damage_zone_names)
+	// Dégâts : cibles de morphing dmg_<zone> (visual.damage_zone_names) et pièces dmg_splitter, dmg_wing, comme le joueur (jamais pour le fantôme).
+	if (!bGhost && Visual->damage_zone_count > 0 && Visual->damage_zone_names)
 	{
 		TArray<FString> Zones;
 		TArray<TObjectPtr<USceneComponent>> NodeComponents;
@@ -169,6 +170,14 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 	HostSubsystem = const_cast<URacingHostSubsystem*>(&Host);
 	OpponentIndex = Index;
 	bBuilt = true;
+	if (bGhost)
+	{
+		// Ni surface, ni phares, ni livrée : un seul matériau translucide ; masqué tant que l'hôte ne publie pas de pose.
+		SetActorHiddenInGame(true);
+		const bool bOk = ApplyGhostMaterial();
+		UE_LOG(LogRacingHost, Log, TEXT("RG_GHOST %s construit : %d maillages, %d introuvables, materiau translucide %s"), *VehicleId, Meshes, Missing, bOk ? TEXT("applique") : TEXT("ABSENT"));
+		return bOk;
+	}
 	BindSurfaceMaterials();
 	// Feux de nuit (plan 89) : repère de VehicleModelNormalizer comme pour le joueur (boîte de tous les maillages, dimensions de la description).
 	RacingVehicleScene::FScene Scene;
@@ -192,6 +201,40 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 		FQuat(Vehicle.spawn_rotation.x, Vehicle.spawn_rotation.y, Vehicle.spawn_rotation.z, Vehicle.spawn_rotation.w).GetNormalized());
 	UE_LOG(LogRacingHost, Log, TEXT("RG_OPPONENT %d %s construit : %d maillages, %d introuvables, echelle modele (%.4f, %.4f)"),
 		Index, *VehicleId, Meshes, Missing, Scale.X, Scale.Y);
+	return true;
+}
+
+bool ARacingOpponentPawn::BuildGhost(const URacingHostSubsystem& Host)
+{
+	bGhost = true;
+	return Build(Host, 0);
+}
+
+bool ARacingOpponentPawn::ApplyGhostMaterial()
+{
+	// Verre des voitures (translucide, déjà importé) en instance dynamique : teinte bleu pâle (0,6 ; 0,8 ; 1,0), opacité 0,35.
+	UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/Car/M_RgCarGlass.M_RgCarGlass"));
+	if (!Master)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_GHOST materiau M_RgCarGlass introuvable : tools/unreal/prepare.ps1"));
+		return false;
+	}
+	UMaterialInstanceDynamic* Ghost = UMaterialInstanceDynamic::Create(Master, this);
+	const FLinearColor Tint(0.6f, 0.8f, 1.0f, 1.0f);
+	Ghost->SetVectorParameterValue(TEXT("Tint"), Tint);
+	Ghost->SetVectorParameterValue(TEXT("BaseColor"), Tint);
+	Ghost->SetScalarParameterValue(TEXT("Opacity"), 0.35f);
+	TArray<USceneComponent*> All;
+	Body->GetChildrenComponents(true, All);
+	for (USceneComponent* Node : All)
+	{
+		if (ULightComponent* Light = Cast<ULightComponent>(Node)) { Light->SetVisibility(false); continue; }
+		UMeshComponent* Mesh = Cast<UMeshComponent>(Node);
+		if (!Mesh) continue;
+		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot) Mesh->SetMaterial(Slot, Ghost);
+		Mesh->SetCastShadow(false);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 	return true;
 }
 
@@ -282,6 +325,13 @@ void ARacingOpponentPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const rg_frame_view* View = HostSubsystem ? HostSubsystem->GetLastView() : nullptr;
+	if (bGhost)
+	{
+		const bool bVisible = View && View->ghost_visible != 0;
+		SetActorHiddenInGame(!bVisible);
+		if (bVisible) Present(View->ghost);
+		return;
+	}
 	if (View && OpponentIndex >= 0 && OpponentIndex < static_cast<int32>(View->opponent_count))
 	{
 		Present(View->opponents.items[OpponentIndex], &View->opponent_extras.items[OpponentIndex]);
