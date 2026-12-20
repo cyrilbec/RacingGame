@@ -35,6 +35,8 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - Prompt 04 : options `session.netLatencyMs` et `session.netLossPercent` jusqu'à `SessionStart` puis `RaceCompositionContext.Network` ; correction lissée `Δp ← affichée_avant − prédite_après` (contrat corrigé).
 - Prompt 05 : `PlayerRollback` range les corrections par profondeur (immédiat si D ≤ 4 à 1 000 Hz ou 3 au-delà, sinon étalement de 10 pas au présent) ; historique réécrit sur la ligne corrigée.
 - Prompt 05 : `_tireAirC` et `_tireRoadC` hors de l'état du solveur : copie fantôme reçoit la météo des pneus toutes les 64 ticks ; D de 5 à 350 va au présent en attendant le prompt 06.
+- Prompt 06 : thread « Rollback shadow » sans verrou (génération, Dekker) ; le thread fait le pas s dès que `s ≤ RecordedStep` ; travail nouveau seulement si le thread a accusé le repos, sinon présent.
+- Prompt 06 : k mesuré à D = 200 : 8 pas à 1 000 Hz, 15 à 2 000 Hz ; 0 octet alloué sur le thread de simulation ; entrées RG2009 `RollbackWorker`, `RollbackPacer`.
 
 ## Prompts
 
@@ -43,7 +45,7 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - [Prompt 03 — Horloge : synchronisation et correction de cadence](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Prédiction des voitures distantes et réseau simulé en jeu](prompt-04.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 05 — Historique du joueur et rollback immédiat](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Rollback étalé sur un thread de travail](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Rollback étalé sur un thread de travail](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Lissage de la pose et du couple, replay format 8, banc](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Contacts entre deux humains](prompt-08.md) — À faire — dépend de 03, 07
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
