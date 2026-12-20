@@ -36,6 +36,8 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - Prompt 04 : la course de trois tours dure environ 7 min de temps réel pour la suite `CourseTroisTours` (≈ 3 min), et un fil de simulation sans allocation exige un stockage de référence préalloué dans `StageTiming`.
 - Prompt 05 : `PublishedStep.Race` (`RaceStatus`, `Initial`, `SameAs`) est tenu par `RaceStatusTracker` (`RemoteCarSet.Race`, rendu des créneaux, `Discard` et `Reset` dans `ResetCars`). Les événements du joueur donnent les marques « Last… », et `LightsOut` donne `GreenStep`.
 - Prompt 05 : `RaceHudComposer(opponents, stepsPerSecond).Compose(status, standingsEnabled)` expose des propriétés (`Position`, `Lap`, `GapAhead`, `Penalty`, `Banner`, `BannerColor`, `Lights*`, `Standings*`, `StandingsLine(i)`, `StandingsHighlight`), à copier dans `view.Race` au prompt 06. `HudPublisher` l'appelle déjà et expose `RaceHud` et `StandingsVisible`.
+- Prompt 06 : `FrameView.Race` (`RaceHudView`, `RaceStandingLines`), version 27 ; Godot `MinimalHud.Race.cs`, Unreal `RacingHud.cpp` ; `hote-reference.txt` régénéré.
+- Prompt 06 : 7 tests Unreal (CameraAnchors, Wipers, Rubber, TireShape, Water, Cockpit, SimulatedControls) échouent déjà sur `main` (2d12eebd) : préexistants, hors plan.
 
 ## Prompts
 
