@@ -1,6 +1,6 @@
 # Contexte — multijoueur unifié, plan 3b : piste partagée, pipeline, arrivée, reconnexion et contrôles
 
-Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », sections « Variante en pipeline », « Compléments, point 4 » (jeton de session), « Multijoueur en réseau » (architecture, état de piste, robustesse) et « Découpage décidé » (plan 3). Plan 3a : 138 (branche `feature/multijoueur-reseau-simule`) ; plans 1 et 2 : [136](../archives/136-multijoueur-unifie/index.md), [137](../archives/137-multijoueur-directeur/index.md).
+Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », sections « Variante en pipeline », « Compléments, point 4 » (jeton de session), « Multijoueur en réseau » (architecture, état de piste, robustesse) et « Découpage décidé » (plan 3). Plan 3a : [138](../archives/138-multijoueur-reseau-simule/index.md) (acquis et écarts dans son index : fenêtre des contacts de 0,05 s, fantôme amorti en vol aussi pour les IA, `SimulatedNetwork` à `int rateHz`) ; plans 1 et 2 : [136](../archives/136-multijoueur-unifie/index.md), [137](../archives/137-multijoueur-directeur/index.md).
 
 ## Branche empilée
 
