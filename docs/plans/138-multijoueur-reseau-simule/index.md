@@ -1,0 +1,43 @@
+# Chantier « multijoueur unifié, plan 3a : réseau simulé, horloge, prédiction et rollback » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : le comportement réseau construit et vérifié sans réseau. Le transport en mémoire simule la latence, la gigue et les pertes. Un banc fait tourner un serveur et deux clients. On y ajoute la synchronisation d'horloge, la prédiction des voitures distantes par leurs commandes, le rollback de la voiture du joueur avec lissage de la pose et du couple, et les contacts entre deux humains. Le solo sans conditions réseau reste identique au bit près ([cadrage](../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 138-multijoueur-reseau-simule
+
+## Règles communes
+
+- Branche `feature/multijoueur-reseau-simule`, empilée sur `feature/multijoueur-directeur` (plan 2, non fusionné) : la revue compare à cette branche.
+- Avec `NetworkConditions.None` (défaut), le solo est identique au bit près : `CourseConforme`, `Determinisme` et `HoteReference` passent sans régénération (seule exception : le format 8 du replay au prompt 07, justifiée).
+- Aucune allocation ni verrou dans le pas ; le thread de simulation n'attend jamais le thread du rollback ; aléa semé (`DeterministicRandom`), aucune horloge murale (RG2009).
+- Les tests et scénarios des contrats sont intouchables : un écart est un `Bloqué (échec : …)`.
+- Validation : à chaque prompt, ses tests avec `-Only` puis `-Palier unit,architecture`. Paliers entiers `reference`, `e2e` et bancs à la finalisation.
+
+## Contrats figés
+
+- [contrat-transport.md](contrat-transport.md) : conditions réseau, transport simulé, serveur autonome, banc à deux clients, horloge.
+- [contrat-prediction.md](contrat-prediction.md) : commandes publiées, prédicteur, correction lissée, options du réseau simulé en jeu.
+- [contrat-rollback.md](contrat-rollback.md) : historique, corrections, copie fantôme, immédiat et étalé, au présent, lissage, replay format 8, banc.
+- [contrat-contacts.md](contrat-contacts.md) : résolveur entre humains, provisoires, accusé, conservation.
+
+## Acquis
+
+## Prompts
+
+- [Prompt 01 — Transport simulé : latence, gigue, pertes](prompt-01.md) — À faire
+- [Prompt 02 — Serveur autonome et banc à deux clients](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Horloge : synchronisation et correction de cadence](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Prédiction des voitures distantes et réseau simulé en jeu](prompt-04.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 05 — Historique du joueur et rollback immédiat](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Rollback étalé sur un thread de travail](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Lissage de la pose et du couple, replay format 8, banc](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Contacts entre deux humains](prompt-08.md) — À faire — dépend de 03, 07
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+
+## Critère de sortie
+
+Repris de [contexte.md](contexte.md), « Critère de sortie du plan » : solo sans conditions réseau identique au bit près ; prédiction sous 0,5 m à Sebring en conditions de référence ; horloge à 5 pas au plus sous ±200 ppm ; rollback identique au bit près à l'impulsion à l'heure ; contacts entre humains à ±20 % ; banc sans `AVERT` pendant les rollbacks ; essai en jeu des IA en réseau simulé à 100 ms et 2 %.
