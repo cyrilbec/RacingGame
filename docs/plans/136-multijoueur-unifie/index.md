@@ -30,11 +30,13 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - Prompt 01 : porte des contacts franchie avec les impulsions en vol acquittées (écarts max -3,2 % sur le ΔV de B, +3,8 % sur l'impulsion de A, dans ±10 %) ; `RemoteCarBody.SetSample` prend `appliedSequence`, `TakeImpulse` renvoie `out uint sequence`, `InFlightOverflow` doit rester à 0.
 - Prompt 01 : peloton reproductible au bit sur l'ovale et Sebring ; références symétriques dans `ContactAsymetriqueTests`.
 - Prompt 01 : référence du banc CircuitLoad en µs par lot (réparti/peloton) : 1000 Hz 584,5/536,8 ; 2000 Hz 696,1/645,2 ; aucun AVERT.
+- Prompt 02 : `RaceLinkOptions()` vaut 1 lot de 1 pas (`default` refusé) ; le transport compte `Dropped` par extrémité émettrice ; un message émis au pas s est livré au `Drain(s+1)`.
+- Prompt 02 : `RaceStateCodec` dans `RacingGame.Session.Race` ; `RaceServer(IRaceConnection)` attend le prompt 04 pour `ILocalRaceServer`.
 
 ## Prompts
 
 - [Prompt 01 — Mesures préalables et porte des contacts](prompt-01.md) — Fait — porte : Bloqué arrête le plan
-- [Prompt 02 — Projets et protocole](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Projets et protocole](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Monde des voitures extrait de la session](prompt-03.md) — À faire — dépend de 01
 - [Prompt 04 — Serveur local, voitures distantes et composition](prompt-04.md) — À faire — dépend de 02, 03
 - [Prompt 05 — Contacts par la connexion](prompt-05.md) — À faire — dépend de 04 — essai en jeu
