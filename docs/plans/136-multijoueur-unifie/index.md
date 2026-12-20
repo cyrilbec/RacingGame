@@ -31,13 +31,15 @@ Objectif : faire passer les IA locales et le contre-la-montre par `IRaceConnecti
 - Prompt 01 : peloton reproductible au bit sur l'ovale et Sebring ; références symétriques dans `ContactAsymetriqueTests`.
 - Prompt 01 : référence du banc CircuitLoad en µs par lot (réparti/peloton) : 1000 Hz 584,5/536,8 ; 2000 Hz 696,1/645,2 ; aucun AVERT.
 - Prompt 02 : `RaceLinkOptions()` vaut 1 lot de 1 pas (`default` refusé) ; le transport compte `Dropped` par extrémité émettrice ; un message émis au pas s est livré au `Drain(s+1)`.
+- Prompt 03 : `CarWorld` (Race/, `MaxCars` = 31) possède adversaires, planificateur, travailleurs et journaux d'eau ; `PhysicsSession` délègue et garde `_bodies`, `_boundCenters`, `_boundRadii` (joueur à l'indice 0). `BoundCenter`, `BoundRadius`, `ResolveContacts` restent à porter aux prompts 04/05.
+- Prompt 03 : `SaveSolvers`/`LoadSolvers`/`SaveScheduler`/`LoadScheduler` renvoient les octets lus ou écrits ; format de `SaveState` inchangé.
 - Prompt 02 : `RaceStateCodec` dans `RacingGame.Session.Race` ; `RaceServer(IRaceConnection)` attend le prompt 04 pour `ILocalRaceServer`.
 
 ## Prompts
 
 - [Prompt 01 — Mesures préalables et porte des contacts](prompt-01.md) — Fait — porte : Bloqué arrête le plan
 - [Prompt 02 — Projets et protocole](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Monde des voitures extrait de la session](prompt-03.md) — À faire — dépend de 01
+- [Prompt 03 — Monde des voitures extrait de la session](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Serveur local, voitures distantes et composition](prompt-04.md) — À faire — dépend de 02, 03
 - [Prompt 05 — Contacts par la connexion](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Effets de piste des autres voitures](prompt-06.md) — À faire — dépend de 05
