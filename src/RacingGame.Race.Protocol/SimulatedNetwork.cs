@@ -15,7 +15,7 @@ public sealed class ManualClock : IParticipantClock
 /// <summary>
 /// Transport simulé : latence, gigue, pertes des états, retransmission des messages fiables, limite des états, un serveur et
 /// jusqu'à <see cref="MaxClients"/> clients. Un seul thread par participant, aucun verrou, aucune allocation après la construction
-/// d'une extrémité. Contrat : docs/plans/138-multijoueur-reseau-simule/contrat-transport.md, section 2.
+/// d'une extrémité. Contrat : docs/plans/archives/138-multijoueur-reseau-simule/contrat-transport.md, section 2.
 /// </summary>
 public sealed class SimulatedNetwork
 {

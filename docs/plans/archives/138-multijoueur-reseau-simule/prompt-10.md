@@ -8,7 +8,7 @@ Contrats à lire : aucun.
 - **Documentation** :
   - `docs/ARCHITECTURE.md` : transport simulé, horloge, prédiction, rollback du joueur, contacts entre humains ;
   - `src/RacingGame.Session/README.md` (rollback, prédiction) et `src/RacingGame.Host/README.md` (options `session.netLatencyMs`, `session.netLossPercent`) ;
-  - fiche [cadrage](../etudes/cadrage-multijoueur-unifie.md) : ligne « Plan 3 » vers ce plan archivé, découpage en 3a et 3b (voir `contexte.md`), chiffres de la prédiction, de l'horloge et du banc de rollback.
+  - fiche [cadrage](../../etudes/cadrage-multijoueur-unifie.md) : ligne « Plan 3 » vers ce plan archivé, découpage en 3a et 3b (voir `contexte.md`), chiffres de la prédiction, de l'horloge et du banc de rollback.
 - **Contrôles**, chacun lancé une fois :
   - `./tools/test.ps1 -Palier unit,architecture` ;
   - `-Palier reference` ;

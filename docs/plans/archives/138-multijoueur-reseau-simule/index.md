@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : le comportement réseau construit et vérifié sans réseau. Le transport en mémoire simule la latence, la gigue et les pertes. Un banc fait tourner un serveur et deux clients. On y ajoute la synchronisation d'horloge, la prédiction des voitures distantes par leurs commandes, le rollback de la voiture du joueur avec lissage de la pose et du couple, et les contacts entre deux humains. Le solo sans conditions réseau reste identique au bit près ([cadrage](../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
+Objectif : le comportement réseau construit et vérifié sans réseau. Le transport en mémoire simule la latence, la gigue et les pertes. Un banc fait tourner un serveur et deux clients. On y ajoute la synchronisation d'horloge, la prédiction des voitures distantes par leurs commandes, le rollback de la voiture du joueur avec lissage de la pose et du couple, et les contacts entre deux humains. Le solo sans conditions réseau reste identique au bit près ([cadrage](../../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -55,7 +55,7 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - [Prompt 07 — Lissage de la pose et du couple, replay format 8, banc](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Contacts entre deux humains](prompt-08.md) — Fait — dépend de 03, 07
 - [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09 — essai en jeu à faire
 
 ## Critère de sortie
 

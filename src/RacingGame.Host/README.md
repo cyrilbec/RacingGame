@@ -90,6 +90,10 @@ UTF-8, un objet JSON par ligne, champ `type` en tête (`LinkMessages.cs`, contex
 | jeu → launcher | `ended` | `reason` (`quit`) |
 | launcher → jeu | `resume`, `restart`, `quit` | — |
 
+### Options réseau simulé
+
+- `session.netLatencyMs` (délai aller simple par sens) et `session.netLossPercent` (pertes en %) : lues à `SessionStart`, transmises dans `RaceCompositionContext.Network`. À 0 et 0 %, le solo reste sur `InMemoryRaceLink` (comportement d'avant). Les IA passent alors par le transport simulé, avec prédiction. Essai en jeu : Sebring, `porsche_992_gt3_cup`, 8 IA, 100 ms et 2 %.
+
 ### Options à distance
 
 Le jeu envoie un `state` après `welcome`, après chaque `set` traité, et chaque fois que `GameHost.Options.Revision` change (réglage au volant, touche cockpit) : c'est toujours l'instantané complet, avec les descripteurs. Le launcher applique le dernier reçu.

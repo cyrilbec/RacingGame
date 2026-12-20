@@ -267,6 +267,16 @@ Le directeur (`RacingGame.Race.Server`, `RaceDirector`) porte la course en tours
 
 Le fantôme du meilleur tour (`GhostLap`, `GhostFile`) vit dans l'hôte : trace échantillonnée à 1/60 s pendant le tour, fichier `.rgghost` sous `<userdata>/ghosts/`, lecture par `FrameView.Ghost` et rendu translucide dans les deux clients. Il n'est actif qu'en contre-la-montre (0 adversaire, 0 tour, option `session.ghost`).
 
+## Réseau simulé (plan 138, prompts 01 à 09)
+
+Sans `NetworkConditions.None` (défaut), le solo passe par `InMemoryRaceLink` et reste identique au bit près. Avec des conditions (`session.netLatencyMs`, `session.netLossPercent`), le transport `SimulatedNetwork` injecte latence, gigue et pertes (un tas par sens, aléa semé, fiables ordonnés). Le serveur (`RaceServer`) est autonome ; le banc `RacingGame.Bench` fait tourner un serveur et deux clients dans un processus.
+
+- **Horloge** : `ClockSync` estime le décalage par Ping/Pong (moyenne des 4 plus petits rtt) ; `ClockedConnection` décale les pas. Mesure : erreur max 5 pas à ±200 ppm sur 30 min (seuil 8).
+- **Prédiction** : les voitures distantes avancent par leurs commandes publiées (`CarControls`) ; correction lissée `Δp`. Sebring, 150 s, conditions de référence : 0,247 m au plus (modèle M1 retenu, 0 saut).
+- **Rollback du joueur** : `PlayerRollback` range les corrections par profondeur. Immédiat si D ≤ 4 pas à 1 000 Hz (3 au-delà), sinon étalé sur 10 pas au présent. La re-simulation tourne sur une copie fantôme du solveur, sur un thread « Rollback shadow » sans verrou (le thread de simulation ne l'attend jamais). Mesure à D = 200 : k = 8 pas à 1 000 Hz, 15 à 2 000 Hz (banc 8 IA : k moyen 16,7 et 65,3), 0 octet alloué sur le thread de simulation.
+- **Lissage** : `PresentationSmoother` lisse la pose (e^{-dt/0,1}) et le couple (rampe de 10 · 12 N·m/s). Le replay passe au format 8 avec une section Corrections.
+- **Contacts entre humains** : résolveur côté serveur, impulsions provisoires puis définitives après une fenêtre de 0,05 s, rollback de la voiture locale. Contact à 1 000 Hz : écarts de ΔV et d'impulsion de +3,7 % à +12,4 % en valeur absolue selon le cas, marge mince sur un choc arrière (voir le contrat du plan).
+
 ## Points d'extension
 
 - **Autre solveur** : implémenter `IVehicleSimulation` avec un constructeur qui reçoit `SimulationSetup`, puis `SessionCompositionRequest.SimulationFactory` (`RacingGame.Session`), transmise par `HostOptions.SimulationFactory` (interne à l'hôte, renseignée par une racine de composition ou un scénario headless) ; aucun client ne choisit le solveur. Déformation des pneus facultative (`HasTireDeformations` faux : pneus au repos). [Contrat](../src/RacingGame.Physics/Contracts/IVehicleSimulation.cs)

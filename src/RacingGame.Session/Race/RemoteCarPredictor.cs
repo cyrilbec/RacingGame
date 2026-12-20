@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Session.Race;
 
-/// <summary>Model used to extrapolate a remote car from its last received sample (docs/plans/138-multijoueur-reseau-simule/contrat-prediction.md, section 2).</summary>
+/// <summary>Model used to extrapolate a remote car from its last received sample (docs/plans/archives/138-multijoueur-reseau-simule/contrat-prediction.md, section 2).</summary>
 public enum RemoteCarModel
 {
     /// <summary>Constant velocity.</summary>
