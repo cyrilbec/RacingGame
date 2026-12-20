@@ -325,7 +325,7 @@ public sealed partial class VehicleSimulator
         Vector3 localMoment = Vector3.Transform(totalMoment, inverseOrientation);
         Vector3 localAngularVelocity = Vector3.Transform(_angularVelocity, inverseOrientation);
         var (localAcceleration, localAngularAcceleration) = _bodyResponse.Solve(Vector3.Transform(totalForce, inverseOrientation),
-            localMoment - Vector3.Cross(localAngularVelocity, _bodyResponse.Inertia.Apply(localAngularVelocity)) - rotorReaction);
+            localMoment - Vector3.Cross(localAngularVelocity, _bodyResponse.ApplyInertia(localAngularVelocity)) - rotorReaction);
         _aerodynamics.RecordLateralAcceleration(localAcceleration.Y);
         Vector3 previousVelocity = _velocity;
         _velocity += Vector3.Transform(localAcceleration, _orientation) * dt;

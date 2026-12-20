@@ -7,10 +7,12 @@ namespace RacingGame.Bench;
 [Collection("Horloge")]
 public sealed class RealtimeAdversaireTests
 {
-    public static IEnumerable<TheoryDataRow<string>> Peintures() =>
+    public static IEnumerable<TheoryDataRow<string, int>> Peintures() =>
     [
-        new("réparti") { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)" },
-        new("peloton") { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)" },
+        new("réparti", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)" },
+        new("peloton", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)" },
+        new("réparti", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 1 000 Hz, réparti, sans seuil)" },
+        new("peloton", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 1 000 Hz, en peloton, sans seuil)" },
     ];
 
     [Fact(DisplayName = "filtrage du reset et arrêt du thread temps réel")]
@@ -39,6 +41,6 @@ public sealed class RealtimeAdversaireTests
 
     [Theory]
     [MemberData(nameof(Peintures))]
-    public void AdversairesScenarios_CircuitLoad(string layout) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
-        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout));
+    public void AdversairesScenarios_CircuitLoad(string layout, int hz) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
+        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout, hz));
 }

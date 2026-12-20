@@ -229,7 +229,7 @@ public static class AdversairesScenarios
 
     // ---- charge sur circuit ----------------------------------------------------------------------------------------
 
-    private static VehicleSpawn RoadPose(StageSetup stage, VehicleSpawn player, float station, float offset)
+    internal static VehicleSpawn RoadPose(StageSetup stage, VehicleSpawn player, float station, float offset)
     {
         RoadAlignment road = stage.Course.Road;
         RoadFrame reference = road.At(road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y)).Station);
@@ -242,11 +242,11 @@ public static class AdversairesScenarios
         return new VehicleSpawn(point, orientation, player.InitialGear);
     }
 
-    /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, 2 000 Hz : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
+    /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, à <paramref name="hz"/> (2 000 Hz par défaut) : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
     /// <param name="label">« réparti » : voitures espacées sur le tour ; « peloton » : groupées devant le joueur.</param>
-    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label)
+    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label, int hz = 2000)
     {
-        const int warmUp = 400, measured = 2000, opponentCount = 31, hz = 2000;
+        const int warmUp = 400, measured = 2000, opponentCount = 31;
         StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
@@ -275,7 +275,7 @@ public static class AdversairesScenarios
         for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
         double microseconds = timer.Microseconds / measured;
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        Console.WriteLine($"  ~ CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+        Console.WriteLine($"  ~ CIRCUIT {label} {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
         Console.WriteLine($"    CIRCUIT {label} : {bytes} octet(s) sur {measured} lots");
         Console.WriteLine($"  ~ CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
         session.Dispose();
