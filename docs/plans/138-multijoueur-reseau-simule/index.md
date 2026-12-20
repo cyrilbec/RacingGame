@@ -31,6 +31,8 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - Prompt 03 : erreur d'horloge max mesurée 5 pas (seuil 8) à ±200 ppm sur 30 min.
 - Prompt 02 : en mode distant, la session se présente à chaque Reset ; le serveur ne relaie un humain que s'il s'est présenté (solo sans message en plus).
 - Prompt 02 : `NetworkRig` prend un StageId (`oval` synthétique ou circuit) ; terrain plat lève NotSupported jusqu'au prompt 08 ; `StepOffset = 0`, à brancher au prompt 03.
+- Prompt 04 : prédiction max à Sebring (150 s, `Reference`) : M0 0,424 m, M1 0,247 m, M2 0,276 m ; M1 retenu, 0 saut ; sans réseau, bits inchangés (commit ed738a70).
+- Prompt 04 : options `session.netLatencyMs` et `session.netLossPercent` jusqu'à `SessionStart` puis `RaceCompositionContext.Network` ; correction lissée `Δp ← affichée_avant − prédite_après` (contrat corrigé).
 
 ## Prompts
 
