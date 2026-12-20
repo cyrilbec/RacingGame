@@ -55,8 +55,8 @@ public sealed partial class PhysicsSession(
     private ILocalRaceServer? _localServer;
     private RemoteCarSet? _remote;
 
-    /// <summary>Number of car pairs (opponents among themselves) in closing contact resolved since the last <see cref="Reset"/>.</summary>
-    public long CarContactCount => _world.ContactCount;
+    /// <summary>Number of car pairs (opponents among themselves, and the player against an opponent) in closing contact resolved since the last <see cref="Reset"/>.</summary>
+    public long CarContactCount => _world.ContactCount + _ghostContacts;
 
     /// <summary>
     /// Connects the session to the race: the opponents are simulated by <paramref name="localServer"/> (advanced after the player's step) and
@@ -72,6 +72,7 @@ public sealed partial class PhysicsSession(
             _world = world;
             _world.ConfigureTrack(_trackWater, _trackRubber);
         }
+        ConfigureContacts();
         EnsureOpponentBuffers();
     }
 
@@ -254,6 +255,7 @@ public sealed partial class PhysicsSession(
         _vehicle = solver.Reset(in spawn);
         _playerStep = VehicleStepResult.From(in _vehicle);
         EnsureOpponentBuffers();
+        ResetContacts();
         ResetCars(nextAttempt);
         ResetWakes();
         Attempt = nextAttempt;
@@ -367,6 +369,7 @@ public sealed partial class PhysicsSession(
             throw new SimulationFaultException(nextTick, nonFinite);
         if (_connection is { } connection)
         {
+            ResolveRemoteContacts(connection, nextTick);
             PostPlayerState(connection, nextTick, in command);
             _localServer?.AdvanceStep(nextTick);
         }

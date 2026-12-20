@@ -80,6 +80,7 @@ public sealed partial class CarWorld
             VehicleFrame opponentFrame = _opponentSolvers[i].Step(dt, in command);
             _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
         }
+        _stepCounts[i]++;
         if (_opponentWorkers > 0 && (_trackRubber is not null || _trackWater is not null)) ReadOpponentFootprint(i);
         return SimulationHealth.FirstNonFinite(in _opponentResults[i]);
     }

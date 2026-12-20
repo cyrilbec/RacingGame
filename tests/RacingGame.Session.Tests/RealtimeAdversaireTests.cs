@@ -84,7 +84,7 @@ public sealed class RealtimeAdversaireAllocationsTests
         AdversairesScenarios.BrakeLight(TestVehicles.Specs(TestVehicles.ReferenceId));
     }
 
-    [Fact(Skip = "contacts par la connexion : prompt 05", DisplayName = "collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)")]
+    [Fact(DisplayName = "collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)")]
     public void CollisionsScenarios_HeadOn()
     {
         CollisionsScenarios.HeadOn(TestVehicles.Specs(TestVehicles.ReferenceId), TestVehicles.Specs(TestVehicles.SecondId));
@@ -96,7 +96,7 @@ public sealed class RealtimeAdversaireAllocationsTests
         CollisionsScenarios.NoAllocation(TestVehicles.Specs(TestVehicles.ReferenceId));
     }
 
-    [Fact(Skip = "contacts par la connexion : prompt 05", DisplayName = "collisions : poussée de 5 s (interpénétration bornée par la tolérance de ChassisContactModel)")]
+    [Fact(DisplayName = "collisions : poussée de 5 s (interpénétration bornée par la tolérance de ChassisContactModel)")]
     public void CollisionsScenarios_LongPush()
     {
         CollisionsScenarios.LongPush(TestVehicles.Specs(TestVehicles.ReferenceId));

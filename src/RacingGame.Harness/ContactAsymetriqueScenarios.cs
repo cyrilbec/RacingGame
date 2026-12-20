@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Race.Server;
 using RacingGame.Session;
 using RacingGame.Session.Race;
 
@@ -91,15 +92,17 @@ public static class ContactAsymetriqueScenarios
 
     private const float RearGapMeters = 14f, LateralSpacingMeters = 2.6f, SteerStartSeconds = 1f, TotalSeconds = 4f;
 
-    private static float Overlap(Scripted a, Scripted b)
+    private static float Overlap(Scripted a, Scripted b) => Overlap(a.Solver, b.Solver);
+
+    private static float Overlap(VehicleSimulator a, VehicleSimulator b)
     {
         float worst = 0f;
-        for (int i = 0; i < a.Solver.CollisionSphereCount; i++)
+        for (int i = 0; i < a.CollisionSphereCount; i++)
         {
-            a.Solver.GetCollisionSphere(i, out Vector3 ca, out float ra, out _, out _);
-            for (int j = 0; j < b.Solver.CollisionSphereCount; j++)
+            a.GetCollisionSphere(i, out Vector3 ca, out float ra, out _, out _);
+            for (int j = 0; j < b.CollisionSphereCount; j++)
             {
-                b.Solver.GetCollisionSphere(j, out Vector3 cb, out float rb, out _, out _);
+                b.GetCollisionSphere(j, out Vector3 cb, out float rb, out _, out _);
                 worst = MathF.Max(worst, ra + rb - Vector3.Distance(ca, cb));
             }
         }
@@ -173,5 +176,79 @@ public static class ContactAsymetriqueScenarios
         if (contact <= 0) throw new InvalidOperationException($"Contact asymétrique : aucun contact ({contactCase}, {hz} Hz).");
         int from = Math.Max(1, contact - (int)(BeforeContactSeconds * hz)), to = Math.Min(symmetric.A.Length - 1, contact + (int)(AfterContactSeconds * hz));
         return new Outcome(Measure(symmetric, from, to), Measure(asymmetric, from, to), contact, new SimulationRate(hz).SubStepsPerBatch);
+    }
+
+    /// <summary>Mesures du même scénario passé par la pile complète (session, serveur local, connexion) et état du registre des contacts.</summary>
+    public readonly record struct ConnectionOutcome(Indicators Indicators, long Sent, long Applied, int MaxSentPerStep, int MaxAppliedPerStep,
+        double PairImbalanceNs, double InFlightNs, int InFlightOverflow, long Dropped);
+
+    /// <summary>Commandes scriptées de <see cref="Scripted"/>, lues comme un pilote : le temps est celui du pas précédent.</summary>
+    private sealed class ScriptedDriver(VehicleSpecs specs, float stepSeconds, int gear, float throttle, Func<float, float> steering) : IDriverCommandSource
+    {
+        public bool ReadsSharedTrackState => false;
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => new()
+        {
+            RequestedGear = gear, Throttle = throttle, SteeringWheelAngleRad = steering((step.StepNumber - 1) * stepSeconds) * specs.SteeringRatio,
+        };
+    }
+
+    /// <summary>
+    /// Le choc de <paramref name="contactCase"/> avec A comme voiture du joueur et B comme IA du serveur local : les contacts passent par
+    /// <c>RemoteCarBody</c>, <c>ContactMessage</c> et <c>ApplyExternalImpulse</c>. Mesuré sur la même fenêtre que <see cref="Compare"/>.
+    /// </summary>
+    public static ConnectionOutcome ThroughConnection(VehicleSpecs specs, ContactCase contactCase, int hz)
+    {
+        Outcome reference = Compare(specs, contactCase, hz);
+        SimulationRate rate = new(hz);
+        float dt = rate.StepDeltaSeconds;
+        int steps = (int)(TotalSeconds * hz);
+        int from = Math.Max(1, reference.ContactStep - (int)(BeforeContactSeconds * hz)), to = Math.Min(steps, reference.ContactStep + (int)(AfterContactSeconds * hz));
+        (ScriptedParameters a, ScriptedParameters b) = Parameters(specs, contactCase);
+        VehicleSimulator solverA = AdversairesScenarios.Solver(specs, opponent: false), solverB = AdversairesScenarios.Solver(specs, opponent: true);
+        PhysicsSession session = new(solverA, new ScriptedDriver(specs, dt, a.Gear, a.Throttle, a.Steering), rate: rate);
+        LocalRaceComposer.AddOpponent(session, solverB, new ScriptedDriver(specs, dt, b.Gear, b.Throttle, b.Steering), AdversairesScenarios.Pose(specs, b.X, b.Y));
+        session.Reset(AdversairesScenarios.Pose(specs, a.X, a.Y));
+        Launch(specs, solverA, a);
+        Launch(specs, solverB, b);
+        Vector3[] velocityA = new Vector3[steps + 1], velocityB = new Vector3[steps + 1];
+        double[] impulse = new double[steps + 1];
+        float penetration = 0f;
+        velocityA[0] = solverA.ReadSnapshot().LinearVelocityMps;
+        velocityB[0] = solverB.ReadSnapshot().LinearVelocityMps;
+        for (int s = 1; s <= steps; s++)
+        {
+            session.Advance();
+            velocityA[s] = solverA.ReadSnapshot().LinearVelocityMps;
+            velocityB[s] = solverB.ReadSnapshot().LinearVelocityMps;
+            impulse[s] = session.ContactLedger.LocalImpulseNormNs;
+            if (s >= from && s <= to) penetration = MathF.Max(penetration, Overlap(solverA, solverB));
+        }
+        ContactLedger ledger = session.ContactLedger;
+        Console.WriteLine($"    {contactCase} {hz} Hz, IA planifiée : {session.Scheduler is not null}, fenêtre {from}..{to}, impulsions {ledger.Sent}/{ledger.Applied}");
+        Indicators indicators = new((velocityA[to] - velocityA[from]).Length(), (velocityB[to] - velocityB[from]).Length(),
+            (float)(impulse[to] - impulse[from - 1]), penetration);
+        Console.WriteLine($"    ΔV A {indicators.DeltaVA:F4}, ΔV B {indicators.DeltaVB:F4}, impulsion A {indicators.ImpulseA:F1} N·s, interpénétration {indicators.Penetration * 1000:F1} mm; symétrique de l'harnais : " +
+            $"ΔV A {reference.Symmetric.DeltaVA:F4}, ΔV B {reference.Symmetric.DeltaVB:F4}, impulsion A {reference.Symmetric.ImpulseA:F1}, interpénétration {reference.Symmetric.Penetration * 1000:F1} mm");
+        return new ConnectionOutcome(indicators, ledger.Sent, ledger.Applied, ledger.MaxSentPerStep, ledger.MaxAppliedPerStep,
+            ledger.PairImbalanceNs, ledger.InFlightNs, session.RemoteInFlightOverflow, session.ConnectionDropped);
+    }
+
+    private readonly record struct ScriptedParameters(float X, float Y, float Speed, float YawRate, int Gear, float Throttle, Func<float, float> Steering);
+
+    private static (ScriptedParameters A, ScriptedParameters B) Parameters(VehicleSpecs specs, ContactCase contactCase)
+    {
+        if (contactCase == ContactCase.RearEnd)
+            return (new(0f, 0f, 110f / 3.6f, 0f, 4, .50f, _ => 0f), new(RearGapMeters, 0f, 80f / 3.6f, 0f, 3, .45f, _ => 0f));
+        const float radius = 120f, speed = 90f / 3.6f;
+        float Hold(float r) => MathF.Atan(specs.WheelbaseMeters / r);
+        return (new(0f, 0f, speed, speed / radius, 3, .30f, t => Hold(radius) - (t >= SteerStartSeconds && t < SteerStartSeconds + .3f ? .05f : 0f)),
+            new(0f, -LateralSpacingMeters, speed, speed / (radius + LateralSpacingMeters), 3, .30f, _ => Hold(radius + LateralSpacingMeters)));
+    }
+
+    private static void Launch(VehicleSpecs specs, VehicleSimulator solver, ScriptedParameters p)
+    {
+        Velocity(solver) = new Vector3(p.Speed, 0f, 0f);
+        AngularVelocity(solver) = new Vector3(0f, 0f, p.YawRate);
+        Array.Fill(Wheels(solver), p.Speed / specs.WheelRadiusMeters);
     }
 }

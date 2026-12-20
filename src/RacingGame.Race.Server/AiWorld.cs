@@ -14,8 +14,17 @@ namespace RacingGame.Race.Server;
 public sealed class AiWorld : IDisposable
 {
     private readonly CarDescription[] _descriptions = new CarDescription[CarWorld.MaxCars];
+    // Contact sequence received and sequence whose effect the car's state includes, per car; step counts before the step, to see which cars really stepped.
+    private readonly uint[] _receivedSequence = new uint[CarWorld.MaxCars], _appliedSequence = new uint[CarWorld.MaxCars];
+    private readonly int[] _stepMarks = new int[CarWorld.MaxCars];
+    // Tick of the last real step of each car (a scheduled car skips some ticks and holds its state), long.MinValue when unknown.
+    private readonly long[] _sampleTick = new long[CarWorld.MaxCars];
 
-    public AiWorld(SimulationRate rate, ITrackQuery? assistTrack = null) => World = new CarWorld(rate, assistTrack);
+    public AiWorld(SimulationRate rate, ITrackQuery? assistTrack = null)
+    {
+        World = new CarWorld(rate, assistTrack);
+        Array.Fill(_sampleTick, long.MinValue);
+    }
 
     public CarWorld World { get; }
 
@@ -33,11 +42,38 @@ public sealed class AiWorld : IDisposable
     /// <summary>Steps every car to <paramref name="step"/>, then resolves the contacts between them (the player is not part of the world).</summary>
     public void Advance(long step)
     {
+        int count = World.Count;
+        for (int i = 0; i < count; i++) _stepMarks[i] = World.StepCount(i);
         World.Advance(step);
         World.ResolveContacts();
+        // The impulse received before this step acts at the start of the car's next real step (a scheduled car skips some ticks): acknowledged from then on.
+        for (int i = 0; i < count; i++)
+        {
+            if (World.StepCount(i) == _stepMarks[i]) continue;
+            _sampleTick[i] = step;
+            if (_appliedSequence[i] < _receivedSequence[i]) _appliedSequence[i] = _receivedSequence[i];
+        }
     }
 
-    public void Reset(long attempt) => World.Reset(attempt);
+    /// <summary>Applies the impulse the player's resolver sent to a car, at the step of delivery; the car takes it at its next step. The ledger sees one application.</summary>
+    public void ApplyContact(in ContactMessage message, long step, ContactLedger? ledger)
+    {
+        int index = message.Target.Value - 1;
+        if (!World.ApplyExternalImpulse(index, message.LinearImpulseNs, message.AngularImpulseNms, message.PositionShiftMeters)) return;
+        if (message.ContactSequence > _receivedSequence[index]) _receivedSequence[index] = message.ContactSequence;
+        ledger?.RecordApplied(index, step, message.LinearImpulseNs);
+    }
+
+    public void Reset(long attempt)
+    {
+        World.Reset(attempt);
+        Array.Clear(_receivedSequence);
+        Array.Clear(_appliedSequence);
+        Array.Clear(_sampleTick); // every car starts at its spawn, state of the tick 0
+    }
+
+    /// <summary>After a restored snapshot the held states are those of the restored solvers: no lag is known.</summary>
+    public void ForgetSampleLag() => Array.Fill(_sampleTick, long.MinValue);
 
     /// <summary>Sends the description of each car, emitted at <paramref name="step"/>.</summary>
     public void PostDescriptions(IRaceConnection server, long step)
@@ -58,7 +94,7 @@ public sealed class AiWorld : IDisposable
             ref VehicleStepResult result = ref World.Result(i);
             OpponentState state = OpponentState.From(in result);
             MessageHeader header = new(id, ParticipantId.Broadcast, step, 0, 0);
-            CarStateMessage message = RaceStateCodec.ToMessage(in state, in header, id) with { State = result.State };
+            CarStateMessage message = RaceStateCodec.ToMessage(in state, in header, id) with { State = result.State, AppliedContactSequence = _appliedSequence[i], SampleLagSteps = _sampleTick[i] == long.MinValue ? 0 : Math.Max(0, step - _sampleTick[i]) };
             server.Post(in message);
         }
     }

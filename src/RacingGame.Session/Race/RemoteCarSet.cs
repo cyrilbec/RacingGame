@@ -44,7 +44,7 @@ public sealed class RemoteCarSet : IRaceMessageSink
         int slot = message.Car.Value - 1;
         if ((uint)slot >= (uint)_present.Length) return;
         _states[slot] = RaceStateCodec.ToOpponentState(in message);
-        _bodies[slot]?.SetSample(message.Header.EmitStep, message.State, message.AppliedContactSequence);
+        _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
         Mark(slot);
     }
 
@@ -82,6 +82,9 @@ public interface ILocalCarServer : ILocalRaceServer
 
     /// <summary>Remet le serveur au départ de la tentative <paramref name="attempt"/> : vide ses files et publie l'état initial des voitures.</summary>
     void Reset(long attempt);
+
+    /// <summary>Donne au serveur le registre des impulsions échangées avec le joueur.</summary>
+    void UseLedger(ContactLedger ledger);
 
     /// <summary>Republie l'état courant des voitures après une restauration d'instantané : les états en vol sont périmés.</summary>
     void Republish();

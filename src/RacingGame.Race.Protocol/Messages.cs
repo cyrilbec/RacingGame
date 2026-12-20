@@ -42,8 +42,9 @@ public interface IRaceMessage
 
 public readonly record struct CarDescriptionMessage(MessageHeader Header, ParticipantId Car, CarDescription Description) : IRaceMessage;
 
+/// <param name="SampleLagSteps">Steps between the state and the emission: a car that skipped the tick (scheduled at a lower rate) holds the state of its last step. 0 when it stepped at the emission step.</param>
 public readonly record struct CarStateMessage(
-    MessageHeader Header, ParticipantId Car, VehicleState State, CarControls Controls, CarAppearance Appearance, uint AppliedContactSequence) : IRaceMessage;
+    MessageHeader Header, ParticipantId Car, VehicleState State, CarControls Controls, CarAppearance Appearance, uint AppliedContactSequence, long SampleLagSteps = 0) : IRaceMessage;
 
 public readonly record struct ContactMessage(
     MessageHeader Header, ParticipantId Resolver, ParticipantId Target, long ContactStep, uint ContactSequence,

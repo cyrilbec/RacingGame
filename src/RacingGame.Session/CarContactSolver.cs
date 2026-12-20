@@ -43,7 +43,14 @@ internal static class CarContactSolver
     }
 
     /// <summary>Resolves every pair (i &lt; j) of bodies, in increasing order. Returns the number of pairs in closing contact.</summary>
-    public static int Resolve(IChassisCollisionBody?[] bodies, Vector3[] centers, float[] radii, int count)
+    public static int Resolve(IChassisCollisionBody?[] bodies, Vector3[] centers, float[] radii, int count) =>
+        Resolve(bodies, centers, radii, count, count);
+
+    /// <summary>
+    /// Resolves the pairs (i &lt; j) whose first body i is local (i &lt; <paramref name="localCount"/>): the other pairs belong to another resolver.
+    /// With <paramref name="localCount"/> = <paramref name="count"/> it is the historical resolution, bit for bit.
+    /// </summary>
+    public static int Resolve(IChassisCollisionBody?[] bodies, Vector3[] centers, float[] radii, int count, int localCount)
     {
         for (int i = 0; i < count; i++)
         {
@@ -51,7 +58,7 @@ internal static class CarContactSolver
             else radii[i] = -1f;
         }
         int resolved = 0;
-        for (int i = 0; i < count - 1; i++)
+        for (int i = 0; i < count - 1 && i < localCount; i++)
         {
             if (radii[i] < 0f) continue;
             for (int j = i + 1; j < count; j++)

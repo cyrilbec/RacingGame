@@ -23,6 +23,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
     private IChassisCollisionBody?[] _bodies = [];
     private Vector3[] _boundCenters = [];
     private float[] _boundRadii = [];
+    private int[] _stepCounts = [];
     private int _opponentCount;
     private long _attempt;
     // Aero wake of each car (index 0 is the player), owned by the session; read by the light step.
@@ -55,6 +56,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
             _bodies = new IChassisCollisionBody?[MaxCars];
             _boundCenters = new Vector3[MaxCars];
             _boundRadii = new float[MaxCars];
+            _stepCounts = new int[MaxCars];
             AllocateBuffers();
         }
         _bodies[_opponentCount] = solver as IChassisCollisionBody;
@@ -130,6 +132,17 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
 
     /// <summary>Radius of the bounding sphere of car <paramref name="i"/> as of the last resolution; negative for a body without spheres.</summary>
     public float BoundRadius(int i) => _boundRadii[i];
+
+    /// <summary>Number of physics steps car <paramref name="i"/> has really done (a scheduled car skips some ticks): an impulse applied to it is included in its state once this count has moved.</summary>
+    public int StepCount(int i) => _stepCounts[i];
+
+    /// <summary>Hands an impulse sent by another resolver to car <paramref name="i"/>; it acts at the start of the car's next step. False when the car cannot take it.</summary>
+    public bool ApplyExternalImpulse(int i, Vector3 linearNs, Vector3 angularNms, Vector3 shiftMeters)
+    {
+        if ((uint)i >= (uint)_opponentCount || _opponentSolvers[i] is not IExternalImpulseTarget target) return false;
+        target.ApplyExternalImpulse(linearNs, angularNms, shiftMeters);
+        return true;
+    }
 
     /// <summary>Number of car pairs in closing contact resolved since the last <see cref="Reset"/>.</summary>
     public long ContactCount { get; private set; }

@@ -18,8 +18,16 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     /// <summary>Pas du dernier état reçu du joueur local.</summary>
     public long LastPlayerStep { get; private set; } = -1;
 
+    private ContactLedger? _ledger;
+    private long _step;
+    private bool _acceptContacts;
+
+    public void UseLedger(ContactLedger ledger) => _ledger = ledger;
+
     public void AdvanceStep(long step)
     {
+        _step = step;
+        _acceptContacts = true;
         Connection.Drain(step, this);
         ai?.Advance(step);
         Director.OnStep(Connection, step);
@@ -28,6 +36,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     public void Reset(long attempt)
     {
+        _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
         Director.Reset();
@@ -44,7 +53,9 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     public void Republish()
     {
+        _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
+        ai?.ForgetSampleLag();
         ai?.PostStates(Connection, -Connection.LatencySteps);
     }
 
@@ -55,7 +66,11 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         if (message.Car.Value == 0) LastPlayerStep = message.Header.EmitStep;
     }
 
-    public void OnContact(in ContactMessage message) { }
+    // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.
+    public void OnContact(in ContactMessage message)
+    {
+        if (_acceptContacts) ai?.ApplyContact(in message, _step, _ledger);
+    }
 
     public void OnTrackEffects(in TrackEffectsMessage message) { }
 
