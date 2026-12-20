@@ -5,11 +5,20 @@ using RacingGame.Race.Protocol;
 
 namespace RacingGame.Session.Hosting;
 
-/// <summary>Ce dont le serveur local a besoin pour composer ses voitures : fréquence, piste, gomme et eau partagées, adversaires et pilotes.</summary>
+/// <summary>
+/// Ce dont le serveur local a besoin pour composer ses voitures : fréquence, piste, gomme et eau partagées, adversaires et pilotes.
+/// <paramref name="AiPipeline"/> : le monde des IA tourne dans un thread à part, un lot derrière le joueur (contrat-pipeline.md) ; il impose le mode réseau et une latence d'au moins
+/// 2 lots, et reste sans effet sans adversaire. <paramref name="SeparateServer"/> : le mode réseau, sans thread, avec des conditions nulles (la référence du pipeline).
+/// </summary>
 public sealed record RaceCompositionContext(
     SimulationRate Rate, StageSetup Stage, TrackRubberState? Rubber, TrackWaterState? Water, TireStartConditions Tires, DamageMode PlayerDamage,
     IReadOnlyList<OpponentRequest> Opponents, Func<int, IDriverCommandSource>? OpponentDriverFactory,
-    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory, int Workers, int LatencyBatches = 1, int RaceLaps = 0, NetworkConditions Network = default);
+    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory, int Workers, int LatencyBatches = 1, int RaceLaps = 0, NetworkConditions Network = default,
+    bool AiPipeline = false, bool SeparateServer = false)
+{
+    /// <summary>Mode réseau : piste du serveur séparée, effets et classement sérialisés, voitures de la course vues par messages seulement.</summary>
+    public bool NetworkMode => !Network.IsNone || SeparateServer || (AiPipeline && Opponents.Count > 0);
+}
 
 /// <summary>Ce que la composition rend à la session : la connexion, le serveur local à avancer et le propriétaire à libérer avec elle.</summary>
 public sealed record RaceAttachment(IRaceConnection Connection, ILocalRaceServer? LocalServer, IDisposable? Owner, bool PredictsRemoteCars = false);

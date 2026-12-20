@@ -25,6 +25,8 @@ public sealed record SessionRequest
     public int NetLatencyMs { get; init; }
     /// <summary>Pertes simulées des états, en pourcent (0 à 10) ; absente d'une requête ancienne = 0.</summary>
     public int NetLossPercent { get; init; }
+    /// <summary>Monde des IA dans un thread à part, un lot derrière le joueur (mode réseau, latence d'au moins 2 lots) ; absent d'une requête ancienne = inactif.</summary>
+    public bool AiPipeline { get; init; }
     /// <summary>Fantôme du meilleur tour en contre-la-montre ; absent d'une requête ancienne = actif.</summary>
     public bool Ghost { get; init; } = true;
     public required HostConditions Conditions { get; init; }
@@ -81,6 +83,7 @@ public sealed record SessionRequest
         RaceLaps = RaceLaps,
         NetLatencyMs = NetLatencyMs,
         NetLossPercent = NetLossPercent,
+        AiPipeline = AiPipeline,
         Ghost = Ghost,
         Conditions = Conditions,
         Birds = Birds,

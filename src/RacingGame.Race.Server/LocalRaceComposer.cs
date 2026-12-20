@@ -10,7 +10,9 @@ public static class LocalRaceComposer
 {
     public static RaceAttachment Attach(RaceCompositionContext context)
     {
+        if (context.Opponents.Count == 0) context = context with { AiPipeline = false };
         if (!context.Network.IsNone) return AttachSimulated(context);
+        if (context.NetworkMode) return AttachSeparate(context);
         InMemoryRaceLink link = new(new RaceLinkOptions(context.LatencyBatches, 1));
         RaceDirector director = ComposeDirector(context);
         AiWorld? ai = ComposeAi(context, director);
@@ -35,11 +37,27 @@ public static class LocalRaceComposer
         return new RaceAttachment(client, server, server, PredictsRemoteCars: true);
     }
 
+    // Mode réseau sans conditions simulées (contrat-pipeline.md, sections 1 et 3) : la piste du serveur est la sienne, effets et classement voyagent
+    // sérialisés, la session ne voit les voitures que par messages. Latence d'au moins 2 lots avec le pipeline. Avec lui le serveur tourne dans son thread
+    // et le transport est à un producteur et un consommateur par sens ; sans lui (SeparateServer) le même serveur s'exécute dans le thread de la session.
+    private static RaceAttachment AttachSeparate(RaceCompositionContext context)
+    {
+        int latency = context.AiPipeline ? Math.Max(2, context.LatencyBatches) : context.LatencyBatches;
+        InMemoryRaceLink link = new(new RaceLinkOptions(latency, 1), threadSafe: context.AiPipeline);
+        RaceDirector director = ComposeDirector(context);
+        ServerTrack? track = ServerTrack.Create(context);
+        AiWorld? ai = ComposeAi(track is null ? context : context with { Water = track.Water, Rubber = track.Rubber }, director);
+        RaceServer raceServer = new(link.Server, ai, director);
+        if (track is not null) raceServer.UseTrack(track);
+        SeparateLocalServer server = context.AiPipeline ? new PipelinedLocalServer(raceServer) : new SeparateLocalServer(raceServer);
+        return new RaceAttachment(link.Client(ParticipantId.Local), server, server, PredictsRemoteCars: true);
+    }
+
     /// <summary>Directeur de la course : partie libre (0 tour) = le directeur d'avant, sans suivi ni barrière.</summary>
     public static RaceDirector ComposeDirector(RaceCompositionContext context)
     {
         RaceDirector director = context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
-        director.SerializeStandings = !context.Network.IsNone;
+        director.SerializeStandings = context.NetworkMode;
         return director;
     }
 

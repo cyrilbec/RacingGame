@@ -269,7 +269,7 @@ Le fantôme du meilleur tour (`GhostLap`, `GhostFile`) vit dans l'hôte : trace 
 
 ## Réseau simulé (plan 138, prompts 01 à 09)
 
-Sans `NetworkConditions.None` (défaut), le solo passe par `InMemoryRaceLink` et reste identique au bit près. Avec des conditions (`session.netLatencyMs`, `session.netLossPercent`), le transport `SimulatedNetwork` injecte latence, gigue et pertes (un tas par sens, aléa semé, fiables ordonnés). Le serveur (`RaceServer`) est autonome ; le banc `RacingGame.Bench` fait tourner un serveur et deux clients dans un processus.
+Sans `NetworkConditions.None` (défaut), le solo passe par `InMemoryRaceLink` et reste identique au bit près. Avec des conditions (`session.netLatencyMs`, `session.netLossPercent`), le transport `SimulatedNetwork` injecte latence, gigue et pertes (un tas par sens, aléa semé, fiables ordonnés). Avec `session.aiPipeline`, le monde des IA tourne dans un thread à part (`PipelinedLocalServer`), un lot derrière le joueur, sur un `InMemoryRaceLink` à un producteur et un consommateur par sens, identique au bit près au mode réseau synchrone de même latence (plan 139). Le serveur (`RaceServer`) est autonome ; le banc `RacingGame.Bench` fait tourner un serveur et deux clients dans un processus.
 
 - **Horloge** : `ClockSync` estime le décalage par Ping/Pong (moyenne des 4 plus petits rtt) ; `ClockedConnection` décale les pas. Mesure : erreur max 5 pas à ±200 ppm sur 30 min (seuil 8).
 - **Prédiction** : les voitures distantes avancent par leurs commandes publiées (`CarControls`) ; correction lissée `Δp`. Sebring, 150 s, conditions de référence : 0,247 m au plus (modèle M1 retenu, 0 saut).

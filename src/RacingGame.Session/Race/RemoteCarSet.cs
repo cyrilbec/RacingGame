@@ -262,4 +262,10 @@ public interface ILocalCarServer : ILocalRaceServer
 
     /// <summary>Republie l'état courant des voitures après une restauration d'instantané : les états en vol sont périmés.</summary>
     void Republish();
+
+    /// <summary>
+    /// Attend que le serveur ait fini le travail en cours. Un serveur qui tourne dans son propre thread (pipeline du monde des IA) l'implémente ; la session
+    /// l'appelle avant toute remise à zéro ou republication, qui touchent ses files et son registre des contacts.
+    /// </summary>
+    void WaitIdle() { }
 }

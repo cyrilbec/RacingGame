@@ -111,6 +111,7 @@ public sealed partial class PhysicsSession
     private void RepublishCars()
     {
         if (_localServer is not ILocalCarServer server) return;
+        server.WaitIdle();
         DiscardInFlight();
         // The server dropped the impulses it had not received: the ghosts must not keep predicting them.
         _remote!.ClearInFlight();

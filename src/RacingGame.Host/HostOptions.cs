@@ -33,6 +33,8 @@ public sealed record HostOptions
     public int NetLatencyMs { get; init; }
     /// <summary>Pertes simulées des états, en pourcent (0 à 10).</summary>
     public int NetLossPercent { get; init; }
+    /// <summary>Monde des IA dans un thread à part (mode réseau, latence d'au moins 2 lots) ; sans adversaire : sans effet.</summary>
+    public bool AiPipeline { get; init; }
     /// <summary>Fantôme du meilleur tour (contre-la-montre sans adversaire, hors rejeu).</summary>
     public bool Ghost { get; init; }
     /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>

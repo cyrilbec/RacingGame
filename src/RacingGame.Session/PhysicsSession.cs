@@ -244,6 +244,8 @@ public sealed partial class PhysicsSession(
         long nextAttempt = requestedAttempt ?? checked(Attempt + 1);
         if (nextAttempt <= Attempt)
             throw new ArgumentOutOfRangeException(nameof(requestedAttempt), "Attempt must increase at each reset.");
+        // A server in a thread of its own (pipeline of the AI world) must be done before the queues and the ledger are touched.
+        (_localServer as ILocalCarServer)?.WaitIdle();
         FlushHybridRecording();
 
         if (_trackRubber is { } rubber)

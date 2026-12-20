@@ -45,4 +45,10 @@ public sealed class RealtimeAdversaireTests
     [MemberData(nameof(Peintures))]
     public void AdversairesScenarios_CircuitLoad(string layout, int hz) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
         HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout, hz));
+
+    [Theory(DisplayName = "adversaires : monde des IA en pipeline contre synchrone séparé (31 IA, latence de 2 lots, µs par lot, sans seuil de mise en service)")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void AdversairesPipeline_CoutParLot(int hz) => Banc.Run(() => PipelineBench.Run(
+        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, hz));
 }
