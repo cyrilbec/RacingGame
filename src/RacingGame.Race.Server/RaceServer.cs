@@ -9,7 +9,7 @@ namespace RacingGame.Race.Server;
 /// Racine de composition du serveur de course. Local : la session l'avance dans son thread, après le pas du joueur. À chaque pas il vide sa
 /// file, avance le monde des IA et publie leurs états. Sans IA il avance aussi (contre-la-montre).
 /// </summary>
-public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirector director) : ILocalCarServer, IRaceMessageSink, IDisposable
+public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirector director) : ILocalCarServer, IRaceMessageSink, IDisposable
 {
     public IRaceConnection Connection { get; } = endpoint ?? throw new ArgumentNullException(nameof(endpoint));
 
@@ -208,59 +208,62 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     public void OnCarDescription(in CarDescriptionMessage message)
     {
         int id = message.Car.Value;
-        if (!IsHuman(message.Car)) return;
+        if (!Accept(message.Header.From, message.Car, out ParticipantId from) || !IsHuman(message.Car)) return;
         if (!_introduced[id])
         {
             _introduced[id] = true;
             Director.Join(Connection, message.Car, _step, human: true);
         }
-        Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
+        Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
 
     // The state of a human is observed by the director; one that introduced itself is relayed to everyone with the step of its emission.
     public void OnCarState(in CarStateMessage message)
     {
         int id = message.Car.Value;
-        if (!IsHuman(message.Car)) return;
+        if (!Accept(message.Header.From, message.Car, out ParticipantId from) || !IsHuman(message.Car)) return;
         if (id == 0) LastPlayerStep = message.Header.EmitStep;
         _position[id] = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
         _speed[id] = message.State.LinearVelocityMps.Length();
         _offRoad[id] = message.Appearance.OffRoadShare01;
         _seen[id] = true;
         if (_introduced[id])
-            Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
+            Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
 
     // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.
     // Between two humans the server only relays: the target applies the impulse of the resolver (contrat-contacts.md, section 1).
     public void OnContact(in ContactMessage message)
     {
-        if (!_acceptContacts) return;
-        if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { To = message.Target } });
+        if (!Accept(message.Header.From, message.Resolver, out ParticipantId from) || !_acceptContacts) return;
+        if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Target) } });
         else ai?.ApplyContact(in message, _step, _ledger);
     }
 
     public void OnTrackEffects(in TrackEffectsMessage message) { }
 
-    // The journals of a client are applied to the track of the server and relayed to everyone (the clients ignore their own).
+    // The journals of a client are applied to the track of the server and relayed to everyone (the clients ignore their own). A JoinRequest is the handshake.
     public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
     {
-        if (_track is not { } track || !_acceptContacts || message.Kind != PayloadKind.TrackJournals || !IsHuman(message.Header.From)) return;
-        track.ApplyJournals(message.Header.From, _step, payload);
-        Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) }, payload);
+        if (message.Kind == PayloadKind.JoinRequest) { OnJoinRequest(message.Header.From, payload); return; }
+        if (!Accept(message.Header.From, null, out ParticipantId from)) return;
+        if (_track is not { } track || !_acceptContacts || message.Kind != PayloadKind.TrackJournals || !IsHuman(from)) return;
+        track.ApplyJournals(from, _step, payload);
+        Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) }, payload);
     }
 
     // The acknowledgement of a contact goes from the target to the resolver it names.
     public void OnRaceEvent(in RaceEventMessage message)
     {
+        if (!Accept(message.Header.From, null, out ParticipantId from)) return;
         if (_acceptContacts && message.Kind == RaceEventKind.ContactApplied && IsHuman(message.Subject))
-            Connection.Post(message with { Header = message.Header with { To = message.Subject } });
+            Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Subject) } });
     }
 
     // The clock of a client: the Ping is answered at once with the current step of the server.
     public void OnClock(in ClockMessage message)
     {
-        if (message.Kind == ClockKind.Ping) Connection.Post(ClockSync.Reply(in message, _step));
+        if (Accept(message.Header.From, null, out _) && message.Kind == ClockKind.Ping) Connection.Post(ClockSync.Reply(in message, _step));
     }
 
     public void Dispose() => ai?.Dispose();

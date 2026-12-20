@@ -47,6 +47,8 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     public TrackRubberState? Rubber { get; internal init; }
     public TrackWaterState? Water { get; internal init; }
     public double DriftPpm { get; } = driftPpm;
+    /// <summary>Poignée de main de ce client avec le serveur (clé de partie, jeton).</summary>
+    public RemoteRaceClient Remote { get; internal init; } = null!;
     /// <summary>Correction de cadence du régulateur d'horloge, lue à chaque pas.</summary>
     public double Rate => Clocked.Sync.Rate;
     public ClockedConnection Clocked { get; } = clocked;
@@ -227,6 +229,7 @@ public sealed class NetworkRig : IDisposable
         director.SerializeStandings = true;
         _server = new RaceServer(serverLink, LocalRaceComposer.ComposeAi(context, director), director);
         if (track is not null) _server.UseTrack(track);
+        _server.UseSessionSecrets(new SeededSessionSecrets(setup.Conditions.Seed ^ 0x5EC7E75UL));
         Server = new RigParticipant(serverClock, serverLink);
 
         List<VehicleSpawn> spawns = [];
@@ -234,7 +237,9 @@ public sealed class NetworkRig : IDisposable
         {
             ManualClock clock = new();
             ParticipantId id = RaceServer.HumanId(h, setup.AiCount);
-            RigConnection link = new(_network.Connect(id, clock)) { Rig = this };
+            // Le client est une adresse de connexion ; son participant lui est attribué par la poignée de main.
+            RemoteRaceClient remote = new(_network.Connect(JoinPayloads.Address(h), clock, id), id, _server.SessionKey);
+            RigConnection link = new(remote) { Rig = this };
             link.Clear();
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
@@ -242,12 +247,20 @@ public sealed class NetworkRig : IDisposable
                 RubberLevel: rubberLevel,
                 Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
                 Network: setup.ComposeNetwork ? setup.Conditions : default));
-            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water });
+            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote });
             spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
         }
 
         // Remise à zéro sans délai ni perte : le serveur publie les IA, puis chaque client se présente et lit l'état de départ.
         _network.Bypass = true;
+        foreach (RigClient client in _clients) client.Remote.Begin();
+        _server.ServeHandshakes();
+        foreach (RigClient client in _clients)
+        {
+            client.Remote.Poll();
+            if (client.Remote.State != JoinState.Accepted || client.Remote.Participant != client.Id)
+                throw new InvalidOperationException($"Poignée de main du client {client.Id.Value} : {client.Remote.State} {client.Remote.Refusal}.");
+        }
         _server.Reset(1);
         for (int h = 0; h < _clients.Count; h++) _clients[h].Session.Reset(spawns[h]);
         _network.Bypass = false;

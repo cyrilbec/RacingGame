@@ -23,6 +23,7 @@ public sealed partial class SimulatedNetwork
         }
 
         public ParticipantId Local { get; }
+        public ParticipantId RandomStream { get; init; }
         public int LatencySteps => Math.Max(1, (int)Math.Round(_owner._conditions.LatencyMs * _owner._rateHz / 1000d, MidpointRounding.AwayFromZero));
         public long Misrouted { get; private set; }
         public long Dropped
@@ -49,21 +50,22 @@ public sealed partial class SimulatedNetwork
 
         private delegate void Sender<T>(Direction d, in T m, long send);
 
-        public void Post(in CarDescriptionMessage message) => Send(in message, static (Direction d, in CarDescriptionMessage m, long s) => d.Post(in m, s), static (in CarDescriptionMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in CarStateMessage message) => Send(in message, static (Direction d, in CarStateMessage m, long s) => d.Post(in m, s), static (in CarStateMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in ContactMessage message) => Send(in message, static (Direction d, in ContactMessage m, long s) => d.Post(in m, s), static (in ContactMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in TrackEffectsMessage message) => Send(in message, static (Direction d, in TrackEffectsMessage m, long s) => d.Post(in m, s), static (in TrackEffectsMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in RaceEventMessage message) => Send(in message, static (Direction d, in RaceEventMessage m, long s) => d.Post(in m, s), static (in RaceEventMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in StandingsMessage message) => Send(in message, static (Direction d, in StandingsMessage m, long s) => d.Post(in m, s), static (in StandingsMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
+        public void Post(in CarDescriptionMessage message) => Send(in message, static (Direction d, in CarDescriptionMessage m, long s) => d.Post(in m, s), static (in CarDescriptionMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
+        public void Post(in CarStateMessage message) => Send(in message, static (Direction d, in CarStateMessage m, long s) => d.Post(in m, s), static (in CarStateMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
+        public void Post(in ContactMessage message) => Send(in message, static (Direction d, in ContactMessage m, long s) => d.Post(in m, s), static (in ContactMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
+        public void Post(in TrackEffectsMessage message) => Send(in message, static (Direction d, in TrackEffectsMessage m, long s) => d.Post(in m, s), static (in TrackEffectsMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
+        public void Post(in RaceEventMessage message) => Send(in message, static (Direction d, in RaceEventMessage m, long s) => d.Post(in m, s), static (in RaceEventMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
+        public void Post(in StandingsMessage message) => Send(in message, static (Direction d, in StandingsMessage m, long s) => d.Post(in m, s), static (in StandingsMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
 
-        public void Post(in ClockMessage message) => Send(in message, static (Direction d, in ClockMessage m, long s) => d.Post(in m, s), static (in ClockMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
+        public void Post(in ClockMessage message) => Send(in message, static (Direction d, in ClockMessage m, long s) => d.Post(in m, s), static (in ClockMessage m, ParticipantId from, ParticipantId to) => m with { Header = m.Header with { From = from, To = to } });
 
         public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload)
         {
             long send = _clock.NowMicros;
             if (!_isServer)
             {
-                _outgoing[0].Post(in message, payload, send);
+                PayloadMessage stamped = message with { Header = message.Header with { From = Local } };
+                _outgoing[0].Post(in stamped, payload, send);
                 return;
             }
             ParticipantId to = message.Header.To;
@@ -78,14 +80,16 @@ public sealed partial class SimulatedNetwork
             if (!found) Misrouted++;
         }
 
-        private delegate T Retarget<T>(in T m, ParticipantId to);
+        private delegate T Retarget<T>(in T m, ParticipantId from, ParticipantId to);
 
         private void Send<T>(in T message, Sender<T> post, Retarget<T> retarget) where T : struct, IRaceMessage
         {
             long send = _clock.NowMicros;
             if (!_isServer)
             {
-                post(_outgoing[0], in message, send);
+                // Le transport écrit l'adresse de l'émetteur : un client ne choisit pas son From.
+                T stamped = retarget(in message, Local, message.Header.To);
+                post(_outgoing[0], in stamped, send);
                 return;
             }
             ParticipantId to = message.Header.To;
@@ -94,7 +98,7 @@ public sealed partial class SimulatedNetwork
             {
                 if (to != ParticipantId.Broadcast && to != _outgoingTo[i]) continue;
                 found = true;
-                T copy = retarget(in message, _outgoingTo[i]);
+                T copy = retarget(in message, message.Header.From, _outgoingTo[i]);
                 post(_outgoing[i], in copy, send);
             }
             if (!found) Misrouted++;

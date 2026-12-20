@@ -395,14 +395,17 @@ public sealed partial class SimulatedNetwork
         return _server;
     }
 
-    /// <summary>Extrémité d'un client ; au plus <see cref="MaxClients"/>, identifiants distincts.</summary>
-    public IRaceConnection Connect(ParticipantId id, IParticipantClock clock)
+    /// <summary>
+    /// Extrémité d'un client ; au plus <see cref="MaxClients"/>, adresses distinctes. Avec la poignée de main, l'adresse va de 128 à 135 (<see cref="JoinPayloads.Address"/>) ;
+    /// <paramref name="randomStream"/> nomme le flux d'aléa (perte, gigue) des deux sens de ce client, par défaut l'adresse : le participant attendu le garde identique d'un banc à l'autre.
+    /// </summary>
+    public IRaceConnection Connect(ParticipantId id, IParticipantClock clock, ParticipantId? randomStream = null)
     {
         if (_clientCount == MaxClients) throw new InvalidOperationException("Trop de clients.");
         if (id == ParticipantId.Server || id == ParticipantId.Broadcast) throw new ArgumentException("Identifiant réservé.", nameof(id));
         for (int i = 0; i < _clientCount; i++)
             if (_clients[i]!.Local == id) throw new InvalidOperationException("Identifiant déjà connecté.");
-        Endpoint client = new(this, id, clock, isServer: false);
+        Endpoint client = new(this, id, clock, isServer: false) { RandomStream = randomStream ?? id };
         _clients[_clientCount++] = client;
         if (_server is not null) Link(_server, client);
         return client;
@@ -410,8 +413,8 @@ public sealed partial class SimulatedNetwork
 
     private void Link(Endpoint server, Endpoint client)
     {
-        Direction up = new(this, client.Local, ParticipantId.Server, _capacity);
-        Direction down = new(this, ParticipantId.Server, client.Local, _capacity);
+        Direction up = new(this, client.RandomStream, ParticipantId.Server, _capacity);
+        Direction down = new(this, ParticipantId.Server, client.RandomStream, _capacity);
         client.AddOutgoing(up, ParticipantId.Server);
         server.AddIncoming(up);
         server.AddOutgoing(down, client.Local);
