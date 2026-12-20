@@ -20,6 +20,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
     private IDriverCommandSource[] _opponentSources = [];
     private VehicleSpawn[] _opponentSpawns = [];
     private VehicleStepResult[] _opponentResults = [];
+    private DriverInputs[] _lastCommands = [];
     private IVehicleStepSource?[] _opponentStepSources = [];
     private IChassisCollisionBody?[] _bodies = [];
     private Vector3[] _boundCenters = [];
@@ -37,6 +38,9 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
 
     /// <summary>Planification des adversaires du mode nouveau, null sans eux (contrôles).</summary>
     internal OpponentScheduler? Scheduler => _scheduler;
+
+    /// <summary>Last command of the driver of car <paramref name="i"/> (published with its state, for the prediction of the clients).</summary>
+    public ref readonly DriverInputs LastCommand(int i) => ref _lastCommands[i];
 
     /// <summary>Number of cars.</summary>
     public int Count => _opponentCount;
@@ -72,6 +76,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
             _opponentSources = new IDriverCommandSource[MaxCars];
             _opponentSpawns = new VehicleSpawn[MaxCars];
             _opponentResults = new VehicleStepResult[MaxCars];
+            _lastCommands = new DriverInputs[MaxCars];
             _opponentStepSources = new IVehicleStepSource?[MaxCars];
             _bodies = new IChassisCollisionBody?[MaxCars];
             _boundCenters = new Vector3[MaxCars];

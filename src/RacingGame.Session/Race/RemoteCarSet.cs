@@ -20,12 +20,15 @@ public sealed class RemoteCarSet : IRaceMessageSink
     // Identifier -> slot (-1: the local car or an identifier outside the participants), 32 entries.
     private readonly int[] _slotOfId = new int[ParticipantId.MaxParticipants];
     private readonly ParticipantId _local;
+    private readonly bool _predict;
     private int _count;
 
-    public RemoteCarSet(SimulationRate rate, ParticipantId local = default)
+    /// <param name="predict">True under simulated network conditions: the ghosts extrapolate with a <see cref="RemoteCarPredictor"/> and <see cref="Fill"/> publishes their smoothed display pose.</param>
+    public RemoteCarSet(SimulationRate rate, ParticipantId local = default, bool predict = false)
     {
         _rate = rate;
         _local = local;
+        _predict = predict;
         for (int id = 0; id < _slotOfId.Length; id++) _slotOfId[id] = id == local.Value ? -1 : id < local.Value ? id : id - 1;
     }
 
@@ -59,17 +62,25 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public RemoteCarBody? Body(int slot) => (uint)slot < (uint)_bodies.Length ? _bodies[slot] : null;
 
-    /// <summary>Writes the last received state of each present car, in slot order.</summary>
+    /// <summary>
+    /// Writes the state of each present car, in slot order: the last received one, or, for a predicted ghost, the same with the pose shown
+    /// (prediction plus smoothed correction) and the predicted velocity.
+    /// </summary>
     public void Fill(Span<OpponentState> destination)
     {
-        for (int i = 0; i < _count; i++) destination[i] = _states[i];
+        for (int i = 0; i < _count; i++)
+        {
+            if (_predict && _present[i] && _bodies[i] is { HasDisplay: true } body)
+                destination[i] = _states[i] with { PositionMeters = body.DisplayReferencePositionMeters, Orientation = body.DisplayOrientation, LinearVelocityMps = body.PredictedReferenceVelocityMps };
+            else destination[i] = _states[i];
+        }
     }
 
     public void OnCarDescription(in CarDescriptionMessage message)
     {
         int slot = SlotOf(message.Car);
         if (slot < 0) return;
-        _bodies[slot] = new RemoteCarBody(message.Description, _rate);
+        _bodies[slot] = new RemoteCarBody(message.Description, _rate, _predict);
         CarDescription description = message.Description;
         Hybrid?.NoteDescription(message.Car.Value, in description);
         Mark(slot);
@@ -83,7 +94,7 @@ public sealed class RemoteCarSet : IRaceMessageSink
         _angular[slot] = message.State.AngularVelocityRadPerSec;
         _lag[slot] = message.SampleLagSteps;
         if (_window is not null) PushReplaySample(slot, in message);
-        else _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
+        else _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence, message.Controls.SteerRoadWheelRad);
         Mark(slot);
     }
 

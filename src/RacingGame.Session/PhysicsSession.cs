@@ -62,11 +62,11 @@ public sealed partial class PhysicsSession(
     /// Connects the session to the race: the opponents are simulated by <paramref name="localServer"/> (advanced after the player's step) and
     /// reach the session as messages of <paramref name="connection"/>. Call before the loop runs; without it the session is solo and pure.
     /// </summary>
-    public void ConfigureRace(IRaceConnection connection, ILocalRaceServer? localServer)
+    public void ConfigureRace(IRaceConnection connection, ILocalRaceServer? localServer, bool predictRemoteCars = false)
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _localServer = localServer;
-        _remote = new RemoteCarSet(Rate, connection.Local);
+        _remote = new RemoteCarSet(Rate, connection.Local, predictRemoteCars);
         if (localServer is ILocalCarServer { World: { } world })
         {
             _world = world;

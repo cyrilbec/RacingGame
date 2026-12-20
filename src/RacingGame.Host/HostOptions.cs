@@ -29,6 +29,10 @@ public sealed record HostOptions
     public IReadOnlyList<string> Opponents { get; init; } = [];
     /// <summary>Tours de la course ; 0 = partie libre. Ignorés pendant un rejeu.</summary>
     public int RaceLaps { get; init; }
+    /// <summary>Latence simulée du réseau de la course, en ms (0 à 300) ; 0 avec <see cref="NetLossPercent"/> à 0 : aucun réseau simulé.</summary>
+    public int NetLatencyMs { get; init; }
+    /// <summary>Pertes simulées des états, en pourcent (0 à 10).</summary>
+    public int NetLossPercent { get; init; }
     /// <summary>Fantôme du meilleur tour (contre-la-montre sans adversaire, hors rejeu).</summary>
     public bool Ghost { get; init; }
     /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>

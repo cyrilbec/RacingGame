@@ -31,11 +31,49 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     private int _flightHead, _flightCount;
     private uint _nextSequence = 1;
 
-    public RemoteCarBody(in CarDescription description, SimulationRate rate)
+    // Prediction under network conditions (null: the constant-velocity extrapolation below, unchanged bit for bit).
+    private readonly RemoteCarPredictor? _predictor;
+    private readonly float _decayPerSecond = 1f / OffsetDecaySeconds;
+    private Vector3 _offset;
+    private Quaternion _offsetOrientation = Quaternion.Identity;
+    private long _decayStep;
+    private bool _hasDisplay;
+
+    /// <summary>Time constant of the decay of the display offset (s).</summary>
+    public const float OffsetDecaySeconds = .15f;
+    /// <summary>Offset above which the display jumps to the prediction (m).</summary>
+    public const float SnapMeters = 3f;
+    private const float MaxCorrectedHorizonSeconds = 2f;
+
+    public RemoteCarBody(in CarDescription description, SimulationRate rate, bool predict = false, RemoteCarModel model = RemoteCarPredictor.Model)
     {
         _description = description;
         _stepSeconds = rate.StepDeltaSeconds;
+        if (predict) _predictor = new RemoteCarPredictor(rate, model);
     }
+
+    /// <summary>True when the body extrapolates with a <see cref="RemoteCarPredictor"/> and smooths its display.</summary>
+    public bool IsPredicted => _predictor is not null;
+
+    /// <summary>True when the display pose (prediction + offset) exists: the body was predicted at least once since its last discontinuity.</summary>
+    public bool HasDisplay => _hasDisplay;
+
+    /// <summary>Jumps of the display to the prediction (offset above <see cref="SnapMeters"/>).</summary>
+    public int Snaps { get; private set; }
+
+    /// <summary>Current offset of the display from the prediction (m).</summary>
+    public Vector3 DisplayOffsetMeters => _offset;
+
+    /// <summary>Pose shown: predicted pose at the current step plus the decaying offset (center of mass).</summary>
+    public Vector3 DisplayPositionMeters => _position + _offset;
+
+    public Quaternion DisplayOrientation => _predictor is null ? _orientation : Quaternion.Normalize(_offsetOrientation * _orientation);
+
+    /// <summary>Position of the reference point of the displayed pose.</summary>
+    public Vector3 DisplayReferencePositionMeters => DisplayPositionMeters - Vector3.Transform(_description.CenterOfMassOffsetMeters, DisplayOrientation);
+
+    /// <summary>Velocity of the reference point of the car as predicted.</summary>
+    public Vector3 PredictedReferenceVelocityMps => _velocity - Vector3.Cross(_angularVelocity, Vector3.Transform(_description.CenterOfMassOffsetMeters, _orientation));
 
     public Vector3 PositionMeters => _position;
     public Quaternion Orientation => _orientation;
@@ -59,7 +97,7 @@ public sealed class RemoteCarBody : IChassisCollisionBody
     /// Records the state received from the remote car at the end of step <paramref name="step"/>. <paramref name="appliedSequence"/> is the
     /// highest impulse number whose effect is already included in that state: the impulses up to it leave the ring.
     /// </summary>
-    public void SetSample(long step, in VehicleState state, uint appliedSequence = 0)
+    public void SetSample(long step, in VehicleState state, uint appliedSequence = 0, float steerRoadWheelRad = 0f)
     {
         while (_flightCount > 0 && _flightSequence[_flightHead] <= appliedSequence)
         {
@@ -73,11 +111,56 @@ public sealed class RemoteCarBody : IChassisCollisionBody
         _sampledOrientation = state.Orientation;
         _sampledVelocity = state.LinearVelocityMps + Vector3.Cross(state.AngularVelocityRadPerSec, offset);
         _sampledAngularVelocity = state.AngularVelocityRadPerSec;
+        if (_predictor is not null) FeedPredictor(step, steerRoadWheelRad);
+    }
+
+    private void FeedPredictor(long step, float steer)
+    {
+        RemoteCarPredictor predictor = _predictor!;
+        // Time went back (new attempt, restored snapshot): nothing to be continuous with.
+        if (predictor.HasSample && step < predictor.SampleStep)
+        {
+            predictor.Reset();
+            ResetDisplay();
+        }
+        bool continuous = _hasDisplay && predictor.HasSample && (_predictedStep - predictor.SampleStep) * _stepSeconds <= MaxCorrectedHorizonSeconds;
+        Vector3 displayedBefore = default;
+        Quaternion displayedOrientationBefore = Quaternion.Identity;
+        if (continuous)
+        {
+            predictor.Predict(_predictedStep, out Vector3 p, out Quaternion q, out _, out _);
+            displayedBefore = p + _offset;
+            displayedOrientationBefore = _offsetOrientation * q;
+        }
+        predictor.AddSample(step, _sampledPosition, _sampledOrientation, _sampledVelocity, _sampledAngularVelocity, steer);
+        if (!continuous) { if (_hasDisplay) ResetDisplay(); return; }
+        // The displayed pose stays where it was: the offset absorbs the jump between the old and the new prediction at the current step.
+        predictor.Predict(_predictedStep, out Vector3 after, out Quaternion qAfter, out _, out _);
+        _offset = displayedBefore - after;
+        _offsetOrientation = Quaternion.Normalize(displayedOrientationBefore * Quaternion.Conjugate(qAfter));
+        if (_offset.LengthSquared() > SnapMeters * SnapMeters)
+        {
+            Snaps++;
+            ResetDisplayOffset();
+        }
+    }
+
+    private void ResetDisplayOffset()
+    {
+        _offset = Vector3.Zero;
+        _offsetOrientation = Quaternion.Identity;
+    }
+
+    private void ResetDisplay()
+    {
+        ResetDisplayOffset();
+        _hasDisplay = false;
     }
 
     /// <summary>Predicts the body to the end of step <paramref name="step"/> from the last sample and the impulses in flight, and clears the accumulated impulses.</summary>
     public void PredictTo(long step)
     {
+        if (_predictor is not null) { PredictWithModel(step); return; }
         float elapsed = (step - _sampleStep) * _stepSeconds;
         Vector3 velocity = _sampledVelocity, angular = _sampledAngularVelocity, position = _sampledPosition + _sampledVelocity * elapsed;
         for (int i = 0; i < _flightCount; i++)
@@ -93,6 +176,37 @@ public sealed class RemoteCarBody : IChassisCollisionBody
             ? _sampledOrientation
             : Quaternion.Normalize(Quaternion.Concatenate(_sampledOrientation,
                 Quaternion.CreateFromAxisAngle(angular / rate, rate * elapsed)));
+        _velocity = velocity;
+        _angularVelocity = angular;
+        _predictedStep = step;
+        _impulse = _angularImpulse = _shift = _deltaVelocity = _deltaAngularVelocity = Vector3.Zero;
+    }
+
+    private void PredictWithModel(long step)
+    {
+        if (_hasDisplay)
+        {
+            float factor = MathF.Exp(-(step - _decayStep) * _stepSeconds * _decayPerSecond);
+            _offset *= factor;
+            _offsetOrientation = _offsetOrientation.W >= 1f ? Quaternion.Identity : Quaternion.Normalize(Quaternion.Slerp(Quaternion.Identity, _offsetOrientation, factor));
+        }
+        _decayStep = step;
+        _hasDisplay = true;
+        _predictor!.Predict(step, out Vector3 position, out Quaternion orientation, out Vector3 velocity, out Vector3 angular);
+        Vector3 flightAngular = Vector3.Zero;
+        for (int i = 0; i < _flightCount; i++)
+        {
+            int k = (_flightHead + i) % InFlightCapacity;
+            velocity += _flightVelocity[k];
+            angular += _flightAngular[k];
+            flightAngular += _flightAngular[k];
+            position += _flightShift[k] + _flightVelocity[k] * ((step - _flightStep[k]) * _stepSeconds);
+        }
+        float turn = flightAngular.Length();
+        if (turn > 1e-6f)
+            orientation = Quaternion.Normalize(Quaternion.Concatenate(orientation, Quaternion.CreateFromAxisAngle(flightAngular / turn, turn * (step - _sampleStep) * _stepSeconds)));
+        _position = position;
+        _orientation = orientation;
         _velocity = velocity;
         _angularVelocity = angular;
         _predictedStep = step;

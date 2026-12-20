@@ -31,6 +31,8 @@ internal static class HostOptionsMapping
         Conditions = start.Conditions ?? HostConditions.Dry,
         Opponents = start.Opponents ?? [],
         RaceLaps = start.RaceLaps,
+        NetLatencyMs = start.NetLatencyMs,
+        NetLossPercent = start.NetLossPercent,
         Ghost = start.Ghost,
         // Seul Godot lit les zones d'herbe ; Unreal (modèle par pavé) ne les lit pas encore : ni calcul ni mémoire pour lui tant qu'il n'est pas migré.
         GrassZones = launch.Engine == HostEngine.Godot,
@@ -42,5 +44,6 @@ internal static class SessionRequestExtensions
 {
     public static SessionStart ToStart(this SessionRequest request) => new(request.VehicleId, request.StageId, request.ReplayPath,
         FuelLoadKg: request.FuelLoadKg, DriverMassKg: request.DriverMassKg, RubberLevel: request.RubberLevel,
-        Conditions: request.Conditions, Opponents: request.Opponents, LiveryId: request.LiveryId, RaceLaps: request.RaceLaps, Ghost: request.Ghost);
+        Conditions: request.Conditions, Opponents: request.Opponents, LiveryId: request.LiveryId, RaceLaps: request.RaceLaps, Ghost: request.Ghost,
+        NetLatencyMs: request.NetLatencyMs, NetLossPercent: request.NetLossPercent);
 }

@@ -94,7 +94,9 @@ public sealed class AiWorld : IDisposable
             ref VehicleStepResult result = ref World.Result(i);
             OpponentState state = OpponentState.From(in result);
             MessageHeader header = new(id, ParticipantId.Broadcast, step, 0, 0);
-            CarStateMessage message = RaceStateCodec.ToMessage(in state, in header, id) with { State = result.State, AppliedContactSequence = _appliedSequence[i], SampleLagSteps = _sampleTick[i] == long.MinValue ? 0 : Math.Max(0, step - _sampleTick[i]) };
+            ref readonly DriverInputs command = ref World.LastCommand(i);
+            CarControls controls = new(command.Throttle, command.Brake, command.Clutch, .5f * (state.WheelSteerRad.X + state.WheelSteerRad.Y));
+            CarStateMessage message = RaceStateCodec.ToMessage(in state, in header, id, controls) with { State = result.State, AppliedContactSequence = _appliedSequence[i], SampleLagSteps = _sampleTick[i] == long.MinValue ? 0 : Math.Max(0, step - _sampleTick[i]) };
             server.Post(in message);
         }
     }

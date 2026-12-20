@@ -92,7 +92,8 @@ public sealed partial class PhysicsSession
     private void PostPlayerState(IRaceConnection connection, long step, in DriverInputs command)
     {
         MessageHeader header = new(connection.Local, ParticipantId.Server, step, 0, 0);
-        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, 0f);
+        float steer = _playerStep.WheelSteeringAnglesRad is { } angles ? .5f * (angles.X + angles.Y) : 0f;
+        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, steer);
         connection.Post(new CarStateMessage(header, connection.Local, _playerStep.State, controls, default, 0));
     }
 

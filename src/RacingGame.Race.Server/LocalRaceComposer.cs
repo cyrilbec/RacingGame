@@ -10,11 +10,25 @@ public static class LocalRaceComposer
 {
     public static RaceAttachment Attach(RaceCompositionContext context)
     {
+        if (!context.Network.IsNone) return AttachSimulated(context);
         InMemoryRaceLink link = new(new RaceLinkOptions(context.LatencyBatches, 1));
         RaceDirector director = ComposeDirector(context);
         AiWorld? ai = ComposeAi(context, director);
         RaceServer server = new(link.Server, ai, director);
         return new RaceAttachment(link.Client(ParticipantId.Local), server, server);
+    }
+
+    // Conditions réseau simulées : transport retardé et perdant, serveur enveloppé, voitures distantes prédites par la session.
+    private static RaceAttachment AttachSimulated(RaceCompositionContext context)
+    {
+        SimulatedNetwork network = new(context.Network, context.Rate.FrequencyHz);
+        ManualClock clock = new();
+        IRaceConnection serverEnd = network.Server(clock);
+        IRaceConnection client = network.Connect(ParticipantId.Local, clock);
+        RaceDirector director = ComposeDirector(context);
+        AiWorld? ai = ComposeAi(context, director);
+        SimulatedLocalServer server = new(new RaceServer(serverEnd, ai, director), network, clock, context.Rate.FrequencyHz);
+        return new RaceAttachment(client, server, server, PredictsRemoteCars: true);
     }
 
     /// <summary>Directeur de la course : partie libre (0 tour) = le directeur d'avant, sans suivi ni barrière.</summary>

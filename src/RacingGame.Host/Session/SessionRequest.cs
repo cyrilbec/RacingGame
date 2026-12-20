@@ -21,6 +21,10 @@ public sealed record SessionRequest
     public IReadOnlyList<string> Opponents { get; init; } = [];
     /// <summary>Tours de la course (0 à 50) ; 0 ou absent d'une requête ancienne = partie libre.</summary>
     public int RaceLaps { get; init; }
+    /// <summary>Latence simulée du réseau de la course, en ms (0 à 300) ; absente d'une requête ancienne = 0.</summary>
+    public int NetLatencyMs { get; init; }
+    /// <summary>Pertes simulées des états, en pourcent (0 à 10) ; absente d'une requête ancienne = 0.</summary>
+    public int NetLossPercent { get; init; }
     /// <summary>Fantôme du meilleur tour en contre-la-montre ; absent d'une requête ancienne = actif.</summary>
     public bool Ghost { get; init; } = true;
     public required HostConditions Conditions { get; init; }
@@ -75,6 +79,8 @@ public sealed record SessionRequest
         RubberLevel = RubberLevel,
         Opponents = Opponents,
         RaceLaps = RaceLaps,
+        NetLatencyMs = NetLatencyMs,
+        NetLossPercent = NetLossPercent,
         Ghost = Ghost,
         Conditions = Conditions,
         Birds = Birds,
