@@ -25,6 +25,8 @@ public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contrac
     private const int ReferenceBins = 1000;
     // Elapsed time of the best run at every thousandth of the progress; kept in memory for the session, like BestSeconds.
     private float[]? _reference;
+    // Stockage du meilleur tour de référence, alloué avec le chronomètre : aucune allocation à l'arrivée du joueur.
+    private readonly float[] _referenceStore = new float[ReferenceBins + 1];
     private readonly float[] _recording = new float[ReferenceBins + 1];
     private int _recordedBin;
     private bool _commitReference;
@@ -61,8 +63,8 @@ public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contrac
     {
         _previous = r.ReadStruct<StageSample>(); _checkpointsPassed = r.ReadInt32();
         _startTime = r.ReadNullable<double>(); _finishTime = r.ReadNullable<double>(); _bestTime = r.ReadNullable<double>();
-        // The reference array is allocated once, the first time a state carries one; later loads copy into it.
-        if (r.ReadBoolean()) r.ReadArray(_reference ??= new float[ReferenceBins + 1]);
+        // The reference array is the store allocated with the timing; a load copies into it.
+        if (r.ReadBoolean()) { r.ReadArray(_referenceStore); _reference = _referenceStore; }
         else { r.SkipSingles(ReferenceBins + 1); _reference = null; }
         r.ReadArray(_recording); _recordedBin = r.ReadInt32(); _commitReference = r.ReadBoolean();
     }
@@ -117,7 +119,8 @@ public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contrac
             if (_commitReference)
             {
                 Record(1f, (float)status.ElapsedSeconds);
-                _reference = (float[])_recording.Clone();
+                _recording.CopyTo(_referenceStore, 0);
+                _reference = _referenceStore;
                 _commitReference = false;
             }
             return status;

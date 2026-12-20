@@ -250,7 +250,7 @@ public static class AdversairesScenarios
     }
 
     /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, à <paramref name="hz"/> (2 000 Hz par défaut) : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
-    /// <param name="label">« réparti » : voitures espacées sur le tour ; « peloton » : groupées devant le joueur.</param>
+    /// <param name="label">« réparti » : voitures espacées sur le tour ; « peloton » : groupées devant le joueur ; « course » : comme le peloton, en course de 3 tours (directeur, feux, retenue des IA), mesurée après l'extinction des feux.</param>
     public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label, int hz = 2000)
     {
         const int warmUp = 400, measured = 2000, opponentCount = 31;
@@ -272,10 +272,12 @@ public static class AdversairesScenarios
             opponents[i] = new OpponentRequest(configuration, specs, spawn, null);
         }
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver()));
+            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver(), RaceLaps: label == "course" ? 3 : 0));
         PhysicsSession session = composed.Session;
         session.Reset(composed.Spawn);
-        for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
+        // En course, l'échauffement va jusqu'à 1 s après l'extinction des feux (S = 7 s) : les IA roulent pendant la mesure.
+        int warm = label == "course" ? (int)(8.0 * hz / session.Rate.SubStepsPerBatch) : warmUp;
+        for (int i = 0; i < warm; i++) session.AdvanceBatch(out _);
         long parallelBefore = session.ParallelOpponentSteps, serialBefore = session.SerialOpponentSteps;
         long before = GC.GetAllocatedBytesForCurrentThread();
         InfoTimingBench timer = InfoTimingBench.Start();

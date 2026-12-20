@@ -6,7 +6,7 @@ Lu par les prompts 02, 03 et 04. Tout vit dans `src/RacingGame.Race.Server` (log
 
 - `RaceFormat(int Laps)` (Race.Protocol), `Laps` de 0 à 50, borné à la construction. 0 = **partie libre**.
 - Chemin de l'option : `session.raceLaps` (`OptionCatalog.Session.cs`, entier 0 à 50, pas 1, `InRequest = true`, libellé « Tours de course (0 = libre) ») → `SessionRequest.RaceLaps` → `HostOptionsMapping` → `HostOptions.RaceLaps` → `SessionCompositionRequest.RaceLaps` → `RaceCompositionContext.RaceLaps` (défaut 0) → `LocalRaceComposer.Attach` → `new RaceDirector(new RaceFormat(laps), course, rate)`.
-- **Circuit obligatoire** : si `Road.IsLoop` est faux, le directeur force `Laps` = 0.
+- **Circuit obligatoire** : longueur d'un tour L = `FinishStation` − `StartStation` quand les repères de départ et d'arrivée coïncident (moins de 1 m, même direction : Sebring, dont le tracé déborde de 35 m), sinon `Road.Length` si `Road.IsLoop` ; ni l'un ni l'autre : le directeur force `Laps` = 0.
 - **Partie libre** : le directeur se comporte exactement comme aujourd'hui (`Started` au premier pas, rien d'autre), aucun `StartGateDriver` n'est composé et aucun `StandingsMessage` n'est émis. Les bits de la simulation et `hote-reference.txt` hors champs nouveaux sont inchangés.
 
 ## Phases et feux (prompt 02)

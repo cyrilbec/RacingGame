@@ -24,12 +24,19 @@ internal sealed class RaceTracker
     private readonly long[] _finishStep = new long[Max];
     private readonly long[] _marks;
     private readonly int[] _rank = new int[Max];
+    // Règles (contrat-directeur.md, « Pénalités » et « Drapeaux ») : dernière pose, vitesse et part hors bitume, pose de départ, pas lents et hors piste consécutifs.
+    private readonly Vector2[] _pose = new Vector2[Max], _startPose = new Vector2[Max];
+    private readonly float[] _speed = new float[Max], _offRoad = new float[Max];
+    private readonly int[] _slowSteps = new int[Max], _offSteps = new int[Max];
+    private readonly bool[] _falseStart = new bool[Max];
+    internal const float FalseStartMeters = 0.5f, OffRoadThreshold = 0.999f, SlowMps = 8f, YellowMeters = 300f, BlueMinMeters = 30f;
+    internal const int PenaltyMsPerOffence = 5000, WarningsPerPenalty = 3;
     private int _rankCount;
 
-    public RaceTracker(RoadAlignment road, float startStation, int hz, int laps)
+    public RaceTracker(RoadAlignment road, double lapLength, float startStation, int hz, int laps)
     {
         _road = road;
-        _length = road.Length;
+        _length = lapLength;
         _origin = startStation;
         _hz = hz;
         _markCapacity = (int)Math.Ceiling(laps * _length / MarkSpacing) + 2;
@@ -64,6 +71,13 @@ internal sealed class RaceTracker
         Array.Clear(_warnings);
         Array.Clear(_penaltyMs);
         Array.Clear(_markNext);
+        Array.Clear(_pose);
+        Array.Clear(_startPose);
+        Array.Clear(_speed);
+        Array.Clear(_offRoad);
+        Array.Clear(_slowSteps);
+        Array.Clear(_offSteps);
+        Array.Clear(_falseStart);
         Array.Fill(_finishStep, -1L);
         Array.Fill(_marks, -1L);
         FinishedCount = 0;
@@ -75,12 +89,16 @@ internal sealed class RaceTracker
     public double WrapPos(double d) => d - _length * Math.Floor(d / _length);
 
     /// <summary>Pose du participant à ce pas : la première fixe sa progression à l'origine, les suivantes l'avancent du plus court déplacement.</summary>
-    public void Observe(int participant, Vector2 position)
+    public void Observe(int participant, Vector2 position, float speedMps = 0f, float offRoadShare01 = 0f)
     {
         double s = _road.Project(position).Station;
+        _pose[participant] = position;
+        _speed[participant] = speedMps;
+        _offRoad[participant] = offRoadShare01;
         if (!_active[participant])
         {
             _active[participant] = true;
+            _startPose[participant] = position;
             _progress[participant] = WrapHalf(s - _origin);
         }
         else _progress[participant] += WrapHalf(s - _station[participant]);
@@ -137,6 +155,61 @@ internal sealed class RaceTracker
     public int PenaltyMs(int participant) => _penaltyMs[participant];
 
     public void AddPenaltyMs(int participant, int ms) => _penaltyMs[participant] += ms;
+
+    /// <summary>Départ anticipé : vrai une seule fois par voiture, quand elle s'est écartée de plus de 0,5 m de sa pose de départ ; la pénalité de 5 s est ajoutée.</summary>
+    public bool CheckFalseStart(int participant)
+    {
+        if (_falseStart[participant] || Vector2.DistanceSquared(_pose[participant], _startPose[participant]) <= FalseStartMeters * FalseStartMeters) return false;
+        _falseStart[participant] = true;
+        _penaltyMs[participant] += PenaltyMsPerOffence;
+        return true;
+    }
+
+    /// <summary>Limites de piste : compte les pas hors piste ; au retour sur la piste, rend le total d'avertissements si la sortie a duré au moins <paramref name="minSteps"/> pas, sinon 0.</summary>
+    public int UpdateLimits(int participant, int minSteps)
+    {
+        if (_offRoad[participant] >= OffRoadThreshold)
+        {
+            _offSteps[participant]++;
+            return 0;
+        }
+        int n = _offSteps[participant];
+        _offSteps[participant] = 0;
+        return n > 0 && n >= minSteps ? ++_warnings[participant] : 0;
+    }
+
+    /// <summary>Compteur de pas consécutifs sous 8 m/s.</summary>
+    public void UpdateSlow(int participant)
+    {
+        if (_speed[participant] < SlowMps) _slowSteps[participant]++;
+        else _slowSteps[participant] = 0;
+    }
+
+    /// <summary>Drapeaux du joueur (participant 0) : vert, jaune, bleu ; le damier est ajouté par le directeur.</summary>
+    public byte Flags(bool green)
+    {
+        if (!_active[0] || _finished[0]) return 0;
+        byte flags = green ? (byte)RaceFlags.Green : (byte)0;
+        double me = _station[0];
+        int slow = 2 * _hz;
+        for (int j = 1; j < Max; j++)
+        {
+            if (!_active[j] || _finished[j]) continue;
+            if ((flags & (byte)RaceFlags.Yellow) == 0 && _slowSteps[j] >= slow)
+            {
+                double ahead = WrapPos(_station[j] - me);
+                if (ahead > 0 && ahead <= YellowMeters) flags |= (byte)RaceFlags.Yellow;
+            }
+            if ((flags & (byte)RaceFlags.Blue) == 0 && _progress[j] - _progress[0] > _length / 2)
+            {
+                double behind = WrapPos(me - _station[j]);
+                if (behind > 0 && behind <= Math.Max(BlueMinMeters, _speed[j])) flags |= (byte)RaceFlags.Blue;
+            }
+        }
+        return flags;
+    }
+
+    public bool IsPlayerFinishedAt(long relativeStep) => _finished[0] && _finishStep[0] == relativeStep;
 
     /// <summary>Trie les participants actifs par insertion dans l'ordre du mode ; égalité : identifiant croissant.</summary>
     public void Sort(bool racing, bool final)

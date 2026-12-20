@@ -1,3 +1,4 @@
+using RacingGame.Physics.Contracts;
 using System.Numerics;
 using RacingGame.Race.Protocol;
 using RacingGame.Session.Race;
@@ -100,6 +101,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     private Vector2 _playerPosition;
     private bool _playerSeen;
+    private float _playerSpeed, _playerOffRoad;
 
     // The poses the director tracks: the cars as the step left them (what PostStates publishes), the player as last received.
     private void ObserveCars()
@@ -109,11 +111,12 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         {
             for (int i = 0; i < ai.Count; i++)
             {
-                System.Numerics.Vector3 p = ai.World.Result(i).State.PositionMeters;
-                Director.Observe(i + 1, new Vector2(p.X, p.Y));
+                ref readonly VehicleStepResult r = ref ai.World.Result(i);
+                System.Numerics.Vector3 p = r.State.PositionMeters;
+                Director.Observe(i + 1, new Vector2(p.X, p.Y), r.State.LinearVelocityMps.Length(), r.OffRoadShare01);
             }
         }
-        if (_playerSeen) Director.Observe(0, _playerPosition);
+        if (_playerSeen) Director.Observe(0, _playerPosition, _playerSpeed, _playerOffRoad);
     }
 
     public void Reset(long attempt)
@@ -151,6 +154,8 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         if (message.Car.Value != 0) return;
         LastPlayerStep = message.Header.EmitStep;
         _playerPosition = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
+        _playerSpeed = message.State.LinearVelocityMps.Length();
+        _playerOffRoad = message.Appearance.OffRoadShare01;
         _playerSeen = true;
     }
 

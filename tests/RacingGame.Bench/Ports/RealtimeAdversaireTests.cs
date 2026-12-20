@@ -13,6 +13,8 @@ public sealed class RealtimeAdversaireTests
         new("peloton", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)" },
         new("réparti", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 1 000 Hz, réparti, sans seuil)" },
         new("peloton", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 1 000 Hz, en peloton, sans seuil)" },
+        new("course", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, course de 3 tours après le départ, 1 000 Hz, sans seuil)" },
+        new("course", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, course de 3 tours après le départ, 2 000 Hz, sans seuil)" },
     ];
 
     [Fact(DisplayName = "filtrage du reset et arrêt du thread temps réel")]

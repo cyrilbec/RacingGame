@@ -12,7 +12,7 @@ namespace RacingGame.Race.Tests;
 /// <summary>Directeur de course seul, alimenté pose par pose, avec un client qui relève événements et classements.</summary>
 internal sealed class RaceRig : IRaceMessageSink
 {
-    internal sealed record Snapshot(long Step, RacePhase Phase, long ChequeredStep, byte LightsOn, StandingsEntry[] Entries);
+    internal sealed record Snapshot(long Step, RacePhase Phase, long ChequeredStep, byte LightsOn, StandingsEntry[] Entries, byte Flags = 0);
 
     private const int Points = 200;
 
@@ -67,6 +67,14 @@ internal sealed class RaceRig : IRaceMessageSink
         _client.Drain(step + 1, this);
     }
 
+    /// <summary>Comme <see cref="Step"/>, avec la vitesse (m/s) et la part hors piste de chaque voiture.</summary>
+    public void StepFull(long step, params (int Car, double Progress, float Speed, float Off)[] poses)
+    {
+        foreach ((int car, double progress, float speed, float off) in poses) Director.Observe(car, At(progress), speed, off);
+        Director.OnStep(Link.Server, step);
+        _client.Drain(step + 1, this);
+    }
+
     /// <summary>Comme <see cref="Step"/>, sans allocation : la voiture i est à <paramref name="positions"/>[i].</summary>
     public void StepRaw(long step, Vector2[] positions)
     {
@@ -93,7 +101,7 @@ internal sealed class RaceRig : IRaceMessageSink
             StandingsTable table = pool[m.Slot];
             StandingsEntry[] entries = new StandingsEntry[table.Count];
             for (int i = 0; i < entries.Length; i++) entries[i] = table.Entries[i];
-            Standings.Add(new Snapshot(table.Step, table.Phase, table.ChequeredStep, table.LightsOn, entries));
+            Standings.Add(new Snapshot(table.Step, table.Phase, table.ChequeredStep, table.LightsOn, entries, table.LocalFlags));
         }
         pool.Return(m.Slot);
     }

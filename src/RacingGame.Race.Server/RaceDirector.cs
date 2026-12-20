@@ -1,3 +1,4 @@
+using RacingGame.Physics.Track;
 using RacingGame.Race.Protocol;
 using RacingGame.Session;
 
@@ -28,17 +29,35 @@ public sealed class RaceDirector
     {
         ArgumentNullException.ThrowIfNull(course);
         _hz = rate.FrequencyHz;
-        Laps = course.Road.IsLoop ? format.Laps : 0;
+        Laps = LapLength(course, out double lapLength) ? format.Laps : 0;
         if (Laps == 0) return;
         Gate = new RaceStartGate();
-        _tracker = new RaceTracker(course.Road, course.StartStation, _hz, Laps);
+        _tracker = new RaceTracker(course.Road, lapLength, course.StartStation, _hz, Laps);
         _standingsPeriod = Math.Max(1, _hz / 10);
+        _minOffSteps = Math.Max(1, (int)Math.Round(0.2 * _hz));
         _chequeredStep = -1;
+    }
+
+    /// <summary>
+    /// Longueur d'un tour : l'écart des stations de départ et d'arrivée quand leurs repères coïncident (une route dont le tracé déborde de la
+    /// ligne, comme Sebring), sinon la longueur de la route si elle se referme ; faux hors circuit.
+    /// </summary>
+    internal static bool LapLength(StageCourse course, out double length)
+    {
+        RoadAlignment road = course.Road;
+        length = course.FinishStation - course.StartStation;
+        if (length > 0)
+        {
+            RoadFrame a = road.At(course.StartStation), b = road.At(course.FinishStation);
+            if (System.Numerics.Vector3.Distance(a.Center, b.Center) < 1f && System.Numerics.Vector2.Dot(a.Forward, b.Forward) > .999f) return true;
+        }
+        length = road.Length;
+        return road.IsLoop;
     }
 
     private const int FinishTimeoutSeconds = 120;
     private readonly RaceTracker? _tracker;
-    private readonly int _standingsPeriod;
+    private readonly int _standingsPeriod, _minOffSteps;
     private StandingsPool? _standings;
     private long _chequeredStep, _chequeredAbsolute = -1;
     private bool _changed;
@@ -47,10 +66,10 @@ public sealed class RaceDirector
     public StandingsPool? Standings => _standings;
 
     /// <summary>Pose du participant (0 = joueur, 1 à n = IA) à ce pas, à fournir avant <see cref="OnStep"/> ; sans effet en partie libre.</summary>
-    public void Observe(int participant, System.Numerics.Vector2 position)
+    public void Observe(int participant, System.Numerics.Vector2 position, float speedMps = 0f, float offRoadShare01 = 0f)
     {
         if (_tracker is null || (uint)participant >= ParticipantId.MaxParticipants) return;
-        _tracker.Observe(participant, position);
+        _tracker.Observe(participant, position, speedMps, offRoadShare01);
     }
 
     /// <summary>Progression cumulée du participant en mètres (0 en partie libre ou s'il n'a pas été observé).</summary>
@@ -126,8 +145,19 @@ public sealed class RaceDirector
             Emit(server, step, RaceEventKind.LightsOut, ParticipantId.Server, 0);
         }
 
+        if (_phase is RacePhase.Grid or RacePhase.Lights) CheckFalseStarts(server, step);
         if (_phase is RacePhase.Racing or RacePhase.Finishing) AdvanceRace(server, step, s);
         if (_phase != RacePhase.Finished || _changed) PostStandings(server, step, s);
+    }
+
+    private void CheckFalseStarts(IRaceConnection server, long step)
+    {
+        RaceTracker t = _tracker!;
+        for (int i = 0; i < ParticipantId.MaxParticipants; i++)
+        {
+            if (!t.IsActive(i) || !t.CheckFalseStart(i)) continue;
+            Emit(server, step, RaceEventKind.FalseStart, new ParticipantId((byte)i), t.PenaltyMs(i));
+        }
     }
 
     private void AdvanceRace(IRaceConnection server, long step, long s)
@@ -137,6 +167,17 @@ public sealed class RaceDirector
         {
             if (!t.IsActive(i) || t.IsFinished(i)) continue;
             t.UpdateMarks(i, s);
+            t.UpdateSlow(i);
+            int warnings = t.UpdateLimits(i, _minOffSteps);
+            if (warnings > 0)
+            {
+                Emit(server, step, RaceEventKind.Warning, new ParticipantId((byte)i), warnings);
+                if (warnings % RaceTracker.WarningsPerPenalty == 0)
+                {
+                    t.AddPenaltyMs(i, RaceTracker.PenaltyMsPerOffence);
+                    Emit(server, step, RaceEventKind.TrackLimitsPenalty, new ParticipantId((byte)i), t.PenaltyMs(i));
+                }
+            }
             int laps = t.RaiseLaps(i);
             if (laps < 0) continue;
             Emit(server, step, RaceEventKind.LapCompleted, new ParticipantId((byte)i), laps);
@@ -174,13 +215,23 @@ public sealed class RaceDirector
         t.Fill(table);
         table.Phase = _phase;
         table.LightsOn = (byte)_lightsOn;
-        table.LocalFlags = 0;
+        table.LocalFlags = FlagsAt(t, s);
         table.TotalLaps = (short)Laps;
         table.Step = step;
         table.ChequeredStep = _chequeredAbsolute;
         long dropped = server.Dropped;
         server.Post(new StandingsMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), step, slot));
         if (server.Dropped != dropped) _standings.Return(slot);
+    }
+
+    // Drapeaux du joueur à ce pas : vert pendant 3 s après le départ, jaune, bleu, damier jusqu'à son arrivée (le pas d'arrivée compris).
+    private byte FlagsAt(RaceTracker t, long s)
+    {
+        if (_phase is not (RacePhase.Racing or RacePhase.Finishing)) return 0;
+        long start = StartStep;
+        byte flags = t.Flags(s >= start && s < start + 3L * _hz);
+        if (_chequeredStep >= 0 && t.IsActive(0) && (!t.IsFinished(0) || t.IsPlayerFinishedAt(s))) flags |= (byte)RaceFlags.Chequered;
+        return flags;
     }
 
     public void Reset()
