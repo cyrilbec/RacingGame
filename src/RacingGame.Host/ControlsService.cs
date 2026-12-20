@@ -129,6 +129,8 @@ internal sealed partial class ControlsService : IDisposable
     public bool SuspensionHubVisible { get; private set; }
     /// <summary>Panneau des pneus du HUD ; affiché par défaut, réglé par l'option « hud.tyres » (profil actif).</summary>
     public bool TyresHudVisible { get; private set; } = true;
+    /// <summary>Tour du classement de course ; affiché par défaut, réglé par l'option « hud.standings » (profil actif).</summary>
+    public bool StandingsHudVisible { get; private set; } = true;
     /// <summary>Held look command: 0 none, 1 left, 2 right, 3 behind (see <c>CameraRig.LookDirection</c>).</summary>
     public int LookDirection { get; private set; }
     public bool IsGearConfirmationRequired { get; private set; }
@@ -172,6 +174,7 @@ internal sealed partial class ControlsService : IDisposable
         InputHudVisible = ActiveProfile.InputHudEnabled;
         SuspensionHubVisible = ActiveProfile.SuspensionHubEnabled;
         TyresHudVisible = ActiveProfile.TyresHudEnabled;
+        StandingsHudVisible = ActiveProfile.StandingsHudEnabled;
         _attempt = loop.RequestedAttempt;
         IsGearConfirmationRequired = false;
         _heldGearDevices = [];
@@ -337,6 +340,7 @@ internal sealed partial class ControlsService : IDisposable
         InputHudVisible = saved.InputHudEnabled;
         SuspensionHubVisible = saved.SuspensionHubEnabled;
         TyresHudVisible = saved.TyresHudEnabled;
+        StandingsHudVisible = saved.StandingsHudEnabled;
         InputHud = new(0f, 0f, 0f, 0f, 0f, InputHudVisible);
         Cockpit.NotifyChanged();
         _feedback.Configure(EffectiveFfb(saved.Ffb));

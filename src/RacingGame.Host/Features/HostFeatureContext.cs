@@ -26,6 +26,8 @@ internal sealed class HostFeatureContext
     public required VehicleSpecs Specs { get; init; }
     public required IReadOnlyList<VehicleSpecs> OpponentSpecs { get; init; }
     public required float FuelDensityKgPerLiter { get; init; }
+    /// <summary>Pas de simulation par seconde (durées des bandeaux de course du HUD).</summary>
+    public int StepsPerSecond { get; init; } = 1000;
     public required double ReplayDurationSeconds { get; init; }
     public required SessionInfo Info { get; init; }
     public required HostSettings Settings { get; init; }

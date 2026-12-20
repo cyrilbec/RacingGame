@@ -141,7 +141,7 @@ public sealed partial class GameHost
         HostFeatureContext features = new()
         {
             Options = _options, Definition = _definition, Specs = _specs, OpponentSpecs = [.. _opponentVehicles.Select(o => o.Specs)],
-            FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
+            StepsPerSecond = rate.FrequencyHz, FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
             Settings = settings, Store = _store, StageId = _stageId, Site = site, DashboardLimits = _dashboardLimits,
             EffectiveRender = Effective, WeatherSources = WeatherSourcesOfFrame,
             Buffers = _buffers, Coordinates = _coordinates, Composed = composed, Stage = _stage, BodyMotion = _bodyMotion,

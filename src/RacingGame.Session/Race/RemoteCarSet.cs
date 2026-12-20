@@ -170,8 +170,14 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnTrackEffects(in TrackEffectsMessage message) => Effects?.Apply(in message);
 
+    /// <summary>Where the standings and the events of the race go; null: they are ignored.</summary>
+    internal RaceStatusTracker? Race { get; set; }
+
+    public void OnStandings(in StandingsMessage message) => Race?.OnStandings(in message);
+
     public void OnRaceEvent(in RaceEventMessage message)
     {
+        Race?.OnRaceEvent(in message);
         if (message.Kind == RaceEventKind.Left && (uint)(message.Subject.Value - 1) < (uint)_present.Length)
         {
             _present[message.Subject.Value - 1] = false;
@@ -206,6 +212,9 @@ public interface ILocalCarServer : ILocalRaceServer
 
     /// <summary>Emplacements des effets de piste du serveur, null sans eau ni gomme partagées ni voiture.</summary>
     TrackEffectsPool? TrackEffects { get; }
+
+    /// <summary>Emplacements des classements du directeur, null en partie libre ou sans directeur.</summary>
+    StandingsPool? Standings { get; }
 
     /// <summary>Republie l'état courant des voitures après une restauration d'instantané : les états en vol sont périmés.</summary>
     void Republish();

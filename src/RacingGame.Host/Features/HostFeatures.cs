@@ -97,6 +97,7 @@ internal static class HostFeatures
         FuelDensityKgPerLiter = context.FuelDensityKgPerLiter,
         ReplayDurationSeconds = context.ReplayDurationSeconds,
         ReplayVerdictMessage = context.Options.ReplayVerdictMessage,
+        RaceHud = new RaceHudComposer(context.Info.Opponents, context.StepsPerSecond),
     };
 
     private static IHostFeature CreateDashboard(HostFeatureContext context)

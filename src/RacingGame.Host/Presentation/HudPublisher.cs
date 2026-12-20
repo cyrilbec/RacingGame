@@ -23,6 +23,10 @@ internal sealed class HudPublisher : IHostFeature
     /// <summary>Durée du rejeu (s) et message du verdict de lecture, affichés par le bandeau de rejeu.</summary>
     internal double ReplayDurationSeconds { get; set; }
     internal string ReplayVerdictMessage { get; set; } = "";
+    /// <summary>Textes de la course (prompt 05) ; leur publication dans <c>FrameView</c> vient avec le prompt 06.</summary>
+    internal RaceHudComposer? RaceHud { get; set; }
+    /// <summary>Tour du classement affiché (option <c>hud.standings</c>).</summary>
+    internal bool StandingsVisible { get; set; } = true;
 
 
     public void Publish(in FrameContext context, ref FrameView view)
@@ -35,6 +39,7 @@ internal sealed class HudPublisher : IHostFeature
         PublishTires(in view, ref hud);
         PublishWeather(in view, ref hud);
         PublishReplay(in context, in view, ref hud);
+        RaceHud?.Compose(context.Latest.Race, StandingsVisible);
     }
 
     private static void PublishDriving(in FrameView view, ref HudView hud)
@@ -252,6 +257,15 @@ internal sealed class HudPublisher : IHostFeature
         }
 
         public void Clear() => _length = 0;
+
+        public readonly int Length => _length;
+
+        /// <summary>Ajoute <paramref name="text"/> en UTF-8 (tronqué à la place restante), sans allocation.</summary>
+        public void AddChars(ReadOnlySpan<char> text)
+        {
+            System.Text.Encoding.UTF8.TryGetBytes(text, _buffer[_length..], out int written);
+            _length += written;
+        }
 
         public void Add(ReadOnlySpan<byte> utf8)
         {

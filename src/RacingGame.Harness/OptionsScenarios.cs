@@ -29,7 +29,7 @@ public static partial class OptionsScenarios
         "time.mode", "time.date", "time.local", "time.rate", "time.season",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",
         "controls.transmission", "controls.clutch", "controls.wheelRange",
-        "hud.inputs", "hud.suspension", "hud.tyres",
+        "hud.inputs", "hud.suspension", "hud.tyres", "hud.standings",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
         "ffb.nominalGain", "ffb.lateral", "ffb.vertical", "ffb.longitudinal", "ffb.steeringSystem", "ffb.detail", "ffb.filter",
         "ffb.detailCutoff", "ffb.maxSampleAge", "ffb.gainRamp", "ffb.rate",
