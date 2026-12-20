@@ -39,6 +39,12 @@ internal sealed class PlayerHistory
         Volatile.Write(ref _recordedStep, firstStep - 1);
     }
 
+    /// <summary>Les entrées avant <paramref name="step"/> ne sont plus lisibles (un travail abandonné a pu les laisser à moitié réécrites).</summary>
+    public void ForgetBefore(long step)
+    {
+        if (step > _firstStep) _firstStep = step;
+    }
+
     /// <summary>Une entrée s est lisible tant que <c>RecordedStep − s &lt; Capacity − 1</c>, depuis le premier pas enregistré.</summary>
     public bool IsReadable(long step) => IsReadable(step, RecordedStep);
 

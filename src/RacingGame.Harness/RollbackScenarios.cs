@@ -46,7 +46,7 @@ public static class RollbackScenarios
     }
 
     /// <summary>Session du joueur seul, remise à zéro ; le rollback est composé (conditions de référence).</summary>
-    private static (PhysicsSession Session, VehicleSimulator Player) Compose(int hz)
+    internal static (PhysicsSession Session, VehicleSimulator Player) Compose(int hz)
     {
         var (configuration, specs, stage) = Assets.Value;
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),

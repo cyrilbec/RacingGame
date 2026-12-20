@@ -3,7 +3,7 @@ using RacingGame.Session.Rollback;
 
 namespace RacingGame.Session;
 
-/// <summary>Rollback du joueur (plan 138, contrat-rollback.md) : historique, copie fantôme, corrections tardives du contact.</summary>
+/// <summary>Rollback du joueur (plan 138, contrat-rollback.md) : historique, copie fantôme, corrections tardives du contact, immédiates ou étalées sur un thread de travail.</summary>
 public sealed partial class PhysicsSession
 {
     private PlayerRollback? _rollback;
@@ -41,4 +41,10 @@ public sealed partial class PhysicsSession
     internal long RollbackRestarts => _rollback?.Restarts ?? 0;
     internal long RollbackAtPresent => _rollback?.AtPresent ?? 0;
     internal long RollbackSwitches => _rollback?.Switches ?? 0;
+    /// <summary>Bascules d'un rollback étalé, somme et maximum des pas entre la réception et la bascule (<c>k</c>).</summary>
+    internal long RollbackSpreadSwitches => _rollback?.SpreadSwitches ?? 0;
+    internal long RollbackLagSum => _rollback?.LagSum ?? 0;
+    internal long RollbackLagMax => _rollback?.LagMax ?? 0;
+    /// <summary>Le thread « Rollback shadow » tourne (faux après <see cref="Dispose"/>).</summary>
+    internal bool RollbackWorkerAlive => _rollback?.WorkerAlive ?? false;
 }

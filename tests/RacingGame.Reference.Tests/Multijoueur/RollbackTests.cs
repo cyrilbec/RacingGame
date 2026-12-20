@@ -4,8 +4,8 @@ using Xunit;
 namespace RacingGame.Reference.Tests.Multijoueur;
 
 /// <summary>
-/// Plan 138, prompt 05 (contrat-rollback.md, sections 4, 5 et 9) : l'ovale, la correction reçue à l'heure (A) ou D pas plus tard (B) donne le même état du
-/// solveur au bit près ; une correction hors budget va au présent ; aucune allocation par pas pendant les rollbacks immédiats.
+/// Plan 138, prompts 05 et 06 (contrat-rollback.md, sections 4, 5 et 9) : l'ovale, la correction reçue à l'heure (A) ou D pas plus tard (B) donne le même état du
+/// solveur au bit près, en immédiat comme étalé sur le thread de travail ; une correction hors budget va au présent ; aucune allocation par pas pendant les rollbacks.
 /// </summary>
 public sealed class RollbackTests(ITestOutputHelper output)
 {
@@ -28,14 +28,45 @@ public sealed class RollbackTests(ITestOutputHelper output)
         Assert.Equal(0, r.FirstDifferentStep);
     }
 
-    [Fact(DisplayName = "rollback : témoin, D = 5 passe au présent et son état diffère de la correction à l'heure")]
-    public void BeyondImmediateDiffers()
+    private void Report(RollbackSpreadScenarios.SpreadResult r) =>
+        output.WriteLine($"{r.Hz} Hz, D = {r.Depth} : bascule au pas {r.SwitchStep} (k = {r.Lag} pas), égal à la bascule {r.EqualAtSwitch}, {RollbackScenarios.AfterSteps} pas plus tard "
+            + $"{r.EqualLater}, premier écart pas {r.FirstDifferentStep} octet {r.FirstDifferentByte} ; étalés {r.Spread}, relances {r.Restarts}, au présent {r.AtPresent}, "
+            + $"immédiats {r.Immediate}, bascules {r.Switches}");
+
+    [Theory(DisplayName = "rollback étalé : l'état du solveur est celui de la correction à l'heure, à la bascule et 2 000 pas plus tard")]
+    [InlineData(1000, 5)]
+    [InlineData(1000, 200)]
+    [InlineData(2000, 200)]
+    [InlineData(2000, 400)]
+    public void SpreadEqualsOnTime(int hz, int depth)
     {
-        RollbackScenarios.EqualityResult r = RollbackScenarios.Equality(1000, 5);
+        RollbackSpreadScenarios.SpreadResult r = RollbackSpreadScenarios.Equality(hz, depth);
         Report(r);
-        Assert.Equal(0, r.Switches);
-        Assert.Equal(1, r.AtPresent);
-        Assert.False(r.EqualAtSwitch);
+        Assert.NotEqual(0, r.SwitchStep);
+        Assert.Equal(1, r.Spread);
+        Assert.Equal(1, r.Switches);
+        Assert.Equal(0, r.Immediate);
+        Assert.Equal(0, r.AtPresent);
+        Assert.Equal(0, r.Restarts);
+        Assert.True(r.EqualAtSwitch, $"états différents à la bascule (premier écart : pas {r.FirstDifferentStep}, octet {r.FirstDifferentByte})");
+        Assert.True(r.EqualLater, $"états différents {RollbackScenarios.AfterSteps} pas plus tard (premier écart : pas {r.FirstDifferentStep}, octet {r.FirstDifferentByte})");
+        Assert.Equal(0, r.FirstDifferentStep);
+    }
+
+    [Theory(DisplayName = "rollback étalé : une seconde correction plus ancienne que le départ relance le travail, même état final")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void SecondOlderCorrectionRestarts(int hz)
+    {
+        RollbackSpreadScenarios.SpreadResult r = RollbackSpreadScenarios.Restart(hz, 200);
+        Report(r);
+        Assert.NotEqual(0, r.SwitchStep);
+        Assert.Equal(1, r.Restarts);
+        Assert.Equal(1, r.Switches);
+        Assert.Equal(0, r.AtPresent);
+        Assert.True(r.EqualAtSwitch, $"états différents à la bascule (premier écart : pas {r.FirstDifferentStep}, octet {r.FirstDifferentByte})");
+        Assert.True(r.EqualLater, $"états différents {RollbackScenarios.AfterSteps} pas plus tard (premier écart : pas {r.FirstDifferentStep}, octet {r.FirstDifferentByte})");
+        Assert.Equal(0, r.FirstDifferentStep);
     }
 
     [Fact(DisplayName = "rollback au présent : D = 400 dépasse la profondeur maximale, aucune bascule ni exception")]
@@ -55,5 +86,23 @@ public sealed class RollbackTests(ITestOutputHelper output)
         output.WriteLine($"{r.Rollbacks} bascules, {r.Steps} pas, {r.Bytes} octet(s) alloué(s)");
         Assert.Equal(20, r.Rollbacks);
         Assert.Equal(0, r.Bytes);
+    }
+
+    [Fact(DisplayName = "rollback étalé : 0 octet alloué par pas pendant 20 rollbacks sur le thread de simulation")]
+    public void NoAllocationInTheSpreadStep()
+    {
+        RollbackSpreadScenarios.SpreadAllocationResult r = RollbackSpreadScenarios.Allocations(1000);
+        output.WriteLine($"{r.Rollbacks} bascules ({r.SpreadSwitches} étalées), {r.Steps} pas, {r.Bytes} octet(s) alloué(s)");
+        Assert.Equal(20, r.Rollbacks);
+        Assert.Equal(20, r.SpreadSwitches);
+        Assert.Equal(0, r.Bytes);
+    }
+
+    [Fact(DisplayName = "rollback étalé : le thread de travail s'arrête au Dispose, même en plein travail")]
+    public void WorkerStopsOnDispose()
+    {
+        RollbackSpreadScenarios.StopResult r = RollbackSpreadScenarios.Stop(1000);
+        Assert.True(r.AliveBefore);
+        Assert.False(r.AliveAfter);
     }
 }

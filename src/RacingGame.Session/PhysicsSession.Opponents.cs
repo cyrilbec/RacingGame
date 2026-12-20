@@ -105,6 +105,7 @@ public sealed partial class PhysicsSession
     public void Dispose()
     {
         _world.Dispose();
+        _rollback?.Dispose();
         (_localServer as IDisposable)?.Dispose();
     }
 }
