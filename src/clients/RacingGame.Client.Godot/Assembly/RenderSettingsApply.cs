@@ -96,7 +96,8 @@ internal static class RenderSettingsApply
     /// <summary>Valeur du réglage, ou celle du préréglage courant (`byQuality` : Bas, Moyen, Haut, Ultra) si `Auto`.</summary>
     internal static int Effective(HostRenderSetting setting, int[] byQuality)
     {
-        int v = setting is HostRenderSetting.GodotSceneryDetail or HostRenderSetting.GodotSceneryDistance ? Published(setting) : Value(setting);
+        int v = setting is HostRenderSetting.GodotSceneryDetail or HostRenderSetting.GodotSceneryDistance or HostRenderSetting.TracksideScatter
+            or HostRenderSetting.TracksideDistance or HostRenderSetting.TracksideShadows ? Published(setting) : Value(setting);
         return v == HostRenderSettingValues.Auto ? byQuality[Math.Clamp((int)RenderQualitySettings.Current, 0, byQuality.Length - 1)] : v;
     }
 
@@ -178,6 +179,10 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.GodotSceneryDetail:
                 case HostRenderSetting.GodotSceneryDistance:
                     break; // lus au chargement du circuit (StageMaterials.ApplyScenery)
+                case HostRenderSetting.TracksideScatter:
+                case HostRenderSetting.TracksideDistance:
+                case HostRenderSetting.TracksideShadows:
+                    break; // lus à la pose du bord de piste (TracksideField.Build)
                 case HostRenderSetting.MirrorContent:
                     break; // lu par VehicleMirrors (masque de visée des caméras)
                 case HostRenderSetting.MirrorShadows:

@@ -141,6 +141,20 @@ internal static class RenderQualitySettings
     /// <summary>Distance (m) au-delà de laquelle les petits objets du décor ne sont plus dessinés ; 0 = illimitée.</summary>
     internal static float SceneryDistance => RenderSettingsApply.Effective(HostRenderSetting.GodotSceneryDistance, [0, 0, 0, 0]);
 
+    /// <summary>
+    /// Bord de piste (<see cref="Track.TracksideField"/>) : facteur des distances de niveau de détail, 1 en Auto, sinon distance choisie
+    /// (<see cref="HostRenderSetting.TracksideDistance"/>) rapportée à <see cref="SceneConstants.TracksideFarLodMeters"/>.
+    /// </summary>
+    internal static float TracksideDistanceScale =>
+        RenderSettingsApply.Effective(HostRenderSetting.TracksideDistance, [0, 0, 0, 0]) is var meters && meters > 0 ? meters / SceneConstants.TracksideFarLodMeters : 1f;
+
+    /// <summary>Ombres du bord de piste (<see cref="HostRenderSetting.TracksideShadows"/>) : 0 coupées, 1 palier de détail proche seulement, 2 toutes (Auto).</summary>
+    internal static int TracksideShadows => Math.Clamp(RenderSettingsApply.Effective(HostRenderSetting.TracksideShadows, [2, 2, 2, 2]), 0, 2);
+
+    /// <summary>Part (0 à 1) des petits objets de pied de mur (wf_*) gardés (<see cref="HostRenderSetting.TracksideScatter"/>) ; 150 % : tous, comme 100 %.</summary>
+    internal static float TracksideScatterFraction =>
+        Math.Clamp(RenderSettingsApply.Effective(HostRenderSetting.TracksideScatter, [100, 100, 100, 100]) / 100f, 0f, 1f);
+
     /// <summary>Masquage des objets cachés derrière le décor (occulteurs de <see cref="Track.StageOccluders"/>).</summary>
     internal static bool OcclusionCulling => RenderSettingsApply.Effective(HostRenderSetting.GodotOcclusionCulling, [1, 1, 1, 1]) == 1;
 

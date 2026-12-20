@@ -671,7 +671,7 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	// Rangs du plan 86, non contigus avec les précédents (contrat-reglages.md).
 	if (Api.RenderSetting)
-		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, (int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER,
+		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, (int32)RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER,
 			(int32)RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, (int32)RG_HOST_RENDER_SETTING_GRASS_VARIATION,
 			(int32)RG_HOST_RENDER_SETTING_HEADLIGHT_SHADOWS, (int32)RG_HOST_RENDER_SETTING_OPPONENT_LIGHTS, (int32)RG_HOST_RENDER_SETTING_TRACK_LIGHTS, (int32)RG_HOST_RENDER_SETTING_PERF_OVERLAY,
 			(int32)RG_HOST_RENDER_SETTING_UNREAL_REFLEX, (int32)RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION,
@@ -698,7 +698,8 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	// Niveau du décor : l'hôte publie le choix fin, sinon la valeur du niveau ; -1 (Auto) laisse le préréglage de qualité du client.
 	if (Api.RenderSettingEffective)
 		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_VEGETATION_DISTANCE, (int32)RG_HOST_RENDER_SETTING_GRASS_DENSITY,
-			(int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, (int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_DISTANCE })
+			(int32)RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER, (int32)RG_HOST_RENDER_SETTING_TRACKSIDE_DISTANCE,
+			(int32)RG_HOST_RENDER_SETTING_TRACKSIDE_SHADOWS })
 		{
 			const int32 Published = Api.RenderSettingEffective(Host, Setting);
 			if (Published >= 0) RacingRender::SetSetting(Setting, Published);

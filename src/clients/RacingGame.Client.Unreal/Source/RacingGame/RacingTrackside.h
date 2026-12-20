@@ -42,8 +42,9 @@ private:
 
 namespace RacingRender
 {
-	/** Distance d'affichage (cm) des petits objets du pied de mur : réglage UnrealTracksideDistance (m) × 100 ; Auto ou absent : 6000 (60 m). */
+	/** Distance d'affichage (cm) des petits objets du pied de mur : réglage TracksideDistance (m) × 100 ; Auto ou absent : 6000 (60 m). */
 	int32 TracksideSmallCullCm();
-	/** Réapplique cette distance aux composants Trackside_wf_* déjà posés (l'import les crée sans connaître le réglage). Sans monde : ne fait rien. */
+	/** Réapplique cette distance aux composants Trackside_wf_* déjà posés (l'import les crée sans connaître le réglage), et le réglage
+	 *  TracksideShadows aux autres (0 : sans ombre ; 1 et 2 : ombre). Sans monde : ne fait rien. */
 	void ApplyTracksideDistance(UWorld* World);
 }

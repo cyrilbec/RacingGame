@@ -196,8 +196,17 @@ public sealed partial class HostSettings : IHostSettings
 
     /// <summary>Valeur choisie ; <see cref="HostRenderSettingValues.Auto"/> si absente ou hors des choix proposés.</summary>
     public int RenderSetting(HostRenderSetting setting) =>
-        RenderFile().Settings is { } settings && settings.TryGetValue(setting.ToString(), out int value)
+        RenderFile().Settings is { } settings && (settings.TryGetValue(setting.ToString(), out int value)
+            || LegacyName(setting) is { } legacy && settings.TryGetValue(legacy, out value))
         && RenderSettingTable.IsAllowed(setting, value) ? value : HostRenderSettingValues.Auto;
+
+    /// <summary>Ancien nom enregistré d'un réglage renommé (réglages du bord de piste, propres à Unreal jusqu'au 2026-12-19).</summary>
+    private static string? LegacyName(HostRenderSetting setting) => setting switch
+    {
+        HostRenderSetting.TracksideScatter => "UnrealTracksideScatter",
+        HostRenderSetting.TracksideDistance => "UnrealTracksideDistance",
+        _ => null,
+    };
 
     /// <summary>
     /// Valeur à appliquer, décidée par l'hôte (choix enregistré, sinon préréglage de la qualité pour le moteur) ; <see cref="HostRenderSettingValues.Auto"/>
@@ -224,6 +233,7 @@ public sealed partial class HostSettings : IHostSettings
         if (!auto && !RenderSettingTable.IsAllowed(setting, value)) return false;
         RenderSettingsFile file = RenderSettingsFile.Load(_directory);
         Dictionary<string, int> settings = file.Settings is null ? [] : new(file.Settings);
+        if (LegacyName(setting) is { } legacy) settings.Remove(legacy);
         if (auto) settings.Remove(setting.ToString());
         else settings[setting.ToString()] = value;
         return SaveRender(file with { Settings = settings.Count > 0 ? settings : null });

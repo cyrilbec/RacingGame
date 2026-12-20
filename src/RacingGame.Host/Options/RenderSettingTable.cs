@@ -54,7 +54,7 @@ internal static class RenderSettingTable
     ],
     [
         (HostRenderSetting.UnrealScannedSurfaces, new(World, "Matériaux scannés du sol", Levels("D'origine", "Scannés"))),
-        (HostRenderSetting.UnrealTracksideScatter, new(World, "Cailloux et débris en bord de piste", Format("{0} %", 0, 50, 100, 150))),
+        (HostRenderSetting.TracksideScatter, new(World, "Cailloux et débris en bord de piste", Format("{0} %", 0, 50, 100, 150))),
         (HostRenderSetting.UnrealLeafTransmission, new(World, "Lumière à travers les feuilles", Levels("Coupée", "Active"))),
         (HostRenderSetting.GrassVariation, new(World, "Variation de l'herbe", Levels("Uniforme", "Variée"))),
         (HostRenderSetting.HeadlightShadows, new(Light, "Ombres des phares", Levels("Coupées", "Actives"))),
@@ -140,7 +140,8 @@ internal static class RenderSettingTable
         (HostRenderSetting.SunShadowCascades, new(Light, "Cascades des ombres du soleil", Format("{0}", 1, 2, 4))),
         (HostRenderSetting.SunShadowDistance, new(Light, "Distance des ombres du soleil", Format("{0} m", 80, 150, 200, 325, 500))),
         (HostRenderSetting.SceneryLevel, new(World, "Niveau du décor de bord de piste", Levels("Minimal", "Réduit", "Complet"))),
-        (HostRenderSetting.UnrealTracksideDistance, new(World, "Petits objets de bord de piste : distance", Format("{0} m", 30, 60, 100, 150))),
+        (HostRenderSetting.TracksideDistance, new(World, "Petits objets de bord de piste : distance", Format("{0} m", 30, 60, 100, 150))),
+        (HostRenderSetting.TracksideShadows, new(Light, "Ombres du bord de piste", [new("0", "Coupées"), new("1", "Proches seulement"), new("2", "Toutes")])),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -276,6 +277,9 @@ internal static class RenderSettingTable
             HostRenderSetting.GodotDlss => 0,
             HostRenderSetting.GodotSceneryDetail => 100,
             HostRenderSetting.GodotSceneryDistance => 0,
+            // Bord de piste sous Godot (TracksideField) : tous les petits objets de pied de mur ; distance Auto = paliers de détail d'origine.
+            HostRenderSetting.TracksideScatter => 100,
+            HostRenderSetting.TracksideShadows => 2,
             HostRenderSetting.GodotMirrorRefresh or HostRenderSetting.GodotMirrorSsao or HostRenderSetting.GodotMirrorSsil
                 or HostRenderSetting.GodotMirrorSsr or HostRenderSetting.GodotMirrorSdfgi or HostRenderSetting.GodotMirrorGlow
                 or HostRenderSetting.GodotMirrorVolumetricFog => 0,
@@ -332,9 +336,10 @@ internal static class RenderSettingTable
             HostRenderSetting.DepthOfField => From(0, 1, 2, 2),
             HostRenderSetting.LightShafts or HostRenderSetting.UnrealScannedSurfaces
                 or HostRenderSetting.UnrealLeafTransmission or HostRenderSetting.GrassVariation => From(0, 1, 1, 1),
-            HostRenderSetting.UnrealTracksideScatter => level * 50,
+            HostRenderSetting.TracksideScatter => level * 50,
             // Copie dans RacingTrackside.cpp (6000 cm codés en dur jusqu'au plan du niveau du décor).
-            HostRenderSetting.UnrealTracksideDistance => 60,
+            HostRenderSetting.TracksideDistance => 60,
+            HostRenderSetting.TracksideShadows => 2,
             // Copie dans RacingTireSmoke.cpp (TireSmokePreset).
             HostRenderSetting.UnrealSmokePersistence => From(2, 3, 5, 7),
             HostRenderSetting.UnrealSmokeShading or HostRenderSetting.UnrealSmokeMotion => From(0, 1, 2, 2),

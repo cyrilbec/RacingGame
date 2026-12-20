@@ -12,7 +12,7 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingRenderScatterTest, "RacingGame.Render.Scatter",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-/** UnrealTracksideScatter : 0, 1, 2 ou 3 paliers visibles pour 0, 50, 100, 150 %, sur des composants de test étiquetés (plan 86). */
+/** TracksideScatter : 0, 1, 2 ou 3 paliers visibles pour 0, 50, 100, 150 %, sur des composants de test étiquetés (plan 86). */
 bool FRacingRenderScatterTest::RunTest(const FString& Parameters)
 {
 	using namespace RacingRender;
@@ -32,7 +32,7 @@ bool FRacingRenderScatterTest::RunTest(const FString& Parameters)
 	const int32 Choices[] = { 0, 50, 100, 150 };
 	for (int32 Expected = 0; Expected < 4; ++Expected)
 	{
-		ApplyScatter(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, Choices[Expected], World);
+		ApplyScatter(RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER, Choices[Expected], World);
 		int32 Visible = 0;
 		for (UHierarchicalInstancedStaticMeshComponent* Component : Components)
 		{

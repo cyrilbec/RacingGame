@@ -11,6 +11,8 @@ param(
     [double]$AllocBudgetKbps = 2,
     [double]$WarmupSeconds = 15,
     [string[]]$Off,
+    # Reglages de l'hote imposes dans le dossier isole, par nom de HostRenderSetting : "SceneryLevel=1,GrassDensity=75".
+    [string]$Settings,
     [switch]$ColdCache,
     # Survol : la camera parcourt la ligne mediane (route.json) au lieu du rejeu ; profil du temps d'image par tranche de tour.
     [switch]$Fly,
@@ -58,6 +60,19 @@ try {
     $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "hitch-lap-$([guid]::NewGuid())")).FullName
     # Le dossier de l'hote (HostPaths) vient de .NET, qui ignore APPDATA : sans cette variable, la mesure lirait les reglages reels.
     $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
+    if ($Settings) {
+        $chosen = [ordered]@{}
+        foreach ($pair in $Settings.Split(',', [StringSplitOptions]::RemoveEmptyEntries)) {
+            $name, $value = $pair.Split('=', 2)
+            $chosen[$name.Trim()] = [int]$value
+        }
+        $level = @{ Bas = 0; Moyen = 1; Haut = 2; Ultra = 3 }[$Quality]
+        $hostDir = New-Item -ItemType Directory -Force -Path (Join-Path $env:RACINGGAME_USERDATA 'godot')
+        # Plein ecran (1), comme sans fichier : en fenetre (0), l'image est plus petite et le temps d'image ne se compare plus. Effets : defaut de l'hote (flou de mouvement coupe).
+        $json = [ordered]@{ version = 1; quality = $level; display = 1; disabledEffects = 1 -shl 6; settings = $chosen; qualityValue = $level; displayValue = 1 } | ConvertTo-Json -Depth 3
+        [IO.File]::WriteAllText((Join-Path $hostDir.FullName 'render-settings.json'), $json, (New-Object Text.UTF8Encoding($false)))
+        Write-Output "INFO  reglages imposes : $Settings"
+    }
     if (-not $ColdCache) {
         $isolated = New-Item -ItemType Directory -Force -Path (Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame')
         foreach ($cache in 'shader_cache', 'vulkan') {

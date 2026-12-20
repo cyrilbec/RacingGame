@@ -2,7 +2,7 @@
 
 Sols : triangles des classes gravier, terre et herbe (rg_ground_scan.classes_of), normale peu inclinée ; distance au bord de la route
 mesurée sur une grille de 0,5 m rasterisée depuis les triangles de la classe route, indexée par une grille spatiale de 2 m.
-Trois paliers (UnrealTracksideScatter : 50, 100, 150 %), chacun la moitié de la densité de 100 % ; le tirage est initialisé par l'empreinte
+Trois paliers (TracksideScatter : 50, 100, 150 %), chacun la moitié de la densité de 100 % ; le tirage est initialisé par l'empreinte
 de l'identifiant du circuit : même import, mêmes instances. Rendu : ARacingScatter, un composant par palier et par modèle (étiquette RgScatterTier<N>).
 Journal : RG_IMPORT scatter.
 """

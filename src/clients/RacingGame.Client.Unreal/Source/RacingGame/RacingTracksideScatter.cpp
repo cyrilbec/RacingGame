@@ -38,7 +38,7 @@ void ARacingTracksideScatter::BeginPlay()
 {
 	Super::BeginPlay();
 	// Le réglage a pu être appliqué avant l'existence de l'acteur : on le relit.
-	RacingRender::ApplyScatter(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER), GetWorld());
+	RacingRender::ApplyScatter(RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER, RacingRender::Setting(RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER), GetWorld());
 }
 
 namespace RacingRender
@@ -56,7 +56,7 @@ namespace RacingRender
 
 	void ApplyScatter(int32 Setting, int32 Value, UWorld* World)
 	{
-		if (Setting != RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER || !World) return;
+		if (Setting != RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER || !World) return;
 		const int32 Visible = ScatterVisibleTiers(Value);
 		for (TActorIterator<ARacingTracksideScatter> It(World); It; ++It)
 		{

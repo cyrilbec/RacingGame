@@ -27,19 +27,24 @@ namespace RacingRender
 {
 	int32 TracksideSmallCullCm()
 	{
-		const int32 Meters = Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_DISTANCE);
+		const int32 Meters = Setting(RG_HOST_RENDER_SETTING_TRACKSIDE_DISTANCE);
 		return Meters > 0 ? Meters * 100 : 6000;
 	}
 
 	void ApplyTracksideDistance(UWorld* World)
 	{
 		if (!World) return;
+		// Ombres du bord de piste : 0 coupées ; 1 (proches seulement) vaut 2 ici, un composant n'ayant pas d'ombre par distance. Auto : toutes.
+		const bool bShadows = Setting(RG_HOST_RENDER_SETTING_TRACKSIDE_SHADOWS) != 0;
 		for (TActorIterator<ARacingTrackside> It(World); It; ++It)
 		{
 			TArray<UHierarchicalInstancedStaticMeshComponent*> Components;
 			It->GetComponents<UHierarchicalInstancedStaticMeshComponent>(Components);
 			for (UHierarchicalInstancedStaticMeshComponent* Component : Components)
+			{
 				if (Component->GetName().StartsWith(TEXT("Trackside_wf_"))) Component->SetCullDistances(0, TracksideSmallCullCm());
+				else if (Component->CastShadow != bShadows) Component->SetCastShadow(bShadows);
+			}
 		}
 	}
 }

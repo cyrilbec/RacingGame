@@ -89,12 +89,17 @@ internal sealed partial class TracksideField : Node3D
         bool stacks = Models(TyreAsset, out _) && Models(StackAsset, out _);
         // Réglage « Pied de mur » : Coupé (0) n'affiche pas les petits objets wf_* (plan 94) ; Auto (-1) et Activé (1) les affichent.
         bool wallFoot = RenderSettingsApply.Value(HostRenderSetting.WallFoot) != 0;
-        foreach (TracksideInfo item in instances)
+        // Réglages du bord de piste : part des wf_* gardés (tirage fixe par rang, le même à chaque chargement) et échelle des distances de détail.
+        float keep = RenderQualitySettings.TracksideScatterFraction;
+        _distanceScale = RenderQualitySettings.TracksideDistanceScale;
+        _shadows = RenderQualitySettings.TracksideShadows;
+        for (int index = 0; index < instances.Count; index++)
         {
+            TracksideInfo item = instances[index];
             if (TryBuildDynamicPlacement(item)) continue;
             string asset = item.Asset;
             if (!Models(asset, out _)) continue;
-            if (asset.StartsWith(SmallPrefix, StringComparison.Ordinal) && !wallFoot) continue;
+            if (asset.StartsWith(SmallPrefix, StringComparison.Ordinal) && (!wallFoot || !Kept(index, keep))) continue;
             Vector3 at = CoordinateConverter.ToGodotPosition(item.PositionMeters);
             Basis rotation = new(Vector3.Up, item.YawRad);
             Basis basis = new(rotation.Column0 * item.ScaleXyz.X, rotation.Column1 * item.ScaleXyz.Y, rotation.Column2 * item.ScaleXyz.Z);
@@ -115,6 +120,8 @@ internal sealed partial class TracksideField : Node3D
         {
             Mesh[] meshes = _models[asset]!;
             (float lod0End, float lod1End) = _lodMeters.TryGetValue(asset, out var custom) ? custom : (Lod0End, Lod1End);
+            lod0End *= _distanceScale;
+            lod1End *= _distanceScale;
             Vector3 origin = new((cx + 0.5f) * CellMeters, 0f, (cz + 0.5f) * CellMeters);
             bool small = asset.StartsWith(SmallPrefix, StringComparison.Ordinal);
             for (int level = 0; level < LevelNames.Length; level++)
@@ -136,7 +143,7 @@ internal sealed partial class TracksideField : Node3D
                     VisibilityRangeBegin = level == 0 ? 0f : level == 1 ? lod0End : lod1End,
                     VisibilityRangeEnd = level == 0 ? lod0End : level == 1 ? lod1End : 0f,
                     VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
-                    CastShadow = level < 2 && !small ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
+                    CastShadow = !small && Casts(level, 1) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                 });
                 MultiMeshCount++;
             }
@@ -150,7 +157,7 @@ internal sealed partial class TracksideField : Node3D
     /// </summary>
     private void BuildTyres(List<Instance> tyres, Dictionary<(string Asset, int CellX, int CellZ), List<Instance>> cells)
     {
-        float scale = RenderQualitySettings.Current == RenderQuality.Ultra ? 1.5f : 1f;
+        float scale = (RenderQualitySettings.Current == RenderQuality.Ultra ? 1.5f : 1f) * _distanceScale;
         Dictionary<(int, int), List<int>> grid = [];
         for (int i = 0; i < tyres.Count; i++)
         {
@@ -231,7 +238,7 @@ internal sealed partial class TracksideField : Node3D
                 Name = $"{StackAsset}_{cx}_{cz}", Multimesh = columns, Position = origin,
                 VisibilityRangeBegin = PileLod1End * scale, VisibilityRangeEnd = 0f,
                 VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+                CastShadow = Casts(2, 2) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
             });
             MultiMeshCount++;
             StackCount += piles.Count;
@@ -265,7 +272,7 @@ internal sealed partial class TracksideField : Node3D
                         VisibilityRangeBegin = level == 0 ? 0f : PileLod0End * scale,
                         VisibilityRangeEnd = (level == 0 ? PileLod0End : PileLod1End) * scale,
                         VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
-                        CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+                        CastShadow = Casts(level, 2) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                     });
                     MultiMeshCount++;
                 }
@@ -273,6 +280,27 @@ internal sealed partial class TracksideField : Node3D
             }
         }
     }
+
+    /// <summary>Échelle des distances de détail du bord de piste (<see cref="RenderQualitySettings.TracksideDistanceScale"/>), lue à la pose.</summary>
+    private float _distanceScale = 1f;
+
+    /// <summary>Ombres du bord de piste (<see cref="RenderQualitySettings.TracksideShadows"/>), lues à la pose : 0 coupées, 1 palier proche seul, 2 toutes.</summary>
+    private int _shadows = 2;
+
+    /// <summary>
+    /// Le palier <paramref name="level"/> porte-t-il une ombre ? <paramref name="lastShadowLevel"/> : dernier palier ombré en « Toutes »
+    /// (1 pour les objets isolés, 2 pour les piles de pneus et leurs colonnes) ; en « Proches seulement », le palier 0 seul.
+    /// </summary>
+    private bool Casts(int level, int lastShadowLevel) => _shadows switch
+    {
+        0 => false,
+        1 => level == 0,
+        _ => level <= lastShadowLevel,
+    };
+
+    /// <summary>Tirage fixe du rang <paramref name="index"/> : gardé si sous la part <paramref name="keep"/> (1 : tous, 0 : aucun).</summary>
+    private static bool Kept(int index, float keep) =>
+        keep >= 1f || (keep > 0f && unchecked((uint)index * 2654435761u) / (float)uint.MaxValue < keep);
 
     private void UseLodMeters(IReadOnlyDictionary<string, TracksideModelInfo> models)
     {

@@ -221,7 +221,8 @@ internal static class RenduReglagesScenarios
         [
             (HostRenderSetting.VegetationDistance, 50, 75), (HostRenderSetting.GrassDensity, 25, 50),
             (HostRenderSetting.GodotSceneryDetail, 12, 25), (HostRenderSetting.GodotSceneryDistance, 100, 400),
-            (HostRenderSetting.UnrealTracksideScatter, 0, 50), (HostRenderSetting.UnrealTracksideDistance, 30, 60),
+            (HostRenderSetting.TracksideScatter, 0, 50), (HostRenderSetting.TracksideDistance, 30, 60),
+            (HostRenderSetting.TracksideShadows, 0, 1),
         ];
         List<string> errors = [];
         if (!fine.OrderBy(s => s).SequenceEqual(expected.Select(e => e.Setting).OrderBy(s => s))) errors.Add("réglages pilotés différents");
@@ -234,16 +235,18 @@ internal static class RenduReglagesScenarios
                 if (!RenderSettingTable.IsAllowed(setting, v)) errors.Add($"{setting} : {v} hors des choix");
         }
         if (SceneryLevels.Value(SceneryLevels.Minimal, HostRenderSetting.ParticleDensity) != HostRenderSettingValues.Auto) errors.Add("réglage non piloté");
-        if (RenderSettingTable.Label(HostRenderSetting.SceneryLevel).Length == 0 || RenderSettingTable.Label(HostRenderSetting.UnrealTracksideDistance).Length == 0)
+        if (RenderSettingTable.Label(HostRenderSetting.SceneryLevel).Length == 0 || RenderSettingTable.Label(HostRenderSetting.TracksideDistance).Length == 0)
             errors.Add("libellés absents");
         if (!Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((122, HostRenderSetting.SceneryLevel))
-            || !Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((123, HostRenderSetting.UnrealTracksideDistance))) errors.Add("rangs 122 et 123");
+            || !Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((123, HostRenderSetting.TracksideDistance))) errors.Add("rangs 122 et 123");
         if (!RenderSettingTable.Choices(HostRenderSetting.SceneryLevel).Select(c => c.Id).SequenceEqual(["0", "1", "2"])) errors.Add("choix du niveau");
-        if (!RenderSettingTable.Choices(HostRenderSetting.UnrealTracksideDistance).Select(c => c.Id).SequenceEqual(["30", "60", "100", "150"])) errors.Add("choix de la distance");
+        if (!RenderSettingTable.Choices(HostRenderSetting.TracksideDistance).Select(c => c.Id).SequenceEqual(["30", "60", "100", "150"])) errors.Add("choix de la distance");
         if (!RenderSettingTable.AppliesTo(HostRenderSetting.SceneryLevel, HostEngine.Godot) || !RenderSettingTable.AppliesTo(HostRenderSetting.SceneryLevel, HostEngine.Unreal))
             errors.Add("SceneryLevel : les deux moteurs");
-        if (RenderSettingTable.AppliesTo(HostRenderSetting.UnrealTracksideDistance, HostEngine.Godot) || !RenderSettingTable.AppliesTo(HostRenderSetting.UnrealTracksideDistance, HostEngine.Unreal))
-            errors.Add("UnrealTracksideDistance : Unreal seul");
+        foreach (HostRenderSetting shared in new[] { HostRenderSetting.TracksideDistance, HostRenderSetting.TracksideScatter, HostRenderSetting.TracksideShadows })
+            if (!RenderSettingTable.AppliesTo(shared, HostEngine.Godot) || !RenderSettingTable.AppliesTo(shared, HostEngine.Unreal))
+                errors.Add($"{shared} : les deux moteurs");
+        if (!Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((39, HostRenderSetting.TracksideScatter))) errors.Add("rang 39");
 
         string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-scenery-"));
         try
@@ -279,6 +282,18 @@ internal static class RenduReglagesScenarios
                 if (settings.EffectiveRenderSetting(HostRenderSetting.VegetationDistance) != 150) errors.Add($"{engine} : choix fin 150 écrasé par le niveau");
                 if (settings.EffectiveRenderSetting(HostRenderSetting.GrassDensity) != 25) errors.Add($"{engine} : GrassDensity Minimal != 25");
             }
+
+            // Anciens noms (UnrealTracksideScatter, UnrealTracksideDistance) : relus, puis remplacés au premier choix.
+            string legacyDir = Directory.CreateDirectory(Path.Combine(root, "ancien")).FullName;
+            File.WriteAllText(Path.Combine(legacyDir, "render-settings.json"),
+                """{"version":1,"settings":{"UnrealTracksideScatter":50,"UnrealTracksideDistance":100}}""");
+            HostSettings legacySettings = HostSettings.Open(legacyDir, HostEngine.Unreal);
+            if (legacySettings.RenderSetting(HostRenderSetting.TracksideScatter) != 50) errors.Add("ancien nom UnrealTracksideScatter non relu");
+            if (legacySettings.RenderSetting(HostRenderSetting.TracksideDistance) != 100) errors.Add("ancien nom UnrealTracksideDistance non relu");
+            legacySettings.SetRenderSetting(HostRenderSetting.TracksideDistance, 30);
+            string written = File.ReadAllText(Path.Combine(legacyDir, "render-settings.json"));
+            if (written.Contains("UnrealTracksideDistance", StringComparison.Ordinal) || legacySettings.RenderSetting(HostRenderSetting.TracksideDistance) != 30)
+                errors.Add("ancien nom gardé après un choix");
         }
         finally
         {

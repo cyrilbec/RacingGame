@@ -32,6 +32,6 @@ namespace RacingRender
 	FName ScatterTierTag(int32 Tier);
 	/** Paliers affichés pour Value (0, 50, 100, 150 : 0 à 3) ; négatif = Auto : préréglage (0 à 3 de Bas à Ultra). */
 	int32 ScatterVisibleTiers(int32 Value);
-	/** Réglage UnrealTracksideScatter (plan 86). Setting : RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER ; affiche les composants des paliers 1 à ScatterVisibleTiers(Value), cache les autres. Sans monde : ne fait rien. */
+	/** Réglage TracksideScatter (plan 86). Setting : RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER ; affiche les composants des paliers 1 à ScatterVisibleTiers(Value), cache les autres. Sans monde : ne fait rien. */
 	void ApplyScatter(int32 Setting, int32 Value, UWorld* World);
 }

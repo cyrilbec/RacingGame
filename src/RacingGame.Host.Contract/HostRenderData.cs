@@ -28,7 +28,7 @@ public enum HostRenderSetting
     ExhaustHaze = 34, UnrealVolumetricParticles = 35,
     UnrealScannedSurfaces = 36,
     // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
-    UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
+    TracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
     HeadlightShadows = 42, OpponentLights = 43, TrackLights = 44, PerfOverlay = 45,
     // 46 : bandes de pied de mur et de base de mur (plan 94).
     WallFoot = 46,
@@ -68,10 +68,13 @@ public enum HostRenderSetting
     // 117 à 120 réservés au plan 132, 121 au plan 133.
     MirrorCadence = 111, MirrorContent = 112, MirrorShadows = 113, StaticShadows = 114, SunShadowCascades = 115, SunShadowDistance = 116,
     // 122 : niveau unique du décor de bord de piste (0 Minimal, 1 Réduit, 2 Complet ; Complet par défaut). L'hôte en déduit les réglages fins
-    // (végétation, herbe, finesse et distance du décor Godot, cailloux et distance des petits objets Unreal) quand ils n'ont pas de choix
-    // propre : les clients lisent ces réglages fins par EffectiveRenderSetting, jamais le niveau. 123 : distance des petits objets de bord
-    // de piste sous Unreal (m, 60 = valeur historique).
-    SceneryLevel = 122, UnrealTracksideDistance = 123,
+    // (végétation, herbe, finesse et distance du décor Godot, cailloux et distance des petits objets de bord de piste) quand ils n'ont pas de
+    // choix propre : les clients lisent ces réglages fins par EffectiveRenderSetting, jamais le niveau. 123 : distance des petits objets de
+    // bord de piste (m ; Unreal : fin d'affichage du pied de mur, Auto 60 ; Godot : distances de détail du bord de piste rapportées à 90 m).
+    // 39 et 123 s'appelaient UnrealTracksideScatter et UnrealTracksideDistance avant de servir aux deux moteurs (anciens noms relus par HostSettings).
+    // 124 : ombres des objets de bord de piste (0 coupées, 1 proches seulement, 2 toutes ; Auto = toutes). Godot : seul le palier de détail
+    // proche porte une ombre en 1 ; Unreal : pas d'ombre par distance sur un composant, 1 vaut 2.
+    SceneryLevel = 122, TracksideDistance = 123, TracksideShadows = 124,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>
