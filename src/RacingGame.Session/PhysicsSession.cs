@@ -66,6 +66,7 @@ public sealed partial class PhysicsSession(
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _localServer = localServer;
+        _networkTrack = predictRemoteCars;
         _remote = new RemoteCarSet(Rate, connection.Local, predictRemoteCars);
         if (localServer is ILocalCarServer { World: { } world })
         {
@@ -368,15 +369,22 @@ public sealed partial class PhysicsSession(
         _rollback?.BeginStep(nextTick, in command);
         if (_rollback is not null) OnRollbackStep(nextTick);
         if (_replayCorrections.Length > 0) ReplayCorrection(nextTick);
-        if (_stepSource is { } lightSource)
-            _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
-                : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
-                : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
-        else
+        // Network mode: the wheel effects of the player go to the journals of the step, which the session then replays and sends.
+        _trackSync?.Bind();
+        try
         {
-            _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
-            _playerStep = VehicleStepResult.From(in _vehicle);
+            if (_stepSource is { } lightSource)
+                _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
+                    : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
+                    : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
+            else
+            {
+                _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
+                _playerStep = VehicleStepResult.From(in _vehicle);
+            }
         }
+        finally { _trackSync?.Unbind(); }
+        _trackSync?.Commit(_connection!, nextTick);
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);

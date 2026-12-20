@@ -57,6 +57,14 @@ public ref struct PayloadReader(ReadOnlySpan<byte> buffer)
         return span;
     }
 
+    /// <summary>Saute <paramref name="count"/> octets ; faux (rien sauté) s'il n'en reste pas autant.</summary>
+    public bool TrySkip(int count)
+    {
+        if (count < 0 || count > _buffer.Length - Position) return false;
+        Position += count;
+        return true;
+    }
+
     public byte ReadByte() => Take(1)[0];
     public short ReadInt16() => BinaryPrimitives.ReadInt16LittleEndian(Take(2));
     public int ReadInt32() => BinaryPrimitives.ReadInt32LittleEndian(Take(4));

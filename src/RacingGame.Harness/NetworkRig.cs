@@ -4,6 +4,7 @@ using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
 using RacingGame.Race.Protocol;
 using RacingGame.Race.Server;
 using RacingGame.Session;
@@ -16,9 +17,12 @@ namespace RacingGame.Harness;
 /// <param name="HumanSpawn">Position de départ de l'humain d'indice donné ; défaut : voitures réparties sur le tour, humains d'abord.</param>
 /// <param name="HumanDriver">Pilote de l'humain d'indice donné ; défaut : l'<see cref="AiDriver"/> des adversaires.</param>
 /// <param name="RaceLaps">Tours de la course du directeur ; 0 : partie libre, sans classement.</param>
-/// <param name="ComposeNetwork">Les sessions reçoivent les conditions réseau : prédiction des voitures distantes, historique et rollback du joueur.</param>
+/// <param name="ComposeNetwork">Les sessions reçoivent les conditions réseau : prédiction des voitures distantes, historique et rollback du joueur ; le serveur a sa propre piste.</param>
+/// <param name="Wet">Pluie de 50 mm/h sur la piste (la météo des scénarios de pluie) : l'eau existe, chez le serveur et chez chaque client.</param>
+/// <param name="Rubber">Le circuit a une grille de gomme (refusé sinon), au niveau 0 au départ : toute la gomme relevée a été déposée par les voitures.</param>
 public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
-    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false, int RaceLaps = 0);
+    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false, int RaceLaps = 0,
+    bool Wet = false, bool Rubber = false);
 
 /// <summary>Un participant du banc : son horloge propre, sa connexion, ses pas et les octets alloués par ses pas après la mise en température.</summary>
 public class RigParticipant(ManualClock clock, IRaceConnection connection)
@@ -39,6 +43,9 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     public PhysicsSession Session { get; } = session;
     /// <summary>Solveur du joueur de ce client.</summary>
     public IVehicleSimulation? Solver { get; internal init; }
+    /// <summary>Gomme et eau de la piste de ce client (nulles sans elles).</summary>
+    public TrackRubberState? Rubber { get; internal init; }
+    public TrackWaterState? Water { get; internal init; }
     public double DriftPpm { get; } = driftPpm;
     /// <summary>Correction de cadence du régulateur d'horloge, lue à chaque pas.</summary>
     public double Rate => Clocked.Sync.Rate;
@@ -66,6 +73,11 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public long Compared { get; private set; }
     public long Unmatched { get; private set; }
     public long Mismatches { get; private set; }
+
+    /// <summary>Octets de charge utile reçus, dont ceux des journaux de piste et ceux des cellules qui font foi.</summary>
+    public long PayloadBytes { get; private set; }
+    public long JournalBytes { get; private set; }
+    public long CellBytes { get; private set; }
 
     internal void Clear() => Array.Fill(_sentStep, -1L);
 
@@ -107,7 +119,13 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void OnRaceEvent(in RaceEventMessage message) => _sink!.OnRaceEvent(in message);
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
     public void OnClock(in ClockMessage message) => _sink!.OnClock(in message);
-    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload) => _sink!.OnPayload(in message, payload);
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        PayloadBytes += payload.Length;
+        if (message.Kind == PayloadKind.TrackJournals) JournalBytes += payload.Length;
+        else if (message.Kind == PayloadKind.TrackCells) CellBytes += payload.Length;
+        _sink!.OnPayload(in message, payload);
+    }
 
     public void OnCarState(in CarStateMessage message)
     {
@@ -166,6 +184,8 @@ public sealed class NetworkRig : IDisposable
             null => SyntheticStage.Build([SyntheticStage.Segment.Straight(4000f)], loop: false, SurfaceMaterialId.Asphalt, halfWidth: 800f),
             var id => HarnessLoader.LoadStage(Path.Combine(root, "content", "stages"), id),
         };
+        if (setup.Wet) stage = stage.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
+        Stage = stage;
         DriverCapability capability = AiDriverScenarios.CapabilityOf(setup.VehicleId, in specs);
         DrivableCorridor corridor = new(stage);
         RacingLine line = RacingLine.Constant(corridor, 0f);
@@ -189,10 +209,24 @@ public sealed class NetworkRig : IDisposable
         OpponentRequest[] opponents = new OpponentRequest[setup.AiCount];
         for (int i = 0; i < opponents.Length; i++) opponents[i] = new OpponentRequest(configuration, specs, Grid(setup.HumanCount + i), null);
         TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
-        RaceCompositionContext context = new(rate, stage, null, null, tires, DamageMode.Off, opponents, _ => NewDriver(), null, 0, RaceLaps: setup.RaceLaps);
+        // En mode réseau le serveur a sa propre piste : l'eau qu'il avance et la gomme de départ de la session.
+        // La gomme part du niveau 0 : tout ce qu'une mesure en relève a été déposé par les voitures.
+        const float rubberLevel = 0f;
+        if (setup.Rubber && stage.RubberBaseline is null) throw new ArgumentException("Ce circuit n'a pas de grille de gomme.", nameof(setup));
+        ServerTrack? track = null;
+        if (setup.ComposeNetwork)
+        {
+            RubberGrid? baseline = stage.RubberBaseline?.Clone();
+            baseline?.Scale(rubberLevel);
+            TrackRubberState? serverRubber = baseline is not null ? new TrackRubberState(stage.Course.Road, baseline, stage.RubberSettings) : null;
+            TrackWaterState? serverWater = stage.CreateWater();
+            if (serverRubber is not null || serverWater is not null) track = new ServerTrack(serverWater, serverRubber, setup.Hz);
+        }
+        RaceCompositionContext context = new(rate, stage, track?.Rubber, track?.Water, tires, DamageMode.Off, opponents, _ => NewDriver(), null, 0, RaceLaps: setup.RaceLaps);
         RaceDirector director = LocalRaceComposer.ComposeDirector(context);
         director.SerializeStandings = true;
         _server = new RaceServer(serverLink, LocalRaceComposer.ComposeAi(context, director), director);
+        if (track is not null) _server.UseTrack(track);
         Server = new RigParticipant(serverClock, serverLink);
 
         List<VehicleSpawn> spawns = [];
@@ -205,9 +239,10 @@ public sealed class NetworkRig : IDisposable
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
                 DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(),
+                RubberLevel: rubberLevel,
                 Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
                 Network: setup.ComposeNetwork ? setup.Conditions : default));
-            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]) { Solver = composed.Solver });
+            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water });
             spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
         }
 
@@ -221,6 +256,8 @@ public sealed class NetworkRig : IDisposable
     }
 
     public NetworkRigSetup Setup { get; }
+    /// <summary>Le circuit du banc (avec la pluie de <see cref="NetworkRigSetup.Wet"/>).</summary>
+    public StageSetup Stage { get; }
     public RigParticipant Server { get; }
     public IReadOnlyList<RigClient> Clients => _clients;
     public RaceServer RaceServer => _server;

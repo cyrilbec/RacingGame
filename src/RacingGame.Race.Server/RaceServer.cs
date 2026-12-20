@@ -41,11 +41,43 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     public TrackEffectsPool? TrackEffects => _effects;
 
+    // Network mode (contrat-piste.md, section 3): the server has its own track. The effects of the cars go to one batch, applied to that track and sent
+    // serialized every FlushSteps steps; the journals of the clients are applied as they arrive and relayed; the changed cells are swept at every step.
+    private ServerTrack? _track;
+    private TrackEffectsBatch? _networkBatch;
+    private TrackJournalWriter? _journalWriter;
+
+    /// <summary>La piste propre du serveur en mode réseau, null sinon (les effets passent alors par le pool).</summary>
+    public ServerTrack? Track => _track;
+
+    /// <summary>Donne au serveur sa piste propre ; à appeler avant la première remise à zéro, la même piste étant celle du monde des IA.</summary>
+    public void UseTrack(ServerTrack track)
+    {
+        _track = track ?? throw new ArgumentNullException(nameof(track));
+        _journalWriter = new TrackJournalWriter();
+    }
+
+    /// <summary>Messages de journaux et octets de charge utile envoyés pour les effets des IA, depuis la construction.</summary>
+    public long JournalMessages => _journalWriter?.Messages ?? 0;
+    public long JournalBytes => _journalWriter?.Bytes ?? 0;
+
+    /// <summary>Effets des IA perdus faute de place dans le lot du réseau, depuis la construction.</summary>
+    public long TrackOverflow => _networkBatch?.Overflow ?? 0;
+
     /// <summary>Steps between two deliveries of the track effects.</summary>
     public int FlushSteps => _flushSteps;
 
     private void EnsureEffects()
     {
+        if (_track is not null)
+        {
+            if (_networkBatch is not null || ai is null || !ai.World.HasTrackState) return;
+            int rate = ai.World.Rate.FrequencyHz;
+            _flushSteps = TrackEffectsPool.FlushStepsFor(rate);
+            _networkBatch = new TrackEffectsBatch(CarWorld.MaxCars, TrackEffectsPool.EntriesPerCar(_flushSteps, rate, rate));
+            ai.World.UseEffectsBatch(_networkBatch);
+            return;
+        }
         if (_effects is not null || ai is null || !ai.World.HasTrackState) return;
         int hz = ai.World.Rate.FrequencyHz;
         _flushSteps = TrackEffectsPool.FlushStepsFor(hz);
@@ -64,6 +96,14 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     // At the end of step s, every FlushSteps steps: the window of effects goes out, a new slot takes the next ones.
     private void FlushTrackEffects(long step)
     {
+        if (_track is { } track)
+        {
+            if (_networkBatch is not { } window || step % _flushSteps != 0 || window.IsEmpty) return;
+            window.FlushStep = step;
+            _journalWriter!.Send(Connection, ParticipantId.Server, ParticipantId.Broadcast, step, step, 1, window.Water, window.Rubber);
+            track.Apply(window, step);
+            return;
+        }
         if (_effects is not { } pool || step % _flushSteps != 0) return;
         if (_slot < 0)
         {
@@ -84,6 +124,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     private void ResetEffects()
     {
         EnsureEffects();
+        if (_track is not null) { _networkBatch?.Clear(); return; }
         if (_effects is null) return;
         _effects.Reset();
         _spare!.Clear();
@@ -96,11 +137,13 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         _acceptContacts = true;
         Connection.Drain(step, this);
         EnsureEffects();
+        if (_track is not null && ai is not null) _track.StepWater(step, ai.World.Rate.StepDeltaSeconds);
         ai?.Advance(step);
         ObserveCars();
         Director.OnStep(Connection, step);
         ai?.PostStates(Connection, step);
         FlushTrackEffects(step);
+        _track?.Sweep(Connection, step);
     }
 
     /// <summary>Pool des classements du directeur ; null en partie libre.</summary>
@@ -135,6 +178,7 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
+        _track?.Reset();
         ResetEffects();
         Director.Reset();
         LastPlayerStep = -1;
@@ -197,6 +241,14 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     }
 
     public void OnTrackEffects(in TrackEffectsMessage message) { }
+
+    // The journals of a client are applied to the track of the server and relayed to everyone (the clients ignore their own).
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        if (_track is not { } track || !_acceptContacts || message.Kind != PayloadKind.TrackJournals || !IsHuman(message.Header.From)) return;
+        track.ApplyJournals(message.Header.From, _step, payload);
+        Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) }, payload);
+    }
 
     // The acknowledgement of a contact goes from the target to the resolver it names.
     public void OnRaceEvent(in RaceEventMessage message)

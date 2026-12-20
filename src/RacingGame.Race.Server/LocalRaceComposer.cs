@@ -26,8 +26,12 @@ public static class LocalRaceComposer
         IRaceConnection serverEnd = network.Server(clock);
         IRaceConnection client = network.Connect(ParticipantId.Local, clock);
         RaceDirector director = ComposeDirector(context);
-        AiWorld? ai = ComposeAi(context, director);
-        SimulatedLocalServer server = new(new RaceServer(serverEnd, ai, director), network, clock, context.Rate.FrequencyHz);
+        // Le serveur a sa propre piste (eau avancée par lui, gomme) : les IA la lisent et y écrivent, la session garde la sienne.
+        ServerTrack? track = ServerTrack.Create(context);
+        AiWorld? ai = ComposeAi(track is null ? context : context with { Water = track.Water, Rubber = track.Rubber }, director);
+        RaceServer raceServer = new(serverEnd, ai, director);
+        if (track is not null) raceServer.UseTrack(track);
+        SimulatedLocalServer server = new(raceServer, network, clock, context.Rate.FrequencyHz);
         return new RaceAttachment(client, server, server, PredictsRemoteCars: true);
     }
 

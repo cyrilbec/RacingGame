@@ -8,7 +8,7 @@ namespace RacingGame.Physics.Track;
 public sealed class WheelVolumeJournal
 {
     public const int Capacity = 64;
-    internal struct Pass { public float Station, Offset, WidthMeters, SpeedMps, Dt; }
+    public struct Pass { public float Station, Offset, WidthMeters, SpeedMps, Dt; }
     private readonly double[] _values = new double[Capacity];
     private readonly Pass[]? _passes;
 
@@ -40,6 +40,17 @@ public sealed class WheelVolumeJournal
     }
 
     public void Clear() { Count = 0; PassCount = 0; }
-    internal double this[int index] => _values[index];
-    internal ref readonly Pass PassAt(int index) => ref _passes![index];
+    public double this[int index] => _values[index];
+    public ref readonly Pass PassAt(int index) => ref _passes![index];
+
+    /// <summary>Adds the volumes then the passes of this journal at the end of <paramref name="target"/> (an entry beyond its capacity is counted there), without emptying this one.</summary>
+    public void AppendTo(WheelVolumeJournal target)
+    {
+        for (int i = 0; i < Count; i++) target.Add(_values[i]);
+        for (int i = 0; i < PassCount; i++)
+        {
+            ref readonly Pass p = ref _passes![i];
+            target.AddPass(p.Station, p.Offset, p.WidthMeters, p.SpeedMps, p.Dt);
+        }
+    }
 }

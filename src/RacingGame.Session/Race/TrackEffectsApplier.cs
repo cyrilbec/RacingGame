@@ -24,6 +24,9 @@ public sealed class TrackEffectsApplier
 
     internal ILocalCarServer? Server { get; set; }
 
+    /// <summary>Network mode: the player's own recent writes, which a late cell of the server must not erase.</summary>
+    internal SessionTrackSync? Sync { get; set; }
+
     /// <summary>True while the messages in flight are stale (restart, restored snapshot): they are given back without being applied.</summary>
     internal bool Discard { get; set; }
 
@@ -42,6 +45,83 @@ public sealed class TrackEffectsApplier
     {
         get => _observer;
         set { _observer = value; Prepare(); }
+    }
+
+    // Network mode: the effects of the other cars and the cells that count come as payloads (contrat-piste.md, sections 4 and 5).
+    private TrackJournalReader? _journalReader;
+    private int[]? _cellIndices;
+    private RubberCell[]? _rubberCells;
+    private WaterCell[]? _waterCells;
+    private int _ownCar = -1;
+
+    /// <summary>Journals and cells payloads applied since construction.</summary>
+    public long PayloadsApplied { get; private set; }
+
+    /// <summary>Cells of the server not written because the player's own wheels had just written them.</summary>
+    public long CellsKept { get; private set; }
+
+    /// <summary>Of those, the cells payloads (the others are journals).</summary>
+    public long CellPayloads { get; private set; }
+
+    /// <summary>Payloads that were malformed or out of the grid and so ignored.</summary>
+    public long PayloadsRejected { get; private set; }
+
+    /// <summary>Takes the payloads of the server into account; the journals of the car <paramref name="ownCar"/> (the session's own) are ignored. Allocates the work buffers.</summary>
+    internal void EnableNetwork(ParticipantId ownCar)
+    {
+        _ownCar = ownCar.Value;
+        _journalReader ??= new TrackJournalReader();
+        _cellIndices ??= new int[TrackPayloads.MaxCellsPerMessage];
+        _rubberCells ??= new RubberCell[TrackPayloads.MaxCellsPerMessage];
+        _waterCells ??= new WaterCell[TrackPayloads.MaxCellsPerMessage];
+    }
+
+    internal void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        if (_journalReader is null || Discard) return;
+        if (message.Kind == PayloadKind.TrackJournals) ApplyJournals(in message, payload);
+        else if (message.Kind == PayloadKind.TrackCells) ApplyCells(in message, payload);
+    }
+
+    private void ApplyJournals(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        _rubberTouched?.Clear();
+        _waterTouched?.Clear();
+        if (!_journalReader!.Apply(payload, _ownCar, _water, _rubber, out _, _observer is null ? null : _waterTouched, _observer is null ? null : _rubberTouched))
+            PayloadsRejected++;
+        PayloadsApplied++;
+        _observer?.OnApplied(message.Header.DeliverAtStep, _rubberTouched is null ? default : _rubberTouched.Cells,
+            _waterTouched is null ? default : _waterTouched.Cells);
+    }
+
+    private void ApplyCells(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        int count = TrackCellsReader.Read(payload, out _, out byte layers, _cellIndices, _rubberCells, _waterCells);
+        int cells = layers == TrackPayloads.LayerRubber ? _rubber?.CellCount ?? 0 : _water?.CellCount ?? 0;
+        if (count < 0 || cells == 0) { if (count < 0) PayloadsRejected++; return; }
+        for (int i = 0; i < count; i++)
+            if ((uint)_cellIndices![i] >= (uint)cells) { PayloadsRejected++; return; }
+        // The cells the player's own wheels just wrote keep the value of the session: the one of the server predates that write.
+        if (Sync is { } sync)
+        {
+            long step = message.Header.DeliverAtStep;
+            int kept = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (sync.WroteRecently(layers, _cellIndices![i], step)) { CellsKept++; continue; }
+                _cellIndices[kept] = _cellIndices[i];
+                if (layers == TrackPayloads.LayerRubber) _rubberCells![kept] = _rubberCells[i]; else _waterCells![kept] = _waterCells[i];
+                kept++;
+            }
+            count = kept;
+        }
+        ReadOnlySpan<int> indices = _cellIndices.AsSpan(0, count);
+        if (layers == TrackPayloads.LayerRubber) _rubber!.WriteCells(indices, _rubberCells.AsSpan(0, count));
+        else _water!.WriteCells(indices, _waterCells.AsSpan(0, count));
+        PayloadsApplied++;
+        CellPayloads++;
+        _observer?.OnApplied(message.Header.DeliverAtStep, layers == TrackPayloads.LayerRubber ? indices : default,
+            layers == TrackPayloads.LayerWater ? indices : default);
     }
 
     internal void Configure(TrackWaterState? water, TrackRubberState? rubber)

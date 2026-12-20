@@ -39,17 +39,40 @@ public sealed partial class PhysicsSession
     // The water and the rubber of the stage reach the world of the cars and the applier of the track effects.
     private void ConfigureTrackStates()
     {
-        _world.ConfigureTrack(_trackWater, _trackRubber);
+        // Network mode: the world the session shares with a local server is the server's, on the server's own track.
+        if (!_networkTrack) _world.ConfigureTrack(_trackWater, _trackRubber);
         _effects?.Configure(_trackWater, _trackRubber);
+        ConfigureTrackSync();
     }
+
+    // Network mode: the player's wheel effects are journaled, replayed on the session's track and sent to the server.
+    private void ConfigureTrackSync()
+    {
+        if (_networkTrack && (_trackWater is not null || _trackRubber is not null) && _connection is { } connection)
+        {
+            (_trackSync ??= new SessionTrackSync(connection.Local, Rate.FrequencyHz)).Configure(_trackWater, _trackRubber);
+            if (_effects is not null) _effects.Sync = _trackSync;
+        }
+    }
+
+    // Network mode: the track of the session is its own, kept in line with the server's by the journals and the cells that count.
+    private bool _networkTrack;
+    private SessionTrackSync? _trackSync;
+
+    /// <summary>Journals de piste du joueur envoyés au serveur : messages et octets de charge utile depuis la composition (mode réseau).</summary>
+    internal long TrackJournalMessages => _trackSync?.Messages ?? 0;
+    internal long TrackJournalBytes => _trackSync?.Bytes ?? 0;
+    internal long TrackJournalOverflow => _trackSync?.Overflow ?? 0;
 
     private void ConfigureTrackEffects(ILocalRaceServer? localServer)
     {
         _effects = new TrackEffectsApplier { Server = localServer as ILocalCarServer };
+        if (_networkTrack) _effects.EnableNetwork(_connection!.Local);
         _remote!.Effects = _effects;
         _raceStatus = new RaceStatusTracker { PoolSource = () => (localServer as ILocalCarServer)?.Standings };
         _remote.Race = _raceStatus;
         _effects.Configure(_trackWater, _trackRubber);
+        ConfigureTrackSync();
         ApplyHybridRecorder();
     }
 
@@ -67,6 +90,7 @@ public sealed partial class PhysicsSession
     private void ResetCars(long attempt)
     {
         if (_hybridReplay is not null) { ResetHybridReplayCars(); return; }
+        _trackSync?.Reset();
         if (_localServer is null && _connection is { } remoteConnection)
         {
             // Remote server: the car introduces itself, then reads what the server already published.
