@@ -1,13 +1,13 @@
-# Prompt 04 — Phase 3 · Relief sous l’empreinte
+# Prompt 04 — Chaîne de bout en bout et activation sur l'IndyCar
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-mesures.md](contrat-mesures.md), [contrat-physique.md](contrat-physique.md).
+Contrats à lire : [contrat-mesures.md](contrat-mesures.md), [contrat-relief.md](contrat-relief.md).
 
-Dans src/RacingGame.Physics, partir de VehicleSimulator.Tires.cs (TrySampleTireContact), VehicleSimulator.Soil.cs (RoadProfileHeight, RoadProfileAt) et VehicleSimulator.Suspension.cs (SampleWheel). Ne modifier ni IndyGripRouteTests.cs ni les seuils de TireContactSlopeScenarios et KerbTeethReviewScenarios.
-
-1. Mesurer la périodicité du profil à trois ondes, la couverture effective des points et la part du maillage sur deux secteurs. Construire un témoin plat, une onde analytique et un raccord localisé.
-2. Tester séparément l’intégration sur empreinte et le profil fixe multibande du contrat. Résoudre les raccords entre matériaux par pondération continue. Conserver le même relief au même point pour les deux essieux, indépendamment de la voiture. La gomme et la charge modulent la réponse. Préserver la géométrie des vibreurs et le chemin des sols meubles.
-3. Vérifier convergence, absence de saut aux limites de grille, symétrie gauche/droite et retour à zéro hors contact. Sur piste sans relevé, qualifier le profil d’estimation et ne pas activer un relief arbitraire par défaut. Ne pas additionner deux fois la même bande.
-
-Itération sur unit avec TireContactSlope, KerbTeeth et reference avec IndyGripRoute. Livrer les écarts R1 et R2, spectre par distance, coût et origine des profils. N’activer que les variantes validées.
+- Objectif : vérifier, sans recalage, que la bosse de R1 et de R2 arrive au volant par la seule physique. Puis activer `physicsModel.roadProfile.sampling: "patch"` sur l'IndyCar si les preuves sont réunies.
+- Contrôles à ajouter dans `IndyGripRouteScenarios.cs`, avec un nouveau `[Fact]` `ReliefChain` dans `IndyGripRouteTests.cs` : pour R1 à 10 mm et 30 m/s sous AVG, répartition du résidu de colonne entre les sources `Mz`, `Fy`, `Fz`, `Fx`, torsion et gyroscope (comme `FfbColumnReport.Sources`), avec une somme égale à la colonne à 0,001 N·m. Signe opposé sous AVD. Sortie de `ForceFeedbackProcessor.Update` égale à la colonne × gain global à 0,001 N·m, gains de composantes à 1 et lissage à 0.
+- Activation : dans `content/vehicles/indycar_2026_road/vehicle.json`, seulement si les tests du prompt 02 et `ReliefChain` sont verts. Repasser R3 (le RMS doit baisser, sans seuil) puis R1 et R2 : les exigences du contrat doivent tenir. Sinon, ne pas activer et consigner pourquoi.
+- Fichiers de départ : `src/RacingGame.Harness/FfbColumnReport.cs` (`Sources.From`), `src/RacingGame.ForceFeedback/ForceFeedbackProcessor.cs` (`Update`).
+- Ne pas modifier les tests existants ni leurs seuils ; un seuil faux donne `Bloqué (échec : …)`.
+- Scénarios d'itération : `./tools/test.ps1 -Palier reference -Only IndyGripRoute`, puis `-Only FfbColumn` et `-Only FfbIndy`.
+- Critère de sortie : `ReliefChain` vert, décision d'activation et R1, R2 et R3 avant/après dans le compte rendu, et une ligne dans `content/vehicles/indycar_2026_road/SPECIFICATIONS.md`.

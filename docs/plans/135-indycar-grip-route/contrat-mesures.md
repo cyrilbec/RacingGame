@@ -1,27 +1,33 @@
-# Acquisition et référence commune
+# Contrat — mesures
 
-## Matrice minimale
+Lu par les prompts 01, 03, 04 et 05. Un prompt peut ajouter une mesure, pas en renommer ni en changer le seuil.
 
-| Cas | Commande reproductible | Mesure principale |
+## Montage commun
+
+- Harnais : nouveau fichier `src/RacingGame.Harness/IndyGripRouteScenarios.cs`, partie de `FfbPhysicsScenarios`. Réutiliser `Trial`, `CircleStep`, `StaticSpawn`, `PassOver`, `TriangulatedStrip`, `WithoutSyntheticRoughness`, `TireStartConditions.Optimal(in specs, 20f)`. Ne modifier ni `FfbColumnReport.cs` ni `FfbReliefScenarios.cs` (au plus, rendre `TriangulatedStrip` capable d'une origine et d'un cap, sans changer ses sorties actuelles).
+- Tests : `tests/RacingGame.Reference.Tests/Lents/IndyGripRouteTests.cs`, classe `IndyGripRouteTests`, un `[Fact]` par cas : `GripIndicator`, `ReliefResponse`, `ReliefInCorner`, `SyntheticRoughness`. Construction : `new FfbPhysicsScenarios(TestVehicles.Specs("indycar_2026_road"), null, 1000)`. Filtre : `IndyGripRoute`.
+- Sortie console : une ligne par mesure, préfixe `135 `, invariants (`FormattableString.Invariant`), unités SI dans le nom (`_Nm`, `_s`, `_N`, `_Nms`).
+- Pas de pas : 1 000 Hz (`Dt`), et 2 000 Hz (`Dt * .5f`) pour la convergence.
+
+## Cas et grandeurs
+
+| Cas | Commande | Grandeurs imprimées |
 |---|---|---|
-| G1 | Reprendre le cercle de 24 m, 4 s à 11,5 m/s, rampe de 0,6 m/s², ouverture en 1 s | Couple, dérive et récupération |
-| G2 | Balayer la dérive de 0 à 12° puis retour, 3 et 12°/s, 2 et 3 kN par roue, à 25 m/s, glissement longitudinal 0 puis −0,05 | Forces, moment et glisse |
-| R1 | À 15 puis 30 m/s, bosse arrondie de 5 puis 10 mm sur 0,4 m à gauche, à droite, puis deux roues | Pic signé, impulsion, délai et retour au repos |
-| R2 | Même rampe que G1, bosse sur la roue extérieure à 90 % de l’effort latéral maximal du témoin plat, puis piste texturée | Détection du grip sur relief |
-| V1 | Freinage dégressif, entrée en appui, remise des gaz, passage sur vibreur et correction du train arrière | Stabilité et inversions de couple |
+| G1 | Montée de `ColumnReport` recopiée : cercle 24 m, départ 11,5 m/s, +0,6 m/s², arrêt après `Hz/2` pas à `FrontAxleUtilization ≥ 0,985`, puis ouverture linéaire du volant en 1 s | `ratio98`, `delay98_s`, `recovery_s`, `maxError_Nm` |
+| R1 | Ligne droite, bosse arrondie (cosinus, comme `SmallRelief.Rounded`) de 5 puis 10 mm sur 0,4 m, à 15 puis 30 m/s, sous AVG, AVD puis les deux | `peak_Nm` signé, `impulse_Nms`, `rms_Nm`, `delay_s` (charge→couple), `settle_s` |
+| R2 | Montée G1 ; bosse 10 mm sur 0,4 m sous la roue avant extérieure, placée là où le témoin plat atteint 90 % de son effort latéral avant maximal | mêmes grandeurs que R1, plus `ratio98` et `delay98_s` avec et sans bosse |
+| R3 | Ligne droite sur `FlatTrack(SurfaceType.TarmacDry)` à 30 m/s, rugosité synthétique conservée contre retirée, 2 s | `rms_Nm` et maximum absolu du résidu de colonne, `rms_N` du résidu de charge AVG |
 
-Utiliser les alternés chauds, 20 L au départ, sec, 540°, aides et déploiement consignés. Dupliquer G1 à froid et avec primaires comme contrôles. Comparer à configuration égale puis à charge égale, sans mélanger les deux analyses. Noter la masse effective. Séparer les scénarios synthétiques propres au moteur des passages comparables entre jeux.
+Définitions, sur la colonne signée `trial.Torque` et l'effort latéral avant `|Fy_AVG| + |Fy_AVD|` :
 
-## Données
+- `ratio98` = |couple| au premier pas où l'effort latéral avant ≥ 0,98 × son maximum sur la montée, divisé par le maximum de |couple| sur les pas antérieurs inclus. Exemple : 9 N·m après un maximum de 10 → 0,90. Maximum nul ou franchissement absent : imprimer `indisponible` et faire échouer le test.
+- `delay98_s` = temps du franchissement moins temps de ce maximum de couple (≥ 0).
+- `recovery_s` = pendant l'ouverture, premier instant où `FrontAxleUtilization < 0,90`, mesuré depuis le début de l'ouverture.
+- Résidu = trace avec relief moins trace témoin plate à commande, départ et pas identiques. `impulse_Nms` = Σ résidu × dt ; `rms_Nm` et le pic sur la fenêtre de `PassOver` (0,58 s) ; `settle_s` = dernier instant où |résidu| > 0,05 × |pic|, depuis le pic.
 
-Conserver localement sous artifacts/indycar-grip-route/<version>/<essai>/ un manifeste JSON (révision, graine, circuit, réglages, conditions, horloges, provenance, unités et canaux absents) et un export par flux. Écriture différée hors pas physique. Les mesures instrumentées sont distinctes du banc de coût.
+## Exigences (valables pour l'état actuel du code)
 
-Une ligne par événement horodaté. Champs communs temps en s, distance en m, vitesse en m/s, volant en rad, accélérations en m/s², pédales normalisées. Par roue, charge positive en compression, forces en N, dérive en rad, glissement signé, moment en N·m, chasse en m, pression en Pa, température en °C, hauteur et débattement en m. Distinguer colonne brute, contributions, commande avant plafond, sortie normalisée, mesure au capteur et indicateur d’écrêtage. Une absence reste vide.
-
-Vérifier le signe en virages miroir. Aligner par repère de piste ou événement commun indépendant du couple. Conserver le retard original. Reconstruire les commandes maintenues entre changements avec leurs horodatages. Pour la colonne rF2 à 50 Hz, filtrer les deux jeux avant rééchantillonnage et limiter la comparaison à 20 Hz. Pour la sortie à 400 Hz, rester sous 200 Hz, selon la bande réellement exploitable. Aucun détail déduit d’une interpolation.
-
-## Indicateurs et choix
-
-Sur la montée G1, repérer le premier franchissement de 98 % du pic de force latérale avant en valeur absolue. Calculer le rapport du couple absolu à cet instant au maximum antérieur inclus, et le délai depuis ce maximum. Exemple, 9 N·m après 10 donnent 0,90. Indicateur distinct des L8/L9 historiques. Si maximum nul ou événement absent, marquer indisponible. Sur le retour, mesurer le temps de récupération à dérive comparable. En R1, soustraire la trace plate à entrée et position identiques, intégrer le résidu signé en N·m·s, relever aussi sa valeur efficace et le maximum absolu.
-
-Pour chaque changement, fixer avant ouverture du jeu réservé la grandeur prioritaire, la source indépendante, son incertitude et la dispersion de répétition. Retenir une correction si elle réduit l’écart au-delà de cette dispersion sur le jeu réservé, sans dégrader les contrôles au-delà de leur incertitude. Sinon garder le témoin. Une bande estimée rF2 ne prouve pas la conformité réelle.
+- G1 : `ratio98` disponible et < 1 ; somme des sources = colonne à 0,001 N·m (même contrôle que `ColumnReport`) ; deux exécutions identiques au bit.
+- R1 : pic sur la roue exposée (`ExcitedWheelIsTarget`) ; AVG et AVD de signes opposés, avec un rapport des |pic| ≥ 0,8 (marge pour un réglage asymétrique) ; deux roues : |pic| < 0,5 N·m ; 1 000 et 2 000 Hz comparables avec la fonction `Comparable` à 0,60 sur le pic et l'impulsion.
+- R2 : bosse visible (|pic| > 0,01 N·m) sur la roue extérieure ; les autres grandeurs sont rapportées sans seuil.
+- R3 : nombres finis ; rapportés sans seuil (base d'avant/après du prompt 02).
