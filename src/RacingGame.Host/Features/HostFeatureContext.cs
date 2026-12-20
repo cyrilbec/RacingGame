@@ -60,6 +60,11 @@ internal sealed class HostFeatureContext
     public required HostBirdDensity BirdDensity { get; init; }
     /// <summary>Position ISO de la caméra réellement affichée, ou null tant que le moteur n'en a pas fourni.</summary>
     public required Func<Vector3?> ViewerIsoPosition { get; init; }
+    /// <summary>Empreintes de <c>vehicle.json</c> et de <c>stage.json</c> (celles du replay) ; vides si non calculées ou illisibles.</summary>
+    public string VehicleSha { get; init; } = "";
+    public string StageSha { get; init; } = "";
+    /// <summary>Journal de l'hôte (ligne d'information) ; null sans journal.</summary>
+    public Action<string>? Log { get; init; }
 
     /// <summary>Module déjà créé de ce type, ou null.</summary>
     public T? Get<T>() where T : class, IHostFeature

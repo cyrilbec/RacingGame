@@ -6,6 +6,7 @@ internal static class OptionHelp
     private static readonly Dictionary<string, string> Texts = new()
     {
         ["session.raceLaps"] = "Nombre de tours de la course. Avec des tours, la partie démarre sur la grille : cinq feux s'allument, puis s'éteignent pour le départ, et les adversaires restent retenus jusque-là. 0 : partie libre, sans départ arrêté. Réservé aux circuits bouclés.",
+        ["session.ghost"] = "Affiche en transparence votre meilleur tour, enregistré par véhicule et par circuit. Contre-la-montre seulement : sans adversaire ni tours de course.",
         ["render.quality"] = "Réglage d'ensemble, appliqué à toutes les options en Auto.",
         ["render.display"] = "Fenêtre ou plein écran.",
         ["render.fx.alphahash"] = "Rend les feuillages et grillages par un tramage au lieu d'une découpe nette.",

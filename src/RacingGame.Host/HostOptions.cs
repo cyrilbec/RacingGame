@@ -29,6 +29,8 @@ public sealed record HostOptions
     public IReadOnlyList<string> Opponents { get; init; } = [];
     /// <summary>Tours de la course ; 0 = partie libre. Ignorés pendant un rejeu.</summary>
     public int RaceLaps { get; init; }
+    /// <summary>Fantôme du meilleur tour (contre-la-montre sans adversaire, hors rejeu).</summary>
+    public bool Ghost { get; init; }
     /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>
     internal Func<int, IDriverCommandSource>? OpponentDriverFactory { get; init; }
     /// <summary>

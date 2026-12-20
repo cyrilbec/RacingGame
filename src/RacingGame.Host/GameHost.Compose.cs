@@ -149,6 +149,9 @@ public sealed partial class GameHost
             ScatterRadiusMeters = ScatterRadiusMeters, UserSettings = () => _userSettings, Photo = _photo, Camera = _camera, CycleCameraView = _camera.ToggleView,
             GroundHeightIso = GroundHeightIsoAt, BirdDefinition = _birdDefinition, BirdDensity = WildlifeDensity,
             ViewerIsoPosition = () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null,
+            VehicleSha = _options.Ghost ? _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json") : "",
+            StageSha = _options.Ghost ? _stageSha ??= Fingerprint($"stages/{_stageId}/stage.json") : "",
+            Log = message => Report(HostLogLevel.Info, message),
         };
         _features = HostFeatures.Build(features);
         _resettable = [.. _features.OfType<IResettableFeature>()];

@@ -15,6 +15,7 @@ public sealed partial class OptionCatalog
     private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
     private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [], _liveryChoices = [];
     private int _vehicleIndex, _stageIndex, _opponents, _raceLaps;
+    private bool _ghost = true;
     private double? _fuelLiters, _driverKg;
     private string? _opponentVehicle;
 
@@ -98,6 +99,9 @@ public sealed partial class OptionCatalog
         Add(new(new("session.raceLaps", "session", "Tours de course (0 = libre)", OptionKind.Integer, OptionApply.NextStart, 0, RacingGame.Race.Protocol.RaceFormat.MaxLaps, 1, ""),
             () => OptionValue.Of(_raceLaps), v => { _raceLaps = (int)v.Number; return true; })
         { InRequest = true });
+        Add(new(new("session.ghost", "session", "Fantôme du meilleur tour", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_ghost), v => { _ghost = v.AsBool; return true; })
+        { Visible = () => _opponents == 0 && _raceLaps == 0, InRequest = true });
         Add(new(new("session.opponentVehicle", "session", "Véhicule des adversaires", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(OpponentVehicleId), v => { _opponentVehicle = v.Choice; return true; })
         { Choices = () => _vehicleChoices, Visible = () => _opponents > 0, InRequest = true });
@@ -132,6 +136,7 @@ public sealed partial class OptionCatalog
         RubberLevel = _settings.RubberLevel(Stage.Id),
         Opponents = [.. Enumerable.Repeat(OpponentVehicleId, _opponents)],
         RaceLaps = _raceLaps,
+        Ghost = _ghost,
         Conditions = _settings.Conditions(Compound),
         Birds = _settings.Wildlife.Birds,
     };
