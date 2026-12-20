@@ -41,6 +41,8 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - Prompt 07 : banc `RollbackBench` à 8 IA, 30 s : k moyen 16,7 (1 000 Hz) et 65,3 (2 000 Hz), 0 octet alloué ; AVERT p99 du retard 1,3 à 1,6 ms à 1 000 Hz (0,7 ms sans correction), à reconfirmer au repos au prompt 10.
 - Prompt 08 : fantôme d'un humain en vol tourne depuis l'impulsion, lacet amorti à 0,1 s, vitesse latérale à 0,45 s ; fenêtre provisoire/définitif 0,05 s (contrat : 0,1 s) ; impulsion en vol expire à c + 1 + 8 pas.
 - Prompt 08 : contacts à 1 000 Hz, Reference : choc arrière ΔV A +12,4 %, ΔV B −17,3 %, impulsion A −13,6 % ; latéral +6,8 %, +3,7 %, −6,7 % ; marge mince sur ΔV B arrière, sensible au modèle du fantôme ; un rollback AtPresent (21) sur le latéral non résolu.
+- Prompt 09 : `Bypass = true` de `SimulatedNetwork` oublie ordre des fiables, cadence des états et pas livrés ; `PingIntervalSteps` au moins 1.
+- Prompt 09 : à traiter plus tard : `ToArray()` par bascule avec enregistreur attaché, boucles de 32 entrées par pas en solo, `InFlightCapacity` à 512 par corps distant.
 
 ## Prompts
 
@@ -52,7 +54,7 @@ Objectif : le comportement réseau construit et vérifié sans réseau. Le trans
 - [Prompt 06 — Rollback étalé sur un thread de travail](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Lissage de la pose et du couple, replay format 8, banc](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Contacts entre deux humains](prompt-08.md) — Fait — dépend de 03, 07
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 
 ## Critère de sortie
