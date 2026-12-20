@@ -38,6 +38,8 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 - Prompt 05 : `RaceHudComposer(opponents, stepsPerSecond).Compose(status, standingsEnabled)` expose des propriétés (`Position`, `Lap`, `GapAhead`, `Penalty`, `Banner`, `BannerColor`, `Lights*`, `Standings*`, `StandingsLine(i)`, `StandingsHighlight`), à copier dans `view.Race` au prompt 06. `HudPublisher` l'appelle déjà et expose `RaceHud` et `StandingsVisible`.
 - Prompt 06 : `FrameView.Race` (`RaceHudView`, `RaceStandingLines`), version 27 ; Godot `MinimalHud.Race.cs`, Unreal `RacingHud.cpp` ; `hote-reference.txt` régénéré.
 - Prompt 06 : 7 tests Unreal (CameraAnchors, Wipers, Rubber, TireShape, Water, Cockpit, SimulatedControls) échouent déjà sur `main` (2d12eebd) : préexistants, hors plan.
+- Prompt 07 : `GhostLap` (feature `ghost`, tampons 2×54 000 `GhostSample`, trace à 1/60 s) et `GhostFile` (`.rgghost` v1 sous `<userdata>/ghosts/`, écriture hors thread de simulation) ; pose lue via `GhostLap.Pose` et `Visible` pour le prompt 08.
+- Prompt 07 : actif seulement avec `Options.Ghost`, sans adversaire, sans tour de course ni rejeu ; un tour plus lent que le fichier chargé ne le remplace pas. Le README de l'hôte reste à mettre à jour (prompt 10 : `session.ghost`).
 
 ## Prompts
 
