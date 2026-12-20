@@ -32,8 +32,12 @@ public static class LocalRaceComposer
     }
 
     /// <summary>Directeur de la course : partie libre (0 tour) = le directeur d'avant, sans suivi ni barrière.</summary>
-    public static RaceDirector ComposeDirector(RaceCompositionContext context) =>
-        context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
+    public static RaceDirector ComposeDirector(RaceCompositionContext context)
+    {
+        RaceDirector director = context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
+        director.SerializeStandings = !context.Network.IsNone;
+        return director;
+    }
 
     /// <summary>Monde des IA du serveur (null sans adversaire), avec leurs pilotes, retenus par la barrière du directeur s'il y en a une.</summary>
     public static AiWorld? ComposeAi(RaceCompositionContext context, RaceDirector director)

@@ -93,6 +93,8 @@ public interface IRaceMessageSink
     void OnStandings(in StandingsMessage message) { }
     /// <summary>Ping ou Pong ; ignoré par défaut.</summary>
     void OnClock(in ClockMessage message) { }
+    /// <summary>Message à charge utile ; <paramref name="payload"/> n'est valable que pendant l'appel. Ignoré par défaut.</summary>
+    void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload) { }
 }
 
 public interface IRaceConnection
@@ -106,6 +108,8 @@ public interface IRaceConnection
     void Post(in RaceEventMessage message);
     void Post(in StandingsMessage message);
     void Post(in ClockMessage message);
+    /// <summary>Envoie une charge utile : le transport copie <paramref name="payload"/> avant de rendre la main.</summary>
+    void Post(in PayloadMessage message, ReadOnlySpan<byte> payload);
     /// <summary>Livre au sink les messages dont <c>DeliverAtStep</c> ≤ <paramref name="step"/>, dans l'ordre d'émission ; rend leur nombre.</summary>
     int Drain(long step, IRaceMessageSink sink);
     /// <summary>Messages émis par cette extrémité et ignorés faute de place.</summary>

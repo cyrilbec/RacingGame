@@ -210,6 +210,8 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnStandings(in StandingsMessage message) => Race?.OnStandings(in message);
 
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload) => Race?.OnPayload(in message, payload);
+
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);

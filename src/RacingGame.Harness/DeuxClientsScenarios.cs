@@ -34,4 +34,26 @@ public static class DeuxClientsScenarios
             [rig.Server.AllocatedBytes, .. rig.Clients.Select(c => c.AllocatedBytes)],
             [.. rig.Clients.Select(c => c.Steps)], rig.Server.Steps);
     }
+
+    /// <param name="Active">Statut de course actif sur chaque client en fin de course.</param>
+    /// <param name="Seen">Classements distincts appliqués par chaque client.</param>
+    /// <param name="Phase">Phase du dernier classement de chaque client.</param>
+    /// <param name="Count">Entrées du dernier classement de chaque client.</param>
+    public sealed record EnCourseResult(bool[] Active, long[] Seen, RacePhase[] Phase, int[] Count, long[] Dropped, long[] AllocatedBytes);
+
+    /// <summary>Même banc avec une course de 3 tours : chaque client reçoit le classement sérialisé du serveur (plan 139, contrat-piste.md, section 2).</summary>
+    public static EnCourseResult EnCourse()
+    {
+        NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, HumanCount, new NetworkConditions(1, 0, 0, 0, 1), new double[HumanCount],
+            RaceLaps: 3);
+        using NetworkRig rig = new(setup);
+        rig.RunFor(12);
+        return new EnCourseResult(
+            [.. rig.Clients.Select(c => c.Race.Active)],
+            [.. rig.Clients.Select(c => c.StandingsSeen)],
+            [.. rig.Clients.Select(c => c.Race.Phase)],
+            [.. rig.Clients.Select(c => (int)c.Race.Count)],
+            [rig.Server.Dropped, .. rig.Clients.Select(c => c.Dropped)],
+            [rig.Server.AllocatedBytes, .. rig.Clients.Select(c => c.AllocatedBytes)]);
+    }
 }

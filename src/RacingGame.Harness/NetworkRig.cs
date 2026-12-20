@@ -15,9 +15,10 @@ namespace RacingGame.Harness;
 /// <param name="ClientDriftPpm">Dérive de l'horloge de chaque client en ppm, une par humain ; positive = le client va plus vite.</param>
 /// <param name="HumanSpawn">Position de départ de l'humain d'indice donné ; défaut : voitures réparties sur le tour, humains d'abord.</param>
 /// <param name="HumanDriver">Pilote de l'humain d'indice donné ; défaut : l'<see cref="AiDriver"/> des adversaires.</param>
+/// <param name="RaceLaps">Tours de la course du directeur ; 0 : partie libre, sans classement.</param>
 /// <param name="ComposeNetwork">Les sessions reçoivent les conditions réseau : prédiction des voitures distantes, historique et rollback du joueur.</param>
 public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
-    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false);
+    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false, int RaceLaps = 0);
 
 /// <summary>Un participant du banc : son horloge propre, sa connexion, ses pas et les octets alloués par ses pas après la mise en température.</summary>
 public class RigParticipant(ManualClock clock, IRaceConnection connection)
@@ -44,6 +45,10 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     public ClockedConnection Clocked { get; } = clocked;
     /// <summary>Voitures distantes publiées au dernier pas.</summary>
     public int RemoteCars { get; internal set; }
+    /// <summary>Statut de course publié au dernier pas (classement reçu du serveur).</summary>
+    public RacingGame.Session.Race.RaceStatus Race { get; internal set; }
+    /// <summary>Pas où le statut de course reçu a changé, comptés : classements appliqués sur ce client.</summary>
+    public long StandingsSeen { get; internal set; }
     internal double NextMicros;
     public RigConnection Link { get; } = connection;
 }
@@ -73,6 +78,7 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void Post(in RaceEventMessage message) => inner.Post(in message);
     public void Post(in StandingsMessage message) => inner.Post(in message);
     public void Post(in ClockMessage message) => inner.Post(in message);
+    public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload) => inner.Post(in message, payload);
 
     public void Post(in CarStateMessage message)
     {
@@ -101,6 +107,7 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void OnRaceEvent(in RaceEventMessage message) => _sink!.OnRaceEvent(in message);
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
     public void OnClock(in ClockMessage message) => _sink!.OnClock(in message);
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload) => _sink!.OnPayload(in message, payload);
 
     public void OnCarState(in CarStateMessage message)
     {
@@ -182,8 +189,9 @@ public sealed class NetworkRig : IDisposable
         OpponentRequest[] opponents = new OpponentRequest[setup.AiCount];
         for (int i = 0; i < opponents.Length; i++) opponents[i] = new OpponentRequest(configuration, specs, Grid(setup.HumanCount + i), null);
         TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
-        RaceCompositionContext context = new(rate, stage, null, null, tires, DamageMode.Off, opponents, _ => NewDriver(), null, 0);
+        RaceCompositionContext context = new(rate, stage, null, null, tires, DamageMode.Off, opponents, _ => NewDriver(), null, 0, RaceLaps: setup.RaceLaps);
         RaceDirector director = LocalRaceComposer.ComposeDirector(context);
+        director.SerializeStandings = true;
         _server = new RaceServer(serverLink, LocalRaceComposer.ComposeAi(context, director), director);
         Server = new RigParticipant(serverClock, serverLink);
 
@@ -260,6 +268,8 @@ public sealed class NetworkRig : IDisposable
                 if (measured) who.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
                 who.Steps++;
                 who.RemoteCars = step.OpponentCount;
+                if (step.Race.Active && step.Race.Step != who.Race.Step) who.StandingsSeen++;
+                who.Race = step.Race;
                 AfterClientStep?.Invoke(who);
                 who.NextMicros += Period(who);
             }

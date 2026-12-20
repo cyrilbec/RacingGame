@@ -202,10 +202,21 @@ public sealed class RaceDirector
         }
     }
 
+    /// <summary>Mode réseau : le classement part sérialisé (<see cref="PayloadKind.Standings"/>) au lieu d'un créneau du pool.</summary>
+    public bool SerializeStandings { get; set; }
+
+    private StandingsTable? _scratch;
+    private readonly byte[] _payload = new byte[StandingsTable.SerializedBytes];
+
     private void PostStandings(IRaceConnection server, long step, long s)
     {
         if (!_changed && s % _standingsPeriod != 0) return;
         RaceTracker t = _tracker!;
+        if (SerializeStandings)
+        {
+            PostSerializedStandings(server, step, s, t);
+            return;
+        }
         _standings ??= new StandingsPool(server.LatencySteps / _standingsPeriod + 8);
         int slot = _standings.Rent();
         if (slot < 0) return;
@@ -222,6 +233,23 @@ public sealed class RaceDirector
         long dropped = server.Dropped;
         server.Post(new StandingsMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), step, slot));
         if (server.Dropped != dropped) _standings.Return(slot);
+    }
+
+    private void PostSerializedStandings(IRaceConnection server, long step, long s, RaceTracker t)
+    {
+        StandingsTable table = _scratch ??= new StandingsTable();
+        bool racing = _phase is RacePhase.Racing or RacePhase.Finishing or RacePhase.Finished;
+        t.Sort(racing, _phase == RacePhase.Finished);
+        t.Fill(table);
+        table.Phase = _phase;
+        table.LightsOn = (byte)_lightsOn;
+        table.LocalFlags = FlagsAt(t, s);
+        table.TotalLaps = (short)Laps;
+        table.Step = step;
+        table.ChequeredStep = _chequeredAbsolute;
+        PayloadWriter writer = new(_payload);
+        table.Write(ref writer);
+        server.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), PayloadKind.Standings, step, writer.Position), writer.Written);
     }
 
     // Drapeaux du joueur à ce pas : vert pendant 3 s après le départ, jaune, bleu, damier jusqu'à son arrivée (le pas d'arrivée compris).

@@ -38,6 +38,11 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
         inner.Post(in copy);
     }
     public void Post(in StandingsMessage message) => inner.Post(in message);
+    public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        PayloadMessage copy = message with { Header = Out(message.Header), Step = message.Step + Shift };
+        inner.Post(in copy, payload);
+    }
     public void Post(in ClockMessage message) => inner.Post(in message);
 
     public void Post(in CarStateMessage message)
@@ -97,6 +102,11 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
         _sink!.OnRaceEvent(in copy);
     }
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        PayloadMessage copy = message with { Header = In(message.Header), Step = message.Step - Shift };
+        _sink!.OnPayload(in copy, payload);
+    }
 
     public void OnClock(in ClockMessage message)
     {

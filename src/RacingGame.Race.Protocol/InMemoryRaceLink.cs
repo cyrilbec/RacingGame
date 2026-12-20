@@ -6,7 +6,7 @@ namespace RacingGame.Race.Protocol;
 /// </summary>
 public sealed class InMemoryRaceLink
 {
-    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings }
+    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings, Payload }
 
     private sealed class Ring<T> where T : struct, IRaceMessage
     {
@@ -43,6 +43,10 @@ public sealed class InMemoryRaceLink
         private readonly Ring<TrackEffectsMessage> _effects;
         private readonly Ring<RaceEventMessage> _events;
         private readonly Ring<StandingsMessage> _standings;
+        private readonly Ring<PayloadMessage> _payloads;
+        private readonly PayloadArena _arena;
+        private readonly int[] _arenaSlots;
+        private int _payloadHead;
         private readonly Kind[] _order;
         private int _orderHead, _orderCount;
         private uint _sequence;
@@ -55,6 +59,9 @@ public sealed class InMemoryRaceLink
             _effects = new(capacity);
             _events = new(capacity);
             _standings = new(capacity);
+            _payloads = new(capacity);
+            _arena = new PayloadArena(capacity);
+            _arenaSlots = new int[capacity];
             _order = new Kind[capacity];
         }
 
@@ -122,6 +129,22 @@ public sealed class InMemoryRaceLink
             Commit(Kind.Standings);
         }
 
+        public void Post(in PayloadMessage m, ReadOnlySpan<byte> payload, int latency)
+        {
+            if (!Reserve(_payloads.IsFull)) return;
+            if (!_arena.TryStore(payload, out int slot))
+            {
+                Dropped++;
+                return;
+            }
+            _arenaSlots[(_payloadHead + _payloadCount) % _arenaSlots.Length] = slot;
+            _payloadCount++;
+            _payloads.TryEnqueue(m with { Header = Stamp(m.Header, latency), Length = payload.Length });
+            Commit(Kind.Payload);
+        }
+
+        private int _payloadCount;
+
         public int Drain(long step, IRaceMessageSink sink)
         {
             int delivered = 0;
@@ -155,6 +178,15 @@ public sealed class InMemoryRaceLink
                         sink.OnStandings(in _standings.Peek());
                         _standings.Pop();
                         break;
+                    case Kind.Payload:
+                        if (_payloads.Peek().Header.DeliverAtStep > step) return delivered;
+                        int arenaSlot = _arenaSlots[_payloadHead];
+                        sink.OnPayload(in _payloads.Peek(), _arena.View(arenaSlot, _payloads.Peek().Length));
+                        _arena.Release(arenaSlot);
+                        _payloadHead = (_payloadHead + 1) % _arenaSlots.Length;
+                        _payloadCount--;
+                        _payloads.Pop();
+                        break;
                     default:
                         if (_events.Peek().Header.DeliverAtStep > step) return delivered;
                         sink.OnRaceEvent(in _events.Peek());
@@ -181,6 +213,7 @@ public sealed class InMemoryRaceLink
         public void Post(in RaceEventMessage message) => outgoing.Post(in message, LatencySteps);
         public void Post(in StandingsMessage message) => outgoing.Post(in message, LatencySteps);
         public void Post(in ClockMessage message) { }
+        public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload) => outgoing.Post(in message, payload, LatencySteps);
         public int Drain(long step, IRaceMessageSink sink) => incoming.Drain(step, sink);
     }
 
