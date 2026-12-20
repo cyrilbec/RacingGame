@@ -29,14 +29,15 @@ public class RigParticipant(ManualClock clock, IRaceConnection connection)
 }
 
 /// <summary>Un humain du banc : sa session en mode distant, son pas local et le relevé de ce qu'il reçoit des autres humains.</summary>
-public sealed class RigClient(ManualClock clock, RigConnection connection, ParticipantId id, PhysicsSession session, double driftPpm)
-    : RigParticipant(clock, connection)
+public sealed class RigClient(ManualClock clock, RigConnection connection, ClockedConnection clocked, ParticipantId id, PhysicsSession session, double driftPpm)
+    : RigParticipant(clock, clocked)
 {
     public ParticipantId Id { get; } = id;
     public PhysicsSession Session { get; } = session;
     public double DriftPpm { get; } = driftPpm;
-    /// <summary>Correction de cadence (branchée par l'horloge, prompt 03) : 0.</summary>
-    public double Rate { get; internal set; }
+    /// <summary>Correction de cadence du régulateur d'horloge, lue à chaque pas.</summary>
+    public double Rate => Clocked.Sync.Rate;
+    public ClockedConnection Clocked { get; } = clocked;
     /// <summary>Voitures distantes publiées au dernier pas.</summary>
     public int RemoteCars { get; internal set; }
     internal double NextMicros;
@@ -67,6 +68,7 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void Post(in TrackEffectsMessage message) => inner.Post(in message);
     public void Post(in RaceEventMessage message) => inner.Post(in message);
     public void Post(in StandingsMessage message) => inner.Post(in message);
+    public void Post(in ClockMessage message) => inner.Post(in message);
 
     public void Post(in CarStateMessage message)
     {
@@ -94,6 +96,7 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void OnTrackEffects(in TrackEffectsMessage message) => _sink!.OnTrackEffects(in message);
     public void OnRaceEvent(in RaceEventMessage message) => _sink!.OnRaceEvent(in message);
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
+    public void OnClock(in ClockMessage message) => _sink!.OnClock(in message);
 
     public void OnCarState(in CarStateMessage message)
     {
@@ -187,9 +190,10 @@ public sealed class NetworkRig : IDisposable
             ParticipantId id = RaceServer.HumanId(h, setup.AiCount);
             RigConnection link = new(_network.Connect(id, clock)) { Rig = this };
             link.Clear();
+            ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
-                DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(), Race: _ => new RaceAttachment(link, null, null)));
-            _clients.Add(new RigClient(clock, link, id, composed.Session, setup.ClientDriftPpm[h]));
+                DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(), Race: _ => new RaceAttachment(clocked, null, null)));
+            _clients.Add(new RigClient(clock, link, clocked, id, composed.Session, setup.ClientDriftPpm[h]));
             spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
         }
 

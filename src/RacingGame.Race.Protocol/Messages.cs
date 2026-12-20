@@ -75,6 +75,11 @@ public readonly record struct TrackEffectsMessage(MessageHeader Header, long Flu
 
 public readonly record struct RaceEventMessage(MessageHeader Header, RaceEventKind Kind, ParticipantId Subject, int Value) : IRaceMessage;
 
+public enum ClockKind : byte { Ping = 1, Pong = 2 }
+
+/// <summary>Échange d'horloge (contrat-transport.md, section 5). <c>ClientStep</c> : pas local du client à l'envoi du Ping, rendu tel quel ; <c>ServerStep</c> : pas du serveur à la réponse (0 dans un Ping).</summary>
+public readonly record struct ClockMessage(MessageHeader Header, ClockKind Kind, long ClientStep, long ServerStep) : IRaceMessage;
+
 public interface IRaceMessageSink
 {
     void OnCarDescription(in CarDescriptionMessage message);
@@ -84,6 +89,8 @@ public interface IRaceMessageSink
     void OnRaceEvent(in RaceEventMessage message);
     /// <summary>Classement de la course ; ignoré par défaut. Le receveur qui le lit rend le créneau au pool du serveur.</summary>
     void OnStandings(in StandingsMessage message) { }
+    /// <summary>Ping ou Pong ; ignoré par défaut.</summary>
+    void OnClock(in ClockMessage message) { }
 }
 
 public interface IRaceConnection
@@ -96,6 +103,7 @@ public interface IRaceConnection
     void Post(in TrackEffectsMessage message);
     void Post(in RaceEventMessage message);
     void Post(in StandingsMessage message);
+    void Post(in ClockMessage message);
     /// <summary>Livre au sink les messages dont <c>DeliverAtStep</c> ≤ <paramref name="step"/>, dans l'ordre d'émission ; rend leur nombre.</summary>
     int Drain(long step, IRaceMessageSink sink);
     /// <summary>Messages émis par cette extrémité et ignorés faute de place.</summary>

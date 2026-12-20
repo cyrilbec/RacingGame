@@ -1,0 +1,104 @@
+namespace RacingGame.Race.Protocol;
+
+/// <summary>
+/// Synchronisation de l'horloge d'un client sur le serveur (contrat-transport.md, section 5) : estimation de l'écart de pas par
+/// la moyenne des quatre échantillons d'aller-retour les plus courts, synchronisation initiale après vingt réponses, puis régulateur PI de la cadence.
+/// Aucun accès au temps mural : tout vient des pas locaux. Aucune allocation.
+/// </summary>
+public sealed class ClockSync
+{
+    public const int RingSize = 32;
+    public const int InitialSamples = 20;
+    public const int BestCount = 4;
+    public const double MaxRate = 0.005;
+    public const double Kp = 0.0001;
+    public const double Ki = Kp / 20;
+
+    private readonly long[] _rtt = new long[RingSize];
+    private readonly double[] _offset = new double[RingSize];
+    private readonly int[] _best = new int[BestCount];
+    private int _count, _next;
+    private long _pongs;
+    private long _lastLocalStep;
+    private double _integral;
+
+    public ClockSync(int hz)
+    {
+        if (hz < 4) throw new ArgumentOutOfRangeException(nameof(hz));
+        Hz = hz;
+        PingIntervalSteps = hz / 10;
+    }
+
+    public int Hz { get; }
+
+    /// <summary>Un Ping tous les <c>Hz/10</c> pas locaux.</summary>
+    public int PingIntervalSteps { get; }
+
+    /// <summary>Pas ajouté au pas local pour obtenir le pas du serveur ; fixé une fois par la synchronisation initiale.</summary>
+    public long StepOffset { get; private set; }
+
+    public bool Synchronized { get; private set; }
+
+    /// <summary>Estimation de l'écart (pas) : celui de la moyenne des offsets des 4 plus petits aller-retour de l'anneau.</summary>
+    public double Estimate { get; private set; }
+
+    /// <summary>Aller-retour (pas) de l'échantillon retenu.</summary>
+    public long BestRtt { get; private set; }
+
+    /// <summary>Correction de cadence dans [−0,005 ; +0,005] ; positive : le client accélère. 0 avant la synchronisation.</summary>
+    public double Rate { get; private set; }
+
+    public long Pongs => _pongs;
+
+    /// <summary>Un Pong de <paramref name="clientStep"/> et <paramref name="serverStep"/> reçu au pas local <paramref name="localStep"/>.</summary>
+    public void OnPong(long clientStep, long serverStep, long localStep)
+    {
+        long rtt = localStep - clientStep;
+        double offset = serverStep + rtt / 2d - localStep;
+        _rtt[_next] = rtt;
+        _offset[_next] = offset;
+        _next = (_next + 1) % RingSize;
+        if (_count < RingSize) _count++;
+        _pongs++;
+
+        // Les quatre plus petits aller-retour, du plus récent au plus ancien : à égalité, le plus récent reste devant.
+        int found = 0;
+        for (int i = 0; i < _count; i++)
+        {
+            int slot = (_next - 1 - i + 2 * RingSize) % RingSize;
+            int pos = found;
+            while (pos > 0 && _rtt[slot] < _rtt[_best[pos - 1]]) pos--;
+            if (pos >= BestCount) continue;
+            int last = Math.Min(found, BestCount - 1);
+            for (int k = last; k > pos; k--) _best[k] = _best[k - 1];
+            _best[pos] = slot;
+            if (found < BestCount) found++;
+        }
+        double sum = 0;
+        for (int i = 0; i < found; i++) sum += _offset[_best[i]];
+        Estimate = sum / found;
+        BestRtt = _rtt[_best[0]];
+
+        if (!Synchronized)
+        {
+            if (_pongs < InitialSamples)
+            {
+                _lastLocalStep = localStep;
+                return;
+            }
+            StepOffset = (long)Math.Round(Estimate, MidpointRounding.AwayFromZero);
+            Synchronized = true;
+        }
+
+        double dt = Math.Max(0, localStep - _lastLocalStep) / (double)Hz;
+        _lastLocalStep = localStep;
+        double e = Estimate - StepOffset;
+        double limit = MaxRate / Ki;
+        _integral = Math.Clamp(_integral + e * dt, -limit, limit);
+        Rate = Math.Clamp(Kp * e + Ki * _integral, -MaxRate, MaxRate);
+    }
+
+    /// <summary>Le Pong qui répond à <paramref name="ping"/> au pas <paramref name="serverStep"/> du serveur.</summary>
+    public static ClockMessage Reply(in ClockMessage ping, long serverStep) =>
+        new(new MessageHeader(ParticipantId.Server, ping.Header.From, serverStep, 0, 0), ClockKind.Pong, ping.ClientStep, serverStep);
+}

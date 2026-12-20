@@ -197,5 +197,11 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
 
     public void OnRaceEvent(in RaceEventMessage message) { }
 
+    // The clock of a client: the Ping is answered at once with the current step of the server.
+    public void OnClock(in ClockMessage message)
+    {
+        if (message.Kind == ClockKind.Ping) Connection.Post(ClockSync.Reply(in message, _step));
+    }
+
     public void Dispose() => ai?.Dispose();
 }

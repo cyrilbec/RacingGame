@@ -23,7 +23,7 @@ public sealed class SimulatedNetwork
     private const int MaxRetransmissions = 5;
     private const ulong SeedMix = 0x9E3779B97F4A7C15UL;
 
-    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings }
+    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings, Clock }
 
     private struct Key
     {
@@ -64,6 +64,7 @@ public sealed class SimulatedNetwork
         private readonly Pool<TrackEffectsMessage> _effects;
         private readonly Pool<RaceEventMessage> _events;
         private readonly Pool<StandingsMessage> _standings;
+        private readonly Pool<ClockMessage> _clocks;
         private readonly Key[] _heap;
         private int _heapCount;
         private DeterministicRandom _random;
@@ -80,6 +81,7 @@ public sealed class SimulatedNetwork
             _effects = new(capacity);
             _events = new(capacity);
             _standings = new(capacity);
+            _clocks = new(capacity);
             _heap = new Key[capacity];
             ulong mix = unchecked(SeedMix * (ulong)(1 + 2 * from.Value + 512 * to.Value));
             _random = new DeterministicRandom(owner._conditions.Seed ^ mix);
@@ -236,6 +238,14 @@ public sealed class SimulatedNetwork
             Push(deliver, h.Sequence, Kind.Standings, slot);
         }
 
+        public void Post(in ClockMessage m, long send)
+        {
+            if (!Reserve(_clocks.IsFull) || !Stamp(m.Header, send, true, out MessageHeader h, out long deliver)) return;
+            int slot = _clocks.Take();
+            _clocks.Items[slot] = m with { Header = h };
+            Push(deliver, h.Sequence, Kind.Clock, slot);
+        }
+
         /// <summary>Retire et livre le message de tête ; rend vrai s'il a été remis au sink (faux : état périmé ignoré).</summary>
         public bool DeliverHead(IRaceMessageSink sink)
         {
@@ -270,6 +280,10 @@ public sealed class SimulatedNetwork
                 case Kind.TrackEffects:
                     sink.OnTrackEffects(in _effects.Items[key.Slot]);
                     _effects.Release(key.Slot);
+                    break;
+                case Kind.Clock:
+                    sink.OnClock(in _clocks.Items[key.Slot]);
+                    _clocks.Release(key.Slot);
                     break;
                 case Kind.Standings:
                     sink.OnStandings(in _standings.Items[key.Slot]);
@@ -335,6 +349,8 @@ public sealed class SimulatedNetwork
         public void Post(in TrackEffectsMessage message) => Send(in message, static (Direction d, in TrackEffectsMessage m, long s) => d.Post(in m, s), static (in TrackEffectsMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
         public void Post(in RaceEventMessage message) => Send(in message, static (Direction d, in RaceEventMessage m, long s) => d.Post(in m, s), static (in RaceEventMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
         public void Post(in StandingsMessage message) => Send(in message, static (Direction d, in StandingsMessage m, long s) => d.Post(in m, s), static (in StandingsMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
+
+        public void Post(in ClockMessage message) => Send(in message, static (Direction d, in ClockMessage m, long s) => d.Post(in m, s), static (in ClockMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
 
         private delegate T Retarget<T>(in T m, ParticipantId to);
 
