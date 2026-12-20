@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : rendre plus lisibles la saturation avant et le relief en courbe que dans rFactor 2, par le seul couple physique. Vérifier séparément les deux gains et la fidélité aux mesures disponibles.
+Objectif : mesurer la précocité de l'allègement et la restitution du relief sur l'IndyCar, échantillonner la rugosité sur l'empreinte plutôt qu'au moyeu, puis juger en jeu face à rF2.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -10,16 +10,15 @@ Objectif : rendre plus lisibles la saturation avant et le relief en courbe que d
 
 ## Règles communes
 
-- Témoin IndyCar Road, sec, alternés chauds, 20 L et 540°. Garder les contrôles froids et primaires séparés.
-- Seule la chaîne contact, direction et restitution mécanique produit le signal. Conserver la variante témoin si la preuve manque.
-- Consigner les incertitudes et les mesures réservées. Ne pas ajuster les seuils sur les résultats.
-- Validation : palier du projet avec -Only à chaque prompt, paliers entiers à la finalisation et banc requis par AGENTS.md.
+- IndyCar Road, sec, alternés chauds, 20 L. Seule la chaîne contact, pneu, direction produit le signal : gains de composantes à 1, lissage à 0, aucun branchement sur le nom du véhicule.
+- Option absente = chemin historique au bit près. Seuils fixés dans les contrats, jamais ajustés sur les résultats.
+- Validation : palier du projet avec `-Only` à chaque prompt ; paliers entiers et banc à la finalisation ; banc aussi au prompt 02 (coût du pas, `AGENTS.md`).
 
 ## Contrats figés
 
-- [contrat-mesures.md](contrat-mesures.md) — scénarios, acquisition et indicateurs.
-- [contrat-physique.md](contrat-physique.md) — calculs, unités, cas numériques et décisions.
-- [contrat-essais.md](contrat-essais.md) — essai comparatif et conditions du verdict.
+- [contrat-mesures.md](contrat-mesures.md) : cas G1, R1, R2 et R3, grandeurs, tests `IndyGripRoute` et exigences.
+- [contrat-relief.md](contrat-relief.md) : option `physicsModel.roadProfile`, moyenne sur l'empreinte, cas de référence.
+- [contrat-essai.md](contrat-essai.md) : essai en jeu solo à Long Beach contre rF2.
 
 ## Acquis
 
@@ -27,13 +26,9 @@ Objectif : rendre plus lisibles la saturation avant et le relief en courbe que d
 
 ## Prompts
 
-- [Prompt 01 — Phase 1 · Référence instrumentée](prompt-01.md) — À faire
-- [Prompt 02 — Phase 1 · Scénarios de discrimination](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Phase 2 · Grip transitoire et combiné](prompt-03.md) — À faire — dépend de 02 — essai en jeu
-- [Prompt 04 — Phase 3 · Relief sous l’empreinte](prompt-04.md) — À faire — dépend de 03 — essai en jeu
-- [Prompt 05 — Phase 4 · Transmission dans la direction](prompt-05.md) — À faire — dépend de 04 — essai en jeu
-- [Prompt 06 — Phase 5 · Appui et mouvement de caisse](prompt-06.md) — À faire — dépend de 05 — essai en jeu
-- [Prompt 07 — Phase 6 · Livraison Direct Drive](prompt-07.md) — À faire — dépend de 06 — essai en jeu
-- [Prompt 08 — Phase 7 · Essais comparatifs](prompt-08.md) — À faire — dépend de 07 — essai en jeu
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 01 — Indicateur de saturation et scénarios de relief](prompt-01.md) — À faire
+- [Prompt 02 — Rugosité échantillonnée sur l'empreinte](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Précocité de l'allègement (conditionnel)](prompt-03.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 04 — Chaîne de bout en bout et activation sur l'IndyCar](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
+- [Prompt 05 — Revue](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu

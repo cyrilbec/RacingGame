@@ -1,13 +1,12 @@
-# Prompt 03 — Phase 2 · Grip transitoire et combiné
+# Prompt 03 — Précocité de l'allègement (conditionnel)
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-mesures.md](contrat-mesures.md), [contrat-physique.md](contrat-physique.md).
+Contrats à lire : [contrat-mesures.md](contrat-mesures.md).
 
-Partir de src/RacingGame.Physics/Components/Tires/DiscreteBrushModel.cs (Step), tests/RacingGame.Physics.Tests/Pneus/TireBrushScenarios.cs (Curves) et content/vehicles/indycar_2026_road/vehicle.json (physicsModel). Protéger IndyGripRouteTests.cs, Curves et leurs seuils.
-
-1. Rejouer G2 en isolant forces latérale et longitudinale, moment de brosse, torsion, fraction de charge en glisse et longueur de relaxation. Comparer les deux sens et les deux vitesses de rampe, à pression et charge fixes.
-2. Séparer pente à petite dérive, plateau, retard et retour. Faire varier isolément raideur de carcasse, cisaillement puis frottement dans les bornes documentées. Si deux réglages se compensent, garder les valeurs initiales. Corriger la cause prouvée après test rouge.
-3. Repasser G1 et V1 au freinage puis à la remise des gaz, avec primaires et alternés, froid, optimum et usure contrôlée. Vérifier que la traction et le freinage ne se dégradent pas pour gagner de l’allègement. Ne jamais viser une chute de couple imposée.
-
-Itération sur unit avec TireBrush et reference avec IndyGripRoute. Livrer les courbes avant/après, les paramètres retenus ou écartés et leur justification dans SPECIFICATIONS.md.
+- Condition, à vérifier en premier dans les « Acquis » du prompt 01 : défaut de précocité si G1 donne `ratio98 > 0,97` (moins de 3 % d'allègement avant la saturation) ou `delay98_s = 0`. Sinon : aucune modification, statut `Fait` avec l'acquis « sans objet, ratio98 = <valeur> », et fin du prompt.
+- Si le défaut est constaté : trouver la cause dans le pneu avant tout réglage. Faire varier isolément, dans les bornes de `PhysicsModelParser`, la raideur de carcasse latérale, puis la raideur de brosse latérale de l'avant IndyCar. Retenir au plus une famille, seulement si elle corrige le défaut sans faire sortir R98 de `FfbColumnTests` de plus d'un point et sans dégrader R1. Si deux réglages se compensent, garder les valeurs initiales et consigner le diagnostic.
+- Fichiers de départ : `src/RacingGame.Physics/Components/Tires/DiscreteBrushModel.cs` (`Step`), `content/vehicles/indycar_2026_road/vehicle.json` (`physicsModel.front`), `tests/RacingGame.Physics.Tests/Pneus/TireBrushScenarios.cs` (`Curves`).
+- Ne pas modifier `IndyGripRouteTests.cs`, `TireBrushScenarios.cs` ni leurs seuils.
+- Scénarios d'itération : `./tools/test.ps1 -Palier unit -Only TireBrush`, `-Palier reference -Only IndyGripRoute` et `-Only FfbColumn`.
+- Critère de sortie : soit sans objet, soit un paramètre changé, justifié dans `content/vehicles/indycar_2026_road/SPECIFICATIONS.md` (avant/après de `ratio98`, R98 et R1).

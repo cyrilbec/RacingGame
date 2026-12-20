@@ -1,13 +1,12 @@
-# Prompt 05 — Phase 4 · Transmission dans la direction
+# Prompt 05 — Revue
 
-Modèle : Sonnet, thinking medium
+Modèle : Sonnet, thinking high (revue)
 
-Contrats à lire : [contrat-physique.md](contrat-physique.md), [contrat-mesures.md](contrat-mesures.md).
+Contrats à lire : [contrat-relief.md](contrat-relief.md), [contrat-mesures.md](contrat-mesures.md), [contrat-essai.md](contrat-essai.md).
 
-Dans src/RacingGame.Physics/Components/Steering, suivre SteeringModel.cs (FrontWheel, ColumnOutput) et SteeringDynamics.cs (ColumnTorque). Contrôler src/RacingGame.ForceFeedback/ForceFeedbackProcessor.cs (Update). Garder intacts IndyGripRouteTests.cs, IndyCarSteeringScenarios.cs et leurs seuils.
-
-Imposer la même histoire de forces aux deux roues. Balayer braquage, compression et détente. Séparer moments latéral, longitudinal, vertical, chasse mécanique et couple d’auto-alignement. Vérifier le rapport local par différence centrée avec deux pas décroissants. Tester le déport au freinage dissymétrique, les jeux de signes en miroir et la conservation du travail.
-
-Identifier frottement lors des inversions lentes, amortissement lors de retours à vitesses distinctes et inertie à accélération connue. Inventorier ce que la base fournit déjà. Ne retenir de souplesse supplémentaire qu’avec mesure de torsion indépendante et bilan d’énergie vérifié. Contrôler les lâchers simulés à 50 et 150 km/h, sans exiger une oscillation particulière.
-
-Itération sur unit avec IndyCarSteering et reference avec FfbColumn, IndyGripRoute. Préserver les gardes 15:1 ±5 % et 9–17 N·m à 1 g. Publier effort par charge, sens de rappel, dissipation et réglages justifiés.
+- Lire `git diff main...HEAD`. Suivre une roue avant, de `TrySampleTireContact` à `ForceFeedbackProcessor.Update` : unités, signes, poids, absence de double comptage entre la rugosité et le relief maillé, chemin historique au bit près avec l'option absente, zéro allocation dans le pas.
+- Recalculer à la main un cas du contrat de relief et un `ratio98` à partir des lignes `135` imprimées.
+- Préparer la section « Essai 135 » de `docs/force-feedback.md` selon le contrat d'essai : conditions, déroulé et tableau vide. Le pilote la remplit en jeu.
+- Ne modifier aucun scénario ni aucun seuil. Corriger une erreur locale prouvée par un test qui échoue avant et réussit après, ou la signaler.
+- Scénarios d'itération : `./tools/test.ps1 -Palier unit -Only RoadProfilePatch` et `-Palier reference -Only IndyGripRoute`.
+- Critère de sortie : liste des écarts, chacun corrigé ou signalé ; feuille d'essai prête.

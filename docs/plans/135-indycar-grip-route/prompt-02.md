@@ -1,11 +1,12 @@
-# Prompt 02 — Phase 1 · Scénarios de discrimination
+# Prompt 02 — Rugosité échantillonnée sur l'empreinte
 
-Modèle : Sonnet, thinking medium
+Modèle : Sonnet, thinking high (égalité au bit du chemin historique, zéro allocation dans le pas)
 
-Contrats à lire : [contrat-mesures.md](contrat-mesures.md), [contrat-physique.md](contrat-physique.md).
+Contrats à lire : [contrat-relief.md](contrat-relief.md).
 
-Inventorier tests/RacingGame.Reference.Tests/Lents/FfbColumnTests.cs (SignedColumnOnRampAndRelease), FfbDeliveryTests.cs (PhysicalOutput) et tests/RacingGame.Physics.Tests/Pneus/TireBrushScenarios.cs (Curves). Réutiliser leurs montages. Compléter uniquement les lacunes par IndyGripRouteTests.cs sous Lents et des cas unitaires purs pour les identités du contrat.
-
-Couvrir G1, G2, R1, R2 et V1. Pour R1 comparer le tracé plat, le profil géométrique connu et la texture seule. En R2 réutiliser le repère du témoin, jamais celui de la variante. Vérifier que décaler artificiellement une trace de deux échantillons de 1 ms dans le test donne un retard de 2 ms et que la comparaison identique donne zéro.
-
-Itération sur reference avec IndyGripRoute et unit avec TireBrush. Exiger une suite témoin verte. Pour chaque anomalie constatée, préparer le cas de reproduction et démontrer son échec avant la correction correspondante. Ne pas enregistrer un faux succès ni laisser un test rouge dans la référence commune. Livrer noms des tests, métriques, incertitudes et plages gelées.
+- Objectif : option `physicsModel.roadProfile.sampling` selon le contrat. N'activer l'option sur aucun véhicule dans ce prompt.
+- Fichiers de départ : `src/RacingGame.Physics/VehicleSimulator.Soil.cs` (`RoadProfileHeight`, `RoadProfileAt`), `src/RacingGame.Physics/VehicleSimulator.Tires.cs` (`TrySampleTireContact`), `src/RacingGame.Physics/VehicleSimulator.Suspension.cs` (`SampleWheel`), `src/RacingGame.Physics/Configuration/PhysicsModelParser.cs` (`Suspension`, modèle à suivre), `content/vehicles/vehicle.schema.json` (`physicsModel`).
+- Tests d'abord : `tests/RacingGame.Physics.Tests/Pneus/RoadProfilePatchScenarios.cs` avec les cas du contrat, plus un test du lecteur (absent, `hub`, `patch`, valeur inconnue). Ils échouent avant le code.
+- Ne pas modifier `IndyGripRouteTests.cs`, `TireContactSlopeScenarios.cs`, `KerbTeethReviewScenarios.cs` ni leurs seuils ; un seuil faux donne `Bloqué (échec : …)`.
+- Scénarios d'itération : `./tools/test.ps1 -Palier unit -Only RoadProfilePatch`, puis `-Only TireContactSlope` et `-Only KerbTeeth`, puis `-Palier reference -Only IndyGripRoute` (inchangé au bit, l'option étant absente). Banc exigé par `AGENTS.md` : la cadence et le coût du pas sont touchés.
+- Critère de sortie : tests verts, sorties de `IndyGripRoute` identiques à celles du prompt 01, banc sans `AVERT`. Le compte rendu donne les RMS de la convergence et le coût du pas avant et après.
