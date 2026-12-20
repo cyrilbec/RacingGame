@@ -5,6 +5,7 @@
       "tests\\RacingGame.Physics.Tests\\RacingGame.Physics.Tests.csproj",
       "tests\\RacingGame.Session.Tests\\RacingGame.Session.Tests.csproj",
       "tests\\RacingGame.AI.Tests\\RacingGame.AI.Tests.csproj",
+      "tests\\RacingGame.Race.Tests\\RacingGame.Race.Tests.csproj",
       "tests\\RacingGame.ForceFeedback.Tests\\RacingGame.ForceFeedback.Tests.csproj",
       "tests\\RacingGame.Controls.Tests\\RacingGame.Controls.Tests.csproj",
       "tests\\RacingGame.Audio.Tests\\RacingGame.Audio.Tests.csproj",

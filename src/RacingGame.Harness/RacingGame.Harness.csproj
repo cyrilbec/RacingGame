@@ -6,6 +6,8 @@
     <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
+    <ProjectReference Include="..\RacingGame.Race.Protocol\RacingGame.Race.Protocol.csproj" />
+    <ProjectReference Include="..\RacingGame.Race.Server\RacingGame.Race.Server.csproj" />
     <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
     <ProjectReference Include="..\RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" />
