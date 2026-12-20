@@ -384,6 +384,15 @@ Mesures 1 à 3 : prompt 01 du plan 1. Mesures 4 et 5 : premier prompt du plan 2 
 4. **Coût du rollback.** On mesure la sauvegarde et la restauration de la seule voiture du joueur, puis la re-simulation de 50, 100 et 150 pas à 1 000 Hz. Cette mesure n'est pas bloquante pour le plan 1. Elle fixe la profondeur maximale de rollback possible pour le chantier UDP, ainsi que le coût c et le temps libre f utilisés par la stratégie de rollback hors budget.
 5. **Déterminisme entre machines.** La suite décrite en « Compléments, point 2 » tourne sur Windows x64 et sur Linux x64. Le résultat, identique au bit près ou non, et le mode de calcul retenu sont consignés dans cette fiche avant l'écriture du plan 4.
 
+**Mesure 4 (plan 137, prompt 01, 2026-12-20, `SESSIONNAME=Console`, machine au repos hors ce banc).** `RollbackCoutBench` (Sebring, GT3 R, sec, sans adversaire, 1 000 Hz, IA du joueur, 2 000 pas d'échauffement, 20 répétitions, médiane/max) :
+- État : solveur du joueur 7 959 o ; session complète 26 955 101 o (≈ 27 Mo : la session, pas le solveur, porte l'essentiel).
+- Solveur seul : SaveState 6,3/7,8 µs, LoadState 4,5/16,2 µs, 0 octet alloué. Session complète : SaveState 1 401,5/2 646,3 µs, LoadState 1 554,4/3 806,5 µs.
+- Re-simulation (LoadState de la session puis D pas, 0 octet alloué) : D = 50 : 6 504 µs, c = 130,1 µs ; D = 100 : 9 801 µs, c = 98,0 µs ; D = 150 : 13 162 µs, c = 87,8 µs. c = temps total / D, restauration comprise.
+- Dérivées (c(100) = 98,0 µs pour Dimm ; budgets du plan 1) : temps libre 415,5 µs à 1 000 Hz et 303,9 µs à 2 000 Hz, donc Dimm = 4 pas à 1 000 Hz et 3 pas à 2 000 Hz ; rollback étalé k(100) = 11 lots, k(150) = 15 lots.
+- Lecture : le rollback immédiat ne couvre que 3 à 4 pas ; la restauration de l'état complet de la session (≈ 1,5 ms) pèse plus que le solveur seul (≈ 5 µs) et domine c aux faibles D. Le chantier UDP devra restaurer le solveur du joueur seul ou étaler le rollback.
+
+**Mesure 5 (plan 137, prompt 01, 2026-12-20).** Windows x64 mesuré (.NET 10.0.16, AVX2 et FMA présents) : deux exécutions de `--determinism-report` donnent des rapports identiques hors `env.*` ; rapport joint : `docs/mesures/determinisme-windows-x64.txt`. Les temps figés de `TourOptimalScenarios` ne sont pas rejouables depuis DevTools (constantes seules dans un projet de tests) : `optimal.skipped`. **Linux x64 à mesurer par l'utilisateur avant le plan 4** : `dotnet run --project src/RacingGame.DevTools -c Release -- --determinism-report docs/mesures/determinisme-linux-x64.txt`, puis comparer hors `env.*` ([docs/determinisme.md](../../determinisme.md)).
+
 ## Pré-mortem : causes et contre-mesures
 
 | Cause d'une déception | Contre-mesure |

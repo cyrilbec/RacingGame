@@ -25,6 +25,9 @@ public sealed class ControlsCockpitTests
     [Fact(DisplayName = "ReplayHybrideTailleBench : 31 IA, 120 s à 1 000 Hz, taille extrapolée à 1 h sous 360 Mo (états sous 120 Mo)")]
     public void ReplayHybrideTailleBench_Taille() => Banc.Run(() => ReplayHybrideTailleBench.Taille(TestPaths.Vehicles, SebringFixture.Stage.Value));
 
+    [Fact(DisplayName = "RollbackCout : sauvegarde, restauration et re-simulation (mesure 4 du plan 137)")]
+    public void RollbackCoutBench_Cout() => Banc.Run(() => RollbackCoutBench.Cout(TestPaths.Vehicles, SebringFixture.Stage.Value));
+
     [Fact(DisplayName = "temps réel : pire cas du retard à 1 000 Hz")]
     public void RealtimeBench_WorstCaseLateness() => Banc.Run(() => RealtimeBench.WorstCaseLateness(TestVehicles.Specs(TestVehicles.ReferenceId)));
 

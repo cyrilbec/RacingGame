@@ -23,6 +23,7 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--chassis metrics|cpu|queries` : mesures de caisse (`ChassisContactScenariosTool`).
 - `--check-vehicle <id>` : validation du package puis fonctions présentes ou absentes (`VehicleContractScenariosTool`).
 - `--ai-lap <véhicule> --stage <id> --record fichier.rgreplay [--ai-mode regular|optimal]` : enregistrement d'un tour de l'IA (`ReplayScenariosTool`).
+- `--determinism-report <fichier>` : rapport `clé=valeur` d'empreintes de la simulation, à comparer entre machines ([`docs/determinisme.md`](../../docs/determinisme.md), `DeterminismReportTool`).
 - `--replay-info fichier.rgreplay` : lecture des informations d'un replay.
 - `--export-mltp --vehicle <id> --stage <id> [--out dossier]` : export MLTP (`MltpExportTool`).
 - `--calibrate <véhicule>` (`CAL_BALANCE=1`, `CAL_TRAIL=1`) : rapports d'équilibre et de freinage dégressif (`CalibrationScenariosTool`).
