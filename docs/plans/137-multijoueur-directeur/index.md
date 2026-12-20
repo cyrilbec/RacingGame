@@ -27,11 +27,13 @@ Objectif : des courses en tours avec départ arrêté à 5 feux, classement en d
 
 - Prompt 01 : c ≈ 88-130 µs/pas (restauration comprise), Dimm = 3 à 4 pas ; état de session ≈ 27 Mo contre 8 Ko pour le solveur seul, donc le rollback UDP doit restaurer le solveur seul ou étaler (k(100) = 11 lots).
 - Prompt 01 : `dotnet run --project src/RacingGame.DevTools -c Release -- --determinism-report <fichier>` (≈ 1 min 45 s) ; comparer hors `env.*` ; Linux x64 à mesurer avant le plan 4.
+- Prompt 02 : `new RaceDirector(new RaceFormat(laps), course, rate)` ; `Director.Gate` (RaceStartGate, null en partie libre) lue par `StartGateDriver` ; pas relatif s = step - premier pas + 1 ; `FirstLightStep` = 2 x Hz, `StartStep` = 7 x Hz ; `RaceDirector()` sans argument = partie libre (AddOpponent, bancs).
+- Prompt 02 : les tests du directeur construisent un StageCourse par réflexion sur son constructeur interne (circuit circulaire de 64 points, rayon 90 m = bouclé).
 
 ## Prompts
 
 - [Prompt 01 — Mesures 4 et 5](prompt-01.md) — Fait
-- [Prompt 02 — Format, phases, feux et retenue des IA](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Format, phases, feux et retenue des IA](prompt-02.md) — Fait
 - [Prompt 03 — Progression, tours, arrivée et classement](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Pénalités, drapeaux et course de trois tours](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Statut de course dans la session et textes du HUD](prompt-05.md) — À faire — dépend de 04
