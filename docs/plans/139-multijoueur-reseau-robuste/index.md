@@ -1,0 +1,41 @@
+# Chantier « multijoueur unifié, plan 3b : piste partagée, pipeline, arrivée, reconnexion et contrôles » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le serveur a sa propre piste et fait foi, et les effets de piste et le classement voyagent sérialisés. On ajoute aussi le mode en pipeline du monde des IA, la poignée de main avec clé de partie et jeton, l'arrivée en cours de course, la déconnexion et la reconnexion, et les contrôles de vraisemblance. Le solo reste identique au bit près ([cadrage](../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 139-multijoueur-reseau-robuste
+
+## Règles communes
+
+- Branche `feature/multijoueur-reseau-robuste`, empilée sur `feature/multijoueur-reseau-simule` (plan 3a, non fusionné) : la revue compare à cette branche.
+- Hors mode réseau (conditions `None`, sans pipeline), le solo est identique au bit près : `CourseConforme`, `Determinisme` et `HoteReference` passent sans régénération.
+- Aucune allocation ni verrou dans le pas ; files à un producteur et un consommateur ; aléa semé hors `RandomSessionSecrets` (RG2009).
+- Les tests et scénarios des contrats sont intouchables : un écart est un `Bloqué (échec : …)`.
+- Validation : à chaque prompt, ses tests avec `-Only` puis `-Palier unit,architecture`. Paliers entiers `reference`, `e2e` et bancs à la finalisation.
+
+## Contrats figés
+
+- [contrat-piste.md](contrat-piste.md) : charges utiles, classement sérialisé, piste du serveur, journaux des clients, cellules qui font foi.
+- [contrat-pipeline.md](contrat-pipeline.md) : option, files sans verrou, ordonnancement, scénario d'égalité, banc.
+- [contrat-participants.md](contrat-participants.md) : adresses, clé et jeton, poignée de main (HMAC conçu), arrivée, déconnexion, reconnexion, vraisemblance.
+
+## Acquis
+
+## Prompts
+
+- [Prompt 01 — Messages à charge utile et classement sérialisé](prompt-01.md) — À faire
+- [Prompt 02 — Piste du serveur, journaux des clients et cellules qui font foi](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Mode en pipeline du monde des IA](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Poignée de main, clé de partie et jeton](prompt-04.md) — À faire — dépend de 01
+- [Prompt 05 — Arrivée en cours de course](prompt-05.md) — À faire — dépend de 02, 04
+- [Prompt 06 — Déconnexion et reconnexion](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Contrôles de vraisemblance](prompt-07.md) — À faire — dépend de 04
+- [Prompt 08 — Revue](prompt-08.md) — À faire — dépend de 03, 06, 07
+- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
+
+## Critère de sortie
+
+Repris de [contexte.md](contexte.md), « Critère de sortie du plan » : solo identique au bit près ; piste partagée sous les seuils ; pipeline identique au bit près au synchrone séparé ; clé fausse refusée, usurpation ignorée ; arrivée, déconnexion et reconnexion sans blocage ; tricheur exclu, honnête sans alerte ; essai en jeu sous la pluie et avec le pipeline.
