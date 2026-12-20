@@ -1,0 +1,268 @@
+using System.Numerics;
+using RacingGame.AI;
+using RacingGame.Physics;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Race.Protocol;
+using RacingGame.Race.Server;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
+
+namespace RacingGame.Harness;
+
+/// <param name="StageId">« oval » : l'ovale synthétique ; sinon un circuit de <c>content/stages</c> ; null : le terrain plat des contacts (prompt 08).</param>
+/// <param name="ClientDriftPpm">Dérive de l'horloge de chaque client en ppm, une par humain ; positive = le client va plus vite.</param>
+/// <param name="HumanSpawn">Position de départ de l'humain d'indice donné ; défaut : voitures réparties sur le tour, humains d'abord.</param>
+/// <param name="HumanDriver">Pilote de l'humain d'indice donné ; défaut : l'<see cref="AiDriver"/> des adversaires.</param>
+public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
+    double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null);
+
+/// <summary>Un participant du banc : son horloge propre, sa connexion, ses pas et les octets alloués par ses pas après la mise en température.</summary>
+public class RigParticipant(ManualClock clock, IRaceConnection connection)
+{
+    public ManualClock Clock { get; } = clock;
+    public IRaceConnection Connection { get; } = connection;
+    public long Steps { get; internal set; }
+    /// <summary>Octets alloués par les pas faits après <see cref="NetworkRig.WarmUpSeconds"/> de temps vrai.</summary>
+    public long AllocatedBytes { get; internal set; }
+    public long Dropped => Connection.Dropped;
+}
+
+/// <summary>Un humain du banc : sa session en mode distant, son pas local et le relevé de ce qu'il reçoit des autres humains.</summary>
+public sealed class RigClient(ManualClock clock, RigConnection connection, ParticipantId id, PhysicsSession session, double driftPpm)
+    : RigParticipant(clock, connection)
+{
+    public ParticipantId Id { get; } = id;
+    public PhysicsSession Session { get; } = session;
+    public double DriftPpm { get; } = driftPpm;
+    /// <summary>Correction de cadence (branchée par l'horloge, prompt 03) : 0.</summary>
+    public double Rate { get; internal set; }
+    /// <summary>Voitures distantes publiées au dernier pas.</summary>
+    public int RemoteCars { get; internal set; }
+    internal double NextMicros;
+    public RigConnection Link { get; } = connection;
+}
+
+/// <summary>Connexion d'un client du banc : note les états qu'il poste et compare ceux qu'il reçoit des autres humains.</summary>
+public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRaceMessageSink
+{
+    internal const int Ring = 4096;
+    private readonly VehicleState[] _sent = new VehicleState[Ring];
+    private readonly long[] _sentStep = new long[Ring];
+    private IRaceMessageSink? _sink;
+    internal NetworkRig? Rig;
+
+    /// <summary>États reçus d'un autre humain, comparés à ceux qu'il a publiés ; ceux dont l'émission n'est plus en mémoire ; ceux qui diffèrent d'un bit.</summary>
+    public long Compared { get; private set; }
+    public long Unmatched { get; private set; }
+    public long Mismatches { get; private set; }
+
+    internal void Clear() => Array.Fill(_sentStep, -1L);
+
+    public ParticipantId Local => inner.Local;
+    public int LatencySteps => inner.LatencySteps;
+    public long Dropped => inner.Dropped;
+    public void Post(in CarDescriptionMessage message) => inner.Post(in message);
+    public void Post(in ContactMessage message) => inner.Post(in message);
+    public void Post(in TrackEffectsMessage message) => inner.Post(in message);
+    public void Post(in RaceEventMessage message) => inner.Post(in message);
+    public void Post(in StandingsMessage message) => inner.Post(in message);
+
+    public void Post(in CarStateMessage message)
+    {
+        int slot = (int)(message.Header.EmitStep & (Ring - 1));
+        _sent[slot] = message.State;
+        _sentStep[slot] = message.Header.EmitStep;
+        inner.Post(in message);
+    }
+
+    public int Drain(long step, IRaceMessageSink sink)
+    {
+        _sink = sink;
+        return inner.Drain(step, this);
+    }
+
+    internal bool TryGetSent(long emitStep, out VehicleState state)
+    {
+        int slot = (int)(emitStep & (Ring - 1));
+        state = _sent[slot];
+        return _sentStep[slot] == emitStep;
+    }
+
+    public void OnCarDescription(in CarDescriptionMessage message) => _sink!.OnCarDescription(in message);
+    public void OnContact(in ContactMessage message) => _sink!.OnContact(in message);
+    public void OnTrackEffects(in TrackEffectsMessage message) => _sink!.OnTrackEffects(in message);
+    public void OnRaceEvent(in RaceEventMessage message) => _sink!.OnRaceEvent(in message);
+    public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
+
+    public void OnCarState(in CarStateMessage message)
+    {
+        if (Rig?.Sender(message.Car) is { } sender)
+        {
+            if (sender.Link.TryGetSent(message.Header.EmitStep, out VehicleState sent))
+            {
+                Compared++;
+                if (!BitEqual(sent, message.State)) Mismatches++;
+            }
+            else Unmatched++;
+        }
+        _sink!.OnCarState(in message);
+    }
+
+    private static bool BitEqual(VehicleState a, VehicleState b) =>
+        Same(a.PositionMeters, b.PositionMeters) && Same(a.Orientation, b.Orientation) && Same(a.LinearVelocityMps, b.LinearVelocityMps)
+        && Same(a.AngularVelocityRadPerSec, b.AngularVelocityRadPerSec) && Bits(a.EngineRpm) == Bits(b.EngineRpm) && a.Gear == b.Gear;
+
+    private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
+    private static bool Same(Vector3 a, Vector3 b) => Bits(a.X) == Bits(b.X) && Bits(a.Y) == Bits(b.Y) && Bits(a.Z) == Bits(b.Z);
+    private static bool Same(Quaternion a, Quaternion b) => Bits(a.X) == Bits(b.X) && Bits(a.Y) == Bits(b.Y) && Bits(a.Z) == Bits(b.Z) && Bits(a.W) == Bits(b.W);
+}
+
+/// <summary>
+/// Banc d'une course en réseau simulé (contrat-transport.md, section 4) : un serveur autonome et des humains en mode distant, chacun sur son
+/// horloge, avancés par événements sur un temps vrai. Le serveur fait son pas k à <c>k × période</c> ; le client i à la période divisée par
+/// <c>(1 + dérive) × (1 + cadence)</c>. À égalité de temps : le serveur, puis les clients par identifiant croissant.
+/// </summary>
+public sealed class NetworkRig : IDisposable
+{
+    /// <summary>Les octets alloués ne sont comptés qu'après ce temps vrai.</summary>
+    public const double WarmUpSeconds = 5;
+    private const float OpponentPace = .8f;
+
+    private readonly SimulatedNetwork _network;
+    private readonly RaceServer _server;
+    private readonly List<RigClient> _clients = [];
+    private readonly double _period;
+    private double _serverNext;
+    private double _now;
+
+    public NetworkRig(NetworkRigSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        if (setup.HumanCount < 1 || setup.ClientDriftPpm.Length < setup.HumanCount) throw new ArgumentException("Une dérive par humain.", nameof(setup));
+        _period = 1e6 / setup.Hz;
+        Setup = setup;
+        SimulationRate rate = new(setup.Hz);
+        string root = RepositoryRoot();
+        VehicleConfiguration configuration = HarnessLoader.LoadConfiguration(HarnessLoader.VehicleManifest(Path.Combine(root, "content", "vehicles"), setup.VehicleId));
+        VehicleSpecs specs = configuration.ToVehicleSpecs();
+        StageSetup stage = setup.StageId switch
+        {
+            "oval" => SyntheticStage.Oval(),
+            null => throw new NotSupportedException("Terrain plat : prompt 08."),
+            var id => HarnessLoader.LoadStage(Path.Combine(root, "content", "stages"), id),
+        };
+        DriverCapability capability = AiDriverScenarios.CapabilityOf(setup.VehicleId, in specs);
+        DrivableCorridor corridor = new(stage);
+        RacingLine line = RacingLine.Constant(corridor, 0f);
+        IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, OpponentPace);
+
+        // Voitures réparties sur le tour, les humains d'abord ; l'humain 0 part du départ de la spéciale.
+        VehicleSpawn start = stage.GetSpawn(in specs, out _);
+        float lap = corridor.LengthMeters;
+        float startStation = stage.Course.Road.Project(new Vector2(start.PositionMeters.X, start.PositionMeters.Y)).Station;
+        int cars = setup.AiCount + setup.HumanCount;
+        VehicleSpawn Grid(int index)
+        {
+            float relative = (startStation - corridor.FirstStation + index * lap / cars) % lap;
+            if (relative < 0f) relative += lap;
+            return AdversairesScenarios.RoadPose(stage, start, corridor.FirstStation + relative, 0f);
+        }
+
+        _network = new SimulatedNetwork(setup.Conditions, setup.Hz);
+        ManualClock serverClock = new();
+        IRaceConnection serverLink = _network.Server(serverClock);
+        OpponentRequest[] opponents = new OpponentRequest[setup.AiCount];
+        for (int i = 0; i < opponents.Length; i++) opponents[i] = new OpponentRequest(configuration, specs, Grid(setup.HumanCount + i), null);
+        TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
+        RaceCompositionContext context = new(rate, stage, null, null, tires, DamageMode.Off, opponents, _ => NewDriver(), null, 0);
+        RaceDirector director = LocalRaceComposer.ComposeDirector(context);
+        _server = new RaceServer(serverLink, LocalRaceComposer.ComposeAi(context, director), director);
+        Server = new RigParticipant(serverClock, serverLink);
+
+        List<VehicleSpawn> spawns = [];
+        for (int h = 0; h < setup.HumanCount; h++)
+        {
+            ManualClock clock = new();
+            ParticipantId id = RaceServer.HumanId(h, setup.AiCount);
+            RigConnection link = new(_network.Connect(id, clock)) { Rig = this };
+            link.Clear();
+            ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
+                DriverOverride: setup.HumanDriver?.Invoke(h) ?? NewDriver(), Race: _ => new RaceAttachment(link, null, null)));
+            _clients.Add(new RigClient(clock, link, id, composed.Session, setup.ClientDriftPpm[h]));
+            spawns.Add(setup.HumanSpawn?.Invoke(h) ?? Grid(h));
+        }
+
+        // Remise à zéro sans délai ni perte : le serveur publie les IA, puis chaque client se présente et lit l'état de départ.
+        _network.Bypass = true;
+        _server.Reset(1);
+        for (int h = 0; h < _clients.Count; h++) _clients[h].Session.Reset(spawns[h]);
+        _network.Bypass = false;
+        _serverNext = _period;
+        foreach (RigClient client in _clients) client.NextMicros = Period(client);
+    }
+
+    public NetworkRigSetup Setup { get; }
+    public RigParticipant Server { get; }
+    public IReadOnlyList<RigClient> Clients => _clients;
+    public RaceServer RaceServer => _server;
+    public SimulatedNetwork Network => _network;
+    public double TrueSeconds => _now / 1e6;
+
+    internal RigClient? Sender(ParticipantId id)
+    {
+        foreach (RigClient client in _clients)
+            if (client.Id == id) return client;
+        return null;
+    }
+
+    private double Period(RigClient client) => _period / ((1 + client.DriftPpm * 1e-6) * (1 + client.Rate));
+
+    public void RunFor(double trueSeconds)
+    {
+        double end = _now + trueSeconds * 1e6;
+        while (true)
+        {
+            double next = _serverNext;
+            RigClient? who = null;
+            foreach (RigClient client in _clients)
+                if (client.NextMicros < next) { next = client.NextMicros; who = client; }
+            if (next > end) break;
+            _now = next;
+            long micros = (long)Math.Round(next);
+            bool measured = next >= WarmUpSeconds * 1e6;
+            if (who is null)
+            {
+                Server.Clock.NowMicros = micros;
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                _server.AdvanceStep(++Server.Steps);
+                if (measured) Server.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
+                _serverNext = (Server.Steps + 1) * _period;
+            }
+            else
+            {
+                who.Clock.NowMicros = micros;
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                PublishedStep step = who.Session.Advance();
+                if (measured) who.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
+                who.Steps++;
+                who.RemoteCars = step.OpponentCount;
+                who.NextMicros += Period(who);
+            }
+        }
+        _now = end;
+    }
+
+    public void Dispose()
+    {
+        foreach (RigClient client in _clients) client.Session.Dispose();
+        _server.Dispose();
+    }
+
+    private static string RepositoryRoot()
+    {
+        for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            if (File.Exists(Path.Combine(directory.FullName, "RacingGame.sln"))) return directory.FullName;
+        throw new DirectoryNotFoundException("RacingGame.sln introuvable au-dessus de " + AppContext.BaseDirectory);
+    }
+}

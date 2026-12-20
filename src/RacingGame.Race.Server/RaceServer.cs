@@ -20,6 +20,13 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     /// <summary>Pas du dernier état reçu du joueur local.</summary>
     public long LastPlayerStep { get; private set; } = -1;
 
+    /// <summary>Identifiant du <paramref name="humanIndex"/>-ième humain : 0 pour le premier, puis le plus petit libre au-dessus des <paramref name="aiCount"/> IA (1 à N).</summary>
+    public static ParticipantId HumanId(int humanIndex, int aiCount)
+    {
+        if (humanIndex < 0 || aiCount < 0 || aiCount + humanIndex >= ParticipantId.MaxParticipants) throw new ArgumentOutOfRangeException(nameof(humanIndex));
+        return humanIndex == 0 ? ParticipantId.Local : new ParticipantId((byte)(aiCount + humanIndex));
+    }
+
     private ContactLedger? _ledger;
     private long _step;
     private bool _acceptContacts;
@@ -99,9 +106,10 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
     /// <summary>Pool des classements du directeur ; null en partie libre.</summary>
     public StandingsPool? Standings => Director.Standings;
 
-    private Vector2 _playerPosition;
-    private bool _playerSeen;
-    private float _playerSpeed, _playerOffRoad;
+    // The humans, by identifier: last pose received, state seen since the Reset, description received (the human then introduced itself to the server).
+    private readonly Vector2[] _position = new Vector2[ParticipantId.MaxParticipants];
+    private readonly float[] _speed = new float[ParticipantId.MaxParticipants], _offRoad = new float[ParticipantId.MaxParticipants];
+    private readonly bool[] _seen = new bool[ParticipantId.MaxParticipants], _introduced = new bool[ParticipantId.MaxParticipants];
 
     // The poses the director tracks: the cars as the step left them (what PostStates publishes), the player as last received.
     private void ObserveCars()
@@ -116,12 +124,14 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
                 Director.Observe(i + 1, new Vector2(p.X, p.Y), r.State.LinearVelocityMps.Length(), r.OffRoadShare01);
             }
         }
-        if (_playerSeen) Director.Observe(0, _playerPosition, _playerSpeed, _playerOffRoad);
+        for (int id = 0; id < _seen.Length; id++)
+            if (_seen[id]) Director.Observe(id, _position[id], _speed[id], _offRoad[id]);
     }
 
     public void Reset(long attempt)
     {
-        _playerSeen = false;
+        Array.Clear(_seen);
+        Array.Clear(_introduced);
         _acceptContacts = false;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
@@ -147,16 +157,34 @@ public sealed class RaceServer(IRaceConnection endpoint, AiWorld? ai, RaceDirect
         ai?.PostStates(Connection, -Connection.LatencySteps);
     }
 
-    public void OnCarDescription(in CarDescriptionMessage message) { }
+    // A human is the participant 0 or an identifier above the AI (1 to N): any other identifier is not one.
+    private bool IsHuman(ParticipantId car) => car.Value < ParticipantId.MaxParticipants && (car.Value == 0 || car.Value > (ai?.Count ?? 0));
 
+    // A human introduces itself with its description: the director registers it once, and every client receives the description.
+    public void OnCarDescription(in CarDescriptionMessage message)
+    {
+        int id = message.Car.Value;
+        if (!IsHuman(message.Car)) return;
+        if (!_introduced[id])
+        {
+            _introduced[id] = true;
+            Director.Join(Connection, message.Car, _step);
+        }
+        Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
+    }
+
+    // The state of a human is observed by the director; one that introduced itself is relayed to everyone with the step of its emission.
     public void OnCarState(in CarStateMessage message)
     {
-        if (message.Car.Value != 0) return;
-        LastPlayerStep = message.Header.EmitStep;
-        _playerPosition = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
-        _playerSpeed = message.State.LinearVelocityMps.Length();
-        _playerOffRoad = message.Appearance.OffRoadShare01;
-        _playerSeen = true;
+        int id = message.Car.Value;
+        if (!IsHuman(message.Car)) return;
+        if (id == 0) LastPlayerStep = message.Header.EmitStep;
+        _position[id] = new Vector2(message.State.PositionMeters.X, message.State.PositionMeters.Y);
+        _speed[id] = message.State.LinearVelocityMps.Length();
+        _offRoad[id] = message.Appearance.OffRoadShare01;
+        _seen[id] = true;
+        if (_introduced[id])
+            Connection.Post(message with { Header = new MessageHeader(message.Header.From, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
 
     // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.

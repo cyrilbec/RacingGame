@@ -66,7 +66,7 @@ public sealed partial class PhysicsSession(
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _localServer = localServer;
-        _remote = new RemoteCarSet(Rate);
+        _remote = new RemoteCarSet(Rate, connection.Local);
         if (localServer is ILocalCarServer { World: { } world })
         {
             _world = world;

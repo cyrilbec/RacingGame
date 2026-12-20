@@ -11,29 +11,36 @@ public static class LocalRaceComposer
     public static RaceAttachment Attach(RaceCompositionContext context)
     {
         InMemoryRaceLink link = new(new RaceLinkOptions(context.LatencyBatches, 1));
-        // Partie libre (0 tour) : le directeur d'avant, sans suivi ni barrière.
-        RaceDirector director = context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
-        AiWorld? ai = null;
-        if (context.Opponents.Count > 0)
-        {
-            ai = new AiWorld(context.Rate, context.Stage.Terrain);
-            int index = 0;
-            foreach (OpponentRequest opponent in context.Opponents)
-            {
-                IVehicleSimulation solver = OpponentSolverFactory.Create(opponent, context);
-                IDriverCommandSource driver = opponent.Driver
-                    ?? context.OpponentDriverFactory?.Invoke(index)
-                    ?? throw new NotSupportedException("Opponent without driver: give an OpponentDriverFactory (the caller references RacingGame.AI).");
-                index++;
-                if (director.Gate is { } gate) driver = new StartGateDriver(driver, gate);
-                VehicleSpawn spawn = opponent.Spawn;
-                ai.Add(solver, driver, in spawn);
-            }
-            ai.World.ConfigureTrack(context.Water, context.Rubber);
-            ai.World.ConfigureWorkers(context.Workers);
-        }
+        RaceDirector director = ComposeDirector(context);
+        AiWorld? ai = ComposeAi(context, director);
         RaceServer server = new(link.Server, ai, director);
         return new RaceAttachment(link.Client(ParticipantId.Local), server, server);
+    }
+
+    /// <summary>Directeur de la course : partie libre (0 tour) = le directeur d'avant, sans suivi ni barrière.</summary>
+    public static RaceDirector ComposeDirector(RaceCompositionContext context) =>
+        context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
+
+    /// <summary>Monde des IA du serveur (null sans adversaire), avec leurs pilotes, retenus par la barrière du directeur s'il y en a une.</summary>
+    public static AiWorld? ComposeAi(RaceCompositionContext context, RaceDirector director)
+    {
+        if (context.Opponents.Count == 0) return null;
+        AiWorld ai = new(context.Rate, context.Stage.Terrain);
+        int index = 0;
+        foreach (OpponentRequest opponent in context.Opponents)
+        {
+            IVehicleSimulation solver = OpponentSolverFactory.Create(opponent, context);
+            IDriverCommandSource driver = opponent.Driver
+                ?? context.OpponentDriverFactory?.Invoke(index)
+                ?? throw new NotSupportedException("Opponent without driver: give an OpponentDriverFactory (the caller references RacingGame.AI).");
+            index++;
+            if (director.Gate is { } gate) driver = new StartGateDriver(driver, gate);
+            VehicleSpawn spawn = opponent.Spawn;
+            ai.Add(solver, driver, in spawn);
+        }
+        ai.World.ConfigureTrack(context.Water, context.Rubber);
+        ai.World.ConfigureWorkers(context.Workers);
+        return ai;
     }
 
     /// <summary>Ajoute un adversaire déjà construit (contrôles et bancs) : le serveur local se crée au premier appel, avant le premier <c>Reset</c>.</summary>

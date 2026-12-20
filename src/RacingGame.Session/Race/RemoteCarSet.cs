@@ -4,7 +4,8 @@ using RacingGame.Race.Protocol;
 namespace RacingGame.Session.Race;
 
 /// <summary>
-/// The cars simulated elsewhere, as the session sees them: 31 slots allocated once and indexed by <c>ParticipantId.Value - 1</c>. Each holds
+/// The cars simulated elsewhere, as the session sees them: 31 slots allocated once, given by increasing identifier without the local one
+/// (<c>Value - 1</c> for the participant 0, the solo and the first human). Each holds
 /// the ghost body (<see cref="RemoteCarBody"/>), the last published state and a presence flag. It is the sink of the messages drained from the
 /// connection; <see cref="Fill"/> publishes the last states without prediction.
 /// </summary>
@@ -16,9 +17,23 @@ public sealed class RemoteCarSet : IRaceMessageSink
     private readonly System.Numerics.Vector3[] _angular = new System.Numerics.Vector3[CarWorld.MaxCars];
     private readonly long[] _lag = new long[CarWorld.MaxCars];
     private readonly SimulationRate _rate;
+    // Identifier -> slot (-1: the local car or an identifier outside the participants), 32 entries.
+    private readonly int[] _slotOfId = new int[ParticipantId.MaxParticipants];
+    private readonly ParticipantId _local;
     private int _count;
 
-    public RemoteCarSet(SimulationRate rate) => _rate = rate;
+    public RemoteCarSet(SimulationRate rate, ParticipantId local = default)
+    {
+        _rate = rate;
+        _local = local;
+        for (int id = 0; id < _slotOfId.Length; id++) _slotOfId[id] = id == local.Value ? -1 : id < local.Value ? id : id - 1;
+    }
+
+    /// <summary>Slot of a participant, -1 for the local car (ignored) and for an identifier that is not a participant.</summary>
+    public int SlotOf(ParticipantId id) => id.Value < _slotOfId.Length ? _slotOfId[id.Value] : -1;
+
+    /// <summary>Identifier of the participant held by a slot.</summary>
+    public ParticipantId IdOf(int slot) => new((byte)(slot < _local.Value ? slot : slot + 1));
 
     /// <summary>Number of published cars: the highest present slot + 1 (identifiers are consecutive).</summary>
     public int Count => _count;
@@ -52,8 +67,8 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnCarDescription(in CarDescriptionMessage message)
     {
-        int slot = message.Car.Value - 1;
-        if ((uint)slot >= (uint)_present.Length) return;
+        int slot = SlotOf(message.Car);
+        if (slot < 0) return;
         _bodies[slot] = new RemoteCarBody(message.Description, _rate);
         CarDescription description = message.Description;
         Hybrid?.NoteDescription(message.Car.Value, in description);
@@ -62,8 +77,8 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnCarState(in CarStateMessage message)
     {
-        int slot = message.Car.Value - 1;
-        if ((uint)slot >= (uint)_present.Length) return;
+        int slot = SlotOf(message.Car);
+        if (slot < 0) return;
         _states[slot] = RaceStateCodec.ToOpponentState(in message);
         _angular[slot] = message.State.AngularVelocityRadPerSec;
         _lag[slot] = message.SampleLagSteps;
@@ -178,9 +193,9 @@ public sealed class RemoteCarSet : IRaceMessageSink
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);
-        if (message.Kind == RaceEventKind.Left && (uint)(message.Subject.Value - 1) < (uint)_present.Length)
+        if (message.Kind == RaceEventKind.Left && SlotOf(message.Subject) is var slot and >= 0)
         {
-            _present[message.Subject.Value - 1] = false;
+            _present[slot] = false;
             RecountFrom(_count);
         }
     }

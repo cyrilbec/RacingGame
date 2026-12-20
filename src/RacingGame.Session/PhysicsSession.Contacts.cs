@@ -83,7 +83,7 @@ public sealed partial class PhysicsSession
         for (int i = 0; i < count; i++)
         {
             if (_contactBodies[1 + i] is not RemoteCarBody body || !body.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift, out uint sequence)) continue;
-            ParticipantId target = new((byte)(i + 1));
+            ParticipantId target = remote.IdOf(i);
             connection.Post(new ContactMessage(new MessageHeader(connection.Local, ParticipantId.Server, step, 0, 0), connection.Local, target, step, sequence, linear, angular, shift));
             _ledger.RecordSent(i, step, in linear);
         }

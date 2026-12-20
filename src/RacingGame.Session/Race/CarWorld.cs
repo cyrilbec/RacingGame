@@ -64,6 +64,8 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
         ArgumentNullException.ThrowIfNull(solver);
         ArgumentNullException.ThrowIfNull(driver);
         if (_opponentCount >= MaxCars) throw new InvalidOperationException($"At most {MaxCars} opponents.");
+        // A world without session (the server of the race) reads clean air; a session replaces it by its own wakes (UseWakes).
+        if (_wakes.Length == 0) { _wakes = new AeroWake[MaxCars + 1]; Array.Fill(_wakes, AeroWake.CleanAir); }
         if (_opponentSolvers.Length == 0)
         {
             _opponentSolvers = new IVehicleSimulation[MaxCars];
