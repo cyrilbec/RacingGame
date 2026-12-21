@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, transport UDP par LiteNetLib derrière `IRaceConnection`, messages fiables signés, « Héberger » et « Rejoindre » dans le launcher, serveur dédié console, vérification des tours par re-simulation du replay hybride, et correction des failles laissées par le plan 3b. Le solo reste identique au bit près ([cadrage](../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
+Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, transport UDP par LiteNetLib derrière `IRaceConnection`, messages fiables signés, « Héberger » et « Rejoindre » dans le launcher, serveur dédié console, vérification des tours par re-simulation du replay hybride, et correction des failles laissées par le plan 3b. Le solo reste identique au bit près ([cadrage](../../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -48,6 +48,7 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 08 : `ClockSync` ne se synchronise qu'avec les 4 meilleurs aller-retour sous 1 s, et se recale après 5 Pong consécutifs à plus de `Hz/10` pas (`Resyncs`, 0 sur 10 000 Pong à la gigue de référence).
 - Prompt 09 : `UdpRaceEndpoint` ordonne les états par (pair, voiture) (un pair ne peut plus faire ignorer les états d'une autre voiture) ; `LapVerifier` attrape toute exception et rend « tours non vérifiés ».
 - Prompt 09 : laissés signalés : `ReplayAssembly` alloue jusqu'à 256 Mio dès le premier morceau ; `UdpPump.Run` sans catch ; `DriverCapabilityProbe` duplique le Harness.
+- Prompt 10 : docs (ARCHITECTURE, README de l'hôte et du serveur dédié, fiche de cadrage) ; palier reference 232/234 (2 ignorés) après isolement de `VerificationToursTests` (collection `Horloge`, chronométrage murale) et verrou de `AiCapabilities` ; unit 762, architecture 116, e2e 56 (5 ignorés), bancs RealtimeBench, RealtimeAdversaire et RollbackBench sans AVERT au repos (un AVERT et un échec au premier passage de RollbackBench) ; build linux-x64 sans avertissement. Le palier reference dure ~15 min et le palier unit ~5,6 min (bien au-delà des cibles).
 
 ## Prompts
 
@@ -62,7 +63,7 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - [Prompt 12 — Envoi du replay par le client réel et vérification en hébergement](prompt-12.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 03, 06, 08, 11, 12
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09 — essai en jeu
 
 ## Critère de sortie
 

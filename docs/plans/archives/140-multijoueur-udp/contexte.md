@@ -1,6 +1,6 @@
 # Contexte — multijoueur unifié, plan 4 : UDP, programmes et vérification des tours
 
-Source de la conception : [fiche de cadrage](../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », sections « Multijoueur en réseau » (architecture, découpage, plan 4), « Compléments, points 2 et 4 » (déterminisme entre machines, jeton de session) et « Réussi si » (critères réseau). Phase A : plans [136](../archives/136-multijoueur-unifie/index.md), [137](../archives/137-multijoueur-directeur/index.md), [138](../archives/138-multijoueur-reseau-simule/index.md) et [139](../archives/139-multijoueur-reseau-robuste/index.md) ; la conception HMAC et le code de connexion viennent du [contrat des participants du 139](../archives/139-multijoueur-reseau-robuste/contrat-participants.md), § 2.
+Source de la conception : [fiche de cadrage](../../etudes/cadrage-multijoueur-unifie.md), statut « décidé (C) », sections « Multijoueur en réseau » (architecture, découpage, plan 4), « Compléments, points 2 et 4 » (déterminisme entre machines, jeton de session) et « Réussi si » (critères réseau). Phase A : plans [136](../136-multijoueur-unifie/index.md), [137](../137-multijoueur-directeur/index.md), [138](../138-multijoueur-reseau-simule/index.md) et [139](../139-multijoueur-reseau-robuste/index.md) ; la conception HMAC et le code de connexion viennent du [contrat des participants du 139](../139-multijoueur-reseau-robuste/contrat-participants.md), § 2.
 
 ## Branche empilée
 

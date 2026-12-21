@@ -9,7 +9,7 @@ Contrats à lire : aucun.
   - `docs/ARCHITECTURE.md` : catégorie `transport`, `RacingGame.Race.Udp`, `RacingGame.Race.Dedicated`, fil et signature, héberger et rejoindre, vérification des tours ;
   - `src/RacingGame.Host/README.md` : options `session.multiplayer`, `session.joinCode`, `session.hostPort`, `session.connectionCode` ;
   - `src/RacingGame.Race.Dedicated/README.md` : `server.json` commenté, lancement Windows et Linux (`dotnet run --project src/RacingGame.Race.Dedicated -c Release -- server.json`), pare-feu (port UDP à ouvrir) ;
-  - fiche [cadrage](../etudes/cadrage-multijoueur-unifie.md) : ligne « Plan 4 » vers ce plan archivé, débit mesuré, ce qui reste au plan 5 (réduction du débit, session imposée par le serveur, mesure 5 sous Linux et seuils du mode `Tolerance`).
+  - fiche [cadrage](../../etudes/cadrage-multijoueur-unifie.md) : ligne « Plan 4 » vers ce plan archivé, débit mesuré, ce qui reste au plan 5 (réduction du débit, session imposée par le serveur, mesure 5 sous Linux et seuils du mode `Tolerance`).
 - **Contrôles**, chacun lancé une fois :
   - `./tools/test.ps1 -Palier unit,architecture` ;
   - `-Palier reference` ;

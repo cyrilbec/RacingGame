@@ -22,7 +22,7 @@
 
 ## 4. Signature des messages fiables
 
-- Reprise du [contrat du 139](../archives/139-multijoueur-reseau-robuste/contrat-participants.md), § 2 : `K = HKDF-SHA256(ikm = Token, salt = SessionKey, info = "rg-msg", 32 octets)` (`HKDF.DeriveKey`), signature `HMAC-SHA256(K, trame sans signature)` tronquée à 16 octets (`HMACSHA256.HashData(ReadOnlySpan, ReadOnlySpan, Span)`), ajoutée en fin de trame.
+- Reprise du [contrat du 139](../139-multijoueur-reseau-robuste/contrat-participants.md), § 2 : `K = HKDF-SHA256(ikm = Token, salt = SessionKey, info = "rg-msg", 32 octets)` (`HKDF.DeriveKey`), signature `HMAC-SHA256(K, trame sans signature)` tronquée à 16 octets (`HMACSHA256.HashData(ReadOnlySpan, ReadOnlySpan, Span)`), ajoutée en fin de trame.
 - Signés : toutes les trames des canaux 0 et 2 envoyées après l'acceptation (contacts, événements, horloge, charges utiles, descriptions) ; non signés : les états (canal 1) et la poignée de main elle-même (`JoinRequest`, `JoinAccepted`, `JoinRefused`).
 - Le serveur vérifie avec la clé du pair émetteur (`CryptographicOperations.FixedTimeEquals`) ; échec → trame ignorée, `BadSignature++`. Le serveur signe chaque trame fiable avec la clé du pair destinataire (une diffusion est signée par pair). Le client signe et vérifie avec sa propre clé.
 - L'extrémité apprend `Token` et `SessionKey` par `UseKeys(ParticipantId participant, ReadOnlySpan<byte> token, ReadOnlySpan<byte> sessionKey)` : appelé par `RaceServer` à l'acceptation (côté serveur, par pair) et par `RemoteRaceClient` à la réception de `JoinAccepted` (côté client). Sans clés (avant l'acceptation, ou `NetworkRig` en mémoire), rien n'est signé.
