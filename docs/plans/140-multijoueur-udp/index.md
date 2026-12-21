@@ -31,18 +31,21 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 02 : projet `Race.Udp` (LiteNetLib 1.3.5, catégorie transport) ; `UseKeys(participant, token, sessionKey)` ; trames JoinRequest, JoinAccepted, JoinRefused et états non signés ; clés oubliées à la reprise d'une case.
 - Prompt 02 : API du banc : `UseRate(hz)` obligatoire avant `Post` si conditions injectées, `ResetOrdering()`, compteurs Dropped/BadSignature/Overflow/Malformed/Stale/Lost/Decimated, `UdpPump.WaitUntil`, `UdpRaceHost.WaitForPeers`, `UdpRaceClient.WaitConnected`.
 - Prompt 02 : Sleep(1) de la pompe peut valoir ~15 ms sans timeBeginPeriod : à surveiller au banc (latence ajoutée).
+- Prompt 03 : `RigTransport.Udp` et `RealTimePacer` (banc UDP cadencé sur l'horloge murale) ; débit serveur 1,65 Mo/s (2 humains + 4 IA, pluie), 6,28 Mo/s (2 humains + 29 IA, sec), aucune perte ni débordement ; 29 IA au lieu de 30.
+- Prompt 03 : `UdpBoucleTests.ContactsDansLaPorte(LateralInCorner)` échoue encore (ΔV B jusqu'à 2 fois la référence) : défaut des rollbacks étalés répétés du 3a, révélé par l'arrivée réelle des corrections ; corrigé au prompt 11 (commit 95ba521f).
 
 ## Prompts
 
 - [Prompt 01 — Encodage binaire, version et empreintes à la poignée de main](prompt-01.md) — Fait
 - [Prompt 02 — Transport UDP avec LiteNetLib](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Banc en boucle locale UDP et débit](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Banc en boucle locale UDP et débit](prompt-03.md) — Fait — dépend de 02
+- [Prompt 11 — Rollbacks étalés répétés pendant un contact prolongé](prompt-11.md) — À faire — dépend de 03
 - [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Serveur dédié](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — À faire — dépend de 01
 - [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — À faire — dépend de 07
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08, 11
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 
 ## Critère de sortie
