@@ -28,6 +28,14 @@ public sealed class JoinTests
             _inbox.Enqueue(sink => sink.OnPayload(new PayloadMessage(new MessageHeader(new ParticipantId(address), ParticipantId.Server, 0, 0, 0), PayloadKind.JoinRequest, 0, bytes.Length), bytes));
         }
 
+        public void JoinWith(byte address, byte[] key, JoinFingerprints fingerprints, int truncate = 0)
+        {
+            byte[] bytes = new byte[JoinPayloads.MaxRequestBytes];
+            int length = JoinPayloads.WriteRequest(bytes, key, new byte[JoinPayloads.TokenBytes], fingerprints) - truncate;
+            byte[] request = bytes[..length];
+            _inbox.Enqueue(sink => sink.OnPayload(new PayloadMessage(new MessageHeader(new ParticipantId(address), ParticipantId.Server, 0, 0, 0), PayloadKind.JoinRequest, 0, request.Length), request));
+        }
+
         public void State(byte address, byte car, long step) =>
             _inbox.Enqueue(sink => sink.OnCarState(new CarStateMessage(new MessageHeader(new ParticipantId(address), ParticipantId.Server, step, 0, 0), new ParticipantId(car), Pose, default, default, 0)));
 
@@ -247,5 +255,99 @@ public sealed class JoinTests
         Assert.Equal(JoinState.Accepted, client.State);
         Assert.Equal(0, client.Participant.Value);
         Assert.False(client.Token.IndexOfAnyExcept((byte)0) < 0);
+    }
+
+    private static int _directories;
+
+    private static byte[] Hash(string text) => System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text));
+
+    private static JoinFingerprints Fingerprints(ushort version = WireCodec.ProtocolVersion, string vehicle = "car") =>
+        new(version, Hash("solver"), Hash("stage"), Hash("conditions"), Hash("vehicle.json"), vehicle);
+
+    private static (RaceServer Server, ScriptedServerLink Link, string Directory) NewCheckedServer()
+    {
+        (RaceServer server, ScriptedServerLink link) = NewServer();
+        string directory = Path.Combine(Path.GetTempPath(), "rg-join-" + Environment.ProcessId + "-" + Interlocked.Increment(ref _directories));
+        Directory.CreateDirectory(Path.Combine(directory, "car"));
+        File.WriteAllText(Path.Combine(directory, "car", "vehicle.json"), "vehicle.json");
+        server.RequireFingerprints = true;
+        server.UseExpected(Fingerprints());
+        server.UseContent(directory);
+        return (server, link, directory);
+    }
+
+    private static byte[] Flip(byte[] hash)
+    {
+        byte[] copy = (byte[])hash.Clone();
+        copy[5] ^= 0x10;
+        return copy;
+    }
+
+    [Fact(DisplayName = "poignée de main : version, signature, circuit, conditions et véhicule vérifiés (BadVersion, BadStage, BadConditions, UnknownVehicle)")]
+    public void FingerprintsAreChecked()
+    {
+        (RaceServer server, ScriptedServerLink link, string directory) = NewCheckedServer();
+        using (server)
+        {
+            try
+            {
+                byte[] key = server.SessionKey.ToArray();
+                JoinFingerprints ok = Fingerprints();
+                link.JoinWith(128, key, Fingerprints(2));
+                link.JoinWith(129, key, new JoinFingerprints(1, Flip(ok.SolverSignature), ok.StageSha256, ok.ConditionsSha256, ok.VehicleSha256, "car"));
+                link.JoinWith(130, key, new JoinFingerprints(1, ok.SolverSignature, Flip(ok.StageSha256), ok.ConditionsSha256, ok.VehicleSha256, "car"));
+                link.JoinWith(131, key, new JoinFingerprints(1, ok.SolverSignature, ok.StageSha256, Flip(ok.ConditionsSha256), ok.VehicleSha256, "car"));
+                link.JoinWith(132, key, Fingerprints(vehicle: "absent"));
+                link.JoinWith(133, key, new JoinFingerprints(1, ok.SolverSignature, ok.StageSha256, ok.ConditionsSha256, Flip(ok.VehicleSha256), "car"));
+                link.JoinWith(134, key, Fingerprints(vehicle: "..\\car"));
+                link.JoinWith(135, key, ok, truncate: 1);
+                server.AdvanceStep(1);
+                Assert.Equal(JoinRefusal.BadVersion, Refusal(link, 128));
+                Assert.Equal(JoinRefusal.BadVersion, Refusal(link, 129));
+                Assert.Equal(JoinRefusal.BadStage, Refusal(link, 130));
+                Assert.Equal(JoinRefusal.BadConditions, Refusal(link, 131));
+                Assert.Equal(JoinRefusal.UnknownVehicle, Refusal(link, 132));
+                Assert.Equal(JoinRefusal.UnknownVehicle, Refusal(link, 133));
+                Assert.Equal(JoinRefusal.UnknownVehicle, Refusal(link, 134));
+                Assert.Equal(JoinRefusal.BadVersion, Refusal(link, 135));
+                Assert.Equal(0, server.JoinsAccepted);
+
+                link.JoinWith(128, key, ok);
+                server.AdvanceStep(2);
+                Assert.Equal(1, server.JoinsAccepted);
+                Assert.Equal(0, server.ParticipantAt(new ParticipantId(128)));
+            }
+            finally { Directory.Delete(directory, true); }
+        }
+    }
+
+    [Fact(DisplayName = "poignée de main : une requête de 32 octets est refusée (BadVersion) si RequireFingerprints, acceptée sinon")]
+    public void LegacyRequestNeedsNoFingerprintsUnlessRequired()
+    {
+        (RaceServer server, ScriptedServerLink link) = NewServer();
+        using (server)
+        {
+            server.RequireFingerprints = true;
+            link.Join(128, server.SessionKey.ToArray());
+            server.AdvanceStep(1);
+            Assert.Equal(JoinRefusal.BadVersion, Refusal(link, 128));
+            server.RequireFingerprints = false;
+            link.Join(128, server.SessionKey.ToArray());
+            server.AdvanceStep(2);
+            Assert.Equal(0, server.ParticipantAt(new ParticipantId(128)));
+        }
+    }
+
+    [Fact(DisplayName = "poignée de main : une demande étendue fait 162 octets plus l'identifiant ; textes des refus")]
+    public void ExtendedRequestLayout()
+    {
+        byte[] buffer = new byte[JoinPayloads.MaxRequestBytes];
+        int length = JoinPayloads.WriteRequest(buffer, new byte[16], new byte[16], Fingerprints());
+        Assert.Equal(162 + 2 + 3, length);
+        Assert.True(JoinPayloads.TryReadFingerprints(buffer.AsSpan(0, length), out JoinFingerprints? read));
+        Assert.Equal("car", read!.VehicleId);
+        Assert.Equal(Hash("stage"), read.StageSha256);
+        Assert.Equal("Connexion refusée : version différente", JoinPayloads.RefusalText(JoinRefusal.BadVersion));
+        Assert.Equal("Connexion refusée : voiture inconnue du serveur", JoinPayloads.RefusalText(JoinRefusal.UnknownVehicle));
     }
 }

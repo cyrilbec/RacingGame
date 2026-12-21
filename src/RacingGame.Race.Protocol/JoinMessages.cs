@@ -3,13 +3,54 @@ using System.Buffers.Binary;
 namespace RacingGame.Race.Protocol;
 
 /// <summary>Raison d'un refus de <see cref="PayloadKind.JoinRequest"/> (contrat-participants.md, section 2).</summary>
-public enum JoinRefusal : byte { BadKey = 1, Full = 2, BadToken = 3, Excluded = 4 }
+public enum JoinRefusal : byte
+{
+    BadKey = 1, Full = 2, BadToken = 3, Excluded = 4,
+    /// <summary>Version du protocole ou signature du solveur différente.</summary>
+    BadVersion = 5,
+    BadStage = 6,
+    BadConditions = 7,
+    /// <summary>Véhicule absent du contenu du serveur, ou empreinte de son <c>vehicle.json</c> différente.</summary>
+    UnknownVehicle = 8,
+}
+
+/// <summary>Version et empreintes portées par une demande étendue (contrat-fil.md, section 3) ; les empreintes font 32 octets.</summary>
+public sealed class JoinFingerprints
+{
+    public const int HashBytes = 32;
+
+    public JoinFingerprints(ushort protocolVersion, byte[] solverSignature, byte[] stageSha256, byte[] conditionsSha256, byte[] vehicleSha256, string vehicleId)
+    {
+        ArgumentNullException.ThrowIfNull(vehicleId);
+        foreach (byte[] hash in new[] { solverSignature, stageSha256, conditionsSha256, vehicleSha256 })
+            if (hash is null || hash.Length != HashBytes) throw new ArgumentException($"Une empreinte fait {HashBytes} octets.");
+        if (System.Text.Encoding.UTF8.GetByteCount(vehicleId) > JoinPayloads.MaxVehicleIdBytes) throw new ArgumentException("Identifiant de véhicule trop long.", nameof(vehicleId));
+        ProtocolVersion = protocolVersion;
+        SolverSignature = solverSignature;
+        StageSha256 = stageSha256;
+        ConditionsSha256 = conditionsSha256;
+        VehicleSha256 = vehicleSha256;
+        VehicleId = vehicleId;
+    }
+
+    public ushort ProtocolVersion { get; }
+    public byte[] SolverSignature { get; }
+    public byte[] StageSha256 { get; }
+    public byte[] ConditionsSha256 { get; }
+    public byte[] VehicleSha256 { get; }
+    public string VehicleId { get; }
+}
 
 /// <summary>Sérialisation des charges utiles de la poignée de main : demande (clé, jeton précédent), acceptation, refus.</summary>
 public static class JoinPayloads
 {
     public const int KeyBytes = 16, TokenBytes = 16;
     public const int RequestBytes = KeyBytes + TokenBytes;
+
+    /// <summary>Demande étendue : clé, jeton, version, quatre empreintes, puis longueur et identifiant du véhicule.</summary>
+    public const int FingerprintRequestBytes = RequestBytes + 2 + 4 * JoinFingerprints.HashBytes;
+    public const int MaxVehicleIdBytes = 256;
+    public const int MaxRequestBytes = FingerprintRequestBytes + 2 + MaxVehicleIdBytes;
     public const int AcceptedBytes = 1 + TokenBytes + 8 + 1 + 1;
     public const int RefusedBytes = 1;
 
@@ -25,6 +66,55 @@ public static class JoinPayloads
         previousToken[..Math.Min(TokenBytes, previousToken.Length)].CopyTo(destination[KeyBytes..]);
         return RequestBytes;
     }
+
+    /// <summary>Demande étendue (162 octets, puis longueur et identifiant du véhicule).</summary>
+    public static int WriteRequest(Span<byte> destination, ReadOnlySpan<byte> sessionKey, ReadOnlySpan<byte> previousToken, JoinFingerprints fingerprints)
+    {
+        WriteRequest(destination, sessionKey, previousToken);
+        int at = RequestBytes;
+        BinaryPrimitives.WriteUInt16LittleEndian(destination[at..], fingerprints.ProtocolVersion); at += 2;
+        fingerprints.SolverSignature.CopyTo(destination[at..]); at += JoinFingerprints.HashBytes;
+        fingerprints.StageSha256.CopyTo(destination[at..]); at += JoinFingerprints.HashBytes;
+        fingerprints.ConditionsSha256.CopyTo(destination[at..]); at += JoinFingerprints.HashBytes;
+        fingerprints.VehicleSha256.CopyTo(destination[at..]); at += JoinFingerprints.HashBytes;
+        int length = System.Text.Encoding.UTF8.GetBytes(fingerprints.VehicleId, destination[(at + 2)..]);
+        BinaryPrimitives.WriteUInt16LittleEndian(destination[at..], (ushort)length);
+        return at + 2 + length;
+    }
+
+    /// <summary>Lit la partie étendue d'une demande ; faux si elle est tronquée ou si l'identifiant n'est pas de l'UTF-8 valide.</summary>
+    public static bool TryReadFingerprints(ReadOnlySpan<byte> payload, out JoinFingerprints? fingerprints)
+    {
+        fingerprints = null;
+        if (payload.Length < FingerprintRequestBytes + 2) return false;
+        int at = RequestBytes;
+        ushort version = BinaryPrimitives.ReadUInt16LittleEndian(payload[at..]); at += 2;
+        byte[] solver = payload.Slice(at, JoinFingerprints.HashBytes).ToArray(); at += JoinFingerprints.HashBytes;
+        byte[] stage = payload.Slice(at, JoinFingerprints.HashBytes).ToArray(); at += JoinFingerprints.HashBytes;
+        byte[] conditions = payload.Slice(at, JoinFingerprints.HashBytes).ToArray(); at += JoinFingerprints.HashBytes;
+        byte[] vehicle = payload.Slice(at, JoinFingerprints.HashBytes).ToArray(); at += JoinFingerprints.HashBytes;
+        int idLength = BinaryPrimitives.ReadUInt16LittleEndian(payload[at..]); at += 2;
+        if (idLength > MaxVehicleIdBytes || payload.Length - at < idLength) return false;
+        string id;
+        try { id = new System.Text.UTF8Encoding(false, true).GetString(payload.Slice(at, idLength)); }
+        catch (System.Text.DecoderFallbackException) { return false; }
+        fingerprints = new JoinFingerprints(version, solver, stage, conditions, vehicle, id);
+        return true;
+    }
+
+    /// <summary>Texte du refus affiché par l'hôte du client.</summary>
+    public static string RefusalText(JoinRefusal reason) => reason switch
+    {
+        JoinRefusal.BadVersion => "Connexion refusée : version différente",
+        JoinRefusal.BadStage => "Connexion refusée : circuit différent",
+        JoinRefusal.BadConditions => "Connexion refusée : conditions différentes",
+        JoinRefusal.UnknownVehicle => "Connexion refusée : voiture inconnue du serveur",
+        JoinRefusal.BadKey => "Connexion refusée : clé fausse",
+        JoinRefusal.Full => "Connexion refusée : partie pleine",
+        JoinRefusal.BadToken => "Connexion refusée : jeton refusé",
+        JoinRefusal.Excluded => "Connexion refusée : exclu",
+        _ => "Connexion refusée",
+    };
 
     public static int WriteAccepted(Span<byte> destination, ParticipantId participant, ReadOnlySpan<byte> token, long serverStep, RacePhase phase, bool resumed)
     {
@@ -63,6 +153,9 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
     private readonly byte[] _sessionKey = new byte[JoinPayloads.KeyBytes];
     private readonly byte[] _token = new byte[JoinPayloads.TokenBytes];
     private IRaceMessageSink? _sink;
+
+    /// <summary>Version et empreintes jointes à la demande ; null : demande de 32 octets (liaison sans vérification).</summary>
+    public JoinFingerprints? Fingerprints { get; init; }
 
     public RemoteRaceClient(IRaceConnection transport, ParticipantId expected, ReadOnlySpan<byte> sessionKey, ReadOnlySpan<byte> previousToken = default)
     {
@@ -107,8 +200,8 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
     {
         if (State != JoinState.Idle) return;
         State = JoinState.Pending;
-        Span<byte> buffer = stackalloc byte[JoinPayloads.RequestBytes];
-        int length = JoinPayloads.WriteRequest(buffer, _sessionKey, _token);
+        Span<byte> buffer = stackalloc byte[JoinPayloads.MaxRequestBytes];
+        int length = Fingerprints is { } fingerprints ? JoinPayloads.WriteRequest(buffer, _sessionKey, _token, fingerprints) : JoinPayloads.WriteRequest(buffer, _sessionKey, _token);
         _transport.Post(new PayloadMessage(new MessageHeader(Expected, ParticipantId.Server, 0, 0, 0), PayloadKind.JoinRequest, 0, length), buffer[..length]);
     }
 
