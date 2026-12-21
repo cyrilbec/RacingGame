@@ -33,13 +33,14 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 02 : Sleep(1) de la pompe peut valoir ~15 ms sans timeBeginPeriod : à surveiller au banc (latence ajoutée).
 - Prompt 03 : `RigTransport.Udp` et `RealTimePacer` (banc UDP cadencé sur l'horloge murale) ; débit serveur 1,65 Mo/s (2 humains + 4 IA, pluie), 6,28 Mo/s (2 humains + 29 IA, sec), aucune perte ni débordement ; 29 IA au lieu de 30.
 - Prompt 03 : `UdpBoucleTests.ContactsDansLaPorte(LateralInCorner)` échoue encore (ΔV B jusqu'à 2 fois la référence) : défaut des rollbacks étalés répétés du 3a, révélé par l'arrivée réelle des corrections ; corrigé au prompt 11 (commit 95ba521f).
+- Prompt 11 : rollbacks étalés répétés exacts (`RollbacksEtalesRepetesTests`) ; le contact asymétrique est sensible à la gigue même en réseau simulé (ΔV B de 0,3 à 2 fois la référence selon la graine) : porte UDP réduite au transport, ΔV relevés ; défaut renvoyé au plan 5 (contexte.md, « Contact sous gigue »).
 
 ## Prompts
 
 - [Prompt 01 — Encodage binaire, version et empreintes à la poignée de main](prompt-01.md) — Fait
 - [Prompt 02 — Transport UDP avec LiteNetLib](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Banc en boucle locale UDP et débit](prompt-03.md) — Fait — dépend de 02
-- [Prompt 11 — Rollbacks étalés répétés pendant un contact prolongé](prompt-11.md) — À faire — dépend de 03
+- [Prompt 11 — Rollbacks étalés répétés pendant un contact prolongé](prompt-11.md) — Fait — dépend de 03
 - [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Serveur dédié](prompt-06.md) — À faire — dépend de 05

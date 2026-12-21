@@ -23,10 +23,19 @@ Ce plan part de `feature/multijoueur-reseau-robuste` (plan 3b), non fusionné. L
 
 - Sans mode multijoueur, rien ne change : `CourseConforme`, `Determinisme` et `HoteReference` passent sans régénération.
 - Encodage : aller-retour au bit près de chaque message ; version et empreintes vérifiées à la poignée de main.
-- Boucle locale UDP, conditions de référence : prédiction sous 0,5 m, contacts à ±20 %, piste sous les seuils du 3b, arrivée et reconnexion ; débit relevé par type de message.
+- Boucle locale UDP, conditions de référence : prédiction sous 0,5 m, contacts conservés et appliqués une fois (ΔV relevés), piste sous les seuils du 3b, arrivée et reconnexion ; débit relevé par type de message.
 - Un client héberge et un autre rejoint dans deux sessions headless reliées en UDP ; le serveur dédié tient une course seul.
 - Le serveur vérifie les tours d'un client honnête au bit près et annule ceux d'un client qui falsifie ses états.
 - **Essai en jeu** (utilisateur, deux PC) : Sebring, 2 humains et 14 IA, 10 tours ; contact roue contre roue cohérent sur les deux écrans ; déconnexion puis reconnexion sans bloquer la course ; refait avec le serveur dédié et avec l'hébergement depuis le launcher.
+
+## Contact sous gigue (révision du 2026-12-21)
+
+- Le prompt 03 a trouvé `ContactsDansLaPorte(LateralInCorner)` hors de ±20 % en UDP. Le prompt 11 a montré que les rollbacks étalés répétés sont exacts (`RollbacksEtalesRepetesTests` : mêmes corrections en un ou plusieurs lots, même état final).
+- Mesure de la session principale : le même scénario en **réseau simulé**, avec d'autres graines que celle de `NetworkConditions.Reference` (100 ms, gigue 20 ms, 2 % de pertes) :
+  - contact latéral, graines 1 à 8 : ΔV B de 0,47 à 3,02 m/s (référence symétrique 1,456), impulsion A de 3 787 à 6 081 N·s (référence 5 580) ;
+  - choc arrière, graines 1 à 6 : ΔV B de 5,55 à 8,95 m/s (référence 6,97 ; +28 % pour la graine 2), interpénétration jusqu'à 303 mm (référence 4,4 mm).
+- La porte ±20 % du 3a ne tient donc que pour une graine. Le défaut vient de la sensibilité du contact asymétrique à la gigue ; il existe depuis le plan 138 et ne vient pas de l'UDP. Ce plan ne le corrige pas : le choix de conception (tampon de gigue des fantômes, résolution par le serveur, porte statistique sur N graines) revient à l'utilisateur, au plan 5.
+- En UDP, la porte vérifie ce que le transport garantit (conservation, application unique, rien de perdu) et relève les ΔV. Les cas en réseau simulé à graine fixe gardent leur porte ±20 %.
 
 ## Pré-mortem propre au plan
 

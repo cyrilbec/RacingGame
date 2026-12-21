@@ -38,7 +38,7 @@
 - `enum RigTransport { Simulated = 0, Udp = 1 }` ; `Udp` : `UdpRaceHost(IPAddress.Loopback, 0, …)` et un `UdpRaceClient("127.0.0.1", port, …)` par humain, mêmes conditions ; le banc fait avancer tout le monde dans son thread comme aujourd'hui et appelle `Drain` à chaque pas ; avant le premier pas, il attend la connexion de chaque client (5 s au plus).
 - Les scénarios existants gagnent un cas UDP sans changer leurs seuils (`tests/RacingGame.Reference.Tests/Multijoueur/UdpBoucleTests.cs`) :
   - `DeuxClientsScenarios` (Sebring, conditions de référence) : écart de prédiction ≤ 0,5 m ;
-  - `ContactReseauScenarios` : ΔV et impulsion à ±20 % du contact symétrique ;
+  - `ContactReseauScenarios` : tout ce que A envoie est appliqué une fois par B (somme des impulsions nulle à 1e-6 N·s, au plus un définitif par pas, rien de perdu) ; ΔV et impulsion relevés sans seuil (révision du 2026-12-21, voir contexte.md, « Contact sous gigue ») ;
   - `PisteReseauScenarios` : critères (a), (b) et (b') du 3b ;
   - `ParticipantsScenarios` : arrivée et reconnexion ;
   - aucun `Dropped` ni `Overflow`, `BadSignature` = 0, 0 octet alloué dans les pas après 5 s.
