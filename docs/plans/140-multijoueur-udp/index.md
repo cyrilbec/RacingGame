@@ -38,6 +38,8 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 04 : `UdpPump` démarre par `Start()` après rangement du champ `_pump` (course fatale au démarrage du client sous charge) ; banc `RealtimeBench` sans AVERT.
 - Prompt 05 : `OptionKind.Text` et six options `session.*` (multiplayer, joinCode, hostPort, connectionCode, newHostKey) ; clé de partie dans `host-key.txt` (`HostSettings.HostKey`/`SetHostKey`), `HostKeys.New()` ; `LocalAddress.Find()` dans `Race.Udp`.
 - Prompt 05 : scénario `OptionsScenarios.Multijoueur` ; `HostKeys` existe aussi dans le contrat (touches), d'où `Multiplayer.HostKeys` qualifié dans `RacingGame.Host`.
+- Prompt 06 : projet `Race.Dedicated` (`ServerConfig`, `DedicatedServer`, `DedicatedLoop`), compilé pour `linux-x64`, arrêt par `q` sur l'entrée standard ; retard abandonné 0 pas (ovale 2 IA 3 tours, Sebring 6 IA sur 60 s).
+- Prompt 06 : `NetworkFingerprints.Build` (Race.Server) partagé par l'hôte, le serveur dédié et les clients de test ; `SyntheticStage.WriteOval` ; `DriverCapabilityProbe` duplique la mesure sèche du Harness (risque de dérive). Le serveur lance la course dès le premier pas.
 
 ## Prompts
 
@@ -47,7 +49,7 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - [Prompt 11 — Rollbacks étalés répétés pendant un contact prolongé](prompt-11.md) — Fait — dépend de 03
 - [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Serveur dédié](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Serveur dédié](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — À faire — dépend de 01
 - [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08, 11
