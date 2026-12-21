@@ -63,8 +63,25 @@ public sealed class AiDriver : IDriverCommandSource
     /// <summary>Time constant of the filter on the yaw-rate error that feeds the steering damping, in seconds.</summary>
     public float YawDampingFilterSeconds { get; init; } = .04f;
     public float Pace { get; }
-    /// <summary>Style du pilote (niveau, régularité, erreurs) ; null : le pilote reste identique au bit près. Pas encore utilisé (prompt 05).</summary>
-    public DriverStyle? Style { get; init; }
+    /// <summary>Style du pilote (niveau, régularité, erreurs) ; null : le pilote reste identique au bit près. Avec un style, le rythme
+    /// change à chaque tour (<see cref="LapFactor"/>) et le tirage d'erreur a lieu à l'entrée de chaque zone de freinage.</summary>
+    public DriverStyle? Style
+    {
+        get => _style;
+        init
+        {
+            _style = value;
+            if (value is not null) FindBrakingZones();
+        }
+    }
+    private readonly DriverStyle? _style;
+    private int[] _zoneStart = [], _zoneEnd = [];
+    private float _lapFactor = 1f;
+    private bool _styleStarted, _mistakeActive;
+    private int _currentZone = -1;
+    /// <summary>Facteur de rythme du tour en cours (un sans style).</summary>
+    public float LapFactor => _lapFactor;
+    private bool IsWet => _wetGrip is not null && _wetGrip.MeanGrip < .97f;
     /// <summary>Share of the measured braking capability the speed profile asks for (one: the full capability).</summary>
     public float BrakeFraction => _brakeFraction;
     /// <summary>Coefficient per node applied to the cornering limit of the profile; null when none was given.</summary>
@@ -101,6 +118,65 @@ public sealed class AiDriver : IDriverCommandSource
         LoopsCompleted = 0;
         _wetClock = WetGripField.RefreshSeconds;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
+        if (_style is not null) StartStyle();
+    }
+
+    /// <summary>First lap factor of an attempt: the style restarts its draws and the profile is rebuilt for the factor.</summary>
+    private void StartStyle()
+    {
+        _style!.Reset();
+        _styleStarted = true;
+        _currentZone = -1;
+        _mistakeActive = false;
+        ApplyLapFactor();
+    }
+
+    private void ApplyLapFactor()
+    {
+        _lapFactor = _style!.NextLapFactor(IsWet);
+        FillProfile();
+    }
+
+    /// <summary>Rebuilds the speed profile at the pace of the current lap, from the water under the line when there is some.</summary>
+    private void FillProfile() =>
+        SpeedProfile.Fill(_target, _line, _capability, Pace * _lapFactor, SpeedScale, _wetGrip?.Grip, _wetGrip?.SpeedCap, _brakeFraction);
+
+    /// <summary>Braking zones of the base profile: from a node where the target starts to fall to the next local minimum.</summary>
+    private void FindBrakingZones()
+    {
+        DrivableCorridor corridor = _line.Corridor;
+        int count = corridor.Count;
+        const float Drop = .5f;
+        var starts = new List<int>();
+        var ends = new List<int>();
+        for (int i = 0; i < count; i++)
+        {
+            bool falling = _target[corridor.Index(i + 1)] < _target[i] - Drop;
+            bool wasFalling = _target[i] < _target[corridor.Index(i - 1)] - Drop;
+            if (!falling || wasFalling) continue;
+            int end = i;
+            for (int step = 1; step < count; step++)
+            {
+                int j = corridor.Index(i + step);
+                end = j;
+                if (_target[corridor.Index(j + 1)] >= _target[j]) break;
+            }
+            starts.Add(i);
+            ends.Add(end);
+        }
+        _zoneStart = [.. starts];
+        _zoneEnd = [.. ends];
+    }
+
+    /// <summary>Zone of braking that holds a node, or -1.</summary>
+    private int ZoneOf(int node)
+    {
+        for (int z = 0; z < _zoneStart.Length; z++)
+        {
+            int start = _zoneStart[z], end = _zoneEnd[z];
+            if (start <= end ? node >= start && node <= end : node >= start || node <= end) return z;
+        }
+        return -1;
     }
 
     public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
@@ -110,6 +186,7 @@ public sealed class AiDriver : IDriverCommandSource
         DrivableCorridor corridor = _line.Corridor;
         IReadOnlyList<Vector2> line = _line.Points;
         float dt = step.DeltaSeconds;
+        if (_style is not null && !_styleStarted) StartStyle();
         if (_wetGrip is not null) RefreshWetProfile(dt);
         Vector2 point = new(body.PositionMeters.X, body.PositionMeters.Y);
         float speed = body.LinearVelocityMps.Length();
@@ -123,6 +200,7 @@ public sealed class AiDriver : IDriverCommandSource
             _placed = true;
         }
         // Advance along the ordered line: a global nearest-point search could jump to another stretch of a tight circuit.
+        int loopsBefore = LoopsCompleted;
         while (true)
         {
             int next = corridor.Index(_index + 1);
@@ -130,6 +208,7 @@ public sealed class AiDriver : IDriverCommandSource
             _index = next;
             if (_index == 0 && corridor.IsLoop) LoopsCompleted++;
         }
+        if (_style is not null && LoopsCompleted != loopsBefore) ApplyLapFactor();
 
         Vector3 forward = Vector3.Transform(Vector3.UnitX, body.Orientation);
         Vector2 heading = Vector2.Normalize(new(forward.X, forward.Y));
@@ -162,6 +241,21 @@ public sealed class AiDriver : IDriverCommandSource
 
         float preview = s + 1f + speed * .1f / corridor.SpacingMeters;
         float targetSpeed = Interpolate(_target, preview), nextSpeed = Interpolate(_target, preview + 1f);
+        if (_style is not null)
+        {
+            // A mistake is drawn once, on entering a braking zone, and holds until its end: the target read there is too high.
+            int zone = ZoneOf(corridor.Index((int)MathF.Floor(preview)));
+            if (zone != _currentZone)
+            {
+                _currentZone = zone;
+                _mistakeActive = zone >= 0 && _style.NextMistake();
+            }
+            if (_mistakeActive)
+            {
+                targetSpeed *= 1f + DriverStyle.MistakeOvershoot;
+                nextSpeed *= 1f + DriverStyle.MistakeOvershoot;
+            }
+        }
         if (UpdateRecovery(dt, observation.ForwardSpeedMps, speed, targetSpeed, headingError, observation.EngineRpm, out DriverInputs recovery))
         {
             TargetSpeedMps = targetSpeed;
@@ -272,7 +366,7 @@ public sealed class AiDriver : IDriverCommandSource
         if (_wetClock < WetGripField.RefreshSeconds) return;
         _wetClock = 0f;
         _wetGrip!.Refresh();
-        SpeedProfile.Fill(_target, _line, _capability, Pace, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap, _brakeFraction);
+        SpeedProfile.Fill(_target, _line, _capability, Pace * _lapFactor, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap, _brakeFraction);
     }
 
     /// <summary>
