@@ -88,6 +88,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
         _opponentSolvers[_opponentCount] = solver;
         _opponentStepSources[_opponentCount] = solver as IVehicleStepSource;
         _opponentSources[_opponentCount] = driver;
+        if (_trackWater is not null) driver.BindTrackState(_trackWater);
         _opponentSpawns[_opponentCount] = spawn;
         ScheduleIfNewMode(solver, _opponentCount);
         _opponentCount++;
@@ -106,6 +107,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
     {
         _trackWater = water;
         _trackRubber = rubber;
+        for (int i = 0; i < _opponentCount; i++) _opponentSources[i].BindTrackState(water);
         RefreshClusterGeometry();
     }
 

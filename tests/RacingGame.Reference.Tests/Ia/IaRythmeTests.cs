@@ -63,6 +63,19 @@ public sealed class IaRythmeTests
         Assert.InRange(best[1] / best[2] - 1, AiLevel.GapOf(80) - .005, AiLevel.GapOf(80) + .005);
     }
 
+    [Fact(DisplayName = "IA rythme S8 : sous la pluie, l'IA liée à l'eau ne perd pas son relais et tourne à plus de 1,02 × le sec")]
+    public void Pluie()
+    {
+        IaRythmeScenarios s = Scenarios.Value;
+        StintRun[] runs = new StintRun[2];
+        Parallel.For(0, 2, i => runs[i] = i == 0 ? s.Stint(DriverPersonality.Neutral, 0, 100, 1, 2) : s.WetStint(DriverPersonality.Neutral, 0, 100, 1, 3));
+        Assert.False(runs[0].Lost, $"sec : {Describe(runs[0])}");
+        Assert.False(runs[1].Lost, $"pluie : {Describe(runs[1])}");
+        double dry = runs[0].LapSeconds.Min(), wet = runs[1].LapSeconds.Min();
+        Console.WriteLine($"IA S8 : sec {dry:F3} s ; pluie {wet:F3} s ({wet / dry:F4} x) ; {Describe(runs[1])}");
+        Assert.True(wet > 1.02 * dry, $"pluie {wet:F3} s <= 1,02 x sec {dry:F3} s");
+    }
+
     [Fact(DisplayName = "IA rythme S4 : dix tours au niveau 100 avec 3 % d'erreurs, sans relais perdu")]
     public void DixTours()
     {

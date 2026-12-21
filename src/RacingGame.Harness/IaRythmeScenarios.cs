@@ -1,6 +1,8 @@
 using RacingGame.AI;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
 using RacingGame.Session;
 
 namespace RacingGame.Harness;
@@ -52,6 +54,18 @@ public sealed class IaRythmeScenarios
     public StintRun Stint(DriverPersonality personality, int slot, int level, int warmupLaps, int laps, ulong seed = 1) =>
         LapSimulation.RunStint(_stage, in _specs, CreateDriver(new DriverStyle(personality, level, seed, slot)), warmupLaps, laps,
             new LapRunOptions { OpponentModel = true });
+
+    /// <summary>S8 : relais sous une pluie constante de <paramref name="millimetersPerHour"/> mm/h, avec le modèle des adversaires et un pilote
+    /// <c>BindsWetGrip</c> dont l'eau est liée par <see cref="IDriverCommandSource.BindTrackState"/>, comme le fait le monde de la course.</summary>
+    public StintRun WetStint(DriverPersonality personality, int slot, int level, int warmupLaps, int laps, float millimetersPerHour = 50f, ulong seed = 1)
+    {
+        StageSetup wet = _stage.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, millimetersPerHour, 0, 1), InitialTrackWater.FromWeather, null);
+        TrackWaterState water = wet.CreateWater()!;
+        AiDriver driver = new(in _specs, _line.LineOn(wet, in _specs), _line.Capability, _line.Pace, _line.SpeedScale, brakeFraction: SpeedProfile.RobustBrakeFraction)
+        { Style = new DriverStyle(personality, level, seed, slot), BindsWetGrip = true };
+        driver.BindTrackState(water);
+        return LapSimulation.RunStint(wet, in _specs, driver, warmupLaps, laps, new LapRunOptions { OpponentModel = true }, water: water);
+    }
 
     /// <summary>Octets alloués par <c>AiDriver.GetCommand</c> pendant <paramref name="seconds"/> s simulées, après <paramref name="warmupLaps"/> tour d'échauffement.</summary>
     public long MeasureGetCommandAllocations(DriverPersonality personality, int slot, int level, int warmupLaps, float seconds)

@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 
 namespace RacingGame.AI;
@@ -23,7 +24,7 @@ public sealed class AiDriver : IDriverCommandSource
     private bool _hasWheel;
     private float _stuckSeconds, _recoverySeconds;
     private bool _recovering;
-    private readonly WetGripField? _wetGrip;
+    private WetGripField? _wetGrip;
     private float _wetClock = WetGripField.RefreshSeconds;
     private readonly float _brakeFraction;
 
@@ -88,6 +89,14 @@ public sealed class AiDriver : IDriverCommandSource
     public IReadOnlyList<float>? SpeedScale { get; }
     public RacingLine Line => _line;
     public bool ReadsSharedTrackState => _wetGrip is not null;
+    /// <summary>Vrai : à <see cref="BindTrackState"/>, avec une eau non nulle, le pilote crée son propre champ d'adhérence mouillée (s'il n'en a pas) et
+    /// ralentit sous la pluie. Faux (défaut) : le pilote ignore l'eau et reste identique au bit près.</summary>
+    public bool BindsWetGrip { get; init; }
+
+    public void BindTrackState(TrackWaterState? water)
+    {
+        if (BindsWetGrip && water is not null && _wetGrip is null) _wetGrip = new WetGripField(_line, water, in _specs);
+    }
     /// <summary>Heading error of the last command (desired minus actual yaw), in radians; a large value means the car is spinning.</summary>
     public float HeadingErrorRad { get; private set; }
     /// <summary>Yaw rate minus the one the path asks for at the last command, in rad/s: the car rotates more or less than the line.</summary>

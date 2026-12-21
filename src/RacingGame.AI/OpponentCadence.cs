@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 
 namespace RacingGame.AI;
@@ -47,6 +48,8 @@ internal sealed class OpponentCadenceSource(IDriverCommandSource inner, Opponent
     public bool UsesTarmacAssist => inner.UsesTarmacAssist;
     public bool ReadsSharedTrackState => inner.ReadsSharedTrackState;
     public float SteeringLockExcessRadians => inner.SteeringLockExcessRadians;
+
+    public void BindTrackState(TrackWaterState? water) => inner.BindTrackState(water);
 
     public void Reset() { cadence.Reset(); _last = default; inner.Reset(); }
 

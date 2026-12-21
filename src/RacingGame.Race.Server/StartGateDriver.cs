@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 
 namespace RacingGame.Race.Server;
@@ -11,6 +12,8 @@ public sealed class StartGateDriver(IDriverCommandSource inner, RaceStartGate ga
     public bool ReadsSharedTrackState => inner.ReadsSharedTrackState;
 
     public float SteeringLockExcessRadians => inner.SteeringLockExcessRadians;
+
+    public void BindTrackState(TrackWaterState? water) => inner.BindTrackState(water);
 
     public void Reset() => inner.Reset();
 
