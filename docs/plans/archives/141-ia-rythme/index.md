@@ -51,6 +51,7 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - Prompt 08 : `session.aiLevel` (launcher, 0 à 100, 80 par défaut, visible si adversaires > 0 et hors « rejoindre ») vers `HostOptions.AiLevel` ; clés `aiLevel`, `aiSeed`, `aiCache` de `server.json` passées à `AiRoster` et `AiLineSource` par `DedicatedServer.Create`. `AiRoster` pose désormais `BindsWetGrip = true` (écart du prompt 06 corrigé).
 - Prompt 09 : revue : corrigés avec tests (`AiLineSource` signale tout fichier de contenu refusé et transforme une `IOException` d'empreinte en avertissement et repli ; le style lit l'eau au Reset). Eau des IA via `SessionComposer`, `ConfigureTrack` et `AiRoster`, et freinage robuste partout, couverts par `AiRosterTests`, `StyleMouilleTests` et `LearnedLineTests`.
 - Prompt 09 : reference (`HebergerRejoindre`, `EnvoiReplay`, `CourseConforme`, `HoteReference`, `Determinisme`) 22/22, e2e 1/1, `IaRythme` 7/7. Ouverts : `LineOptimizer` et la théorie d'`OptimalLapSearch` gardent un freinage à 1 (sans effet sur la ligne livrée) ; l'écriture du cache n'est pas atomique entre processus (lecture partielle, donc recalcul).
+- Prompt 10 : reference 240/242 (2 ignorés préexistants, 951 s), e2e 56/61 (5 ignorés), unit,architecture sans échec ; banc `RealtimeAdversaire` 16/16 et `RealtimeBench` 21/21 sans `AVERT` ; docs mises à jour, plan archivé.
 
 ## Prompts
 
@@ -63,4 +64,4 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - [Prompt 07 — Pluie : eau liée aux pilotes des adversaires](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Options : niveau des IA dans le launcher et le serveur dédié](prompt-08.md) — Fait — dépend de 06
 - [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 07, 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09
