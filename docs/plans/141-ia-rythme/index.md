@@ -46,6 +46,8 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - Prompt 05 (T_ref 151,127 s) : S1 max 1,0072 ; S2 étalement 0,720 % ; S3 T50 158,821 s, T80 153,996 s, T100 151,209 s (écarts 5,03 % et 1,84 %) ; S4 10 tours sans perte (3 hors limites) ; S5 identiques ; S6 0 octet. `IaRythme` 6/6.
 - Prompt 06 : `AiLineSource` (contenu, cache, repli 0,6 × `LineOptimizer` à 0,9) et `AiRoster` dans `Race.Server`, branchés dans `GameHost.AiOpponentFactory` (sans `OpponentCapability`) et `DedicatedServer.Create` ; options `HostOptions.AiLevel` (80) et `AiLineCacheDirectory`. S9 `LesIaRoulent` et S10 `AiLineSourceTests` verts (repli ovale environ 1,7 s) ; `Race.Tests` référence désormais `RacingGame.Harness`.
 - Prompt 06 : les tests multijoueur (`HebergerRejoindre`, `EnvoiReplay`) et `OptionsScenarios` roulent maintenant avec de vraies IA locales : paliers reference et e2e à revérifier à la revue.
+- Prompt 07 : `IDriverCommandSource.BindTrackState(TrackWaterState?)` (méthode par défaut) appelée par `CarWorld.ConfigureTrack` et `Add` ; `StartGateDriver` et `OpponentCadenceSource` la transmettent ; `AiDriver.BindsWetGrip` crée le `WetGripField` au premier bind avec eau. S8 : sec 151,209 s, pluie 50 mm/h 266,120 s (×1,760), sans perte ; `IaRythme` 7/7.
+- Prompt 07 : non vérifié : `AiRoster` ne pose pas encore `BindsWetGrip = true`, et aucune course à plusieurs IA mouillées via `ConfigureTrack` n'est testée : à traiter par la revue (prompt 09) et l'essai en jeu sous la pluie.
 
 ## Prompts
 
@@ -55,7 +57,7 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - [Prompt 04 — Scénarios du rythme et squelette du style](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Style branché dans `AiDriver` : niveau, régularité, erreurs](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Résolution des lignes, grille d'IA, IA branchées dans le jeu et le serveur dédié](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Pluie : eau liée aux pilotes des adversaires](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 07 — Pluie : eau liée aux pilotes des adversaires](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Options : niveau des IA dans le launcher et le serveur dédié](prompt-08.md) — À faire — dépend de 06
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 07, 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
