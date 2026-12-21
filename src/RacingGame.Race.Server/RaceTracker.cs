@@ -28,7 +28,11 @@ internal sealed class RaceTracker
     private readonly Vector2[] _pose = new Vector2[Max], _startPose = new Vector2[Max];
     private readonly float[] _speed = new float[Max], _offRoad = new float[Max];
     private readonly int[] _slowSteps = new int[Max], _offSteps = new int[Max];
-    private readonly bool[] _falseStart = new bool[Max];
+    private readonly bool[] _falseStart = new bool[Max], _removed = new bool[Max];
+    // Participants dont les tours sont vérifiés (contrat-participants.md, section 5) : tiers du tour observés, tour souillé par une téléportation, tour de progression atteint.
+    private readonly bool[] _verified = new bool[Max], _voided = new bool[Max];
+    private readonly byte[] _thirds = new byte[Max];
+    private readonly int[] _cursor = new int[Max];
     internal const float FalseStartMeters = 0.5f, OffRoadThreshold = 0.999f, SlowMps = 8f, YellowMeters = 300f, BlueMinMeters = 30f;
     internal const int PenaltyMsPerOffence = 5000, WarningsPerPenalty = 3;
     private int _rankCount;
@@ -51,6 +55,11 @@ internal sealed class RaceTracker
     public int Rank(int position) => _rank[position];
 
     public bool IsActive(int participant) => _active[participant];
+
+    /// <summary>Participant déconnecté : il garde sa progression, mais ne compte plus ni pour les drapeaux, ni pour la fin de course, ni pour les règles.</summary>
+    public bool IsRemoved(int participant) => _removed[participant];
+
+    public void SetRemoved(int participant, bool removed) => _removed[participant] = removed;
 
     public bool IsFinished(int participant) => _finished[participant];
 
@@ -78,6 +87,11 @@ internal sealed class RaceTracker
         Array.Clear(_slowSteps);
         Array.Clear(_offSteps);
         Array.Clear(_falseStart);
+        Array.Clear(_removed);
+        Array.Clear(_verified);
+        Array.Clear(_voided);
+        Array.Clear(_thirds);
+        Array.Clear(_cursor);
         Array.Fill(_finishStep, -1L);
         Array.Fill(_marks, -1L);
         FinishedCount = 0;
@@ -103,7 +117,18 @@ internal sealed class RaceTracker
         }
         else _progress[participant] += WrapHalf(s - _station[participant]);
         _station[participant] = s;
+        if (_verified[participant])
+        {
+            double fraction = (_progress[participant] - _cursor[participant] * _length) / _length;
+            if (fraction >= 0 && fraction < 1) _thirds[participant] |= (byte)(1 << (int)(fraction * 3));
+        }
     }
+
+    /// <summary>Les tours du participant ne comptent que s'il a été observé dans chacun des trois tiers du tour et sans téléportation.</summary>
+    public void SetVerified(int participant) => _verified[participant] = true;
+
+    /// <summary>Le tour en cours du participant ne comptera pas.</summary>
+    public void VoidLap(int participant) => _voided[participant] = true;
 
     /// <summary>Enregistre les repères atteints par le participant.</summary>
     public void UpdateMarks(int participant, long relativeStep)
@@ -125,6 +150,18 @@ internal sealed class RaceTracker
         double p = _progress[participant];
         if (p < 0) return -1;
         int count = (int)Math.Floor(p / _length);
+        if (_verified[participant])
+        {
+            int cursor = _cursor[participant];
+            if (count <= cursor) return -1;
+            bool valid = _thirds[participant] == 7 && !_voided[participant];
+            _cursor[participant] = count;
+            _thirds[participant] = 0;
+            _voided[participant] = false;
+            if (!valid) return -1;
+            _laps[participant] += count - cursor;
+            return _laps[participant];
+        }
         if (count <= _laps[participant]) return -1;
         _laps[participant] = count;
         return count;
@@ -143,7 +180,7 @@ internal sealed class RaceTracker
         get
         {
             int n = 0;
-            for (int i = 0; i < Max; i++) if (_active[i]) n++;
+            for (int i = 0; i < Max; i++) if (_active[i] && !_removed[i]) n++;
             return n;
         }
     }
@@ -164,6 +201,9 @@ internal sealed class RaceTracker
         _penaltyMs[participant] += PenaltyMsPerOffence;
         return true;
     }
+
+    /// <summary>Le participant n'aura pas de pénalité de départ anticipé (il arrive en cours de course).</summary>
+    public void ExemptFalseStart(int participant) => _falseStart[participant] = true;
 
     /// <summary>Limites de piste : compte les pas hors piste ; au retour sur la piste, rend le total d'avertissements si la sortie a duré au moins <paramref name="minSteps"/> pas, sinon 0.</summary>
     public int UpdateLimits(int participant, int minSteps)
@@ -194,7 +234,7 @@ internal sealed class RaceTracker
         int slow = 2 * _hz;
         for (int j = 1; j < Max; j++)
         {
-            if (!_active[j] || _finished[j]) continue;
+            if (!_active[j] || _finished[j] || _removed[j]) continue;
             if ((flags & (byte)RaceFlags.Yellow) == 0 && _slowSteps[j] >= slow)
             {
                 double ahead = WrapPos(_station[j] - me);

@@ -18,6 +18,14 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
     /// <summary>États et contacts de la session retenus avant la synchronisation.</summary>
     public long Held { get; private set; }
 
+    /// <summary>La session recommence ses pas locaux (reconnexion) : l'horloge se resynchronise.</summary>
+    public void Restart()
+    {
+        Sync.Reset();
+        _localStep = 0;
+        _lastPingStep = 0;
+    }
+
     private long Shift => Sync.StepOffset;
 
     private MessageHeader Out(MessageHeader h) => h with { EmitStep = h.EmitStep + Shift };
@@ -38,6 +46,11 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
         inner.Post(in copy);
     }
     public void Post(in StandingsMessage message) => inner.Post(in message);
+    public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        PayloadMessage copy = message with { Header = Out(message.Header), Step = message.Step + Shift };
+        inner.Post(in copy, payload);
+    }
     public void Post(in ClockMessage message) => inner.Post(in message);
 
     public void Post(in CarStateMessage message)
@@ -93,10 +106,16 @@ public sealed class ClockedConnection(IRaceConnection inner, ClockSync sync) : I
     }
     public void OnRaceEvent(in RaceEventMessage message)
     {
-        RaceEventMessage copy = message with { Header = In(message.Header) };
+        // Le pas de fin d'une voiture sans contact est un pas du serveur : la session le lit en pas locaux.
+        RaceEventMessage copy = message with { Header = In(message.Header), Value = message.Kind == RaceEventKind.Ghosted ? (int)(message.Value - Shift) : message.Value };
         _sink!.OnRaceEvent(in copy);
     }
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        PayloadMessage copy = message with { Header = In(message.Header), Step = message.Step - Shift };
+        _sink!.OnPayload(in copy, payload);
+    }
 
     public void OnClock(in ClockMessage message)
     {

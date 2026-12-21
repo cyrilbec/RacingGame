@@ -7,9 +7,9 @@ namespace RacingGame.Physics.Track;
 /// </summary>
 public sealed class RubberDepositJournal(int capacity)
 {
-    internal enum EntryKind : byte { Wheel, Debris, Throw }
+    public enum EntryKind : byte { Wheel, Debris, Throw }
 
-    internal struct Entry
+    public struct Entry
     {
         public EntryKind Kind;
         public bool Wet;
@@ -24,7 +24,20 @@ public sealed class RubberDepositJournal(int capacity)
     /// <summary>Entries that did not fit since construction.</summary>
     public long Overflow { get; private set; }
 
-    internal ref readonly Entry this[int index] => ref _entries[index];
+    public ref readonly Entry this[int index] => ref _entries[index];
+
+    /// <summary>Adds a copy of <paramref name="entry"/> (counted in <see cref="Overflow"/> and dropped when full).</summary>
+    public void Add(in Entry entry)
+    {
+        if (!Reserve()) return;
+        _entries[Count++] = entry;
+    }
+
+    /// <summary>Adds the entries of this journal, in order, at the end of <paramref name="target"/>, without emptying this one.</summary>
+    public void AppendTo(RubberDepositJournal target)
+    {
+        for (int i = 0; i < Count; i++) target.Add(in _entries[i]);
+    }
 
     public void AddWheel(float station, float offset, float lateralSlipSign, float slidingPowerW, float normalLoadN, float distanceRolledM,
         float dt, float contactWidthMeters, bool wet)

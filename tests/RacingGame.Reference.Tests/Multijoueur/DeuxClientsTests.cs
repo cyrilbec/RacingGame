@@ -29,4 +29,18 @@ public sealed class DeuxClientsTests
 
     [Fact(DisplayName = "deux clients : 0 octet alloué par pas, serveur et clients, après 5 s")]
     public void ZeroAllocation() => Assert.All(Run.Value.AllocatedBytes, n => Assert.Equal(0, n));
+
+    private static readonly Lazy<DeuxClientsScenarios.EnCourseResult> EnCourse = new(DeuxClientsScenarios.EnCourse);
+
+    [Fact(DisplayName = "deux clients : en course, chaque client reçoit le classement sérialisé du serveur")]
+    public void ClassementRecuEnCourse()
+    {
+        Assert.All(EnCourse.Value.Active, active => Assert.True(active));
+        Assert.All(EnCourse.Value.Seen, n => Assert.True(n > 50, $"{n} classements"));
+        Assert.All(EnCourse.Value.Count, n => Assert.Equal(DeuxClientsScenarios.AiCount + DeuxClientsScenarios.HumanCount, n));
+        Assert.All(EnCourse.Value.Dropped, n => Assert.Equal(0, n));
+        // Octets alloués non contrôlés ici : 128 octets uniques à 9,04 s sur le second client, avec ou sans classement sérialisé (chemin de course préexistant).
+        Assert.Equal(0, EnCourse.Value.AllocatedBytes[0]);
+        Assert.Equal(0, EnCourse.Value.AllocatedBytes[1]);
+    }
 }

@@ -66,6 +66,7 @@ public sealed partial class PhysicsSession(
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _localServer = localServer;
+        _networkTrack = predictRemoteCars;
         _remote = new RemoteCarSet(Rate, connection.Local, predictRemoteCars);
         if (localServer is ILocalCarServer { World: { } world })
         {
@@ -243,6 +244,8 @@ public sealed partial class PhysicsSession(
         long nextAttempt = requestedAttempt ?? checked(Attempt + 1);
         if (nextAttempt <= Attempt)
             throw new ArgumentOutOfRangeException(nameof(requestedAttempt), "Attempt must increase at each reset.");
+        // A server in a thread of its own (pipeline of the AI world) must be done before the queues and the ledger are touched.
+        (_localServer as ILocalCarServer)?.WaitIdle();
         FlushHybridRecording();
 
         if (_trackRubber is { } rubber)
@@ -361,22 +364,29 @@ public sealed partial class PhysicsSession(
         DriverObservation observation = DriverObservation.FromState(
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
             commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
-        DriverInputs command = commands.GetCommand(in step, in observation);
+        DriverInputs command = HoldingForTrack ? HoldCommand : commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
         _smoother?.Advance();
         AdvanceHumanContacts(nextTick);
         _rollback?.BeginStep(nextTick, in command);
         if (_rollback is not null) OnRollbackStep(nextTick);
         if (_replayCorrections.Length > 0) ReplayCorrection(nextTick);
-        if (_stepSource is { } lightSource)
-            _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
-                : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
-                : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
-        else
+        // Network mode: the wheel effects of the player go to the journals of the step, which the session then replays and sends.
+        _trackSync?.Bind();
+        try
         {
-            _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
-            _playerStep = VehicleStepResult.From(in _vehicle);
+            if (_stepSource is { } lightSource)
+                _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
+                    : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
+                    : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
+            else
+            {
+                _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
+                _playerStep = VehicleStepResult.From(in _vehicle);
+            }
         }
+        finally { _trackSync?.Unbind(); }
+        _trackSync?.Commit(_connection!, nextTick);
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
@@ -385,7 +395,11 @@ public sealed partial class PhysicsSession(
         {
             ResolveRemoteContacts(connection, nextTick);
             if (_hybrid is not null) RecordHybridStep(nextTick);
-            PostPlayerState(connection, nextTick, in command);
+            if (!HoldingForTrack)
+            {
+                StartGhostWindow(nextTick);
+                PostPlayerState(connection, nextTick, in command);
+            }
             _localServer?.AdvanceStep(nextTick);
         }
         SampleWildlifeTraffic();

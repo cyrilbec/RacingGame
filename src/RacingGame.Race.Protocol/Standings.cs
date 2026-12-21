@@ -44,6 +44,75 @@ public sealed class StandingsTable
     public long ChequeredStep = -1;
     public StandingsEntries Entries;
 
+    /// <summary>En-tête sérialisé : phase, feux, drapeaux (1 octet chacun), tours (2), nombre d'entrées (1), pas et pas du damier (8 chacun).</summary>
+    public const int HeaderBytes = 3 + 2 + 1 + 8 + 8;
+
+    /// <summary>Entrée sérialisée, champs dans l'ordre de déclaration.</summary>
+    public const int EntryBytes = 1 + 1 + 2 + 1 + 1 + 2 + 4 + 2 + 4 + 4 + 4;
+
+    /// <summary>Taille d'une table pleine (32 entrées) sérialisée ; une table de <see cref="Count"/> entrées en prend <see cref="HeaderBytes"/> + <see cref="Count"/> × <see cref="EntryBytes"/>.</summary>
+    public const int SerializedBytes = HeaderBytes + ParticipantId.MaxParticipants * EntryBytes;
+
+    /// <summary>Octets de cette table une fois sérialisée.</summary>
+    public int SerializedLength => HeaderBytes + Math.Min((int)Count, ParticipantId.MaxParticipants) * EntryBytes;
+
+    public void Write(ref PayloadWriter writer)
+    {
+        int count = Math.Min((int)Count, ParticipantId.MaxParticipants);
+        writer.WriteByte((byte)Phase);
+        writer.WriteByte(LightsOn);
+        writer.WriteByte(LocalFlags);
+        writer.WriteInt16(TotalLaps);
+        writer.WriteByte((byte)count);
+        writer.WriteInt64(Step);
+        writer.WriteInt64(ChequeredStep);
+        ReadOnlySpan<StandingsEntry> entries = Entries;
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly StandingsEntry e = ref entries[i];
+            writer.WriteByte(e.Participant);
+            writer.WriteByte(e.Position);
+            writer.WriteInt16(e.LapsCompleted);
+            writer.WriteByte(e.Finished);
+            writer.WriteByte(e.Warnings);
+            writer.WriteInt16(e.GapAheadLaps);
+            writer.WriteInt32(e.GapAheadMs);
+            writer.WriteInt16(e.GapLeaderLaps);
+            writer.WriteInt32(e.GapLeaderMs);
+            writer.WriteInt32(e.PenaltyMs);
+            writer.WriteSingle(e.LapProgress01);
+        }
+    }
+
+    /// <summary>Relit une table écrite par <see cref="Write"/> dans cette instance (les entrées au-delà de <see cref="Count"/> sont remises à zéro).</summary>
+    public void Read(ref PayloadReader reader)
+    {
+        Phase = (RacePhase)reader.ReadByte();
+        LightsOn = reader.ReadByte();
+        LocalFlags = reader.ReadByte();
+        TotalLaps = reader.ReadInt16();
+        Count = Math.Min(reader.ReadByte(), (byte)ParticipantId.MaxParticipants);
+        Step = reader.ReadInt64();
+        ChequeredStep = reader.ReadInt64();
+        Entries = default;
+        Span<StandingsEntry> entries = Entries;
+        for (int i = 0; i < Count; i++)
+        {
+            ref StandingsEntry e = ref entries[i];
+            e.Participant = reader.ReadByte();
+            e.Position = reader.ReadByte();
+            e.LapsCompleted = reader.ReadInt16();
+            e.Finished = reader.ReadByte();
+            e.Warnings = reader.ReadByte();
+            e.GapAheadLaps = reader.ReadInt16();
+            e.GapAheadMs = reader.ReadInt32();
+            e.GapLeaderLaps = reader.ReadInt16();
+            e.GapLeaderMs = reader.ReadInt32();
+            e.PenaltyMs = reader.ReadInt32();
+            e.LapProgress01 = reader.ReadSingle();
+        }
+    }
+
     public void Clear()
     {
         Phase = RacePhase.Free;

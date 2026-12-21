@@ -75,6 +75,12 @@ public sealed class RaceDirector
     /// <summary>Progression cumulée du participant en mètres (0 en partie libre ou s'il n'a pas été observé).</summary>
     public double ProgressOf(int participant) => _tracker?.Progress(participant) ?? 0;
 
+    /// <summary>Avertissements cumulés du participant.</summary>
+    public int WarningsOf(int participant) => _tracker?.Warnings(participant) ?? 0;
+
+    /// <summary>Pénalité cumulée du participant, en ms.</summary>
+    public int PenaltyMsOf(int participant) => _tracker?.PenaltyMs(participant) ?? 0;
+
     /// <summary>Tours finis du participant.</summary>
     public int LapsOf(int participant) => _tracker?.Laps(participant) ?? 0;
 
@@ -83,6 +89,21 @@ public sealed class RaceDirector
 
     /// <summary>Pénalité en ms, comptée dans le classement final.</summary>
     public void AddPenaltyMs(int participant, int ms) => _tracker?.AddPenaltyMs(participant, ms);
+
+    /// <summary>Les tours du participant sont vérifiés : un tour ne compte que s'il a été observé dans chacun des trois tiers et sans téléportation.</summary>
+    public void Verify(int participant)
+    {
+        if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.SetVerified(participant);
+    }
+
+    /// <summary>Le tour en cours du participant ne comptera pas (téléportation).</summary>
+    public void VoidLap(int participant)
+    {
+        if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.VoidLap(participant);
+    }
+
+    /// <summary>Phase de pénalité : la course est lancée.</summary>
+    public bool IsRacing => _phase is RacePhase.Racing or RacePhase.Finishing;
 
     /// <summary>Tours de la course ; 0 = partie libre.</summary>
     public int Laps { get; }
@@ -107,12 +128,32 @@ public sealed class RaceDirector
     public bool Started => _started;
 
     /// <summary>Registers a participant and announces it, emitted at <paramref name="step"/>. The announcement carries <c>Value = 1</c> for a human.</summary>
-    public void Join(IRaceConnection server, ParticipantId id, long step, bool human = false)
+    public void Join(IRaceConnection server, ParticipantId id, long step, bool human = false, bool late = false)
     {
         if (_participants >= ParticipantId.MaxParticipants - 1) throw new InvalidOperationException("Too many participants.");
         _participants++;
+        // Arrived during the race: no false start, laps counted from its own start (the tracker starts its progress at its first pose).
+        if (late) _tracker?.ExemptFalseStart(id.Value);
         server.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), RaceEventKind.Joined, id, human ? 1 : 0));
     }
+
+    /// <summary>
+    /// A human left (silence or exclusion): it keeps its progress, but the flags, the rules and the end of the race ignore it. Nothing is posted:
+    /// the server announces <c>Left</c> itself.
+    /// </summary>
+    public void Remove(int participant)
+    {
+        if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.SetRemoved(participant, true);
+    }
+
+    /// <summary>A removed participant is back (reconnection by token): same identifier, progress kept.</summary>
+    public void Restore(int participant)
+    {
+        if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.SetRemoved(participant, false);
+    }
+
+    /// <summary>True for a participant removed by <see cref="Remove"/> and not restored.</summary>
+    public bool IsRemoved(int participant) => (uint)participant < ParticipantId.MaxParticipants && _tracker?.IsRemoved(participant) == true;
 
     /// <summary>Announces the start at the first step after a <see cref="Reset"/>, then drives the phases of a race.</summary>
     public void OnStep(IRaceConnection server, long step)
@@ -155,7 +196,7 @@ public sealed class RaceDirector
         RaceTracker t = _tracker!;
         for (int i = 0; i < ParticipantId.MaxParticipants; i++)
         {
-            if (!t.IsActive(i) || !t.CheckFalseStart(i)) continue;
+            if (!t.IsActive(i) || t.IsRemoved(i) || !t.CheckFalseStart(i)) continue;
             Emit(server, step, RaceEventKind.FalseStart, new ParticipantId((byte)i), t.PenaltyMs(i));
         }
     }
@@ -165,7 +206,7 @@ public sealed class RaceDirector
         RaceTracker t = _tracker!;
         for (int i = 0; i < ParticipantId.MaxParticipants; i++)
         {
-            if (!t.IsActive(i) || t.IsFinished(i)) continue;
+            if (!t.IsActive(i) || t.IsFinished(i) || t.IsRemoved(i)) continue;
             t.UpdateMarks(i, s);
             t.UpdateSlow(i);
             int warnings = t.UpdateLimits(i, _minOffSteps);
@@ -202,10 +243,21 @@ public sealed class RaceDirector
         }
     }
 
+    /// <summary>Mode réseau : le classement part sérialisé (<see cref="PayloadKind.Standings"/>) au lieu d'un créneau du pool.</summary>
+    public bool SerializeStandings { get; set; }
+
+    private StandingsTable? _scratch;
+    private readonly byte[] _payload = new byte[StandingsTable.SerializedBytes];
+
     private void PostStandings(IRaceConnection server, long step, long s)
     {
         if (!_changed && s % _standingsPeriod != 0) return;
         RaceTracker t = _tracker!;
+        if (SerializeStandings)
+        {
+            PostSerializedStandings(server, step, s, t);
+            return;
+        }
         _standings ??= new StandingsPool(server.LatencySteps / _standingsPeriod + 8);
         int slot = _standings.Rent();
         if (slot < 0) return;
@@ -222,6 +274,30 @@ public sealed class RaceDirector
         long dropped = server.Dropped;
         server.Post(new StandingsMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), step, slot));
         if (server.Dropped != dropped) _standings.Return(slot);
+    }
+
+    /// <summary>Sends the current standings to the connection <paramref name="to"/> alone (a participant who arrives during the race); nothing in a free game.</summary>
+    public void SendStandings(IRaceConnection server, long step, ParticipantId to)
+    {
+        if (_tracker is null) return;
+        PostSerializedStandings(server, step, step - _origin, _tracker, to);
+    }
+
+    private void PostSerializedStandings(IRaceConnection server, long step, long s, RaceTracker t, ParticipantId? to = null)
+    {
+        StandingsTable table = _scratch ??= new StandingsTable();
+        bool racing = _phase is RacePhase.Racing or RacePhase.Finishing or RacePhase.Finished;
+        t.Sort(racing, _phase == RacePhase.Finished);
+        t.Fill(table);
+        table.Phase = _phase;
+        table.LightsOn = (byte)_lightsOn;
+        table.LocalFlags = FlagsAt(t, s);
+        table.TotalLaps = (short)Laps;
+        table.Step = step;
+        table.ChequeredStep = _chequeredAbsolute;
+        PayloadWriter writer = new(_payload);
+        table.Write(ref writer);
+        server.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, to ?? ParticipantId.Broadcast, step, 0, 0), PayloadKind.Standings, step, writer.Position), writer.Written);
     }
 
     // Drapeaux du joueur à ce pas : vert pendant 3 s après le départ, jaune, bleu, damier jusqu'à son arrivée (le pas d'arrivée compris).

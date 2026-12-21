@@ -115,7 +115,7 @@ public sealed partial class PhysicsSession
     {
         if (_connection is not { } connection || _remote is not { } remote || message.Target != connection.Local || solver is not VehicleSimulator player) return;
         int slot = remote.SlotOf(message.Resolver);
-        if (slot < 0) return;
+        if (slot < 0 || LocalGhosted(_tick) || remote.IsGhosted(slot, _tick)) return;
         long step = message.ContactStep;
         player.ExternalImpulseResponse(OrientationAt(step), message.LinearImpulseNs, message.AngularImpulseNms, out Vector3 deltaV, out Vector3 deltaW);
         _ledger.RecordApplied(slot, step, message.LinearImpulseNs);

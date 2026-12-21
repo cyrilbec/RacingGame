@@ -64,6 +64,7 @@ public static class CourseTroisToursScenarios
         public void Post(in RaceEventMessage message) => inner.Post(in message);
         public void Post(in StandingsMessage message) => inner.Post(in message);
         public void Post(in ClockMessage message) => inner.Post(in message);
+        public void Post(in PayloadMessage message, ReadOnlySpan<byte> payload) => inner.Post(in message, payload);
 
         public int Drain(long step, IRaceMessageSink sink)
         {

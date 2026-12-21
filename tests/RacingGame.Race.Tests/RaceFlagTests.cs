@@ -53,6 +53,32 @@ public sealed class RaceFlagTests
         YellowAt(301, false);
     }
 
+    [Fact(DisplayName = "drapeaux : un participant retiré est ignoré par le jaune et le bleu, repris il compte de nouveau")]
+    public void RemovedParticipantIsIgnoredByFlags()
+    {
+        RaceRig rig = new(10, Hz);
+        double length = rig.Length;
+        long start = ToStart(rig, (0, 0), (1, 0), (2, 0));
+        long s = start + 1;
+        // La voiture 1 est arrêtée 100 m devant le joueur depuis plus de 2 s ; la voiture 2 arrive derrière avec un demi-tour d'avance.
+        for (int k = 0; k < 3 * Hz; k++) rig.StepFull(s++, (0, 0, 30f, 0f), (1, 100, 0f, 0f), (2, 0, 40f, 0f));
+        for (double p = 100; p < length - 20; p += 100) rig.StepFull(s++, (0, 0, 30f, 0f), (1, 100, 0f, 0f), (2, p, 40f, 0f));
+        rig.Standings.Clear();
+        for (int k = 0; k < 60; k++) rig.StepFull(s++, (0, 0, 30f, 0f), (1, 100, 0f, 0f), (2, length - 20, 40f, 0f));
+        Assert.Contains(rig.Standings, t => (t.Flags & (byte)RaceFlags.Yellow) != 0);
+        Assert.Contains(rig.Standings, t => (t.Flags & (byte)RaceFlags.Blue) != 0);
+        rig.Director.Remove(1);
+        rig.Director.Remove(2);
+        Assert.True(rig.Director.IsRemoved(1));
+        rig.Standings.Clear();
+        for (int k = 0; k < 60; k++) rig.StepFull(s++, (0, 0, 30f, 0f), (1, 100, 0f, 0f), (2, length - 20, 40f, 0f));
+        Assert.All(rig.Standings, t => Assert.Equal(0, t.Flags & (byte)(RaceFlags.Yellow | RaceFlags.Blue)));
+        rig.Director.Restore(1);
+        rig.Standings.Clear();
+        for (int k = 0; k < 60; k++) rig.StepFull(s++, (0, 0, 30f, 0f), (1, 100, 0f, 0f), (2, length - 20, 40f, 0f));
+        Assert.All(rig.Standings, t => Assert.NotEqual(0, t.Flags & (byte)RaceFlags.Yellow));
+    }
+
     [Fact(DisplayName = "drapeaux : jaune seulement après 2 s lentes, remis à zéro dès 8 m/s")]
     public void Yellow_NeedsTwoSlowSeconds()
     {

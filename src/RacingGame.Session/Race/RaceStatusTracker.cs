@@ -26,24 +26,36 @@ public sealed class RaceStatusTracker
     internal void OnStandings(in StandingsMessage message, StandingsPool? pool)
     {
         if (pool is null || (uint)message.Slot >= (uint)pool.Count) return;
-        if (!Discard)
-        {
-            StandingsTable table = pool[message.Slot];
-            ref RaceStatus s = ref _status;
-            s.Active = true;
-            s.Phase = table.Phase;
-            s.LightsOn = table.LightsOn;
-            s.LocalFlags = table.LocalFlags;
-            s.TotalLaps = table.TotalLaps;
-            s.Count = table.Count;
-            s.Step = table.Step;
-            s.ChequeredStep = table.ChequeredStep;
-            s.Entries = default;
-            ReadOnlySpan<StandingsEntry> source = table.Entries;
-            Span<StandingsEntry> target = s.Entries;
-            source[..Math.Min((int)table.Count, source.Length)].CopyTo(target);
-        }
+        if (!Discard) Apply(pool[message.Slot]);
         pool.Return(message.Slot);
+    }
+
+    private readonly StandingsTable _copy = new();
+
+    /// <summary>Classement sérialisé du serveur (mode réseau) : relu dans la copie propre du tracker, puis appliqué comme un créneau du pool.</summary>
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        if (message.Kind != PayloadKind.Standings || Discard) return;
+        PayloadReader reader = new(payload);
+        _copy.Read(ref reader);
+        Apply(_copy);
+    }
+
+    private void Apply(StandingsTable table)
+    {
+        ref RaceStatus s = ref _status;
+        s.Active = true;
+        s.Phase = table.Phase;
+        s.LightsOn = table.LightsOn;
+        s.LocalFlags = table.LocalFlags;
+        s.TotalLaps = table.TotalLaps;
+        s.Count = table.Count;
+        s.Step = table.Step;
+        s.ChequeredStep = table.ChequeredStep;
+        s.Entries = default;
+        ReadOnlySpan<StandingsEntry> source = table.Entries;
+        Span<StandingsEntry> target = s.Entries;
+        source[..Math.Min((int)table.Count, source.Length)].CopyTo(target);
     }
 
     public void OnRaceEvent(in RaceEventMessage message)

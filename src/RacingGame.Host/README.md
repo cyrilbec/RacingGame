@@ -93,6 +93,7 @@ UTF-8, un objet JSON par ligne, champ `type` en tête (`LinkMessages.cs`, contex
 ### Options réseau simulé
 
 - `session.netLatencyMs` (délai aller simple par sens) et `session.netLossPercent` (pertes en %) : lues à `SessionStart`, transmises dans `RaceCompositionContext.Network`. À 0 et 0 %, le solo reste sur `InMemoryRaceLink` (comportement d'avant). Les IA passent alors par le transport simulé, avec prédiction. Essai en jeu : Sebring, `porsche_992_gt3_cup`, 8 IA, 100 ms et 2 %.
+- `session.aiPipeline` (bascule, avec adversaires) : lue à `SessionStart`, transmise dans `RaceCompositionContext.AiPipeline`. Le monde des IA tourne dans le thread « AI pipeline », un lot derrière le joueur, avec la piste du serveur séparée et une latence de 2 lots au moins ; sans effet avec une latence ou des pertes simulées.
 
 ### Options à distance
 

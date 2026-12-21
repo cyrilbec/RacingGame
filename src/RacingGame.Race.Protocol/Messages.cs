@@ -34,6 +34,8 @@ public enum RaceEventKind
     LapCompleted = 6, Chequered = 7, Finished = 8, Warning = 9, FalseStart = 10, TrackLimitsPenalty = 11, RaceOver = 12,
     /// <summary>Accusé d'un contact entre deux humains : émis par la cible, relayé au résolveur (<c>Subject</c>) ; <c>Value</c> = numéro d'impulsion, <c>EmitStep</c> = pas où la correction commence.</summary>
     ContactApplied = 13,
+    /// <summary>Voiture arrivée en cours de course : aucune paire avec elle n'est résolue jusqu'au pas <c>Value</c> (en pas du serveur ; pas locaux pour la session).</summary>
+    Ghosted = 14,
 }
 
 /// <summary>Phase de la course vue du directeur.</summary>
@@ -93,6 +95,8 @@ public interface IRaceMessageSink
     void OnStandings(in StandingsMessage message) { }
     /// <summary>Ping ou Pong ; ignoré par défaut.</summary>
     void OnClock(in ClockMessage message) { }
+    /// <summary>Message à charge utile ; <paramref name="payload"/> n'est valable que pendant l'appel. Ignoré par défaut.</summary>
+    void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload) { }
 }
 
 public interface IRaceConnection
@@ -106,6 +110,8 @@ public interface IRaceConnection
     void Post(in RaceEventMessage message);
     void Post(in StandingsMessage message);
     void Post(in ClockMessage message);
+    /// <summary>Envoie une charge utile : le transport copie <paramref name="payload"/> avant de rendre la main.</summary>
+    void Post(in PayloadMessage message, ReadOnlySpan<byte> payload);
     /// <summary>Livre au sink les messages dont <c>DeliverAtStep</c> ≤ <paramref name="step"/>, dans l'ordre d'émission ; rend leur nombre.</summary>
     int Drain(long step, IRaceMessageSink sink);
     /// <summary>Messages émis par cette extrémité et ignorés faute de place.</summary>

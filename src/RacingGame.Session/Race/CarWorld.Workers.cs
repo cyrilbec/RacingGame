@@ -143,7 +143,7 @@ public sealed partial class CarWorld
     }
 
     /// <summary>Arms the workers for the batch: they spin between its sub-steps. A priority raised after the first Reset is copied once.</summary>
-    internal void BeginBatch()
+    public void BeginBatch()
     {
         if (_workerThreads.Length == 0) return;
         if (!_workerPrioritySynced)
@@ -157,7 +157,7 @@ public sealed partial class CarWorld
     }
 
     /// <summary>Lets the workers fall asleep after 50 µs without work.</summary>
-    internal void EndBatch()
+    public void EndBatch()
     {
         if (_workerThreads.Length == 0) return;
         _batchActive = false;

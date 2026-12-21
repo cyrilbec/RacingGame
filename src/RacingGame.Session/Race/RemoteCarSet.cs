@@ -210,9 +210,29 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnStandings(in StandingsMessage message) => Race?.OnStandings(in message);
 
+    public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)
+    {
+        Race?.OnPayload(in message, payload);
+        Effects?.OnPayload(in message, payload);
+    }
+
+    // Cars that arrived during the race: no contact until this step (in local steps), per slot, and for the local car.
+    private readonly long[] _ghostUntil = new long[CarWorld.MaxCars];
+
+    /// <summary>End step of the window without contact of the local car, <see cref="long.MinValue"/> when none was announced.</summary>
+    public long LocalGhostUntil { get; private set; } = long.MinValue;
+
+    /// <summary>True while the car of the slot has no contact at <paramref name="step"/>.</summary>
+    public bool IsGhosted(int slot, long step) => (uint)slot < (uint)_ghostUntil.Length && step < _ghostUntil[slot];
+
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);
+        if (message.Kind == RaceEventKind.Ghosted)
+        {
+            if (SlotOf(message.Subject) is var ghost and >= 0) _ghostUntil[ghost] = Math.Max(_ghostUntil[ghost], message.Value);
+            else if (message.Subject == _local) LocalGhostUntil = Math.Max(LocalGhostUntil, message.Value);
+        }
         if (message.Kind == RaceEventKind.Joined && SlotOf(message.Subject) is var joined and >= 0) _human[joined] = message.Value == 1;
         if (message.Kind == RaceEventKind.ContactApplied && SlotOf(message.Header.From) is var target and >= 0)
             _bodies[target]?.Acknowledge((uint)message.Value, message.Header.EmitStep);
@@ -256,4 +276,10 @@ public interface ILocalCarServer : ILocalRaceServer
 
     /// <summary>Republie l'état courant des voitures après une restauration d'instantané : les états en vol sont périmés.</summary>
     void Republish();
+
+    /// <summary>
+    /// Attend que le serveur ait fini le travail en cours. Un serveur qui tourne dans son propre thread (pipeline du monde des IA) l'implémente ; la session
+    /// l'appelle avant toute remise à zéro ou republication, qui touchent ses files et son registre des contacts.
+    /// </summary>
+    void WaitIdle() { }
 }

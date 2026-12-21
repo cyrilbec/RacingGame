@@ -17,13 +17,13 @@ public sealed class ManualClock : IParticipantClock
 /// jusqu'à <see cref="MaxClients"/> clients. Un seul thread par participant, aucun verrou, aucune allocation après la construction
 /// d'une extrémité. Contrat : docs/plans/archives/138-multijoueur-reseau-simule/contrat-transport.md, section 2.
 /// </summary>
-public sealed class SimulatedNetwork
+public sealed partial class SimulatedNetwork
 {
     public const int MaxClients = 8;
     private const int MaxRetransmissions = 5;
     private const ulong SeedMix = 0x9E3779B97F4A7C15UL;
 
-    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings, Clock }
+    private enum Kind : byte { Description, State, Contact, TrackEffects, Event, Standings, Clock, Payload }
 
     private struct Key
     {
@@ -65,6 +65,9 @@ public sealed class SimulatedNetwork
         private readonly Pool<RaceEventMessage> _events;
         private readonly Pool<StandingsMessage> _standings;
         private readonly Pool<ClockMessage> _clocks;
+        private readonly Pool<PayloadMessage> _payloads;
+        private readonly PayloadArena _arena;
+        private readonly int[] _arenaSlots;
         private readonly Key[] _heap;
         private int _heapCount;
         private DeterministicRandom _random;
@@ -82,6 +85,9 @@ public sealed class SimulatedNetwork
             _events = new(capacity);
             _standings = new(capacity);
             _clocks = new(capacity);
+            _payloads = new(capacity);
+            _arena = new PayloadArena(capacity);
+            _arenaSlots = new int[capacity];
             _heap = new Key[capacity];
             ulong mix = unchecked(SeedMix * (ulong)(1 + 2 * from.Value + 512 * to.Value));
             _random = new DeterministicRandom(owner._conditions.Seed ^ mix);
@@ -92,6 +98,9 @@ public sealed class SimulatedNetwork
         public long Dropped { get; set; }
 
         public bool HasMessage => _heapCount > 0;
+
+        /// <summary>Connexion fermée : plus rien n'y est posté, plus rien n'en est livré.</summary>
+        public bool Closed { get; set; }
 
         public void ForgetOrdering() { _lastReliableDeliver = long.MinValue; Array.Fill(_lastTransmitted, long.MinValue); Array.Fill(_lastDelivered, long.MinValue); }
 
@@ -248,6 +257,25 @@ public sealed class SimulatedNetwork
             Push(deliver, h.Sequence, Kind.Clock, slot);
         }
 
+        public void Post(in PayloadMessage m, ReadOnlySpan<byte> payload, long send)
+        {
+            if (!Reserve(_payloads.IsFull)) return;
+            if (!_arena.TryStore(payload, out int arenaSlot))
+            {
+                Dropped++;
+                return;
+            }
+            if (!Stamp(m.Header, send, true, out MessageHeader h, out long deliver))
+            {
+                _arena.Release(arenaSlot);
+                return;
+            }
+            int slot = _payloads.Take();
+            _payloads.Items[slot] = m with { Header = h, Length = payload.Length };
+            _arenaSlots[slot] = arenaSlot;
+            Push(deliver, h.Sequence, Kind.Payload, slot);
+        }
+
         /// <summary>Retire et livre le message de tête ; rend vrai s'il a été remis au sink (faux : état périmé ignoré).</summary>
         public bool DeliverHead(IRaceMessageSink sink)
         {
@@ -287,6 +315,12 @@ public sealed class SimulatedNetwork
                     sink.OnClock(in _clocks.Items[key.Slot]);
                     _clocks.Release(key.Slot);
                     break;
+                case Kind.Payload:
+                    ref readonly PayloadMessage payload = ref _payloads.Items[key.Slot];
+                    sink.OnPayload(in payload, _arena.View(_arenaSlots[key.Slot], payload.Length));
+                    _arena.Release(_arenaSlots[key.Slot]);
+                    _payloads.Release(key.Slot);
+                    break;
                 case Kind.Standings:
                     sink.OnStandings(in _standings.Items[key.Slot]);
                     _standings.Release(key.Slot);
@@ -297,108 +331,6 @@ public sealed class SimulatedNetwork
                     break;
             }
             return delivered;
-        }
-    }
-
-    private sealed class Endpoint : IRaceConnection
-    {
-        private readonly SimulatedNetwork _owner;
-        private readonly IParticipantClock _clock;
-        private readonly Direction[] _incoming;
-        private int _incomingCount;
-        private readonly Direction[] _outgoing;
-        private int _outgoingCount;
-        private readonly bool _isServer;
-
-        public Endpoint(SimulatedNetwork owner, ParticipantId local, IParticipantClock clock, bool isServer)
-        {
-            _owner = owner;
-            Local = local;
-            _clock = clock;
-            _isServer = isServer;
-            _incoming = new Direction[MaxClients];
-            _outgoing = new Direction[MaxClients];
-        }
-
-        public ParticipantId Local { get; }
-        public int LatencySteps => Math.Max(1, (int)Math.Round(_owner._conditions.LatencyMs * _owner._rateHz / 1000d, MidpointRounding.AwayFromZero));
-        public long Misrouted { get; private set; }
-        public long Dropped
-        {
-            get
-            {
-                long total = Misrouted;
-                for (int i = 0; i < _outgoingCount; i++) total += _outgoing[i].Dropped;
-                return total;
-            }
-        }
-
-        public void ForgetOrdering() { for (int i = 0; i < _outgoingCount; i++) _outgoing[i].ForgetOrdering(); }
-
-        public void AddIncoming(Direction d) => _incoming[_incomingCount++] = d;
-
-        public void AddOutgoing(Direction d, ParticipantId to)
-        {
-            _outgoing[_outgoingCount] = d;
-            _outgoingTo[_outgoingCount++] = to;
-        }
-
-        private readonly ParticipantId[] _outgoingTo = new ParticipantId[MaxClients];
-
-        private delegate void Sender<T>(Direction d, in T m, long send);
-
-        public void Post(in CarDescriptionMessage message) => Send(in message, static (Direction d, in CarDescriptionMessage m, long s) => d.Post(in m, s), static (in CarDescriptionMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in CarStateMessage message) => Send(in message, static (Direction d, in CarStateMessage m, long s) => d.Post(in m, s), static (in CarStateMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in ContactMessage message) => Send(in message, static (Direction d, in ContactMessage m, long s) => d.Post(in m, s), static (in ContactMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in TrackEffectsMessage message) => Send(in message, static (Direction d, in TrackEffectsMessage m, long s) => d.Post(in m, s), static (in TrackEffectsMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in RaceEventMessage message) => Send(in message, static (Direction d, in RaceEventMessage m, long s) => d.Post(in m, s), static (in RaceEventMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-        public void Post(in StandingsMessage message) => Send(in message, static (Direction d, in StandingsMessage m, long s) => d.Post(in m, s), static (in StandingsMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-
-        public void Post(in ClockMessage message) => Send(in message, static (Direction d, in ClockMessage m, long s) => d.Post(in m, s), static (in ClockMessage m, ParticipantId to) => m with { Header = m.Header with { To = to } });
-
-        private delegate T Retarget<T>(in T m, ParticipantId to);
-
-        private void Send<T>(in T message, Sender<T> post, Retarget<T> retarget) where T : struct, IRaceMessage
-        {
-            long send = _clock.NowMicros;
-            if (!_isServer)
-            {
-                post(_outgoing[0], in message, send);
-                return;
-            }
-            ParticipantId to = message.Header.To;
-            bool found = false;
-            for (int i = 0; i < _outgoingCount; i++)
-            {
-                if (to != ParticipantId.Broadcast && to != _outgoingTo[i]) continue;
-                found = true;
-                T copy = retarget(in message, _outgoingTo[i]);
-                post(_outgoing[i], in copy, send);
-            }
-            if (!found) Misrouted++;
-        }
-
-        public int Drain(long step, IRaceMessageSink sink)
-        {
-            long now = _clock.NowMicros;
-            bool bypass = _owner.Bypass;
-            int delivered = 0;
-            while (true)
-            {
-                Direction? best = null;
-                for (int i = 0; i < _incomingCount; i++)
-                {
-                    Direction d = _incoming[i];
-                    if (!d.HasMessage) continue;
-                    ref readonly Key head = ref d.Head;
-                    if (!bypass && head.Deliver > now) continue;
-                    if (best is null) { best = d; continue; }
-                    ref readonly Key b = ref best.Head;
-                    if (head.Deliver < b.Deliver || (head.Deliver == b.Deliver && head.Sequence < b.Sequence)) best = d;
-                }
-                if (best is null) return delivered;
-                if (best.DeliverHead(sink)) delivered++;
-            }
         }
     }
 
@@ -466,23 +398,36 @@ public sealed class SimulatedNetwork
         return _server;
     }
 
-    /// <summary>Extrémité d'un client ; au plus <see cref="MaxClients"/>, identifiants distincts.</summary>
-    public IRaceConnection Connect(ParticipantId id, IParticipantClock clock)
+    /// <summary>
+    /// Extrémité d'un client ; au plus <see cref="MaxClients"/>, adresses distinctes. Avec la poignée de main, l'adresse va de 128 à 135 (<see cref="JoinPayloads.Address"/>) ;
+    /// <paramref name="randomStream"/> nomme le flux d'aléa (perte, gigue) des deux sens de ce client, par défaut l'adresse : le participant attendu le garde identique d'un banc à l'autre.
+    /// </summary>
+    public IRaceConnection Connect(ParticipantId id, IParticipantClock clock, ParticipantId? randomStream = null)
     {
         if (_clientCount == MaxClients) throw new InvalidOperationException("Trop de clients.");
         if (id == ParticipantId.Server || id == ParticipantId.Broadcast) throw new ArgumentException("Identifiant réservé.", nameof(id));
         for (int i = 0; i < _clientCount; i++)
             if (_clients[i]!.Local == id) throw new InvalidOperationException("Identifiant déjà connecté.");
-        Endpoint client = new(this, id, clock, isServer: false);
+        Endpoint client = new(this, id, clock, isServer: false) { RandomStream = randomStream ?? id };
         _clients[_clientCount++] = client;
         if (_server is not null) Link(_server, client);
         return client;
     }
 
+    /// <summary>Adresses déjà prises par <see cref="Connect"/>, fermées comprises : la suivante est <see cref="JoinPayloads.Address"/>(ClientCount).</summary>
+    public int ClientCount => _clientCount;
+
+    /// <summary>Le client de cette extrémité disparaît du réseau : ses messages en vol sont perdus et le serveur ne lui envoie plus rien. Son adresse n'est pas rendue.</summary>
+    public void Disconnect(IRaceConnection client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        if (client is Endpoint endpoint) endpoint.Close();
+    }
+
     private void Link(Endpoint server, Endpoint client)
     {
-        Direction up = new(this, client.Local, ParticipantId.Server, _capacity);
-        Direction down = new(this, ParticipantId.Server, client.Local, _capacity);
+        Direction up = new(this, client.RandomStream, ParticipantId.Server, _capacity);
+        Direction down = new(this, ParticipantId.Server, client.RandomStream, _capacity);
         client.AddOutgoing(up, ParticipantId.Server);
         server.AddIncoming(up);
         server.AddOutgoing(down, client.Local);

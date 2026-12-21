@@ -33,3 +33,5 @@ RacingGame.DevTools;RacingGame.DevTools.MltpExportTool;outil hors suite : durée
 RacingGame.Tests.Support;RacingGame.Tests.Support.SeededOrder;test : graine aléatoire tirée quand RG_TEST_SEED est absente, écrite pour rejouer l'ordre
 RacingGame.Session;RacingGame.Session.Rollback.RollbackWorker;production : thread du rollback, attente active bornée puis sommeil
 RacingGame.Harness;RacingGame.Harness.RollbackPacer;banc : pas des scénarios de rollback cadencés à la période, pour que le thread de travail rattrape comme en temps réel
+RacingGame.Race.Server;RacingGame.Race.Server.PipelinedLocalServer;production : thread du pipeline du monde des IA, attente active bornée puis sommeil
+RacingGame.Race.Server;RacingGame.Race.Server.RandomSessionSecrets;production : clé de partie et jetons aléatoires

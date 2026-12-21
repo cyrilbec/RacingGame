@@ -15,7 +15,7 @@ public sealed partial class OptionCatalog
     private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
     private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [], _liveryChoices = [];
     private int _vehicleIndex, _stageIndex, _opponents, _raceLaps, _netLatencyMs, _netLossPercent;
-    private bool _ghost = true;
+    private bool _ghost = true, _aiPipeline;
     private double? _fuelLiters, _driverKg;
     private string? _opponentVehicle;
 
@@ -105,6 +105,9 @@ public sealed partial class OptionCatalog
         Add(new(new("session.netLossPercent", "session", "Pertes réseau simulées (%)", OptionKind.Integer, OptionApply.NextStart, 0, 10, 1, ""),
             () => OptionValue.Of(_netLossPercent), v => { _netLossPercent = (int)v.Number; return true; })
         { InRequest = true });
+        Add(new(new("session.aiPipeline", "session", "Monde des IA en pipeline", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_aiPipeline), v => { _aiPipeline = v.AsBool; return true; })
+        { Visible = () => _opponents > 0, InRequest = true });
         Add(new(new("session.ghost", "session", "Fantôme du meilleur tour", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
             () => OptionValue.Of(_ghost), v => { _ghost = v.AsBool; return true; })
         { Visible = () => _opponents == 0 && _raceLaps == 0, InRequest = true });
@@ -144,6 +147,7 @@ public sealed partial class OptionCatalog
         RaceLaps = _raceLaps,
         NetLatencyMs = _netLatencyMs,
         NetLossPercent = _netLossPercent,
+        AiPipeline = _aiPipeline,
         Ghost = _ghost,
         Conditions = _settings.Conditions(Compound),
         Birds = _settings.Wildlife.Birds,

@@ -8,6 +8,7 @@ internal static class OptionHelp
         ["session.netLatencyMs"] = "Latence aller du réseau simulé entre le joueur et les adversaires, en ms (0 à 300), avec une gigue d'un cinquième. Les voitures adverses sont alors prédites et leur affichage est corrigé en douceur. 0 avec des pertes à 0 : aucun réseau simulé.",
         ["session.netLossPercent"] = "Pourcentage d'états des adversaires perdus par le réseau simulé (0 à 10). Les voitures adverses sont alors prédites. 0 avec une latence à 0 : aucun réseau simulé.",
         ["session.raceLaps"] = "Nombre de tours de la course. Avec des tours, la partie démarre sur la grille : cinq feux s'allument, puis s'éteignent pour le départ, et les adversaires restent retenus jusque-là. 0 : partie libre, sans départ arrêté. Réservé aux circuits bouclés.",
+        ["session.aiPipeline"] = "Fait tourner le monde des adversaires dans un thread à part, un lot derrière votre voiture (mode réseau, latence d'au moins 2 lots, piste du serveur séparée). Les adversaires ne subissent plus le sillage, le vent ni les barrières de pneus. Sans effet sans adversaire, ou avec une latence ou des pertes simulées.",
         ["session.ghost"] = "Affiche en transparence votre meilleur tour, enregistré par véhicule et par circuit. Contre-la-montre seulement : sans adversaire ni tours de course.",
         ["render.quality"] = "Réglage d'ensemble, appliqué à toutes les options en Auto.",
         ["render.display"] = "Fenêtre ou plein écran.",

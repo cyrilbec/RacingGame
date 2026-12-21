@@ -75,25 +75,25 @@ public sealed class AiWorld : IDisposable
     /// <summary>After a restored snapshot the held states are those of the restored solvers: no lag is known.</summary>
     public void ForgetSampleLag() => Array.Fill(_sampleTick, long.MinValue);
 
-    /// <summary>Sends the description of each car, emitted at <paramref name="step"/>.</summary>
-    public void PostDescriptions(IRaceConnection server, long step)
+    /// <summary>Sends the description of each car, emitted at <paramref name="step"/>, to everyone or to the connection <paramref name="to"/>.</summary>
+    public void PostDescriptions(IRaceConnection server, long step, ParticipantId? to = null)
     {
         for (int i = 0; i < World.Count; i++)
         {
             ParticipantId id = new((byte)(i + 1));
-            server.Post(new CarDescriptionMessage(new MessageHeader(id, ParticipantId.Broadcast, step, 0, 0), id, _descriptions[i]));
+            server.Post(new CarDescriptionMessage(new MessageHeader(id, to ?? ParticipantId.Broadcast, step, 0, 0), id, _descriptions[i]));
         }
     }
 
     /// <summary>Sends the state of each car at the end of step <paramref name="step"/>.</summary>
-    public void PostStates(IRaceConnection server, long step)
+    public void PostStates(IRaceConnection server, long step, ParticipantId? to = null)
     {
         for (int i = 0; i < World.Count; i++)
         {
             ParticipantId id = new((byte)(i + 1));
             ref VehicleStepResult result = ref World.Result(i);
             OpponentState state = OpponentState.From(in result);
-            MessageHeader header = new(id, ParticipantId.Broadcast, step, 0, 0);
+            MessageHeader header = new(id, to ?? ParticipantId.Broadcast, step, 0, 0);
             ref readonly DriverInputs command = ref World.LastCommand(i);
             CarControls controls = new(command.Throttle, command.Brake, command.Clutch, .5f * (state.WheelSteerRad.X + state.WheelSteerRad.Y));
             CarStateMessage message = RaceStateCodec.ToMessage(in state, in header, id, controls) with { State = result.State, AppliedContactSequence = _appliedSequence[i], SampleLagSteps = _sampleTick[i] == long.MinValue ? 0 : Math.Max(0, step - _sampleTick[i]) };
