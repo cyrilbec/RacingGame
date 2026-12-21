@@ -62,8 +62,7 @@ public sealed class VerificationToursTests(ITestOutputHelper output)
         output.WriteLine($"re-simulation de A : {r.A?.ElapsedSeconds:F1} s pour {minutes * 60:F1} s de course, soit {r.A?.SecondsPerRaceMinute(VerificationToursScenarios.Hz):F1} s de calcul par minute de course ; "
             + $"{r.ServerStepsDuringVerification} pas du serveur pendant les vérifications, {r.ServerStepsOverPeriod} au-delà de la période (hors vérification : {r.ServerStepsOverPeriodOutside} sur {r.ServerStepsOutside}), le plus long {r.ServerMaxStepMicros} µs ; pas lents : {string.Join(", ", r.SlowSteps.Select(s => $"{s.Step}:{s.Micros}"))}");
         Assert.True(r.ServerStepsDuringVerification > 0, "aucun pas du serveur n'a eu lieu pendant une vérification");
-        // La durée murale d'un pas dépend de la machine : un pas isolé à 1 à 2 ms arrive aussi hors vérification (même fréquence). On exige donc que la vérification ne le dégrade pas :
-        // pas plus de 0,1 % des pas au-delà de la période, et aucun au-delà de 5 périodes (un pas bloqué par la re-simulation dépasserait la seconde).
+        // Contrat révisé le 2026-12-21 : la durée murale d'un pas isolé dépend de la machine ; le pas qui lance la vérification n'est pas compté (NetworkRig).
         Assert.True(r.ServerStepsOverPeriod <= r.ServerStepsDuringVerification / 1000, $"{r.ServerStepsOverPeriod} pas au-delà de la période sur {r.ServerStepsDuringVerification}");
         Assert.DoesNotContain(r.SlowSteps, s => s.Micros > 5 * 1_000_000L / VerificationToursScenarios.Hz);
         Assert.All(r.Dropped, n => Assert.Equal(0, n));

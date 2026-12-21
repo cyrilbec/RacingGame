@@ -78,7 +78,8 @@ public static class LapVerifier
             }
             finally { Interlocked.Decrement(ref _active); }
         })
-        { Name = ThreadName, IsBackground = true };
+        // Sous la priorité du pas : la re-simulation prend le temps libre, jamais celui du serveur (contrat-verification.md).
+        { Name = ThreadName, IsBackground = true, Priority = ThreadPriority.BelowNormal };
         Interlocked.Increment(ref _threads);
         Interlocked.Increment(ref _active);
         // Starting a thread waits for it to run: the step that launches the verification hands the start to the pool and goes on.

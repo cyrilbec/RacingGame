@@ -28,6 +28,9 @@ public sealed class ReplayAssembly
     private bool[]? _got;
     private int _total, _chunks, _gotCount;
     private long _doneStep = long.MinValue;
+    // SHA-256 tenu au fil des morceaux reçus dans l'ordre : le pas du ReplayDone n'a plus qu'à le finir (hacher le fichier entier dans un pas du serveur dépasse sa période).
+    private IncrementalHash? _hash;
+    private int _hashed;
 
     public AssemblyState State { get; private set; }
 
@@ -48,6 +51,9 @@ public sealed class ReplayAssembly
         _got = null;
         _total = _chunks = _gotCount = 0;
         _doneStep = long.MinValue;
+        _hash?.Dispose();
+        _hash = null;
+        _hashed = 0;
         State = AssemblyState.Empty;
     }
 
@@ -85,14 +91,28 @@ public sealed class ReplayAssembly
         _got[index] = true;
         _gotCount++;
         data.CopyTo(_buffer.AsSpan(offset));
+        if (offset == _hashed)
+        {
+            _hash ??= IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            // Le morceau attendu, puis ceux déjà reçus en avance qui le suivent.
+            while (_hashed < _total && _got![_hashed / ReplayPayloads.ChunkBytes])
+            {
+                int length = Math.Min(ReplayPayloads.ChunkBytes, _total - _hashed);
+                _hash.AppendData(_buffer, _hashed, length);
+                _hashed += length;
+            }
+        }
     }
 
     /// <summary>Le <see cref="PayloadKind.ReplayDone"/> : l'assemblage est terminé si tous les morceaux sont là et si le SHA-256 est celui du fichier.</summary>
     public void OnDone(long step, ReadOnlySpan<byte> sha256)
     {
         if (State is not (AssemblyState.Empty or AssemblyState.Receiving)) return;
-        if (_buffer is null || _gotCount != _chunks || sha256.Length != ReplayPayloads.DoneBytes
-            || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(_buffer), sha256))
+        Span<byte> actual = stackalloc byte[32];
+        bool complete = _buffer is not null && _gotCount == _chunks && sha256.Length == ReplayPayloads.DoneBytes;
+        if (complete && _hash is not null && _hashed == _total) _hash.GetHashAndReset(actual);
+        else if (complete) SHA256.HashData(_buffer!, actual);
+        if (!complete || !CryptographicOperations.FixedTimeEquals(actual, sha256))
         {
             State = AssemblyState.Rejected;
             return;

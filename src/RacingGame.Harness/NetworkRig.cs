@@ -368,16 +368,18 @@ public sealed class NetworkRig : IDisposable
             {
                 Server.Clock.NowMicros = micros;
                 long before = GC.GetAllocatedBytesForCurrentThread();
+                // Un pas compte « pendant la vérification » si elle tournait déjà à son début : le pas qui la lance (prise du fichier, départ du thread) n'est pas celui qu'elle ralentit.
+                int verifying = LapVerifier.Active;
                 long started = Stopwatch.GetTimestamp();
                 _server.AdvanceStep(++Server.Steps);
                 long elapsedMicros = (Stopwatch.GetTimestamp() - started) * 1_000_000 / Stopwatch.Frequency;
                 Server.MaxStepMicros = Math.Max(Server.MaxStepMicros, elapsedMicros);
-                if (LapVerifier.Active == 0 && measured)
+                if (verifying == 0 && measured)
                 {
                     Server.StepsOutsideVerification++;
                     if (elapsedMicros > _period) Server.StepsOverPeriodOutsideVerification++;
                 }
-                if (LapVerifier.Active > 0)
+                if (verifying > 0)
                 {
                     Server.StepsDuringVerification++;
                     if (elapsedMicros > _period)

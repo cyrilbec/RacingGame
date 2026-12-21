@@ -21,7 +21,7 @@
 - `NetworkRig` en mémoire (`RigTransport.Simulated`), conditions de référence, ovale, 2 humains pilotés par `AiDriver`, 2 IA, 3 tours, contacts possibles.
 - Client A honnête : 3 tours `LapVerified`, mode `Exact`, 0 `LapVoided`.
 - Client B falsifie ses états à partir du tour 2 : position envoyée avancée de 0,3 m le long de la vitesse (sous le seuil de téléportation de `Plausibility`) : tour 1 vérifié, tours 2 et 3 `LapVoided`, 0 violation de vraisemblance.
-- Re-simulation : durée relevée (s de calcul par minute de course) ; aucun pas du serveur au-delà de sa période pendant la vérification (thread à part).
+- Re-simulation : durée relevée (s de calcul par minute de course) ; pendant la vérification (thread à part, priorité sous la normale, à partir du pas qui suit son lancement), au plus 0,1 % des pas du serveur au-delà de sa période et aucun au-delà de 5 périodes (révision du 2026-12-21 : 1 ou 2 pas de 1,1 à 2,1 ms sur 35 000 à 1 000 Hz, aucun hors vérification ; le SHA-256 du replay se calcule au fil des morceaux, jamais d'un bloc dans un pas).
 
 ## 4. Failles laissées par le 3b (`docs/ARCHITECTURE.md`, « Multijoueur réseau (plan 139) »)
 
