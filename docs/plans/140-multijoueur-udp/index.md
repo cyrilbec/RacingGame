@@ -46,6 +46,8 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 07 : le client réel (`GameHost`) n'envoyait pas de replay et l'hébergement ne vérifiait pas : prompt 12 ajouté. NaN intermittent non reproduit (1 sur ~140) ; banc non déterministe d'une exécution à l'autre dès ~96 s (travailleur de rollback cadencé par l'horloge murale, probable) ; flake ~5 % de `ServeurNonBloque` (pauses GC au lancement).
 - Prompt 08 : failles du 3b fermées (borne d'`EmitStep`, excuse seulement après un contact relayé, impulsions vers les IA bornées, `Reset` remet le pas à 0). L'horloge passe sur un canal 2 `Unreliable` signé : derrière l'instantané de la piste, les Pong arrivaient 6 à 8 s en retard et décalaient de 3,2 s le client arrivé tard. Les canaux 0 et 2 ne sont pas ordonnés entre eux (assertion de `UdpTransportTests.EveryMessageRoundTrips` adaptée).
 - Prompt 08 : `ClockSync` ne se synchronise qu'avec les 4 meilleurs aller-retour sous 1 s, et se recale après 5 Pong consécutifs à plus de `Hz/10` pas (`Resyncs`, 0 sur 10 000 Pong à la gigue de référence).
+- Prompt 09 : `UdpRaceEndpoint` ordonne les états par (pair, voiture) (un pair ne peut plus faire ignorer les états d'une autre voiture) ; `LapVerifier` attrape toute exception et rend « tours non vérifiés ».
+- Prompt 09 : laissés signalés : `ReplayAssembly` alloue jusqu'à 256 Mio dès le premier morceau ; `UdpPump.Run` sans catch ; `DriverCapabilityProbe` duplique le Harness.
 
 ## Prompts
 
@@ -59,7 +61,7 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — Fait — dépend de 01
 - [Prompt 12 — Envoi du replay par le client réel et vérification en hébergement](prompt-12.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08, 11, 12
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 03, 06, 08, 11, 12
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 
 ## Critère de sortie
