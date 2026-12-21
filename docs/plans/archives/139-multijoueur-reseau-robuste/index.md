@@ -51,7 +51,7 @@ Objectif : la fin de la logique du multijoueur sans réseau. En mode réseau, le
 - [Prompt 06 — Déconnexion et reconnexion](prompt-06.md) — Fait
 - [Prompt 07 — Contrôles de vraisemblance](prompt-07.md) — Fait
 - [Prompt 08 — Revue](prompt-08.md) — Fait
-- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
+- [Prompt 09 — Finalisation](prompt-09.md) — Fait — essai en jeu à faire
 
 ## Critère de sortie
 
