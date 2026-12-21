@@ -272,6 +272,7 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
                 if (State != JoinState.Pending || !JoinPayloads.TryReadAccepted(payload, out ParticipantId participant, out long serverStep, out RacePhase phase, out bool resumed)) return;
                 if (participant != Expected) { State = JoinState.Refused; return; }
                 payload.Slice(1, JoinPayloads.TokenBytes).CopyTo(_token);
+                if (_transport is ISignedConnection signed) signed.UseKeys(participant, _token, _sessionKey);
                 Participant = participant;
                 ServerStep = serverStep;
                 Phase = phase;

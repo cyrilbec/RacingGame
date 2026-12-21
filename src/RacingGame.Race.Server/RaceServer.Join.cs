@@ -208,6 +208,8 @@ public sealed partial class RaceServer
         _lastHeard[id] = _step;
         _plausibility?.Restart(id, _step);
         if (resumed) Resume(id);
+        // The connection signs what it sends to this address from now on (the acceptance itself is not signed).
+        if (Connection is ISignedConnection signed) signed.UseKeys(address, _tokens![id], _sessionKey);
         Span<byte> buffer = stackalloc byte[JoinPayloads.AcceptedBytes];
         int length = JoinPayloads.WriteAccepted(buffer, new ParticipantId((byte)id), _tokens![id], _step, Director.Phase, resumed);
         Connection.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, address, _step, 0, 0), PayloadKind.JoinAccepted, _step, length), buffer[..length]);
