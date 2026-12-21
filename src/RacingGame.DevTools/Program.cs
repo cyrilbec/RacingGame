@@ -26,6 +26,10 @@ if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
     return AiRhythmReportTool.Run(args);
 
+// --ai-lines : lignes apprises du contenu (plan 141, prompt 02).
+if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
+    return AiLinesTool.Run(args);
+
 // --ai-rhythm-diagnostic : relevés autour de la perte de contrôle de l'IA (plan 141, prompt 01).
 if (args.Contains(AiRhythmDiagnosticTool.Flag, StringComparer.Ordinal))
     return AiRhythmDiagnosticTool.Run(args);

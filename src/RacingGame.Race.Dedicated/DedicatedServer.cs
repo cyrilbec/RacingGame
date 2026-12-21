@@ -59,7 +59,7 @@ public sealed class DedicatedServer : IDisposable
             VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(Path.Combine(vehiclesDirectory, config.AiVehicle, "vehicle.json")).Physics;
             VehicleSpecs specs = configuration.ToVehicleSpecs();
             log?.Invoke($"Mesure de la capacité de {config.AiVehicle}...");
-            DriverCapability capability = DriverCapabilityProbe.Measure(specs);
+            DriverCapability capability = DriverCapabilityProbe.Measure(in specs);
             DrivableCorridor corridor = new(stage);
             RacingLine line = RacingLine.Constant(corridor, 0f);
             driverFactory = _ => new AiDriver(in specs, line, capability, OpponentPace);

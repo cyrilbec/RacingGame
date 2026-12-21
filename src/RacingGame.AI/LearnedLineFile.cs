@@ -1,0 +1,45 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+
+namespace RacingGame.AI;
+
+/// <summary>Lecture, écriture et contrôle du fichier de ligne apprise (JSON indenté, camelCase, source générée).</summary>
+public static class LearnedLineFile
+{
+    public static string PathFor(string stagesDirectory, string stageId, string vehicleId) =>
+        Path.Combine(stagesDirectory, stageId, "ai", vehicleId + ".line.json");
+
+    public static LearnedLine Load(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        return JsonSerializer.Deserialize(stream, LearnedLineJsonContext.Default.LearnedLine)
+            ?? throw new InvalidDataException($"Empty line file: {path}");
+    }
+
+    public static void Save(string path, LearnedLine line)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        File.WriteAllText(path, Serialize(line));
+    }
+
+    /// <summary>Le texte exact écrit par <see cref="Save"/> (flottants en aller-retour exact).</summary>
+    public static string Serialize(LearnedLine line) => JsonSerializer.Serialize(line, LearnedLineJsonContext.Default.LearnedLine);
+
+    /// <summary>Contrôle dans l'ordre : schéma, empreinte, signature, nombre de nœuds du couloir rebâti.</summary>
+    public static LineStatus Check(LearnedLine line, StageSetup stage, in VehicleSpecs specs, string sourceHash, string modelSignature)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.SchemaVersion != LearnedLine.CurrentSchemaVersion || line.LineOffsetsMeters.Length != line.NodeCount || line.SpeedScale.Length != line.NodeCount)
+            return LineStatus.BadSchema;
+        if (!string.Equals(line.SourceHash, sourceHash, StringComparison.Ordinal)) return LineStatus.StaleSource;
+        if (!string.Equals(line.ModelSignature, modelSignature, StringComparison.Ordinal)) return LineStatus.StaleModel;
+        return new DrivableCorridor(stage, line.Limits.ToCorridorOptions(in specs)).Count == line.NodeCount ? LineStatus.Usable : LineStatus.NodeMismatch;
+    }
+}
+
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, Converters = [typeof(JsonStringEnumConverter<TrackLimits>)])]
+[JsonSerializable(typeof(LearnedLine))]
+internal sealed partial class LearnedLineJsonContext : JsonSerializerContext;
