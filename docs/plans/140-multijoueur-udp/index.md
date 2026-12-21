@@ -25,9 +25,13 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 
 ## Acquis
 
+- Prompt 01 : `WireCodec` et `WireResult` livrés (trame 1 + 14 octets d'en-tête + corps) ; état 233 o, contact 65 o, événement 21 o, horloge 32 o, description Porsche 492 o ; `MaxFrameBytes` 65 585.
+- Prompt 01 : `JoinRequest` étendu (162 o + identifiant), refus 5 à 8 ; `RaceServer.RequireFingerprints`, `UseExpected(JoinFingerprints)`, `UseContent(dossier)` ; `ConditionsFingerprint` et `SolverFingerprint` dans Session.
+- Prompt 01 : reste à brancher `JoinPayloads.RefusalText` dans la notification de l'hôte.
+
 ## Prompts
 
-- [Prompt 01 — Encodage binaire, version et empreintes à la poignée de main](prompt-01.md) — À faire
+- [Prompt 01 — Encodage binaire, version et empreintes à la poignée de main](prompt-01.md) — Fait
 - [Prompt 02 — Transport UDP avec LiteNetLib](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Banc en boucle locale UDP et débit](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — À faire — dépend de 02 — essai en jeu
