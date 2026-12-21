@@ -17,7 +17,6 @@ namespace RacingGame.Race.Dedicated;
 /// <summary>Le serveur composé : transport UDP, serveur de la course et clé de partie. Libérer avec <see cref="Dispose"/>.</summary>
 public sealed class DedicatedServer : IDisposable
 {
-    private const float OpponentPace = .8f;
     /// <summary>Conditions de pluie du préréglage « constant » : celles des bancs réseau (50 mm/h).</summary>
     private const float RainMillimetersPerHour = 50f;
 
@@ -58,11 +57,9 @@ public sealed class DedicatedServer : IDisposable
         {
             VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(Path.Combine(vehiclesDirectory, config.AiVehicle, "vehicle.json")).Physics;
             VehicleSpecs specs = configuration.ToVehicleSpecs();
-            log?.Invoke($"Mesure de la capacité de {config.AiVehicle}...");
-            DriverCapability capability = DriverCapabilityProbe.Measure(in specs);
-            DrivableCorridor corridor = new(stage);
-            RacingLine line = RacingLine.Constant(corridor, 0f);
-            driverFactory = _ => new AiDriver(in specs, line, capability, OpponentPace);
+            log?.Invoke($"Résolution des lignes de {config.AiVehicle}...");
+            AiLineSource lines = new(relative => { string path = Path.Combine(config.Content, relative); return File.Exists(path) ? path : null; }, AiLineSource.DefaultCacheDirectory, log);
+            driverFactory = new AiRoster(lines).Factory(stage, config.Stage, [.. Enumerable.Repeat(new AiRosterCar(config.AiVehicle, specs, configuration), config.Ai)]);
             // Les IA partent derrière la pose de départ de la spéciale ; les humains arrivent à celle-ci.
             VehicleSpawn start = stage.GetSpawn(in specs, out _);
             VehicleSpawn[] grid = GridSpawns.Behind(stage, start, config.Ai);
