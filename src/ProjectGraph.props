@@ -25,12 +25,14 @@
     <RgProject Include="RacingGame.Audio.Fmod" Category="cœur" References="RacingGame.Audio" Packages="" />
     <RgProject Include="RacingGame.Frontend" Category="cœur" References="RacingGame.Controls;RacingGame.Physics;RacingGame.Session" Packages="" />
 
+    <RgProject Include="RacingGame.Race.Udp" Category="transport" References="RacingGame.Race.Protocol" Packages="LiteNetLib" />
     <RgProject Include="RacingGame.Race.Server" Category="serveur" References="RacingGame.AI;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Session" Packages="" />
-    <RgProject Include="RacingGame.Host" Category="hôte" References="RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.AI;RacingGame.Audio;RacingGame.Audio.Fmod;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Race.Dedicated" Category="serveur" References="RacingGame.AI;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Race.Udp;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Host" Category="hôte" References="RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.AI;RacingGame.Audio;RacingGame.Audio.Fmod;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Race.Udp;RacingGame.Session" Packages="" />
     <RgProject Include="RacingGame.Composition" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher" Packages="" />
     <RgProject Include="RacingGame.Composition.Native" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Native" Packages="" />
     <RgProject Include="RacingGame.Host.Native" Category="natif" References="RacingGame.Host.Contract" Packages="" />
-    <RgProject Include="RacingGame.Harness" Aot="false" Category="outils" References="RacingGame.AI;RacingGame.Client.Probe;RacingGame.Audio;RacingGame.ForceFeedback;RacingGame.HeaderGenerator;RacingGame.Host;RacingGame.Host.Native;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Harness" Aot="false" Category="outils" References="RacingGame.AI;RacingGame.Client.Probe;RacingGame.Audio;RacingGame.ForceFeedback;RacingGame.HeaderGenerator;RacingGame.Host;RacingGame.Host.Native;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Race.Udp;RacingGame.Session" Packages="" />
     <RgProject Include="RacingGame.DevTools" Aot="false" Category="outils" References="RacingGame.AI;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Harness;RacingGame.Host;RacingGame.Host.Native;RacingGame.Physics;RacingGame.Session" Packages="" />
   </ItemGroup>
 </Project>

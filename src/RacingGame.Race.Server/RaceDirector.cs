@@ -102,6 +102,33 @@ public sealed class RaceDirector
         if ((uint)participant < ParticipantId.MaxParticipants) _tracker?.VoidLap(participant);
     }
 
+    /// <summary>Le participant a franchi l'arrivée.</summary>
+    public bool IsFinished(int participant) => (uint)participant < ParticipantId.MaxParticipants && _tracker?.IsFinished(participant) == true;
+
+    /// <summary>
+    /// Annule rétroactivement <paramref name="count"/> tours du participant, après la vérification de son replay : ses tours comptés baissent et le classement,
+    /// final compris, repart au prochain pas (contrat-verification.md, section 2).
+    /// </summary>
+    public void VoidLaps(int participant, int count)
+    {
+        if ((uint)participant >= ParticipantId.MaxParticipants || count <= 0 || _tracker is null) return;
+        _tracker.RevokeLaps(participant, count);
+        _resend = true;
+    }
+
+    /// <summary>Les tours du participant n'ont pas pu être vérifiés (replay absent, refusé ou trop gros) : ils restent comptés, marqués dans le classement.</summary>
+    public void MarkUnverified(int participant)
+    {
+        if ((uint)participant >= ParticipantId.MaxParticipants || _tracker is null) return;
+        _tracker.MarkUnverified(participant);
+        _resend = true;
+    }
+
+    /// <summary>Vrai si les tours du participant n'ont pas pu être vérifiés.</summary>
+    public bool Unverified(int participant) => (uint)participant < ParticipantId.MaxParticipants && _tracker?.IsUnverified(participant) == true;
+
+    private bool _resend;
+
     /// <summary>Phase de pénalité : la course est lancée.</summary>
     public bool IsRacing => _phase is RacePhase.Racing or RacePhase.Finishing;
 
@@ -188,6 +215,11 @@ public sealed class RaceDirector
 
         if (_phase is RacePhase.Grid or RacePhase.Lights) CheckFalseStarts(server, step);
         if (_phase is RacePhase.Racing or RacePhase.Finishing) AdvanceRace(server, step, s);
+        if (_resend)
+        {
+            _resend = false;
+            _changed = true;
+        }
         if (_phase != RacePhase.Finished || _changed) PostStandings(server, step, s);
     }
 
@@ -320,6 +352,7 @@ public sealed class RaceDirector
         _standings?.Reset();
         _chequeredStep = -1;
         _chequeredAbsolute = -1;
+        _resend = false;
         if (Gate is not null) Gate.Released = false;
     }
 

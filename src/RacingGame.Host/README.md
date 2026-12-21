@@ -95,6 +95,15 @@ UTF-8, un objet JSON par ligne, champ `type` en tête (`LinkMessages.cs`, contex
 - `session.netLatencyMs` (délai aller simple par sens) et `session.netLossPercent` (pertes en %) : lues à `SessionStart`, transmises dans `RaceCompositionContext.Network`. À 0 et 0 %, le solo reste sur `InMemoryRaceLink` (comportement d'avant). Les IA passent alors par le transport simulé, avec prédiction. Essai en jeu : Sebring, `porsche_992_gt3_cup`, 8 IA, 100 ms et 2 %.
 - `session.aiPipeline` (bascule, avec adversaires) : lue à `SessionStart`, transmise dans `RaceCompositionContext.AiPipeline`. Le monde des IA tourne dans le thread « AI pipeline », un lot derrière le joueur, avec la piste du serveur séparée et une latence de 2 lots au moins ; sans effet avec une latence ou des pertes simulées.
 
+### Options multijoueur
+
+- `session.multiplayer` : `aucun` (défaut, solo), `heberger` ou `rejoindre`. Les autres options n'apparaissent que selon ce choix.
+- `session.hostPort` (défaut 47800) et `session.connectionCode` (lecture seule, affiché après « Héberger ») : options d'hôte.
+- `session.newHostKey` (booléen) : tire une nouvelle clé de partie (`host-key.txt`, `Multiplayer.HostKeys.New()`) ; l'ancien code cesse de fonctionner.
+- `session.joinCode` : code de connexion à saisir pour « Rejoindre ».
+
+Essai en jeu (non lancé) : voir le plan archivé `docs/plans/archives/140-multijoueur-udp/index.md`. Protocole : [ARCHITECTURE.md, « Multijoueur UDP (plan 140) »](../../../docs/ARCHITECTURE.md#multijoueur-udp-plan-140).
+
 ### Options à distance
 
 Le jeu envoie un `state` après `welcome`, après chaque `set` traité, et chaque fois que `GameHost.Options.Revision` change (réglage au volant, touche cockpit) : c'est toujours l'instantané complet, avec les descripteurs. Le launcher applique le dernier reçu.

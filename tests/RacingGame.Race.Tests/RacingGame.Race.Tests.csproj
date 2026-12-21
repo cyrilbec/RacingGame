@@ -8,8 +8,10 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\RacingGame.Race.Dedicated\RacingGame.Race.Dedicated.csproj" />
     <ProjectReference Include="..\..\src\RacingGame.Race.Protocol\RacingGame.Race.Protocol.csproj" />
     <ProjectReference Include="..\..\src\RacingGame.Race.Server\RacingGame.Race.Server.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.Race.Udp\RacingGame.Race.Udp.csproj" />
     <ProjectReference Include="..\RacingGame.Tests.Support\RacingGame.Tests.Support.csproj" />
   </ItemGroup>
   <ItemGroup>

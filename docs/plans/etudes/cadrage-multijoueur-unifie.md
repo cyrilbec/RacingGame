@@ -362,7 +362,7 @@ La mesure est manuelle, faute d'intégration continue. Elle doit être consigné
 
 **Phase B — réseau.** Ces plans ne s'écrivent qu'après la livraison de la phase A.
 
-- **Plan 4 — UDP et programmes.**
+- **Plan 4 — UDP et programmes** : [plan archivé](../archives/140-multijoueur-udp/index.md), livré. Débit mesuré : 1,65 Mo/s par serveur (2 humains, 4 IA, pluie) et 6,28 Mo/s (2 humains, 29 IA, sec), sans perte ni débordement en boucle locale. Reste au **plan 5** : réduction du débit (journaux de piste), session imposée par le serveur, mesure 5 sous Linux, seuils du mode `Tolerance` de la vérification, robustesse du contact asymétrique à la gigue (ΔV de B de 0,3 à 2 fois la référence selon la graine, voir le `contexte.md` du plan archivé, « Contact sous gigue ») et banc multijoueur non déterministe d'une exécution à l'autre dès ~96 s (travailleur de rollback cadencé par l'horloge murale, probable). Essai sur deux PC à faire par l'utilisateur avant la fusion.
   - **Transport UDP** : LiteNetLib derrière `IRaceConnection`, encodage binaire du protocole et versions.
   - **Programmes** : le serveur dédié (Windows et Linux), les options « Rejoindre » et « Héberger » du launcher, la vérification des tours sur le serveur.
   - **Vérifications** : le scénario en boucle locale UDP reprend les critères du plan 3, plus les mesures de bande passante.

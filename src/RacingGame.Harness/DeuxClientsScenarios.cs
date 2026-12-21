@@ -20,9 +20,12 @@ public static class DeuxClientsScenarios
     public sealed record Result(int[] RemoteCars, long[] Compared, long[] Mismatches, long[] Unmatched, long[] Dropped, long[] AllocatedBytes,
         long[] Steps, long ServerSteps);
 
-    public static Result SansDefaut()
+    public static Result SansDefaut() => SansDefaut(RigTransport.Simulated);
+
+    public static Result SansDefaut(RigTransport transport)
     {
-        NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, HumanCount, new NetworkConditions(1, 0, 0, 0, 1), new double[HumanCount]);
+        NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, HumanCount, new NetworkConditions(1, 0, 0, 0, 1), new double[HumanCount],
+            Transport: transport);
         using NetworkRig rig = new(setup);
         rig.RunFor(Seconds);
         return new Result(
@@ -42,10 +45,12 @@ public static class DeuxClientsScenarios
     public sealed record EnCourseResult(bool[] Active, long[] Seen, RacePhase[] Phase, int[] Count, long[] Dropped, long[] AllocatedBytes);
 
     /// <summary>Même banc avec une course de 3 tours : chaque client reçoit le classement sérialisé du serveur (plan 139, contrat-piste.md, section 2).</summary>
-    public static EnCourseResult EnCourse()
+    public static EnCourseResult EnCourse() => EnCourse(RigTransport.Simulated);
+
+    public static EnCourseResult EnCourse(RigTransport transport)
     {
         NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, HumanCount, new NetworkConditions(1, 0, 0, 0, 1), new double[HumanCount],
-            RaceLaps: 3);
+            RaceLaps: 3, Transport: transport);
         using NetworkRig rig = new(setup);
         rig.RunFor(12);
         return new EnCourseResult(

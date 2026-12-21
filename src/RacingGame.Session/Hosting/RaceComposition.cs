@@ -20,8 +20,12 @@ public sealed record RaceCompositionContext(
     public bool NetworkMode => !Network.IsNone || SeparateServer || (AiPipeline && Opponents.Count > 0);
 }
 
-/// <summary>Ce que la composition rend à la session : la connexion, le serveur local à avancer et le propriétaire à libérer avec elle.</summary>
-public sealed record RaceAttachment(IRaceConnection Connection, ILocalRaceServer? LocalServer, IDisposable? Owner, bool PredictsRemoteCars = false);
+/// <summary>
+/// Ce que la composition rend à la session : la connexion, le serveur local à avancer et le propriétaire à libérer avec elle.
+/// <paramref name="ClockRate"/> : partie rejointe sur le réseau, correction de cadence de l'horloge du client (<c>ClockSync.Rate</c>, dans [-0,005 ; 0,005]) que l'hôte applique
+/// à chaque image à la vitesse de la boucle ; nul : la boucle garde sa vitesse.
+/// </summary>
+public sealed record RaceAttachment(IRaceConnection Connection, ILocalRaceServer? LocalServer, IDisposable? Owner, bool PredictsRemoteCars = false, Func<double>? ClockRate = null);
 
 /// <summary>Création d'un adversaire : même piste, même eau et même gomme que le joueur, dont seul le solveur fait avancer l'eau.</summary>
 public static class OpponentSolverFactory

@@ -14,6 +14,9 @@ public sealed class ClockSync
     public const double Kp = 0.0001;
     public const double Ki = Kp / 20;
 
+    /// <summary>Pong consécutifs à plus de <see cref="ResyncSteps"/> de <see cref="StepOffset"/> qui recalent l'horloge (0,5 s à un Ping tous les <c>Hz/10</c> pas).</summary>
+    public const int ResyncPongs = 5;
+
     private readonly long[] _rtt = new long[RingSize];
     private readonly double[] _offset = new double[RingSize];
     private readonly int[] _best = new int[BestCount];
@@ -21,18 +24,28 @@ public sealed class ClockSync
     private long _pongs;
     private long _lastLocalStep;
     private double _integral;
+    private int _far;
+    private readonly long[] _farRtt = new long[ResyncPongs];
+    private readonly double[] _farOffset = new double[ResyncPongs];
 
     public ClockSync(int hz)
     {
         if (hz < 4) throw new ArgumentOutOfRangeException(nameof(hz));
         Hz = hz;
         PingIntervalSteps = Math.Max(1, hz / 10);
+        ResyncSteps = Math.Max(1, hz / 10);
     }
 
     public int Hz { get; }
 
     /// <summary>Un Ping tous les <c>Hz/10</c> pas locaux (au moins 1).</summary>
     public int PingIntervalSteps { get; }
+
+    /// <summary>Écart (pas ; 100 ms, la tolérance haute de la vraisemblance du serveur : au-delà, les états du client sont déjà refusés) de <see cref="ResyncPongs"/> Pong consécutifs à <see cref="StepOffset"/> qui déclenche un recalage.</summary>
+    public int ResyncSteps { get; }
+
+    /// <summary>Recalages de l'horloge après la synchronisation initiale (saut de l'horloge locale ou du serveur : saccade, chargement, veille).</summary>
+    public int Resyncs { get; private set; }
 
     /// <summary>Pas ajouté au pas local pour obtenir le pas du serveur ; fixé une fois par la synchronisation initiale.</summary>
     public long StepOffset { get; private set; }
@@ -57,6 +70,8 @@ public sealed class ClockSync
         _pongs = 0;
         _lastLocalStep = 0;
         _integral = 0;
+        _far = 0;
+        Resyncs = 0;
         StepOffset = 0;
         Synchronized = false;
         Estimate = 0;
@@ -75,7 +90,59 @@ public sealed class ClockSync
         if (_count < RingSize) _count++;
         _pongs++;
 
-        // Les quatre plus petits aller-retour, du plus récent au plus ancien : à égalité, le plus récent reste devant.
+        Estimate = Average(out long bestRtt, out long worstRtt);
+        BestRtt = bestRtt;
+
+        if (!Synchronized)
+        {
+            // Des Pong de plus d'une seconde d'aller-retour (le chemin de retour attendait derrière un gros envoi) ne fixent pas l'écart :
+            // la moyenne ne se fie qu'à des échantillons dont les quatre meilleurs sont courts.
+            if (_pongs < InitialSamples || worstRtt > Hz)
+            {
+                _lastLocalStep = localStep;
+                return;
+            }
+            StepOffset = (long)Math.Round(Estimate, MidpointRounding.AwayFromZero);
+            Synchronized = true;
+            _far = 0;
+        }
+        else if (Math.Abs(offset - StepOffset) > ResyncSteps)
+        {
+            _farRtt[_far] = rtt;
+            _farOffset[_far] = offset;
+            if (++_far >= ResyncPongs) Resync();
+        }
+        else _far = 0;
+
+        double dt = Math.Max(0, localStep - _lastLocalStep) / (double)Hz;
+        _lastLocalStep = localStep;
+        double e = Estimate - StepOffset;
+        double limit = MaxRate / Ki;
+        _integral = Math.Clamp(_integral + e * dt, -limit, limit);
+        Rate = Math.Clamp(Kp * e + Ki * _integral, -MaxRate, MaxRate);
+    }
+
+    // L'horloge a sauté : l'anneau ne garde que les derniers échantillons, l'écart en est la nouvelle estimation, le régulateur repart de zéro.
+    private void Resync()
+    {
+        for (int i = 0; i < ResyncPongs; i++)
+        {
+            _rtt[i] = _farRtt[i];
+            _offset[i] = _farOffset[i];
+        }
+        _count = ResyncPongs;
+        _next = ResyncPongs % RingSize;
+        _far = 0;
+        Estimate = Average(out long bestRtt, out _);
+        BestRtt = bestRtt;
+        StepOffset = (long)Math.Round(Estimate, MidpointRounding.AwayFromZero);
+        _integral = 0;
+        Resyncs++;
+    }
+
+    // Moyenne des écarts des quatre plus petits aller-retour, du plus récent au plus ancien : à égalité, le plus récent reste devant.
+    private double Average(out long bestRtt, out long worstRtt)
+    {
         int found = 0;
         for (int i = 0; i < _count; i++)
         {
@@ -90,26 +157,9 @@ public sealed class ClockSync
         }
         double sum = 0;
         for (int i = 0; i < found; i++) sum += _offset[_best[i]];
-        Estimate = sum / found;
-        BestRtt = _rtt[_best[0]];
-
-        if (!Synchronized)
-        {
-            if (_pongs < InitialSamples)
-            {
-                _lastLocalStep = localStep;
-                return;
-            }
-            StepOffset = (long)Math.Round(Estimate, MidpointRounding.AwayFromZero);
-            Synchronized = true;
-        }
-
-        double dt = Math.Max(0, localStep - _lastLocalStep) / (double)Hz;
-        _lastLocalStep = localStep;
-        double e = Estimate - StepOffset;
-        double limit = MaxRate / Ki;
-        _integral = Math.Clamp(_integral + e * dt, -limit, limit);
-        Rate = Math.Clamp(Kp * e + Ki * _integral, -MaxRate, MaxRate);
+        bestRtt = _rtt[_best[0]];
+        worstRtt = _rtt[_best[found - 1]];
+        return sum / found;
     }
 
     /// <summary>Le Pong qui répond à <paramref name="ping"/> au pas <paramref name="serverStep"/> du serveur.</summary>

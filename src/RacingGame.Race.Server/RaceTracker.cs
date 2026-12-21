@@ -30,7 +30,7 @@ internal sealed class RaceTracker
     private readonly int[] _slowSteps = new int[Max], _offSteps = new int[Max];
     private readonly bool[] _falseStart = new bool[Max], _removed = new bool[Max];
     // Participants dont les tours sont vérifiés (contrat-participants.md, section 5) : tiers du tour observés, tour souillé par une téléportation, tour de progression atteint.
-    private readonly bool[] _verified = new bool[Max], _voided = new bool[Max];
+    private readonly bool[] _verified = new bool[Max], _voided = new bool[Max], _unverified = new bool[Max];
     private readonly byte[] _thirds = new byte[Max];
     private readonly int[] _cursor = new int[Max];
     internal const float FalseStartMeters = 0.5f, OffRoadThreshold = 0.999f, SlowMps = 8f, YellowMeters = 300f, BlueMinMeters = 30f;
@@ -90,6 +90,7 @@ internal sealed class RaceTracker
         Array.Clear(_removed);
         Array.Clear(_verified);
         Array.Clear(_voided);
+        Array.Clear(_unverified);
         Array.Clear(_thirds);
         Array.Clear(_cursor);
         Array.Fill(_finishStep, -1L);
@@ -129,6 +130,14 @@ internal sealed class RaceTracker
 
     /// <summary>Le tour en cours du participant ne comptera pas.</summary>
     public void VoidLap(int participant) => _voided[participant] = true;
+
+    /// <summary>Annule rétroactivement <paramref name="count"/> tours déjà comptés (vérification par re-simulation) ; le classement final en tient compte.</summary>
+    public void RevokeLaps(int participant, int count) => _laps[participant] = Math.Max(0, _laps[participant] - count);
+
+    /// <summary>Les tours du participant n'ont pas pu être vérifiés : ils restent comptés et marqués.</summary>
+    public void MarkUnverified(int participant) => _unverified[participant] = true;
+
+    public bool IsUnverified(int participant) => _unverified[participant];
 
     /// <summary>Enregistre les repères atteints par le participant.</summary>
     public void UpdateMarks(int participant, long relativeStep)

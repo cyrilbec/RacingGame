@@ -79,10 +79,12 @@ public static class PisteReseauScenarios
 
     public static Result Run() => Run(Seconds);
 
-    public static Result Run(double seconds)
+    public static Result Run(double seconds) => Run(seconds, RigTransport.Simulated);
+
+    public static Result Run(double seconds, RigTransport transport)
     {
         NetworkRigSetup setup = new("sebring", HarnessLoader.ReferenceVehicle, Hz, AiCount, HumanCount, NetworkConditions.Reference, new double[HumanCount],
-            ComposeNetwork: true, Wet: true, Rubber: true);
+            ComposeNetwork: true, Wet: true, Rubber: true, Transport: transport);
         using NetworkRig rig = new(setup);
         ServerTrack track = rig.RaceServer.Track ?? throw new InvalidOperationException("Le serveur n'a pas de piste.");
         TrackRubberState serverRubber = track.Rubber ?? throw new InvalidOperationException("Pas de gomme.");

@@ -41,6 +41,22 @@ public static class SyntheticStage
     public static StageSetup Build(IReadOnlyList<Segment> segments, bool loop, SurfaceMaterialId surface, float halfWidth = AsphaltHalfWidth,
         Wall? wall = null)
     {
+        Dictionary<string, byte[]> files = Files(segments, loop, surface, halfWidth, wall);
+        Stream Open(string name) => new MemoryStream(files[name]);
+        return StagePackage.Read(Open).Load(Open);
+    }
+
+    /// <summary>Writes the stadium <see cref="Oval"/> as a stage package (<c>stage.json</c>, <c>route.json</c>, <c>terrain.bin</c>) under <paramref name="directory"/>, for programs that read a content folder.</summary>
+    public static void WriteOval(string directory, float straight = 300f, float radius = 90f)
+    {
+        Directory.CreateDirectory(directory);
+        foreach ((string name, byte[] bytes) in Files([Segment.Straight(straight), Segment.Left(radius, MathF.PI), Segment.Straight(straight), Segment.Left(radius, MathF.PI)],
+                     loop: true, SurfaceMaterialId.Asphalt, AsphaltHalfWidth, null))
+            File.WriteAllBytes(Path.Combine(directory, name), bytes);
+    }
+
+    private static Dictionary<string, byte[]> Files(IReadOnlyList<Segment> segments, bool loop, SurfaceMaterialId surface, float halfWidth, Wall? wall)
+    {
         float lap = segments.Sum(s => s.LengthMeters);
         float finish = loop ? StartStation + lap : lap - 10f;
         // The road runs a little past the finish line, and a loop keeps turning along the first segments.
@@ -105,8 +121,7 @@ public static class SyntheticStage
             ["terrain.bin"] = terrain.ToArray(),
         };
         if (wall is { } w) files["obstacles.json"] = Encoding.UTF8.GetBytes(WallJson(frames, w));
-        Stream Open(string name) => new MemoryStream(files[name]);
-        return StagePackage.Read(Open).Load(Open);
+        return files;
     }
 
     private static string WallJson(List<(float Station, Vector2 Position, Vector2 Forward, float Curvature)> frames, Wall wall)

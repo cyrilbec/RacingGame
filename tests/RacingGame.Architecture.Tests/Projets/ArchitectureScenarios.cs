@@ -26,6 +26,27 @@ internal static class ArchitectureScenarios
         VerifyClientComposition(src);
         VerifyGodotResolverException(src);
         VerifyGameHostPartials(src);
+        VerifyDedicatedServer(src);
+    }
+
+    // Le serveur dédié (plan 140, prompt 06) tourne sans fenêtre ni périphérique : aucune référence à l'hôte, aux clients, à FMOD ni à DirectInput, et aucun jeton de ces projets dans ses sources.
+    private static readonly string[] DedicatedForbidden = ["RacingGame.Host", "RacingGame.Client", "RacingGame.Launcher", "RacingGame.Composition", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Harness", "Fmod", "DirectInput"];
+
+    private static void VerifyDedicatedServer(string src)
+    {
+        const string name = "RacingGame.Race.Dedicated";
+        Require(Graph.TryGetValue(name, out var entry) && entry.References.All(r => !DedicatedForbidden.Any(f => r.StartsWith(f, StringComparison.Ordinal))),
+            $"{name} référence l'hôte, un client, FMOD ou DirectInput (ProjectGraph.props)");
+        string directory = Path.Combine(src, name);
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(directory, "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path)) continue;
+            string text = File.ReadAllText(path);
+            foreach (string term in DedicatedForbidden)
+                if (text.Contains(term, StringComparison.Ordinal)) hits.Add($"{Path.GetRelativePath(src, path).Replace('\\', '/')} ({term})");
+        }
+        Require(hits.Count == 0, $"le serveur dédié cite l'hôte, un client, FMOD ou DirectInput : {string.Join(", ", hits)}");
     }
 
     // Dossier = espace de noms : chaque .cs de Components/<D>/ déclare RacingGame.Physics.Components.<D>, ceux de la racine Components/ RacingGame.Physics.Components ; Simulation/ n'existe plus.

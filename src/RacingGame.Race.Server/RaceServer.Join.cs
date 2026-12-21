@@ -133,10 +133,49 @@ public sealed partial class RaceServer
         Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Ghosted, new ParticipantId((byte)id), (int)until));
     }
 
+    // ---- Version et empreintes (contrat-fil.md, section 3).
+    private JoinFingerprints? _expected;
+    private string? _vehiclesDirectory;
+
+    /// <summary>Une demande de 32 octets (sans version ni empreintes) est refusée (<see cref="JoinRefusal.BadVersion"/>). Faux par défaut ; vrai en UDP.</summary>
+    public bool RequireFingerprints { get; set; }
+
+    /// <summary>Empreintes attendues du solveur, du circuit et des conditions ; un champ à vérifier par demande étendue. Sans appel, seule la version du protocole est vérifiée.</summary>
+    public void UseExpected(JoinFingerprints expected) => _expected = expected ?? throw new ArgumentNullException(nameof(expected));
+
+    /// <summary>Dossier des véhicules du serveur : un véhicule absent, ou dont l'empreinte de <c>vehicle.json</c> diffère, est refusé (<see cref="JoinRefusal.UnknownVehicle"/>).</summary>
+    public void UseContent(string vehiclesDirectory) => _vehiclesDirectory = vehiclesDirectory ?? throw new ArgumentNullException(nameof(vehiclesDirectory));
+
+    private JoinRefusal? CheckFingerprints(ReadOnlySpan<byte> payload)
+    {
+        if (payload.Length == JoinPayloads.RequestBytes) return RequireFingerprints ? JoinRefusal.BadVersion : null;
+        if (!JoinPayloads.TryReadFingerprints(payload, out JoinFingerprints? sent) || sent is null) return JoinRefusal.BadVersion;
+        if (sent.ProtocolVersion != WireCodec.ProtocolVersion) return JoinRefusal.BadVersion;
+        if (_expected is { } expected)
+        {
+            if (!sent.SolverSignature.AsSpan().SequenceEqual(expected.SolverSignature)) return JoinRefusal.BadVersion;
+            if (!sent.StageSha256.AsSpan().SequenceEqual(expected.StageSha256)) return JoinRefusal.BadStage;
+            if (!sent.ConditionsSha256.AsSpan().SequenceEqual(expected.ConditionsSha256)) return JoinRefusal.BadConditions;
+        }
+        if (_vehiclesDirectory is { } directory && !VehicleMatches(directory, sent)) return JoinRefusal.UnknownVehicle;
+        return null;
+    }
+
+    private static bool VehicleMatches(string directory, JoinFingerprints sent)
+    {
+        string id = sent.VehicleId;
+        if (id.Length == 0 || id.AsSpan().IndexOfAny(['/', '\\', ':']) >= 0 || id is "." or "..") return false;
+        string file = Path.Combine(directory, id, "vehicle.json");
+        if (!File.Exists(file)) return false;
+        try { return Convert.ToHexStringLower(sent.VehicleSha256) == RacingGame.Session.Replay.ReplayHash.OfFile(file); }
+        catch (IOException) { return false; }
+    }
+
     private void OnJoinRequest(ParticipantId address, ReadOnlySpan<byte> payload)
     {
         if (_secrets is null || payload.Length < JoinPayloads.RequestBytes) return;
         if (!CryptographicOperations.FixedTimeEquals(payload[..JoinPayloads.KeyBytes], _sessionKey)) { Refuse(address, JoinRefusal.BadKey); return; }
+        if (CheckFingerprints(payload) is { } mismatch) { Refuse(address, mismatch); return; }
         ReadOnlySpan<byte> previous = payload.Slice(JoinPayloads.KeyBytes, JoinPayloads.TokenBytes);
         bool resumed = false;
         int id;
@@ -167,8 +206,11 @@ public sealed partial class RaceServer
         _boundTo[address.Value] = (short)id;
         JoinsAccepted++;
         _lastHeard[id] = _step;
+        PrepareTrace(id);
         _plausibility?.Restart(id, _step);
         if (resumed) Resume(id);
+        // The connection signs what it sends to this address from now on (the acceptance itself is not signed).
+        if (Connection is ISignedConnection signed) signed.UseKeys(address, _tokens![id], _sessionKey);
         Span<byte> buffer = stackalloc byte[JoinPayloads.AcceptedBytes];
         int length = JoinPayloads.WriteAccepted(buffer, new ParticipantId((byte)id), _tokens![id], _step, Director.Phase, resumed);
         Connection.Post(new PayloadMessage(new MessageHeader(ParticipantId.Server, address, _step, 0, 0), PayloadKind.JoinAccepted, _step, length), buffer[..length]);

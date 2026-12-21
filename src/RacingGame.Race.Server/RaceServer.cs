@@ -167,6 +167,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         ai?.Advance(step);
         ObserveCars();
         Director.OnStep(Connection, step);
+        StepVerification();
         ai?.PostStates(Connection, step);
         FlushTrackEffects(step);
         int cells = _track?.Sweep(Connection, step) ?? 0;
@@ -213,11 +214,13 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         if (_secrets is not null && Hz > 0) (_plausibility ??= new Plausibility(Hz)).Reset();
         if (_secrets is not null) _snapshotTrack ??= _track ?? (Hz > 0 ? new ServerTrack(null, null, Hz) : null);
         _acceptContacts = false;
+        _step = 0;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
         _track?.Reset();
         ResetEffects();
         Director.Reset();
+        ResetVerification();
         LastPlayerStep = -1;
         // Everything is emitted so as to be delivered at step 0: the session reads the cars at their spawn when its Reset returns.
         long step = -Connection.LatencySteps;
@@ -289,6 +292,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         _seen[id] = true;
         _state[id] = message;
         _hasState[id] = true;
+        KeepState(id, in message);
         if (_introduced[id])
             Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
@@ -297,21 +301,32 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     private bool CheckPlausible(int id, in CarStateMessage message)
     {
         Director.Verify(id);
-        PlausibilitySanction sanction = _plausibility!.Check(id, message.Header.EmitStep, message.State.PositionMeters, message.State.LinearVelocityMps, _step, out PlausibilityViolation violation);
+        Plausibility plausibility = _plausibility!;
+        // The emission step is chosen by the client: out of [server step - 2 s ; server step + latency + 0.1 s] the state is dropped and counted.
+        if (!plausibility.EmitStepInBounds(message.Header.EmitStep, _step, Connection.LatencySteps))
+            return Sanction(id, plausibility.Reject(id, PlausibilityViolation.EmitStep, _step), false);
+        if (plausibility.IsStale(id, message.Header.EmitStep)) return false;
+        PlausibilitySanction sanction = plausibility.Check(id, message.Header.EmitStep, message.State.PositionMeters, message.State.LinearVelocityMps, _step, out PlausibilityViolation violation);
         if ((violation & PlausibilityViolation.Teleport) != 0) Director.VoidLap(id);
+        return Sanction(id, sanction, true);
+    }
+
+    // The follow-up of a violation: a warning (and a penalty during the race), or the exclusion. Returns whether the state is kept.
+    private bool Sanction(int id, PlausibilitySanction sanction, bool keep)
+    {
         switch (sanction)
         {
             case PlausibilitySanction.Warning:
                 Director.AddWarning(id);
                 if (Director.IsRacing) Director.AddPenaltyMs(id, RaceTracker.PenaltyMsPerOffence);
-                Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Warning, new ParticipantId((byte)id), 100 + _plausibility.Violations(id)));
+                Connection.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, _step, 0, 0), RaceEventKind.Warning, new ParticipantId((byte)id), 100 + _plausibility!.Violations(id)));
                 break;
             case PlausibilitySanction.Exclusion:
                 _excluded[id] = true;
                 Depart(id, 1);
                 return false;
         }
-        return true;
+        return keep;
     }
 
     // The impulses still in flight when the attempt restarts or the state is restored are stale: the drains of Reset and Republish drop them.
@@ -320,14 +335,21 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     {
         if (!Accept(message.Header.From, message.Resolver, out ParticipantId from) || !_acceptContacts) return;
         if (IsGhosted(from) || IsGhosted(message.Target) || HasLeft(message.Target)) return;
-        if (_plausibility is { } plausibility)
+        if (IsHuman(message.Target))
         {
-            long until = plausibility.ContactExcuseEnd(_step);
-            plausibility.Excuse(from.Value, until);
-            if (IsHuman(message.Target)) plausibility.Excuse(message.Target.Value, until);
+            Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Target) } });
+            // The excuse exists only for a contact the server relayed (it targets that human); the resolver is involved too.
+            if (_plausibility is { } relayed) { relayed.ContactRelayed(message.Target.Value, _step); relayed.ContactRelayed(from.Value, _step); }
+            return;
         }
-        if (IsHuman(message.Target)) Connection.Post(message with { Header = message.Header with { From = from, To = Route(message.Target) } });
-        else ai?.ApplyContact(in message, _step, _ledger);
+        if (ai is null) return;
+        // An impulse from a human to an AI is bounded by the mass and inertia of the target (|J| <= m * 30 m/s, |dL| <= I * 30 rad/s).
+        if (!ai.ImpulseWithinBounds(in message))
+        {
+            if (_plausibility is { } rejected) Sanction(from.Value, rejected.Reject(from.Value, PlausibilityViolation.Impulse, _step), false);
+            return;
+        }
+        if (ai.ApplyContact(in message, _step, _ledger) && _plausibility is { } applied) applied.ContactRelayed(from.Value, _step);
     }
 
     public void OnTrackEffects(in TrackEffectsMessage message) { }
@@ -337,6 +359,11 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     {
         if (message.Kind == PayloadKind.JoinRequest) { OnJoinRequest(message.Header.From, payload); return; }
         if (!Accept(message.Header.From, null, out ParticipantId from)) return;
+        if (message.Kind is PayloadKind.ReplayChunk or PayloadKind.ReplayDone)
+        {
+            if (IsHuman(from)) OnReplayPayload(in message, payload, from);
+            return;
+        }
         if (_track is not { } track || !_acceptContacts || message.Kind != PayloadKind.TrackJournals || !IsHuman(from)) return;
         // Only the journals of the car of the connection are applied and relayed: another car's blocks (an AI's, another human's) or a malformed message are dropped.
         switch (TrackJournalReader.Inspect(payload, from.Value))
@@ -362,5 +389,9 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         if (Accept(message.Header.From, null, out _) && message.Kind == ClockKind.Ping) Connection.Post(ClockSync.Reply(in message, _step));
     }
 
-    public void Dispose() => ai?.Dispose();
+    public void Dispose()
+    {
+        DisposeVerification();
+        ai?.Dispose();
+    }
 }

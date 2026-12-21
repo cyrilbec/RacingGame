@@ -123,11 +123,40 @@ public static class PredictionScenarios
 
     private static ModelResult Replay(Capture trace, RemoteCarModel model, out long delivered, out long lost, out double maxSpeed)
     {
-        SimulationRate rate = new(Hz);
         SimulatedNetwork network = new(NetworkConditions.Reference, Hz);
         ManualClock clock = new();
         IRaceConnection server = network.Server(clock);
         IRaceConnection client = network.Connect(ParticipantId.Local, clock);
+        ModelResult result = Replay(trace, model, clock, server, client, null, out delivered, out maxSpeed);
+        lost = network.Lost;
+        return result;
+    }
+
+    /// <summary>Le modèle retenu rejoué par de vrais sockets UDP sur 127.0.0.1, conditions de référence, temps simulé cadencé sur l'horloge murale (150 s vraies).</summary>
+    /// <param name="Delivered">États reçus par le client ; <paramref name="Lost"/> : perdus par les conditions injectées (serveur) ; <paramref name="Dropped"/>, <paramref name="Overflow"/>, <paramref name="BadSignature"/> : compteurs des deux extrémités.</param>
+    public sealed record UdpResult(ModelResult Model, long Delivered, long Lost, long Dropped, long Overflow, long BadSignature);
+
+    public static UdpResult DeriveUdp() => DeriveUdp(RemoteCarPredictor.Model);
+
+    public static UdpResult DeriveUdp(RemoteCarModel model)
+    {
+        UdpBench.UseHighResolutionPumps();
+        Capture trace = RecordTrace();
+        using RacingGame.Race.Udp.UdpRaceHost host = new(System.Net.IPAddress.Loopback, 0, 1, NetworkConditions.Reference);
+        host.UseRate(Hz);
+        using RacingGame.Race.Udp.UdpRaceClient client = new("127.0.0.1", host.Port, NetworkConditions.Reference);
+        client.UseRate(Hz);
+        if (!client.WaitConnected(5000) || !host.WaitForPeers(1, 5000)) throw new TimeoutException("Connexion UDP du banc de prédiction.");
+        RealTimePacer pacer = new();
+        pacer.Start(0);
+        ModelResult result = Replay(trace, model, new ManualClock(), host, client, pacer, out long delivered, out _);
+        return new UdpResult(result, delivered, host.Lost, host.Dropped + client.Dropped, host.Overflow + client.Overflow, host.BadSignature + client.BadSignature);
+    }
+
+    private static ModelResult Replay(Capture trace, RemoteCarModel model, ManualClock clock, IRaceConnection server, IRaceConnection client, RealTimePacer? pacer,
+        out long delivered, out double maxSpeed)
+    {
+        SimulationRate rate = new(Hz);
         RemoteCarBody body = new(trace.Description, rate, true, model);
         Sink sink = new(body);
         int first = SettleSeconds * Hz, count = Seconds * Hz - first + 1;
@@ -137,7 +166,10 @@ public static class PredictionScenarios
         long Micros(long step) => step * 1_000_000L / Hz;
         for (int n = 1; n <= Seconds * Hz; n++)
         {
+            pacer?.Wait(Micros(n));
             clock.NowMicros = Micros(n);
+            // En UDP, le pas du serveur fait partir les trames dont l'heure est venue (le réseau simulé les rend à la lecture du client).
+            if (pacer is not null) server.Drain(n, null!);
             client.Drain(n, sink);
             body.PredictTo(n);
             VehicleState truth = trace.States[n];
@@ -157,7 +189,6 @@ public static class PredictionScenarios
         }
         Array.Sort(errors);
         delivered = sink.Delivered;
-        lost = network.Lost;
         maxSpeed = speed;
         return new ModelResult(model, errors[^1], errors[(int)Math.Ceiling(errors.Length * .99) - 1], maxYaw, body.Snaps, errors.Length, checksum);
     }

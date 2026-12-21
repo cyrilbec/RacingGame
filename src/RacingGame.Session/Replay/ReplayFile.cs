@@ -56,6 +56,16 @@ public sealed class ReplayFile
     public ReplayHeader Header { get; private set; }
     public RubberGrid? RubberStart { get; private set; }
 
+    /// <summary>
+    /// Pose la grille de gomme du départ d'un replay lu d'un flux (le fichier ne la porte pas : seule sa somme de contrôle est dans l'en-tête). Le serveur de réseau
+    /// la reconstruit de ses propres données avant de re-simuler le tour d'un client.
+    /// </summary>
+    public void UseRubberStart(RubberGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        RubberStart = grid.Clone();
+    }
+
     /// <summary>Participants, states, contacts of the player and track effects of a race against other cars (format 7); null for versions 3 to 6 and for a solo race.</summary>
     public HybridReplayData? Hybrid { get; set; }
     public VehicleSpawn Spawn { get; }
