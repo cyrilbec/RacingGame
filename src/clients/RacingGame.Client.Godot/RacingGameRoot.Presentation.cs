@@ -26,6 +26,7 @@ public partial class RacingGameRoot
         };
         _hud.Present(in _view, transmission, _host!.Buffers.GearDiagnostic);
         _hud.PresentWeather(in _view.Hud);
+        _hud.PresentRace(in _view.Race);
         bool tyresVisible = _view.Inputs.TyresHudVisible != 0;
         _hud.PresentTyresVisible(tyresVisible);
         if (tyresVisible)

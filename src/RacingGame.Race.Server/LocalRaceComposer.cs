@@ -11,6 +11,8 @@ public static class LocalRaceComposer
     public static RaceAttachment Attach(RaceCompositionContext context)
     {
         InMemoryRaceLink link = new(new RaceLinkOptions(context.LatencyBatches, 1));
+        // Partie libre (0 tour) : le directeur d'avant, sans suivi ni barrière.
+        RaceDirector director = context.RaceLaps > 0 ? new(new RaceFormat(context.RaceLaps), context.Stage.Course, context.Rate) : new();
         AiWorld? ai = null;
         if (context.Opponents.Count > 0)
         {
@@ -23,13 +25,14 @@ public static class LocalRaceComposer
                     ?? context.OpponentDriverFactory?.Invoke(index)
                     ?? throw new NotSupportedException("Opponent without driver: give an OpponentDriverFactory (the caller references RacingGame.AI).");
                 index++;
+                if (director.Gate is { } gate) driver = new StartGateDriver(driver, gate);
                 VehicleSpawn spawn = opponent.Spawn;
                 ai.Add(solver, driver, in spawn);
             }
             ai.World.ConfigureTrack(context.Water, context.Rubber);
             ai.World.ConfigureWorkers(context.Workers);
         }
-        RaceServer server = new(link.Server, ai, new RaceDirector());
+        RaceServer server = new(link.Server, ai, director);
         return new RaceAttachment(link.Client(ParticipantId.Local), server, server);
     }
 

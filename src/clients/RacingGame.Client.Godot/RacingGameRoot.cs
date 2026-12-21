@@ -92,7 +92,7 @@ public partial class RacingGameRoot : Node3D
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
             ReplayCameras: OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
             OfflineStep: OS.GetCmdlineUserArgs().Contains("--offline-step", StringComparer.Ordinal), FuelLoad, DriverMass, RubberLevel, Conditions,
-            ReadOpponentIds() ?? _request?.Opponents, LiveryId);
+            ReadOpponentIds() ?? _request?.Opponents, LiveryId, _request?.RaceLaps ?? 0, _request?.Ghost ?? false);
         HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry());
         if (loading is not null) await loading.Step("Préparation de la session…", 0.0);
         _host = ClientHost.Reopen(in launch).CreateSession(in start, in callbacks);
@@ -126,6 +126,7 @@ public partial class RacingGameRoot : Node3D
             _opponents = new OpponentVehicleView[opponents.Count];
             for (int i = 0; i < opponents.Count; i++)
                 _opponents[i] = OpponentVehicleView.Create(vehiclesDirectory.PathJoin(opponents[i].Id).PathJoin("vehicle.json"), opponents[i], i);
+            CreateGhost(opponents.Count);
             GC.KeepAlive(preloaded);
             if (loading is not null) await loading.Step("Mise en piste…", 95.0);
             // Commandes et focus branchés après les attentes : rien n'atteint la session pendant le chargement.
@@ -145,7 +146,7 @@ public partial class RacingGameRoot : Node3D
         if (_car is { } car && !car.IsInsideTree()) car.Free();
         foreach (OpponentVehicleView? opponent in _opponents)
             if (opponent is not null && !opponent.IsInsideTree()) opponent.Free();
-        _opponents = [];
+        _opponents = []; ReleaseGhost();
         if (_stageVisual is { } stage && !stage.IsInsideTree()) stage.Free();
         _car = null;
         _stageVisual = null;
@@ -448,6 +449,7 @@ public partial class RacingGameRoot : Node3D
             ref readonly OpponentView opponent = ref _view.Opponents[i];
             _opponents[i]?.Present(in opponent, in _view.OpponentExtras[i], _view.Lamps.OpponentFlags[i], in _view.Sky);
         }
+        PresentGhost();
     }
 
     /// <summary>Engine-side inputs of the host for the next frame: anchors and head motion of the vehicle model, free-camera input, listener.</summary>

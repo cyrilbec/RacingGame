@@ -27,6 +27,10 @@ public sealed record HostOptions
     internal IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
     /// <summary>Identifiants des véhicules adverses (31 au plus), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide = solo. Ignorés pendant un rejeu.</summary>
     public IReadOnlyList<string> Opponents { get; init; } = [];
+    /// <summary>Tours de la course ; 0 = partie libre. Ignorés pendant un rejeu.</summary>
+    public int RaceLaps { get; init; }
+    /// <summary>Fantôme du meilleur tour (contre-la-montre sans adversaire, hors rejeu).</summary>
+    public bool Ghost { get; init; }
     /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>
     internal Func<int, IDriverCommandSource>? OpponentDriverFactory { get; init; }
     /// <summary>

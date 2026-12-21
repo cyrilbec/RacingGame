@@ -61,6 +61,7 @@ public partial class MinimalHud : CanvasLayer
     public override void _Ready()
     {
         BuildFaultBanner();
+        BuildRace();
         _notice = new Label
         {
             Name = "Notice",

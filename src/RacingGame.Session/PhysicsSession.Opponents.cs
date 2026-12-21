@@ -28,6 +28,9 @@ public sealed partial class PhysicsSession
     public static int DefaultOpponentWorkers(int opponents) => CarWorld.DefaultWorkers(opponents);
 
     private TrackEffectsApplier? _effects;
+    private RaceStatusTracker? _raceStatus;
+
+    private RaceStatus CurrentRace => _raceStatus is { } tracker ? tracker.Status : default;
 
     /// <summary>The track effects of the other cars, delivered by the server: counters, and the observer of the cells they wrote. Null until <see cref="ConfigureRace"/>.</summary>
     public TrackEffectsApplier? TrackEffects => _effects;
@@ -43,6 +46,8 @@ public sealed partial class PhysicsSession
     {
         _effects = new TrackEffectsApplier { Server = localServer as ILocalCarServer };
         _remote!.Effects = _effects;
+        _raceStatus = new RaceStatusTracker { PoolSource = () => (localServer as ILocalCarServer)?.Standings };
+        _remote.Race = _raceStatus;
         _effects.Configure(_trackWater, _trackRubber);
         ApplyHybridRecorder();
     }
@@ -51,8 +56,10 @@ public sealed partial class PhysicsSession
     private void DiscardInFlight()
     {
         if (_effects is { } effects) effects.Discard = true;
+        if (_raceStatus is { } status) status.Discard = true;
         _connection!.Drain(long.MaxValue, _remote!);
         if (_effects is { } after) after.Discard = false;
+        if (_raceStatus is { } statusAfter) statusAfter.Discard = false;
     }
 
     // Stale messages of the previous attempt are consumed first; the server then publishes the cars at their spawn (delivered at step 0).
@@ -61,6 +68,7 @@ public sealed partial class PhysicsSession
         if (_hybridReplay is not null) { ResetHybridReplayCars(); return; }
         if (_localServer is not ILocalCarServer server) { _world.Reset(attempt); return; }
         DiscardInFlight();
+        _raceStatus?.Reset();
         server.Reset(attempt);
         _connection!.Drain(0, _remote!);
     }

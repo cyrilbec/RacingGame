@@ -20,12 +20,26 @@ internal sealed partial class OpponentVehicleView : Node3D
     private VehicleSurfaceMaterials? _surfaces;
     private VehicleDamageVisualizer? _damage;
     private VehicleLamps? _lamps;
+    private bool _ghost;
+
+    /// <summary>Ghost of the best lap: pale blue, 35 % opaque, unshaded, no shadow (contrat-fantome.md).</summary>
+    private static StandardMaterial3D? _ghostMaterial;
+    private static StandardMaterial3D GhostMaterial => _ghostMaterial ??= new StandardMaterial3D
+    {
+        AlbedoColor = new Color(0.6f, 0.8f, 1.0f, 0.35f),
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+    };
+
+    /// <summary>Translucent copy of the player's car for the best-lap ghost: same model and wheel pose code, no surface, damage or lamps.</summary>
+    internal static OpponentVehicleView CreateGhost(string packagePath, VehicleInfo vehicle) => Create(packagePath, vehicle, 0, ghost: true);
 
     /// <summary>Builds the view from the vehicle package; nothing is in the tree yet. Frees the node on failure.</summary>
-    internal static OpponentVehicleView Create(string packagePath, VehicleInfo vehicle, int index)
+    internal static OpponentVehicleView Create(string packagePath, VehicleInfo vehicle, int index, bool ghost = false)
     {
         PackedScene scene = VehiclePackageLoader.LoadScene(packagePath, vehicle.Visual.Model);
-        OpponentVehicleView view = new() { Name = $"Opponent{index}" };
+        OpponentVehicleView view = new() { Name = ghost ? "Ghost" : $"Opponent{index}", _ghost = ghost };
         try
         {
             view.Build(scene, vehicle, packagePath);
@@ -107,6 +121,11 @@ internal sealed partial class OpponentVehicleView : Node3D
         }
         // The cockpit pieces of the model stay out of the opponent.
         if (model.GetNodeOrNull<Node3D>("SteeringWheel") is { } steeringWheel) steeringWheel.Visible = false;
+        if (_ghost)
+        {
+            MakeGhost();
+            return;
+        }
         VehicleLivery.Apply(model, vehicle.Scene?.Liveries);
         // Surface materials once the wheels are built (rims and discs are found under the hubs).
         if (VehiclePackageLoader.SurfaceSettings(vehicle.Scene) is var (surfaceRoles, surfacePaint))
@@ -120,6 +139,22 @@ internal sealed partial class OpponentVehicleView : Node3D
         if (model is VisualInstance3D root) root.Layers = VehicleView.OpponentRenderLayer;
     }
 
+    /// <summary>One translucent material on every mesh, no shadow, no lights, hidden until the host publishes a ghost pose.</summary>
+    private void MakeGhost()
+    {
+        foreach (Node node in FindChildren("*", "", owned: false))
+        {
+            if (node is MeshInstance3D mesh)
+            {
+                mesh.MaterialOverride = GhostMaterial;
+                mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            }
+            else if (node is Light3D light) light.Visible = false;
+            if (node is VisualInstance3D visual) visual.Layers = VehicleView.OpponentRenderLayer;
+        }
+        Visible = false;
+    }
+
     /// <summary>World position of the contact point of a wheel (centre minus the radius along the body's vertical axis); zero for an unknown wheel.</summary>
     internal Vector3 WheelContactPosition(int wheel)
     {
@@ -130,8 +165,8 @@ internal sealed partial class OpponentVehicleView : Node3D
     /// <summary>Rolling radius of a wheel in metres.</summary>
     internal float WheelRadius(int wheel) => _radius[wheel & 3];
 
-    /// <summary>Applies the published pose, wheels and surface (dirt, wetness, brake dust: <c>FrameView.OpponentExtras</c>, same index).</summary>
-    internal void Present(in OpponentView opponent, in OpponentExtraView extra, byte lampFlags, in SkyView sky)
+    /// <summary>Applies the published body pose and wheels only (also the ghost of the best lap).</summary>
+    internal void PresentPose(in OpponentView opponent)
     {
         System.Numerics.Vector3 position = opponent.Body.Position;
         System.Numerics.Quaternion rotation = opponent.Body.Rotation;
@@ -146,6 +181,12 @@ internal sealed partial class OpponentVehicleView : Node3D
             // The host integrates the spin with the sign of the wheel speed; the player's view subtracts it.
             _spin[i].Rotation = new Vector3(float.IsFinite(wheel.SpinRad) ? -wheel.SpinRad : 0f, 0f, 0f);
         }
+    }
+
+    /// <summary>Applies the published pose, wheels and surface (dirt, wetness, brake dust: <c>FrameView.OpponentExtras</c>, same index).</summary>
+    internal void Present(in OpponentView opponent, in OpponentExtraView extra, byte lampFlags, in SkyView sky)
+    {
+        PresentPose(in opponent);
         // Surface publiée par l'hôte (saleté, mouillé, poussière de frein), sans rayures ni film d'eau : la session ne les publie pas.
         // Dégâts publiés : zones écrasées, aileron et splitter arrachés, roues cassées (moyeu masqué).
         _damage?.Apply(in extra.ZoneWeight01, extra.SplitterDetached, extra.WingDetached);

@@ -291,7 +291,7 @@ public sealed partial class PhysicsSession(
         return PublishTrackside(new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
         {
             Telemetry = ReadTelemetry(), Throttle01 = 0f,
-            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
+            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace
         });
     }
 
@@ -440,7 +440,7 @@ public sealed partial class PhysicsSession(
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
-            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
+            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace
         });
     }
 

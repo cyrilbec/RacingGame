@@ -23,13 +23,13 @@ public static partial class OptionsScenarios
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.livery", "session.fuel", "session.driverMass", "session.rubber",
-        "session.opponents", "session.opponentVehicle", "session.tireBlankets",
+        "session.opponents", "session.raceLaps", "session.ghost", "session.opponentVehicle", "session.tireBlankets",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "weather.temperature", "weather.climate", "weather.propose",
         "time.mode", "time.date", "time.local", "time.rate", "time.season",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",
         "controls.transmission", "controls.clutch", "controls.wheelRange",
-        "hud.inputs", "hud.suspension", "hud.tyres",
+        "hud.inputs", "hud.suspension", "hud.tyres", "hud.standings",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
         "ffb.nominalGain", "ffb.lateral", "ffb.vertical", "ffb.longitudinal", "ffb.steeringSystem", "ffb.detail", "ffb.filter",
         "ffb.detailCutoff", "ffb.maxSampleAge", "ffb.gainRamp", "ffb.rate",

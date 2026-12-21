@@ -11,5 +11,7 @@ public sealed partial class OptionCatalog
             () => OptionValue.Of(Profile.SuspensionHubEnabled), v => ApplyProfile(p => p.SuspensionHubEnabled = v.AsBool)));
         Add(new(new("hud.tyres", "hud", "Pneus dans le HUD", OptionKind.Toggle, OptionApply.Immediate, 0, 1, 1, ""),
             () => OptionValue.Of(Profile.TyresHudEnabled), v => ApplyProfile(p => p.TyresHudEnabled = v.AsBool)));
+        Add(new(new("hud.standings", "hud", "Classement de course", OptionKind.Toggle, OptionApply.Immediate, 0, 1, 1, ""),
+            () => OptionValue.Of(Profile.StandingsHudEnabled), v => ApplyProfile(p => p.StandingsHudEnabled = v.AsBool)));
     }
 }

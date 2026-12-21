@@ -81,6 +81,14 @@ public sealed class ProbeClient
             }
         }
 
+        // Fantôme : même pose qu'un adversaire, lue seulement s'il est visible.
+        if (view.GhostVisible != 0)
+        {
+            OpponentView ghost = view.Ghost;
+            Checksum += ghost.Body.Position.X + ghost.Body.Rotation.W;
+            for (int w = 0; w < 4; w++) Checksum += ghost.Wheels[w].SpinRad + ghost.Wheels[w].SteerRad + ghost.Wheels[w].SuspensionMeters;
+        }
+
         // Tampons variables, valables jusqu'au Tick suivant.
         SkidPointsSeen += buffers.SkidPoints.Length;
         RubberBytes = buffers.RubberTexture.Length;

@@ -1,0 +1,11 @@
+ai-lap.sha256=92f932623ed8ed3ed987f13798b8415c28a4dfe95ee99934a4d33c30cbd742a5
+contact-race.sha256=f93d2532cf08bd3dcb6e9c87d77d8a224c9fa9abbab6a62ac1ef090244c578ae
+env.DOTNET_ROOT_X64=C:\Program Files\dotnet
+env.arch=X64
+env.avx2=true
+env.dotnet=.NET 10.0.16
+env.fma=true
+env.os=Microsoft Windows 10.0.26300
+env.vector=true
+optimal.skipped=temps figés de TourOptimalScenarios : constantes seules dans un projet de tests, aucun calcul appelable depuis DevTools
+solver.fingerprint=22b74068166c0a3bee0753e5e87b58bf7b2fa90bfb08bb5d927410519fdf9580

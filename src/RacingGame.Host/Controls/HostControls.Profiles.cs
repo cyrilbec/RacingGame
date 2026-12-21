@@ -38,6 +38,7 @@ public sealed partial class HostControls
         draft.InputHudEnabled = defaults.InputHudEnabled;
         draft.SuspensionHubEnabled = defaults.SuspensionHubEnabled;
         draft.TyresHudEnabled = defaults.TyresHudEnabled;
+        draft.StandingsHudEnabled = defaults.StandingsHudEnabled;
         draft.WheelRotationRangeDegrees = defaults.WheelRotationRangeDegrees;
         draft.Ffb = defaults.Ffb;
         draft.Bindings.Clear();

@@ -21,7 +21,7 @@ namespace RacingGame.Harness;
 public static partial class FrontiereClientScenarios
 {
     /// <summary>Sessions factices : le script de base (10 s sous la pluie), puis une session par état que le script de base ne provoque pas.</summary>
-    public enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain, SeasonAutumn, SeasonSpring, Powertrain }
+    public enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain, SeasonAutumn, SeasonSpring, Powertrain, Race }
 
     public sealed record Played(ProbeScript Script, ProbeClient Client, byte[] Written, long TickAllocation, long ReadAllocation, float Settings, TimeSpan Elapsed);
 
@@ -54,6 +54,7 @@ public static partial class FrontiereClientScenarios
                 ProbeScript.SeasonAutumn => RunSeason(ProbeScript.SeasonAutumn, clientRoot, userData, new DateOnly(2026, 10, 12)),
                 ProbeScript.SeasonSpring => RunSeason(ProbeScript.SeasonSpring, clientRoot, userData, new DateOnly(2026, 5, 25)),
                 ProbeScript.Powertrain => RunPowertrain(clientRoot, userData),
+                ProbeScript.Race => RunRace(clientRoot, userData),
                 _ => throw new ArgumentOutOfRangeException(nameof(script)),
             };
             return Sessions[script] = played with { Elapsed = TimeSpan.FromSeconds(timer.Seconds) };
@@ -235,7 +236,8 @@ public static partial class FrontiereClientScenarios
             RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
             return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .85f);
         });
-        HostOptions options = Options(clientRoot, userData, pace, ai);
+        // Fantôme du meilleur tour : le second essai le montre.
+        HostOptions options = Options(clientRoot, userData, pace, ai) with { Ghost = true };
         int resetFrame = -1;
         return Drive(ProbeScript.Lap, options, pace, 60 * 400, null, (GameHost host, int i, in FrameView last) =>
         {

@@ -84,7 +84,15 @@ namespace
 	void SpawnOpponents(UWorld& World, URacingHostSubsystem& Host)
 	{
 		const rg_session_info* Session = Host.GetSessionInfo();
-		if (!Session || !Session->opponents) return;
+		if (!Session) return;
+		// Fantôme du meilleur tour : seulement sans adversaire (contre-la-montre) ; reste masqué tant que l'hôte ne publie pas de pose.
+		if (Session->opponent_count == 0 && Session->vehicle.id)
+		{
+			const FString PlayerId = UTF8_TO_TCHAR(Session->vehicle.id);
+			if (FPaths::FileExists(RacingCarModel::NodesPath(PlayerId)))
+				if (ARacingOpponentPawn* Ghost = World.SpawnActor<ARacingOpponentPawn>(); Ghost && !Ghost->BuildGhost(Host)) Ghost->Destroy();
+		}
+		if (!Session->opponents) return;
 		TArray<FString> Missing;
 		for (int32 i = 0; i < Session->opponent_count; ++i)
 		{

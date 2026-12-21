@@ -9,7 +9,7 @@ namespace RacingGame.Session.Hosting;
 public sealed record RaceCompositionContext(
     SimulationRate Rate, StageSetup Stage, TrackRubberState? Rubber, TrackWaterState? Water, TireStartConditions Tires, DamageMode PlayerDamage,
     IReadOnlyList<OpponentRequest> Opponents, Func<int, IDriverCommandSource>? OpponentDriverFactory,
-    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory, int Workers, int LatencyBatches = 1);
+    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory, int Workers, int LatencyBatches = 1, int RaceLaps = 0);
 
 /// <summary>Ce que la composition rend à la session : la connexion, le serveur local à avancer et le propriétaire à libérer avec elle.</summary>
 public sealed record RaceAttachment(IRaceConnection Connection, ILocalRaceServer? LocalServer, IDisposable? Owner);

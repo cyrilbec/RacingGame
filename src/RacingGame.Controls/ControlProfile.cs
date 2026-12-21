@@ -68,6 +68,8 @@ public sealed class ControlProfile
     public bool SuspensionHubEnabled { get; set; }
     /// <summary>Panneau des pneus du HUD (températures, usure, forme, fenêtre optimale) ; affiché par défaut, y compris pour un profil écrit avant cette option.</summary>
     public bool TyresHudEnabled { get; set; } = true;
+    /// <summary>Tour du classement de course du HUD ; affiché par défaut, y compris pour un profil écrit avant cette option.</summary>
+    public bool StandingsHudEnabled { get; set; } = true;
     /// <summary>0 pour un profil enregistré avant que les touches de la caméra libre soient affectables : elles lui sont ajoutées au chargement.</summary>
     public int FreeCameraKeysRevision { get; set; }
     /// <summary>0 : profil écrit avant le mode photo, ses touches par défaut sont à ajouter (<see cref="ControlDefaults.AddPhotoKeys"/>).</summary>
@@ -101,6 +103,7 @@ public sealed class ControlProfile
         InputHudEnabled = InputHudEnabled,
         SuspensionHubEnabled = SuspensionHubEnabled,
         TyresHudEnabled = TyresHudEnabled,
+        StandingsHudEnabled = StandingsHudEnabled,
         FreeCameraKeysRevision = FreeCameraKeysRevision,
         PhotoKeysRevision = PhotoKeysRevision,
         PowertrainKeysRevision = PowertrainKeysRevision,

@@ -16,6 +16,12 @@ internal struct Utf8TextCache
     /// <summary>Vrai quand la dernière lecture a rendu un texte différent du précédent (toujours vrai à la première).</summary>
     public bool Changed { get; private set; }
 
+    public string Read(in Utf8Text16 value)
+    {
+        ReadOnlySpan<byte> source = value;
+        return Update(source);
+    }
+
     public string Read(in Utf8Text32 value)
     {
         ReadOnlySpan<byte> source = value;

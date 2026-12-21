@@ -14,4 +14,5 @@ public readonly record struct HostLaunch(HostEngine Engine, string ContentRoot, 
 /// <summary>Une partie : véhicule, circuit, rejeu éventuel, charge, conditions, adversaires.</summary>
 public readonly record struct SessionStart(string VehicleId, string StageId, string? ReplayPath = null, bool ReplayStartsPaused = false,
     string ReplayVerdictMessage = "", bool ReplayCameras = false, bool OfflineStep = false, float? FuelLoadKg = null, float? DriverMassKg = null,
-    float RubberLevel = 0f, HostConditions? Conditions = null, IReadOnlyList<string>? Opponents = null, string? LiveryId = null);
+    float RubberLevel = 0f, HostConditions? Conditions = null, IReadOnlyList<string>? Opponents = null, string? LiveryId = null,
+    int RaceLaps = 0, bool Ghost = false);

@@ -36,6 +36,7 @@ internal static class HostFeatures
         new("wake", _ => new WakePublisher(), [nameof(FrameView.Wake)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/WakeField.cs", "aérodynamique : sillage, coût de ComputeWakes avec 32 voitures", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("driver", CreateDriver, [nameof(FrameView.Driver), nameof(FrameView.WindowNet), nameof(FrameView.View), nameof(FrameView.Keychain)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleDriverMotion.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("wipers", CreateWipers, [nameof(FrameView.Wipers)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleWiper.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#pare-brise--gouttes-simulées"), 5, 0.01),
+        new("ghost", CreateGhost, [nameof(FrameView.Ghost), nameof(FrameView.GhostVisible)], new("aucune", "src/clients/RacingGame.Client.Godot/RacingGameRoot.cs", "fantôme : interpolation entre deux échantillons", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("windscreen", context => new WindscreenFeature(context.BodyMotion), [], new("aucune", "dérogation : sans bloc, gouttes publiées par HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#pare-brise--gouttes-simulées"), 5, 0.01),
     ];
 
@@ -86,6 +87,14 @@ internal static class HostFeatures
         return opponents;
     }
 
+    /// <summary>Éteint hors contre-la-montre : adversaires, tours de course, rejeu ou option <c>session.ghost</c> fausse.</summary>
+    private static IHostFeature? CreateGhost(HostFeatureContext context)
+    {
+        HostOptions options = context.Options;
+        if (!options.Ghost || options.RaceLaps > 0 || options.ReplayPath is not null || context.OpponentSpecs.Count > 0) return null;
+        return new GhostLap(options.Content.UserDataDirectory, options.VehicleId, context.StageId, context.VehicleSha, context.StageSha, context.Log);
+    }
+
     /// <summary>Éteint sans état d'eau : blocs à <c>default</c>.</summary>
     private static IHostFeature? CreateSpray(HostFeatureContext context) =>
         context.Composed.Water is null ? null : new SprayPublisher(context.Specs, context.OpponentSpecs);
@@ -97,6 +106,9 @@ internal static class HostFeatures
         FuelDensityKgPerLiter = context.FuelDensityKgPerLiter,
         ReplayDurationSeconds = context.ReplayDurationSeconds,
         ReplayVerdictMessage = context.Options.ReplayVerdictMessage,
+        // Composé seulement pour une course : en partie libre ou en rejeu, rien à composer ni à effacer à chaque image.
+        RaceHud = context.Options.RaceLaps > 0 && context.Options.ReplayPath is null ? new RaceHudComposer(context.Info.Opponents, context.StepsPerSecond) : null,
+        StandingsEnabled = context.StandingsHudEnabled,
     };
 
     private static IHostFeature CreateDashboard(HostFeatureContext context)

@@ -70,7 +70,7 @@ public sealed partial class GameHost
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
             _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: _replayFile is null ? OpponentRequests() : null, Race: LocalRaceComposer.Attach,
-            OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind));
+            OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null ? _options.RaceLaps : 0));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
         if (_controls.Cockpit.Current.DamageMode != DamageMode.Off) _damageMaxCrush = SessionInfoBuilder.DamageZones(_specs.Damage);
@@ -141,13 +141,17 @@ public sealed partial class GameHost
         HostFeatureContext features = new()
         {
             Options = _options, Definition = _definition, Specs = _specs, OpponentSpecs = [.. _opponentVehicles.Select(o => o.Specs)],
-            FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
+            StepsPerSecond = rate.FrequencyHz, FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
             Settings = settings, Store = _store, StageId = _stageId, Site = site, DashboardLimits = _dashboardLimits,
             EffectiveRender = Effective, WeatherSources = WeatherSourcesOfFrame,
             Buffers = _buffers, Coordinates = _coordinates, Composed = composed, Stage = _stage, BodyMotion = _bodyMotion,
+            StandingsHudEnabled = () => _controls?.StandingsHudVisible ?? true,
             ScatterRadiusMeters = ScatterRadiusMeters, UserSettings = () => _userSettings, Photo = _photo, Camera = _camera, CycleCameraView = _camera.ToggleView,
             GroundHeightIso = GroundHeightIsoAt, BirdDefinition = _birdDefinition, BirdDensity = WildlifeDensity,
             ViewerIsoPosition = () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null,
+            VehicleSha = _options.Ghost ? _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json") : "",
+            StageSha = _options.Ghost ? _stageSha ??= Fingerprint($"stages/{_stageId}/stage.json") : "",
+            Log = message => Report(HostLogLevel.Info, message),
         };
         _features = HostFeatures.Build(features);
         _resettable = [.. _features.OfType<IResettableFeature>()];

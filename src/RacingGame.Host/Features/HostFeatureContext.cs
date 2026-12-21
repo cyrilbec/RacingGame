@@ -26,6 +26,10 @@ internal sealed class HostFeatureContext
     public required VehicleSpecs Specs { get; init; }
     public required IReadOnlyList<VehicleSpecs> OpponentSpecs { get; init; }
     public required float FuelDensityKgPerLiter { get; init; }
+    /// <summary>Pas de simulation par seconde (durées des bandeaux de course du HUD).</summary>
+    public int StepsPerSecond { get; init; } = 1000;
+    /// <summary>Option <c>hud.standings</c> du profil actif ; null : tour du classement toujours affichée.</summary>
+    public Func<bool>? StandingsHudEnabled { get; init; }
     public required double ReplayDurationSeconds { get; init; }
     public required SessionInfo Info { get; init; }
     public required HostSettings Settings { get; init; }
@@ -56,6 +60,11 @@ internal sealed class HostFeatureContext
     public required HostBirdDensity BirdDensity { get; init; }
     /// <summary>Position ISO de la caméra réellement affichée, ou null tant que le moteur n'en a pas fourni.</summary>
     public required Func<Vector3?> ViewerIsoPosition { get; init; }
+    /// <summary>Empreintes de <c>vehicle.json</c> et de <c>stage.json</c> (celles du replay) ; vides si non calculées ou illisibles.</summary>
+    public string VehicleSha { get; init; } = "";
+    public string StageSha { get; init; } = "";
+    /// <summary>Journal de l'hôte (ligne d'information) ; null sans journal.</summary>
+    public Action<string>? Log { get; init; }
 
     /// <summary>Module déjà créé de ce type, ou null.</summary>
     public T? Get<T>() where T : class, IHostFeature
