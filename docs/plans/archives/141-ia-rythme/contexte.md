@@ -1,6 +1,6 @@
 # Chantier « IA de course, plan 1 : rythme » — contexte
 
-Conception du plan : faits établis, constats et décisions. Aucun prompt ne lit ce fichier. Le cadrage fait foi : [cadrage-ia-course.md](../etudes/cadrage-ia-course.md), décidé le 2026-12-21. Il donne l'option B, le découpage en 3 plans et l'état existant.
+Conception du plan : faits établis, constats et décisions. Aucun prompt ne lit ce fichier. Le cadrage fait foi : [cadrage-ia-course.md](../../etudes/cadrage-ia-course.md), décidé le 2026-12-21. Il donne l'option B, le découpage en 3 plans et l'état existant.
 
 ## Faits établis (2026-12-21)
 

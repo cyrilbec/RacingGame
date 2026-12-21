@@ -157,9 +157,19 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 - Imola, Porsche, I 50 à l'équilibre, pace 0,8 : slick +65 % sur le sec (le slick ne garde que 31 % de son adhérence latérale sur mouillé), pneus pluie 16 % plus rapides que le slick (219 s contre 259 s).
 - Pas de trajectoire « pluie » distincte.
 
+## Rythme des adversaires
+
+- **Ligne apprise** (`LearnedLine`, `LearnedLineFile`) : 20 couples circuit/véhicule livrés, appris hors ligne par la recherche de tour optimal (au moins 17 itérations par couple). À l'exécution, `AiLineSource` lit le fichier de contenu, puis le cache (`AiLineCacheDirectory`), sinon repli calculé (0,6 × `LineOptimizer` à 0,9). `LearnedLine.CreateDriver` passe `BrakeFraction` 0,85. 10 couples sur 20 ont une ligne ; les autres passent par le repli (Imola, Daytona sauf GT3 R, Sebring IndyCar, Road Atlanta Mercedes et Cup). Détail : `docs/mesures/ia-lignes.md`.
+- **Style** (`DriverStyle`, `AiDriver.Style`) : zones de freinage sur le profil de base, `LapFactor` par tour, erreur ×1,03 tirée à l'entrée de zone, eau lue au Reset (`IsWet` via `WetGripField.MeanGrip`). Sans style, le calcul est identique au bit près.
+- **Niveau** (`AiLevel`, 0 à 100) : `LapTimeSensitivity` = 0,722 ; le niveau 100 est le plus rapide, 80 par défaut côté hôte.
+- **Personnalités** (`DriverPersonality`, `AiRandom`) : déterministes à partir de la graine (`aiSeed`) ; la même grille à chaque course avec la même graine.
+- **Pluie** : `AiDriver.BindsWetGrip` lit l'eau sous la ligne ; les IA roulent plus lentement sous la pluie (Sebring, 50 mm/h : ×1,76 sur un tour, sans perte).
+- Mesures : `docs/mesures/ia-rythme-sebring.md`, tests `IaRythmeTests`, `StyleTests`, `LignesApprisesTests`.
+
 ## Limites actuelles
 
-- Le pilote suit sa ligne sans voir les autres voitures : pas de dépassement ni d'évitement. Dans une session à adversaires, l'hôte câble un `AiDriver` par adversaire (ligne à l'axe du couloir, rythme 0,8) quand `HostOptions.OpponentCapability` fournit sa capacité ; sans elle, l'adversaire reste immobile.
+- Le pilote suit sa ligne sans voir les autres voitures : pas de dépassement ni d'évitement (perception et évitement au plan 2 du chantier IA).
+- Les adversaires locaux et ceux du serveur dédié suivent une ligne apprise (voir [Rythme des adversaires](#rythme-des-adversaires)), sans voir les autres voitures.
 - `AiDriver` suit la ligne qu'on lui donne à un rythme régulier ; le mode [chrono optimal](#chrono-optimal) fournit la ligne, les coefficients et l'échauffement, mais reste une recherche dans un budget : l'optimum n'est pas prouvé.
 - Le mode optimal ne tient compte ni de l'usure ni du carburant, et l'échauffement ne couvre qu'une boucle. Les mélanges de lignes et les seuils d'apprentissage sont réglés sur la Porsche 992, l'ovale, la chicane et Imola ; une autre voiture peut demander d'autres valeurs.
 - Un `OptimalLapResult` ne se rejoue que sur le même solveur, la même capacité et les mêmes options.

@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Elles suivent des lignes apprises sur le modèle des adversaires (20 couples livrés, repli calculé et mis en cache sinon), avec un niveau de 0 à 100 et des personnalités déterministes, y compris sous la pluie. Les IA locales, aujourd'hui immobiles, sont branchées ([cadrage](../etudes/cadrage-ia-course.md), [contexte](contexte.md)).
+Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Elles suivent des lignes apprises sur le modèle des adversaires (20 couples livrés, repli calculé et mis en cache sinon), avec un niveau de 0 à 100 et des personnalités déterministes, y compris sous la pluie. Les IA locales, aujourd'hui immobiles, sont branchées ([cadrage](../../etudes/cadrage-ia-course.md), [contexte](contexte.md)).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

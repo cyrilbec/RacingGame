@@ -3,7 +3,7 @@
 **Statut** : décidé (option B, « livrés + repli », en 3 plans)
 **Date** : 2026-12-21
 
-**Plan 1 (rythme)** : `docs/plans/141-ia-rythme`. Plans 2 (perception et évitement) et 3 (course) : à écrire quand le précédent sera livré.
+**Plan 1 (rythme)** : livré, archive `docs/plans/archives/141-ia-rythme`. Chiffres clés : 10 couples circuit et véhicule sur 20 ont une ligne apprise (Sebring Cup 149,834 s, validation 151,127 s) ; style et niveau 80 calibrés à `LapTimeSensitivity` 0,722 ; S1 151,147 s ; sous la pluie à Sebring (50 mm/h), 266,120 s contre 151,209 s sec (×1,760) ; repli 8,72 s. Plans 2 (perception et évitement) et 3 (course) : à écrire quand le précédent sera livré.
 
 ## Symptôme
 
