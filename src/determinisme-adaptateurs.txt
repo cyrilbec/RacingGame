@@ -38,5 +38,6 @@ RacingGame.Harness;RacingGame.Harness.UdpBench;banc : pompes UDP attendant 0,5 m
 RacingGame.Harness;RacingGame.Harness.RealTimePacer;banc : temps simulé cadencé sur l'horloge murale pour les bancs UDP en boucle locale
 RacingGame.Race.Server;RacingGame.Race.Server.PipelinedLocalServer;production : thread du pipeline du monde des IA, attente active bornée puis sommeil
 RacingGame.Race.Server;RacingGame.Race.Server.RandomSessionSecrets;production : clé de partie et jetons aléatoires
+RacingGame.Race.Dedicated;RacingGame.Race.Dedicated.DedicatedLoop;production : le serveur dédié suit l'horloge murale et dort 1 ms quand il est en avance
 RacingGame.Race.Udp;RacingGame.Race.Udp.UdpPump;sockets et horloge murale : transport réseau
 RacingGame.Host;RacingGame.Host.Multiplayer.HostKeys;production : clé de partie de l'hôte

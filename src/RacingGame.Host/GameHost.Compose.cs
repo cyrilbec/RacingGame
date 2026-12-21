@@ -183,14 +183,12 @@ public sealed partial class GameHost
     // Empreintes de la partie : solveur (révision du modèle, indépendante du véhicule), circuit, conditions de départ et véhicule du joueur (contrat-fil.md, section 3).
     private JoinFingerprints NetworkFingerprints()
     {
-        byte[] Hash(string path)
+        byte[] Bytes(string path)
         {
-            try { byte[] bytes = _options.Content.ReadBytes(path); return bytes.Length == 0 ? new byte[JoinFingerprints.HashBytes] : System.Security.Cryptography.SHA256.HashData(bytes); }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return new byte[JoinFingerprints.HashBytes]; }
+            try { return _options.Content.ReadBytes(path); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return []; }
         }
-        string solver = $"m{PhysicsModelRevision.Current}|opp={PhysicsModelRevision.OpponentHz}";
-        return new JoinFingerprints(WireCodec.ProtocolVersion, SolverFingerprint.Compute(solver), Hash($"stages/{_stageId}/stage.json"),
-            ConditionsFingerprint.Compute(_stage, _options.RubberLevel), Hash($"{_vehicleDirectory}/vehicle.json"), _vehicleId);
+        return RacingGame.Race.Server.NetworkFingerprints.Build(_stage, Bytes($"stages/{_stageId}/stage.json"), _options.RubberLevel, Bytes($"{_vehicleDirectory}/vehicle.json"), _vehicleId);
     }
 
     private NetworkAttachment HostNetworkSession(RaceCompositionContext context)
