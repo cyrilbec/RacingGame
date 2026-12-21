@@ -20,10 +20,10 @@ public sealed partial class PhysicsSession
         sample.Attempt = Attempt;
         sample.Tick = _tick;
         sample.TimeSeconds = _tick / (double)Rate.FrequencyHz;
-        sample.CarCount = (byte)(1 + _opponentCount);
+        sample.CarCount = (byte)(1 + _world.Count);
         sample.Cars[0] = new WildlifeCar(_playerStep.State.PositionMeters, _playerStep.State.LinearVelocityMps);
-        for (int i = 0; i < _opponentCount; i++)
-            sample.Cars[1 + i] = new WildlifeCar(_opponentResults[i].State.PositionMeters, _opponentResults[i].State.LinearVelocityMps);
+        for (int i = 0; i < _world.Count; i++)
+            sample.Cars[1 + i] = new WildlifeCar(_world.Result(i).State.PositionMeters, _world.Result(i).State.LinearVelocityMps);
         queue.TryEnqueue(in sample);
     }
 }

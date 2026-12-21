@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Host;
@@ -160,7 +161,7 @@ internal static class SprayPlumeScenarios
         opponentSolver.SetTrackQuery(track);
         PhysicsSession session = new(playerSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1 }), rate: rate);
         // 45 % de gaz : à fond sur 1 mm d'eau, le slick patine, part en tête-à-queue ou fait caler le moteur avant 100 km/h. Rapport 3 (brosse discrétisée, plan 123 prompt 07) : au rapport 2 la voiture décroche vers 96 km/h.
-        session.AddOpponent(opponentSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 3, Throttle = .45f }),
+        LocalRaceComposer.AddOpponent(session, opponentSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 3, Throttle = .45f }),
             AdversairesScenarios.Pose(specs, 0f, 20f));
         session.Reset(AdversairesScenarios.Pose(specs, 80f, 0f));
 
@@ -176,6 +177,8 @@ internal static class SprayPlumeScenarios
         bool reached = false;
         while (afterReached < (int)(1f / dt) && step < 20 * 400)
         {
+            // Les adversaires arrivent par la connexion : l'image du pas n porte leur état à la fin du pas n - 1.
+            PhysicsTelemetry expected = opponentSolver.ReadTelemetry();
             PublishedStep latest = session.Advance();
             step++;
             if (step == 1) previous = latest;
@@ -187,7 +190,6 @@ internal static class SprayPlumeScenarios
             if (!reached && latest.Opponents[0].LinearVelocityMps.Length() >= 100f / 3.6f) reached = true;
             if (!reached) continue;
             afterReached++;
-            PhysicsTelemetry expected = opponentSolver.ReadTelemetry();
             OpponentState published = latest.Opponents[0];
             Vector4 spray = published.WaterSprayKgPerS;
             Require(spray == new Vector4(expected.FrontLeft.Emission.WaterSprayKgPerS, expected.FrontRight.Emission.WaterSprayKgPerS,

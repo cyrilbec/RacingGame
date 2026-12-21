@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using System.Diagnostics;
 using System.Globalization;
 using RacingGame.Physics.Contracts;
@@ -14,7 +15,7 @@ internal static class AeroWakeCostBench
         DriverInputs command = new() { RequestedGear = 1, Throttle = 1f };
         PhysicsSession session = new(AdversairesScenarios.Solver(specs, opponent: false), new AdversairesScenarios.ConstantDriver(command), rate: new SimulationRate(1000));
         for (int i = 1; i < 32; i++)
-            session.AddOpponent(AdversairesScenarios.Solver(specs, opponent: true), new AdversairesScenarios.ConstantDriver(command),
+            LocalRaceComposer.AddOpponent(session, AdversairesScenarios.Solver(specs, opponent: true), new AdversairesScenarios.ConstantDriver(command),
                 AdversairesScenarios.Pose(specs, -15f * i, 0f));
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
         for (int i = 0; i < 2000; i++) session.AdvanceBatch(out _);

@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 6;
+    public const int CurrentFormatVersion = 7;
     /// <summary>Plus ancienne version encore lue : la 3, sans signature du mode de calcul (lue <c>legacy</c>).</summary>
     public const int OldestReadableFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
@@ -55,6 +55,9 @@ public sealed class ReplayFile
 
     public ReplayHeader Header { get; private set; }
     public RubberGrid? RubberStart { get; private set; }
+
+    /// <summary>Participants, states, contacts of the player and track effects of a race against other cars (format 7); null for versions 3 to 6 and for a solo race.</summary>
+    public HybridReplayData? Hybrid { get; set; }
     public VehicleSpawn Spawn { get; }
     public IReadOnlyList<DriverInputs> Commands => _commands;
     public int StepCount => _commands.Length;
@@ -212,6 +215,7 @@ public sealed class ReplayFile
         WriteQuaternion(w, Spawn.Orientation);
         w.Write(Spawn.InitialGear);
         WriteCommands(w);
+        HybridReplayCodec.Write(w, Hybrid, h.PhysicsHz);
         w.Flush();
         return stream.ToArray();
     }
@@ -312,8 +316,20 @@ public sealed class ReplayFile
         };
         ValidateHeader(header, message => new InvalidDataException("Replay incohérent : " + message + "."));
         DriverInputs[] commands = ReadCommands(ref r, version);
+        HybridReplayData? hybrid = null;
+        if (version >= 7)
+        {
+            ReadOnlySpan<byte> participants = r.Take(r.Int7Bit());
+            ReadOnlySpan<byte> states = r.Take(r.Int7Bit());
+            ReadOnlySpan<byte> contacts = r.Take(r.Int7Bit());
+            ReadOnlySpan<byte> effects = r.Take(r.Int7Bit());
+            // Le sillage du joueur est la cinquième section, présente dès qu'une des quatre autres l'est (une course seule n'en a que quatre, vides).
+            bool hybridRace = !participants.IsEmpty || !states.IsEmpty || !contacts.IsEmpty || !effects.IsEmpty;
+            ReadOnlySpan<byte> wakes = hybridRace ? r.Take(r.Int7Bit()) : default;
+            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, wakes, hz);
+        }
         if (!r.AtEnd) throw Inconsistent("octets en trop après les commandes");
-        return new ReplayFile(header, new VehicleSpawn(spawnPosition, spawnOrientation, spawnGear), commands);
+        return new ReplayFile(header, new VehicleSpawn(spawnPosition, spawnOrientation, spawnGear), commands) { Hybrid = hybrid };
     }
 
     private static DriverInputs[] ReadCommands(ref PayloadReader r, int version)

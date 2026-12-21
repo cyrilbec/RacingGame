@@ -11,7 +11,7 @@ public sealed partial class PhysicsSession
     /// <summary>Wake sub-cadence target (Hz): above it, the wakes are computed every <c>Rate / 250</c> steps and held in between.</summary>
     internal const int WakeFrequencyHz = 250;
 
-    // Index 0 is the player, then the opponents. Allocated once by the first AddOpponent.
+    // Index 0 is the player, then the opponents. Allocated once, when the world holds its first car.
     private AeroWake[] _wakes = [];
     private float[] _wakeAreaM2 = [], _wakeFrontAxleM = [], _wakeRearAxleM = [];
     private bool[] _wakeGeometryKnown = [];
@@ -34,11 +34,11 @@ public sealed partial class PhysicsSession
         System.Numerics.Vector3 velocity = wind.EvaluateAt(t, _playerStep.State.PositionMeters).VelocityMps;
         if (_wakeWind.Length > 0) _wakeWind[0] = velocity;
         if (solver is IWindReceiver player) player.SetWind(velocity);
-        for (int i = 0; i < _opponentCount; i++)
+        for (int i = 0; i < _world.Count; i++)
         {
-            Vector3 local = wind.EvaluateAt(t, _opponentResults[i].State.PositionMeters).VelocityMps;
+            Vector3 local = wind.EvaluateAt(t, _world.Result(i).State.PositionMeters).VelocityMps;
             _wakeWind[i + 1] = local;
-            if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(local);
+            if (_world.Solver(i) is IWindReceiver opponent) opponent.SetWind(local);
         }
     }
 
@@ -63,9 +63,9 @@ public sealed partial class PhysicsSession
     /// <summary>Constants of each car (body area, axle abscissas from the centre of mass), read once at <see cref="Reset"/>.</summary>
     private void RefreshWakeGeometry()
     {
-        if (_opponentCount == 0) return;
+        if (_world.Count == 0) return;
         ReadWakeGeometry(0, _stepSource);
-        for (int i = 0; i < _opponentCount; i++) ReadWakeGeometry(i + 1, _opponentStepSources[i]);
+        for (int i = 0; i < _world.Count; i++) ReadWakeGeometry(i + 1, _world.StepSource(i));
     }
 
     private void ReadWakeGeometry(int car, IVehicleStepSource? source)
@@ -86,7 +86,7 @@ public sealed partial class PhysicsSession
     /// </summary>
     internal void ComputeWakes()
     {
-        int cars = _opponentCount + 1;
+        int cars = _world.Count + 1;
         AeroWakeSettings settings = WakeSettings;
         // Per car, once: position, forward axis, and for a leader the unit air velocity (zero when it casts no wake).
         for (int car = 0; car < cars; car++)
@@ -134,12 +134,12 @@ public sealed partial class PhysicsSession
     }
 
     private ref readonly VehicleStepResult FieldOf(int car) =>
-        ref car == 0 ? ref _playerStep : ref _opponentResults[car - 1];
+        ref car == 0 ? ref _playerStep : ref _world.Result(car - 1);
 
     /// <summary>Computes the wakes at the start of a step: every step up to 250 Hz, then at phase 0 of the sub-cadence (held in between).</summary>
     private void ComputeWakesIfDue()
     {
-        if (_opponentCount == 0) return;
+        if (_world.Count == 0) return;
         if (_wakesStale || _tick % WakeInterval == 0) ComputeWakes();
     }
 }

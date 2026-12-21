@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
@@ -42,8 +43,18 @@ public static class CollisionsScenarios
         Passive(ref mercedes);
         VehicleSimulator solverA = AdversairesScenarios.Solver(porsche, false), solverB = AdversairesScenarios.Solver(mercedes, true);
         IDriverCommandSource idle = new AdversairesScenarios.ConstantDriver(new DriverInputs());
+        bool armed = false;
+        Vector3 centerA = default, centerB = default, pointOfContact = default, afterA = default, afterB = default, pointAfterA = default, pointAfterB = default;
+        // Le serveur applique l'impulsion reçue avant le pas de B : la commande de son pilote voit ses vitesses de contact avec elle, avant toute dynamique.
+        IDriverCommandSource probe = new ProbeDriver(() =>
+        {
+            if (!armed) return;
+            armed = false;
+            afterB = solverB.ContactVelocityAt(centerB);
+            pointAfterB = solverB.ContactVelocityAt(pointOfContact);
+        });
         PhysicsSession session = new(solverA, idle, rate: Rate);
-        session.AddOpponent(solverB, idle, AdversairesScenarios.Pose(mercedes, gap, 0f, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI)));
+        LocalRaceComposer.AddOpponent(session, solverB, probe, AdversairesScenarios.Pose(mercedes, gap, 0f, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI)));
         session.Reset(AdversairesScenarios.Pose(porsche, 0f, 0f));
         Velocity.SetValue(solverA, new Vector3(speed, 0, 0));
         Velocity.SetValue(solverB, new Vector3(-speed, 0, 0));
@@ -55,7 +66,7 @@ public static class CollisionsScenarios
         int first = -1;
         float deepest = 0f, restitution = 0f;
         Vector3 offsetA = default, offsetB = default, normal = default, beforeA = default, beforeB = default;
-        Vector3 spinA = default, spinB = default, afterA = default, afterB = default, pointAfterA = default, pointAfterB = default;
+        Vector3 spinA = default, spinB = default;
         for (int step = 0; step < maxSteps && (first < 0 || step < first + 200); step++)
         {
             long before = session.CarContactCount;
@@ -71,15 +82,18 @@ public static class CollisionsScenarios
             first = step;
             restitution = e;
             normal = n;
-            solverA.GetBoundingSphere(out Vector3 centerA, out _);
-            solverB.GetBoundingSphere(out Vector3 centerB, out _);
+            solverA.GetBoundingSphere(out centerA, out _);
+            solverB.GetBoundingSphere(out centerB, out _);
+            pointOfContact = point;
+            armed = true;
             offsetA = point - centerA;
             offsetB = point - centerB;
             // Le contact vient d'être résolu : les impulsions sont accumulées dans les solveurs, appliquées au début du pas suivant.
             beforeA = (Vector3)Velocity.GetValue(solverA)!; beforeB = (Vector3)Velocity.GetValue(solverB)!;
             spinA = (Vector3)AngularVelocity.GetValue(solverA)!; spinB = (Vector3)AngularVelocity.GetValue(solverB)!;
-            afterA = solverA.ContactVelocityAt(centerA); afterB = solverB.ContactVelocityAt(centerB);
-            pointAfterA = solverA.ContactVelocityAt(point); pointAfterB = solverB.ContactVelocityAt(point);
+            // A : l'impulsion est déjà dans ses vitesses de contact. B : elle arrive par la connexion et se lit à la prochaine commande de son pilote.
+            afterA = solverA.ContactVelocityAt(centerA);
+            pointAfterA = solverA.ContactVelocityAt(point);
         }
         Require(first >= 0, "aucun contact entre les deux voitures");
         Vector3 pBefore = massA * beforeA + massB * beforeB;
@@ -97,6 +111,12 @@ public static class CollisionsScenarios
         Require(deepest < .05f, $"interpénétration maximale {deepest:F4} m");
     }
 
+    private sealed class ProbeDriver(Action onCommand) : IDriverCommandSource
+    {
+        public bool ReadsSharedTrackState => false;
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) { onCommand(); return default; }
+    }
+
     // ---- poussée, énergie, choix des contacts ----------------------------------------------------------------------
 
     /// <summary>
@@ -109,7 +129,7 @@ public static class CollisionsScenarios
         DriverInputs push = new() { RequestedGear = 2, Throttle = 1f }, hold = new() { RequestedGear = 0, Brake = 1f, Handbrake = 1f };
         VehicleSimulator pusher = AdversairesScenarios.Solver(specs, false), front = AdversairesScenarios.Solver(specs, true);
         PhysicsSession session = new(pusher, new AdversairesScenarios.ConstantDriver(push), rate: Rate);
-        session.AddOpponent(front, new AdversairesScenarios.ConstantDriver(hold), AdversairesScenarios.Pose(specs, 4.4f, 0f));
+        LocalRaceComposer.AddOpponent(session, front, new AdversairesScenarios.ConstantDriver(hold), AdversairesScenarios.Pose(specs, 4.4f, 0f));
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
         float deepest = 0f;
         for (int i = 0; i < steps; i++)
@@ -245,7 +265,7 @@ public static class CollisionsScenarios
         PhysicsSession session = new(AdversairesScenarios.Solver(specs, false), Driver(false), rate: Rate);
         const float spacing = 4.4f;
         for (int i = 1; i < cars; i++)
-            session.AddOpponent(AdversairesScenarios.Solver(specs, true), Driver(i == cars - 1), AdversairesScenarios.Pose(specs, spacing * i, 0f));
+            LocalRaceComposer.AddOpponent(session, AdversairesScenarios.Solver(specs, true), Driver(i == cars - 1), AdversairesScenarios.Pose(specs, spacing * i, 0f));
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
         for (int i = 0; i < warmUp; i++) session.Advance();
         long contactsBefore = session.CarContactCount;

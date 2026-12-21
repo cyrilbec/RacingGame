@@ -14,7 +14,8 @@ public sealed record SessionCompositionRequest(
     Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
     float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
     IReadOnlyList<OpponentRequest>? Opponents = null,
-    Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null);
+    Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null,
+    Func<RaceCompositionContext, RaceAttachment>? Race = null);
 
 /// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
@@ -23,7 +24,7 @@ public sealed record OpponentRequest(VehicleConfiguration Configuration, Vehicle
 public sealed record ComposedSession(
     PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
     ConfiguredDriver? Driver, ReplaySource? ReplaySource, TrackRubberState? Rubber, TrackWaterState? Water = null,
-    ReplayRecorder? Recorder = null);
+    ReplayRecorder? Recorder = null, RaceAttachment? Race = null);
 
 public static class SessionComposer
 {
@@ -67,30 +68,27 @@ public static class SessionComposer
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         ConfigureWheelImpacts(session, in specs);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
-        int opponentIndex = 0;
-        foreach (OpponentRequest opponent in request.Opponents ?? [])
+        IReadOnlyList<OpponentRequest> opponents = request.Opponents ?? [];
+        RaceAttachment? race = null;
+        if (request.Replay?.Hybrid is { IsEmpty: false } hybrid)
         {
-            // Même piste, même eau, même gomme que le joueur ; seul le solveur du joueur fait avancer l'eau.
-            SimulationSetup opponentSetup = new(opponent.Specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph,
-                Rubber: rubber, Water: water, AdvancesTrackState: false,
-                // Dégâts visuels seulement : la caisse des adversaires s'écrase (publiée dans la vue), sans effet sur leur dynamique.
-                Damage: setup.Damage == DamageMode.Off ? DamageMode.Off : DamageMode.VisualOnly, Tires: tires,
-                // Brosse discrétisée à 10 éléments pour les adversaires (coût du peloton) ; le joueur reste à 32.
-                BrushElements: PhysicsModelRevision.OpponentElementCount);
-            IVehicleSimulation opponentSolver = request.SimulationFactory is { } opponentFactory
-                ? opponentFactory(opponentSetup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
-                : new VehicleSimulator(opponentSetup);
-            IDriverCommandSource opponentDriver = opponent.Driver
-                ?? request.OpponentDriverFactory?.Invoke(opponentIndex)
-                ?? throw new NotSupportedException("Opponent without driver: give an OpponentDriverFactory (the caller references RacingGame.AI).");
-            opponentIndex++;
-            VehicleSpawn opponentSpawn = opponent.Spawn;
-            session.AddOpponent(opponentSolver, opponentDriver, in opponentSpawn);
+            // Rejeu d'une course contre d'autres voitures : les états enregistrés remplacent le serveur ; ni serveur ni IA ne sont composés.
+            ReplayRaceConnection connection = new(hybrid);
+            session.ConfigureRace(connection, null);
+            session.ConfigureHybridReplay(hybrid);
+            race = new RaceAttachment(connection, null, null);
         }
-        session.ConfigureOpponentWorkers(PhysicsSession.DefaultOpponentWorkers(opponentIndex));
+        else if (request.Race is null && opponents.Count > 0)
+            throw new InvalidOperationException("Opponents need a race composition: give SessionCompositionRequest.Race (LocalRaceComposer.Attach).");
+        else if (request.Race is { } attach)
+        {
+            race = attach(new RaceCompositionContext(request.Rate, stage, rubber, water, tires, setup.Damage, opponents,
+                request.OpponentDriverFactory, request.SimulationFactory, PhysicsSession.DefaultOpponentWorkers(opponents.Count)));
+            session.ConfigureRace(race.Connection, race.LocalServer);
+        }
         session.ConfigureTireAmbient(stage.Weather);
         if (wind is { ActsOnCar: true } windSettings) session.ConfigureWind(new WindModel(stage.Weather, windSettings));
-        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
+        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder, race);
     }
 
     private static void ConfigureWheelImpacts(PhysicsSession session, in VehicleSpecs specs)

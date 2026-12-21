@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -62,7 +63,7 @@ internal static class ParcGrilleMixte
             opponents[i] = new OpponentRequest(opponentConfiguration, opponentSpecs[i], spawns[i], null);
         }
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(Cars[3], in specs), RubberLevel: 1f, Opponents: opponents,
+            DriverOverride: NewDriver(Cars[3], in specs), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach,
             OpponentDriverFactory: index => NewDriver(ids[index], in opponentSpecs[index])));
         composed.Session.ConfigureOpponentWorkers(workers);
         composed.Session.Reset(composed.Spawn);

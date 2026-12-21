@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\RacingGame.Race.Protocol\RacingGame.Race.Protocol.csproj" />
   </ItemGroup>
 </Project>

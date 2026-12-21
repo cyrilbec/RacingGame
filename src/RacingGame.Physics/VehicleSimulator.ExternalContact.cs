@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Physics;
 
 /// <summary>Contacts with other cars: impulses accumulated as velocity changes, applied at the start of the next step.</summary>
-public sealed partial class VehicleSimulator : IWheelContactBody
+public sealed partial class VehicleSimulator : IWheelContactBody, IExternalImpulseTarget
 {
     private Vector3 _pendingLinearVelocity, _pendingAngularVelocity, _pendingPositionShift;
     private bool _hasPendingContact;
@@ -16,13 +16,43 @@ public sealed partial class VehicleSimulator : IWheelContactBody
     public void ApplyContactImpulse(Vector3 worldPointMeters, Vector3 impulseNs)
     {
         if (!_configured) return;
+        AccumulateImpulse(impulseNs, Vector3.Cross(worldPointMeters - _position, impulseNs));
+    }
+
+    public void ApplyExternalImpulse(Vector3 linearNs, Vector3 angularNmsAboutPosition, Vector3 shiftMeters)
+    {
+        if (!_configured) return;
+        AccumulateImpulse(linearNs, angularNmsAboutPosition);
+        _pendingPositionShift += shiftMeters;
+    }
+
+    private void AccumulateImpulse(Vector3 impulseNs, Vector3 angularImpulse)
+    {
         Quaternion inverse = Quaternion.Inverse(_orientation);
         Vector3 localImpulse = Vector3.Transform(impulseNs, inverse);
-        Vector3 arm = Vector3.Transform(Vector3.Cross(worldPointMeters - _position, impulseNs), inverse);
+        Vector3 arm = Vector3.Transform(angularImpulse, inverse);
         var (linear, angular) = _bodyResponse.Solve(localImpulse, arm);
         _pendingLinearVelocity += Vector3.Transform(linear, _orientation);
         _pendingAngularVelocity += Vector3.Transform(angular, _orientation);
         _hasPendingContact = true;
+    }
+
+    /// <summary>Geometry and response of the body, to build a ghost of this car in another session. The spheres are the nominal ones (not crushed).</summary>
+    public CarDescription Describe()
+    {
+        ChassisCollisionSphere[] nominal = _specs.ChassisCollisionSpheres ?? [];
+        Vector3 localCenterOfMass = _specs.CenterOfMassFromAxleMidpointMeters + _chassis.CenterOffset;
+        int count = Math.Min(nominal.Length, CarDescription.MaxSpheres);
+        Span<CarCollisionSphere> spheres = stackalloc CarCollisionSphere[CarDescription.MaxSpheres];
+        float reach = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 center = nominal[i].CenterMeters - localCenterOfMass;
+            spheres[i] = new CarCollisionSphere(center, nominal[i].RadiusMeters, nominal[i].Friction, nominal[i].Restitution);
+            reach = MathF.Max(reach, center.Length() + nominal[i].RadiusMeters);
+        }
+        // Rebuilt from the current state, as at the start of every step: the stored copy is empty until the first step.
+        return new CarDescription(spheres[..count], _configured ? BuildBodyResponse() : default, reach, _chassis.CenterOffset);
     }
 
     public void ApplyContactPositionShift(Vector3 shiftMeters)
@@ -30,6 +60,19 @@ public sealed partial class VehicleSimulator : IWheelContactBody
         if (!_configured) return;
         _pendingPositionShift += shiftMeters;
         _hasPendingContact = true;
+    }
+
+    /// <summary>The contact waiting to be applied at the start of the next step, as it is now (absolute state).</summary>
+    public PendingContactState ReadPendingContact() =>
+        new(_pendingLinearVelocity, _pendingAngularVelocity, _pendingPositionShift, _hasPendingContact);
+
+    /// <summary>Replaces the waiting contact by <paramref name="state"/> (the replay of a recorded resolution).</summary>
+    public void WritePendingContact(in PendingContactState state)
+    {
+        _pendingLinearVelocity = state.LinearVelocity;
+        _pendingAngularVelocity = state.AngularVelocity;
+        _pendingPositionShift = state.PositionShift;
+        _hasPendingContact = state.HasContact;
     }
 
     private void ApplyPendingContact()

@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using System.Numerics;
 using RacingGame.AI;
 using RacingGame.Physics;
@@ -163,7 +164,7 @@ public sealed class BSebringAdversairesGt3r() : SessionCourse("b-sebring-adversa
         OpponentRequest[] opponents = new OpponentRequest[Count];
         for (int i = 0; i < Count; i++) opponents[i] = new OpponentRequest(configuration, specs, grid[i], null);
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(CourseDrivers.Hz),
-            DriverOverride: NewDriver(), Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
+            DriverOverride: NewDriver(), Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver()));
         return new SessionPlan(composed.Session, composed.Spawn, CourseDrivers.Hz, 60 * CourseDrivers.Hz);
     }
 

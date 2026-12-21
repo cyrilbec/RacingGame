@@ -22,6 +22,9 @@ public sealed class ControlsCockpitTests
     [Fact(DisplayName = "temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs")]
     public void RealtimeBench_Peloton() => Banc.Run(() => RealtimeBench.Peloton(TestPaths.Vehicles, SebringFixture.Stage.Value));
 
+    [Fact(DisplayName = "ReplayHybrideTailleBench : 31 IA, 120 s à 1 000 Hz, taille extrapolée à 1 h sous 360 Mo (états sous 120 Mo)")]
+    public void ReplayHybrideTailleBench_Taille() => Banc.Run(() => ReplayHybrideTailleBench.Taille(TestPaths.Vehicles, SebringFixture.Stage.Value));
+
     [Fact(DisplayName = "temps réel : pire cas du retard à 1 000 Hz")]
     public void RealtimeBench_WorstCaseLateness() => Banc.Run(() => RealtimeBench.WorstCaseLateness(TestVehicles.Specs(TestVehicles.ReferenceId)));
 

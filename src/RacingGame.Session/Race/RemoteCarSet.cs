@@ -1,0 +1,212 @@
+using RacingGame.Physics.Contracts;
+using RacingGame.Race.Protocol;
+
+namespace RacingGame.Session.Race;
+
+/// <summary>
+/// The cars simulated elsewhere, as the session sees them: 31 slots allocated once and indexed by <c>ParticipantId.Value - 1</c>. Each holds
+/// the ghost body (<see cref="RemoteCarBody"/>), the last published state and a presence flag. It is the sink of the messages drained from the
+/// connection; <see cref="Fill"/> publishes the last states without prediction.
+/// </summary>
+public sealed class RemoteCarSet : IRaceMessageSink
+{
+    private readonly RemoteCarBody?[] _bodies = new RemoteCarBody?[CarWorld.MaxCars];
+    private readonly OpponentState[] _states = new OpponentState[CarWorld.MaxCars];
+    private readonly bool[] _present = new bool[CarWorld.MaxCars];
+    private readonly System.Numerics.Vector3[] _angular = new System.Numerics.Vector3[CarWorld.MaxCars];
+    private readonly long[] _lag = new long[CarWorld.MaxCars];
+    private readonly SimulationRate _rate;
+    private int _count;
+
+    public RemoteCarSet(SimulationRate rate) => _rate = rate;
+
+    /// <summary>Number of published cars: the highest present slot + 1 (identifiers are consecutive).</summary>
+    public int Count => _count;
+
+    public bool IsPresent(int slot) => (uint)slot < (uint)_present.Length && _present[slot];
+
+    /// <summary>Last received state of a slot (valid when <see cref="IsPresent"/>) and its angular velocity.</summary>
+    public OpponentState StateOf(int slot) => _states[slot];
+
+    public System.Numerics.Vector3 AngularVelocityOf(int slot) => _angular[slot];
+
+    /// <summary>Steps between the last received state of a slot and the step of its emission: the car did not step at the emission step (see <see cref="CarStateMessage.SampleLagSteps"/>).</summary>
+    public long LagOf(int slot) => _lag[slot];
+
+    /// <summary>Where the descriptions of the cars are noted for a hybrid replay; null: ignored.</summary>
+    internal RacingGame.Session.Replay.HybridReplayRecorder? Hybrid { get; set; }
+
+    /// <summary>Drops the impulses in flight of every ghost: the cars they were sent to were restored, or the messages dropped.</summary>
+    internal void ClearInFlight()
+    {
+        for (int i = 0; i < _bodies.Length; i++) _bodies[i]?.ClearInFlight();
+    }
+
+    public RemoteCarBody? Body(int slot) => (uint)slot < (uint)_bodies.Length ? _bodies[slot] : null;
+
+    /// <summary>Writes the last received state of each present car, in slot order.</summary>
+    public void Fill(Span<OpponentState> destination)
+    {
+        for (int i = 0; i < _count; i++) destination[i] = _states[i];
+    }
+
+    public void OnCarDescription(in CarDescriptionMessage message)
+    {
+        int slot = message.Car.Value - 1;
+        if ((uint)slot >= (uint)_present.Length) return;
+        _bodies[slot] = new RemoteCarBody(message.Description, _rate);
+        CarDescription description = message.Description;
+        Hybrid?.NoteDescription(message.Car.Value, in description);
+        Mark(slot);
+    }
+
+    public void OnCarState(in CarStateMessage message)
+    {
+        int slot = message.Car.Value - 1;
+        if ((uint)slot >= (uint)_present.Length) return;
+        _states[slot] = RaceStateCodec.ToOpponentState(in message);
+        _angular[slot] = message.State.AngularVelocityRadPerSec;
+        _lag[slot] = message.SampleLagSteps;
+        if (_window is not null) PushReplaySample(slot, in message);
+        else _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
+        Mark(slot);
+    }
+
+    // ---- Replay mode: the states come from a recording (ReplayRaceConnection), two samples per car around the step, interpolated at each step.
+    private ReplayWindow[]? _window;
+
+    private struct ReplayWindow
+    {
+        public long Step0, Step1;
+        public OpponentState A, B;
+        public System.Numerics.Vector3 AngularA, AngularB;
+        public bool HasSample;
+    }
+
+    /// <summary>True when the states delivered are samples of a recording, interpolated by <see cref="InterpolateTo"/>.</summary>
+    internal bool ReplayMode
+    {
+        get => _window is not null;
+        set => _window = value ? _window ?? new ReplayWindow[CarWorld.MaxCars] : null;
+    }
+
+    /// <summary>Restart of the replay: no car is present until the connection delivers them again.</summary>
+    internal void ResetReplay()
+    {
+        if (_window is null) return;
+        Array.Clear(_window);
+        Array.Clear(_present);
+        Array.Clear(_bodies);
+        _count = 0;
+    }
+
+    private void PushReplaySample(int slot, in CarStateMessage message)
+    {
+        ref ReplayWindow w = ref _window![slot];
+        OpponentState state = _states[slot];
+        long step = message.Header.EmitStep;
+        if (w.HasSample)
+        {
+            w.A = w.B; w.AngularA = w.AngularB; w.Step0 = w.Step1;
+        }
+        w.B = state; w.AngularB = message.State.AngularVelocityRadPerSec; w.Step1 = step;
+        if (!w.HasSample)
+        {
+            w.A = w.B; w.AngularA = w.AngularB; w.Step0 = w.Step1;
+            w.HasSample = true;
+        }
+        _bodies[slot]?.PushReplaySample(step, message.State);
+    }
+
+    /// <summary>Replay mode: the state of every present car at the end of <paramref name="step"/> (pose by Hermite and Slerp, the other fields linearly).</summary>
+    internal void InterpolateTo(long step)
+    {
+        if (_window is null) return;
+        for (int slot = 0; slot < _count; slot++)
+        {
+            if (!_present[slot]) continue;
+            ref ReplayWindow w = ref _window[slot];
+            if (!w.HasSample) continue;
+            long span = w.Step1 - w.Step0;
+            float t = span <= 0 ? 1f : Math.Clamp((step - w.Step0) / (float)span, 0f, 1f);
+            ref readonly OpponentState a = ref w.A;
+            ref readonly OpponentState b = ref w.B;
+            System.Numerics.Vector3 position, linear;
+            System.Numerics.Quaternion orientation;
+            if (_bodies[slot] is { } body)
+            {
+                body.InterpolateTo(step);
+                position = body.ReferencePositionMeters;
+                orientation = body.Orientation;
+            }
+            else
+            {
+                position = System.Numerics.Vector3.Lerp(a.PositionMeters, b.PositionMeters, t);
+                orientation = System.Numerics.Quaternion.Slerp(a.Orientation, b.Orientation, t);
+            }
+            linear = System.Numerics.Vector3.Lerp(a.LinearVelocityMps, b.LinearVelocityMps, t);
+            DamageZoneValues crush = default;
+            for (int zone = 0; zone < DamageZoneValues.Length; zone++) crush[zone] = float.Lerp(a.CrushMeters[zone], b.CrushMeters[zone], t);
+            ref readonly OpponentState nearest = ref (t < .5f ? ref a : ref b);
+            _states[slot] = new OpponentState(position, orientation, linear,
+                System.Numerics.Vector4.Lerp(a.WheelSpeedsRadPerSec, b.WheelSpeedsRadPerSec, t),
+                System.Numerics.Vector4.Lerp(a.WheelSteerRad, b.WheelSteerRad, t),
+                System.Numerics.Vector4.Lerp(a.SuspensionMeters, b.SuspensionMeters, t))
+            {
+                WaterSprayKgPerS = System.Numerics.Vector4.Lerp(a.WaterSprayKgPerS, b.WaterSprayKgPerS, t),
+                WaterDepthMeters = System.Numerics.Vector4.Lerp(a.WaterDepthMeters, b.WaterDepthMeters, t),
+                OffRoadShare01 = float.Lerp(a.OffRoadShare01, b.OffRoadShare01, t),
+                WetTarmac = nearest.WetTarmac, BrakeLightOn = nearest.BrakeLightOn, CrushMeters = crush,
+                BrokenWheelMask = nearest.BrokenWheelMask, SplitterDetached = nearest.SplitterDetached, WingDetached = nearest.WingDetached,
+            };
+            _angular[slot] = System.Numerics.Vector3.Lerp(w.AngularA, w.AngularB, t);
+        }
+    }
+
+    public void OnContact(in ContactMessage message) { }
+
+    /// <summary>Where the track effects delivered by the server go; null: they are ignored.</summary>
+    internal TrackEffectsApplier? Effects { get; set; }
+
+    public void OnTrackEffects(in TrackEffectsMessage message) => Effects?.Apply(in message);
+
+    public void OnRaceEvent(in RaceEventMessage message)
+    {
+        if (message.Kind == RaceEventKind.Left && (uint)(message.Subject.Value - 1) < (uint)_present.Length)
+        {
+            _present[message.Subject.Value - 1] = false;
+            RecountFrom(_count);
+        }
+    }
+
+    private void Mark(int slot)
+    {
+        _present[slot] = true;
+        if (slot >= _count) _count = slot + 1;
+    }
+
+    private void RecountFrom(int count)
+    {
+        while (count > 0 && !_present[count - 1]) count--;
+        _count = count;
+    }
+}
+
+/// <summary>Serveur local de la session : avance dans son thread et possède le monde des voitures simulées côté serveur.</summary>
+public interface ILocalCarServer : ILocalRaceServer
+{
+    /// <summary>Monde des voitures simulées par le serveur, null sans adversaire.</summary>
+    CarWorld? World { get; }
+
+    /// <summary>Remet le serveur au départ de la tentative <paramref name="attempt"/> : vide ses files et publie l'état initial des voitures.</summary>
+    void Reset(long attempt);
+
+    /// <summary>Donne au serveur le registre des impulsions échangées avec le joueur.</summary>
+    void UseLedger(ContactLedger ledger);
+
+    /// <summary>Emplacements des effets de piste du serveur, null sans eau ni gomme partagées ni voiture.</summary>
+    TrackEffectsPool? TrackEffects { get; }
+
+    /// <summary>Republie l'état courant des voitures après une restauration d'instantané : les états en vol sont périmés.</summary>
+    void Republish();
+}

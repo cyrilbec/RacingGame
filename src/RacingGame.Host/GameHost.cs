@@ -165,8 +165,10 @@ public sealed partial class GameHost : IGameSession
             simulationSettings.TracksidePhysics, simulationSettings.TireBarriers);
         if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound, conditions.TireBlanketC);
 
-        // Adversaires : manifestes chargés comme celui du joueur, composé par défaut ; aucun pendant un rejeu (le rejeu ne les connaît pas).
-        IReadOnlyList<string> opponentIds = replay is null ? options.Opponents ?? [] : [];
+        // Adversaires : manifestes chargés comme celui du joueur, composé par défaut. Un rejeu v6 n'en connaît aucun ; un rejeu v7 (course contre d'autres
+        // voitures) montre ceux de l'enregistrement, numérotés comme alors, sans les simuler.
+        IReadOnlyList<string> opponentIds = replay is null ? options.Opponents ?? []
+            : [.. replay.Hybrid?.Participants.Where(p => p.ParticipantId > 0).OrderBy(p => p.ParticipantId).Select(p => p.VehicleId) ?? []];
         if (opponentIds.Count > OpponentViews.MaxOpponents)
             throw new ArgumentException($"At most {OpponentViews.MaxOpponents} opponents ({opponentIds.Count} requested).", nameof(options));
         OpponentVehicle[] opponents = new OpponentVehicle[opponentIds.Count];

@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
@@ -61,7 +62,7 @@ public static class AdversairesScenarios
         VehicleSimulator solver = Solver(specs, opponent: false);
         PhysicsSession session = new(solver, player, rate: rate);
         for (int i = 0; i < opponents.Length; i++)
-            session.AddOpponent(Solver(specs, opponent: true), opponents[i], Pose(specs, 0f, playerY + Spacing * (i + 1)));
+            LocalRaceComposer.AddOpponent(session, Solver(specs, opponent: true), opponents[i], Pose(specs, 0f, playerY + Spacing * (i + 1)));
         session.ConfigureOpponentWorkers(workers);
         session.Reset(Pose(specs, 0f, playerY));
         return (session, solver);
@@ -80,7 +81,7 @@ public static class AdversairesScenarios
         (string Hash, byte[] State, int Size) Run(IReadOnlyList<OpponentRequest>? opponents)
         {
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, Rate,
-                DriverOverride: new ManeuverDriver(maneuver, specs.SteeringRatio), Opponents: opponents));
+                DriverOverride: new ManeuverDriver(maneuver, specs.SteeringRatio), Opponents: opponents, Race: LocalRaceComposer.Attach));
             composed.Session.Reset(composed.Spawn);
             Require(composed.Session.OpponentCount == 0, "un adversaire est apparu sans demande");
             VehicleSimulator solver = (VehicleSimulator)composed.Solver;
@@ -122,6 +123,7 @@ public static class AdversairesScenarios
         using SolverFingerprintScenarios.BitHasher duoHash = new(), aHash = new();
         using IncrementalHash duoOpponent = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using IncrementalHash soloOpponent = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        OpponentState lagged = default;
         for (int i = 0; i < steps; i++)
         {
             PublishedStep d = duo.Advance(), a = soloA.Advance(), b = soloB.Advance();
@@ -131,9 +133,14 @@ public static class AdversairesScenarios
             aHash.Frame(in aFrame); aHash.Telemetry(soloASolver);
             OpponentState expected = OpponentState.From(in bFrame);
             OpponentState published = d.Opponents[0];
-            Require(Bytes(in published).SequenceEqual(Bytes(in expected)), $"l'adversaire diffère de la voiture seule au pas {i + 1}");
-            duoOpponent.AppendData(Bytes(in published));
-            soloOpponent.AppendData(Bytes(in expected));
+            // L'adversaire arrive par la connexion : l'image du pas n porte son état à la fin du pas n - 1.
+            if (i > 0)
+            {
+                Require(Bytes(in published).SequenceEqual(Bytes(in lagged)), $"l'adversaire diffère de la voiture seule au pas {i + 1}");
+                duoOpponent.AppendData(Bytes(in published));
+                soloOpponent.AppendData(Bytes(in lagged));
+            }
+            lagged = expected;
         }
         Require(duoHash.Finish() == aHash.Finish(), "le joueur diffère de la voiture seule");
         Require(Convert.ToHexString(duoOpponent.GetHashAndReset()) == Convert.ToHexString(soloOpponent.GetHashAndReset()), "empreinte de l'adversaire");
@@ -229,7 +236,7 @@ public static class AdversairesScenarios
 
     // ---- charge sur circuit ----------------------------------------------------------------------------------------
 
-    private static VehicleSpawn RoadPose(StageSetup stage, VehicleSpawn player, float station, float offset)
+    internal static VehicleSpawn RoadPose(StageSetup stage, VehicleSpawn player, float station, float offset)
     {
         RoadAlignment road = stage.Course.Road;
         RoadFrame reference = road.At(road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y)).Station);
@@ -242,11 +249,11 @@ public static class AdversairesScenarios
         return new VehicleSpawn(point, orientation, player.InitialGear);
     }
 
-    /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, 2 000 Hz : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
+    /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, à <paramref name="hz"/> (2 000 Hz par défaut) : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
     /// <param name="label">« réparti » : voitures espacées sur le tour ; « peloton » : groupées devant le joueur.</param>
-    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label)
+    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label, int hz = 2000)
     {
-        const int warmUp = 400, measured = 2000, opponentCount = 31, hz = 2000;
+        const int warmUp = 400, measured = 2000, opponentCount = 31;
         StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
@@ -265,7 +272,7 @@ public static class AdversairesScenarios
             opponents[i] = new OpponentRequest(configuration, specs, spawn, null);
         }
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
+            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver()));
         PhysicsSession session = composed.Session;
         session.Reset(composed.Spawn);
         for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
@@ -275,7 +282,7 @@ public static class AdversairesScenarios
         for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
         double microseconds = timer.Microseconds / measured;
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        Console.WriteLine($"  ~ CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+        Console.WriteLine($"  ~ CIRCUIT {label} {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
         Console.WriteLine($"    CIRCUIT {label} : {bytes} octet(s) sur {measured} lots");
         Console.WriteLine($"  ~ CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
         session.Dispose();
@@ -300,7 +307,7 @@ public static class AdversairesScenarios
         Require(SessionComposerRefusesWithoutFactory(configuration, specs, stage, opponents), "sans fabrique de pilote, un adversaire sans pilote doit être refusé (NotSupportedException)");
         int factoryCalls = 0;
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, Rate,
-            DriverOverride: NewDriver(), Opponents: opponents, OpponentDriverFactory: index => { Require(index == factoryCalls, "ordre des appels de la fabrique"); factoryCalls++; return NewDriver(); }));
+            DriverOverride: NewDriver(), Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: index => { Require(index == factoryCalls, "ordre des appels de la fabrique"); factoryCalls++; return NewDriver(); }));
         Require(factoryCalls == count, $"la fabrique a été appelée {factoryCalls} fois pour {count} adversaires");
         PhysicsSession session = composed.Session;
         session.Reset(composed.Spawn);
@@ -339,7 +346,7 @@ public static class AdversairesScenarios
     {
         try
         {
-            SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, Rate, DriverOverride: new ConstantDriver(default), Opponents: opponents));
+            SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, Rate, DriverOverride: new ConstantDriver(default), Opponents: opponents, Race: LocalRaceComposer.Attach));
             return false;
         }
         catch (NotSupportedException) { return true; }

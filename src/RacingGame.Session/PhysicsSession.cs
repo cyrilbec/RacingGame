@@ -4,6 +4,8 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
+using RacingGame.Race.Protocol;
+using RacingGame.Session.Race;
 
 namespace RacingGame.Session;
 
@@ -34,62 +36,53 @@ public sealed partial class PhysicsSession(
     public const double ReferenceStepSeconds = 1d / ReferenceFrequencyHz;
     /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
-    public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
+    public SimulationRate Rate { get; } = Normalize(rate);
+    public ITrackQuery? AssistTrack => assistTrack; // shared with the cars of the server
+    private static SimulationRate Normalize(SimulationRate rate) => rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
     /// <summary>Horloge des horodatages de couple (Stopwatch en jeu) ; la boucle temps réel y met la sienne, un contrôle une horloge virtuelle.</summary>
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
     /// <summary>Maximum number of opponent cars.</summary>
-    public const int MaxOpponents = 31;
+    public const int MaxOpponents = CarWorld.MaxCars;
 
-    // Opponents: arrays allocated by the first AddOpponent (composition), never per step.
-    private IVehicleSimulation[] _opponentSolvers = [];
-    private IDriverCommandSource[] _opponentSources = [];
-    private VehicleSpawn[] _opponentSpawns = []; private VehicleStepResult[] _opponentResults = [];
-    private IVehicleStepSource?[] _opponentStepSources = [];
-    private int _opponentCount;
+    // The cars stepped after the player (solvers, drivers, scheduler, workers): extracted to CarWorld.
+    private CarWorld _world = new(Normalize(rate), assistTrack);
     // Light step: detected once; a solver without the interface goes through Step.
     private readonly IVehicleStepSource? _stepSource = solver as IVehicleStepSource;
     private VehicleStepResult _playerStep;
-    // Contacts between cars: index 0 is the player, then the opponents; null for a solver without chassis spheres.
-    private IChassisCollisionBody?[] _bodies = [];
-    private Vector3[] _boundCenters = [];
-    private float[] _boundRadii = [];
+    // The cars stepped after the player are simulated by the local race server and reach the session through the connection.
+    private IRaceConnection? _connection;
+    private ILocalRaceServer? _localServer;
+    private RemoteCarSet? _remote;
 
-    public int OpponentCount => _opponentCount;
-
-    /// <summary>Number of car pairs in closing contact resolved since the last <see cref="Reset"/>.</summary>
-    public long CarContactCount { get; private set; }
+    /// <summary>Number of car pairs (opponents among themselves, and the player against an opponent) in closing contact resolved since the last <see cref="Reset"/>.</summary>
+    public long CarContactCount => _world.ContactCount + _ghostContacts;
 
     /// <summary>
-    /// Adds an opponent car stepped after the player at every physics step, in the order of addition. Its solver must share the track
-    /// of the player with <c>AdvancesTrackState = false</c>. Call before the loop runs; <see cref="Reset"/> puts it at <paramref name="spawn"/>.
+    /// Connects the session to the race: the opponents are simulated by <paramref name="localServer"/> (advanced after the player's step) and
+    /// reach the session as messages of <paramref name="connection"/>. Call before the loop runs; without it the session is solo and pure.
     /// </summary>
-    public void AddOpponent(IVehicleSimulation opponentSolver, IDriverCommandSource source, in VehicleSpawn spawn)
+    public void ConfigureRace(IRaceConnection connection, ILocalRaceServer? localServer)
     {
-        ArgumentNullException.ThrowIfNull(opponentSolver);
-        ArgumentNullException.ThrowIfNull(source);
-        if (_opponentCount >= MaxOpponents) throw new InvalidOperationException($"At most {MaxOpponents} opponents.");
-        if (_opponentSolvers.Length == 0)
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _localServer = localServer;
+        _remote = new RemoteCarSet(Rate);
+        if (localServer is ILocalCarServer { World: { } world })
         {
-            _opponentSolvers = new IVehicleSimulation[MaxOpponents];
-            _opponentSources = new IDriverCommandSource[MaxOpponents];
-            _opponentSpawns = new VehicleSpawn[MaxOpponents];
-            _opponentResults = new VehicleStepResult[MaxOpponents];
-            _opponentStepSources = new IVehicleStepSource?[MaxOpponents];
-            AllocateOpponentBuffers();
-            AllocateWakeBuffers();
-            _bodies = new IChassisCollisionBody?[MaxOpponents + 1];
-            _boundCenters = new Vector3[MaxOpponents + 1];
-            _boundRadii = new float[MaxOpponents + 1];
-            _bodies[0] = solver as IChassisCollisionBody;
+            _world = world;
+            ConfigureTrackStates();
         }
-        _bodies[_opponentCount + 1] = opponentSolver as IChassisCollisionBody;
-        _opponentSolvers[_opponentCount] = opponentSolver;
-        _opponentStepSources[_opponentCount] = opponentSolver as IVehicleStepSource;
-        _opponentSources[_opponentCount] = source;
-        _opponentSpawns[_opponentCount] = spawn;
-        ScheduleIfNewMode(opponentSolver, _opponentCount);
-        _opponentCount++;
+        ConfigureTrackEffects(localServer);
+        ConfigureContacts();
+        EnsureOpponentBuffers();
+    }
+
+    // Wake buffers, shared with the world: allocated once, when the world holds its first car.
+    private void EnsureOpponentBuffers()
+    {
+        if (_world.Count == 0 || _wakes.Length > 0) return;
+        AllocateWakeBuffers();
+        _world.UseWakes(_wakes);
     }
 
     // Snapshot. Order: player solver, opponent solvers by index, water, rubber, timing. A part that is
@@ -98,62 +91,60 @@ public sealed partial class PhysicsSession(
     private TrackWaterState? _trackWater;
 
     /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
-    public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; RefreshClusterGeometry(); }
+    public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; ConfigureTrackStates(); }
 
     private RacingGame.Physics.Weather.WindModel? _wind;
 
     /// <summary>Applies the wind of the model to the player and the opponents before each step, on the simulated clock of the published sky.</summary>
     public void ConfigureWind(RacingGame.Physics.Weather.WindModel wind) => _wind = wind ?? throw new ArgumentNullException(nameof(wind));
 
-    private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1) + (_scheduler is null ? 0 : 1);
+    private static int SizeOf(ISimulationStateStore? store) => store?.StateSizeBytes ?? 0;
 
-    private ISimulationStateStore? StoreAt(int index)
+    private static void SaveOne(ISimulationStateStore? store, Span<byte> destination, ref int offset)
     {
-        if (index == 0) return solver as ISimulationStateStore;
-        index--;
-        if (index < _opponentCount) return _opponentSolvers[index] as ISimulationStateStore;
-        int slot = index - _opponentCount;
-        if (slot == 0) return _trackWater;
-        if (slot == 1) return _trackRubber;
-        if (slot == 2) return _stage;
-        foreach (ISimulationStateStore? optional in new ISimulationStateStore?[] { _tireState, _mobileWorld, _scheduler })
-            if (optional is not null && --slot == 2) return optional;
-        return null;
+        if (store is null) return;
+        store.SaveState(destination[offset..]);
+        offset += store.StateSizeBytes;
     }
 
-    public int StateSizeBytes
+    private static void LoadOne(ISimulationStateStore? store, ReadOnlySpan<byte> source, ref int offset)
     {
-        get
-        {
-            int size = 0;
-            for (int i = 0; i < StoreCount; i++) if (StoreAt(i) is { } store) size += store.StateSizeBytes;
-            return size;
-        }
+        if (store is null) return;
+        store.LoadState(source[offset..]);
+        offset += store.StateSizeBytes;
     }
+
+    public int StateSizeBytes =>
+        SizeOf(solver as ISimulationStateStore) + _world.SolversStateSize + SizeOf(_trackWater) + SizeOf(_trackRubber) + SizeOf(_stage)
+        + SizeOf(_tireState) + SizeOf(_mobileWorld) + _world.SchedulerStateSize;
 
     public void SaveState(Span<byte> destination)
     {
         int offset = 0;
-        for (int i = 0; i < StoreCount; i++)
-        {
-            if (StoreAt(i) is not { } store) continue;
-            store.SaveState(destination[offset..]);
-            offset += store.StateSizeBytes;
-        }
+        SaveOne(solver as ISimulationStateStore, destination, ref offset);
+        offset += _world.SaveSolvers(destination[offset..]);
+        SaveOne(_trackWater, destination, ref offset);
+        SaveOne(_trackRubber, destination, ref offset);
+        SaveOne(_stage, destination, ref offset);
+        SaveOne(_tireState, destination, ref offset);
+        SaveOne(_mobileWorld, destination, ref offset);
+        _world.SaveScheduler(destination[offset..]);
     }
 
     public void LoadState(ReadOnlySpan<byte> source)
     {
         int offset = 0;
-        for (int i = 0; i < StoreCount; i++)
-        {
-            if (StoreAt(i) is not { } store) continue;
-            store.LoadState(source[offset..]);
-            offset += store.StateSizeBytes;
-        }
-        _footprintsStale = true;
+        LoadOne(solver as ISimulationStateStore, source, ref offset);
+        offset += _world.LoadSolvers(source[offset..]);
+        LoadOne(_trackWater, source, ref offset);
+        LoadOne(_trackRubber, source, ref offset);
+        LoadOne(_stage, source, ref offset);
+        LoadOne(_tireState, source, ref offset);
+        LoadOne(_mobileWorld, source, ref offset);
+        _world.LoadScheduler(source[offset..]);
+        _world.AfterLoad();
+        RepublishCars();
         _wakesStale = true;
-        RefreshScheduledOpponents();
     }
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
@@ -185,7 +176,7 @@ public sealed partial class PhysicsSession(
     private RubberGrid? _replayRubber;
     public RubberGrid? AttemptRubber { get; private set; }
     public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
-    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); RefreshClusterGeometry(); }
+    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); ConfigureTrackStates(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
 
     /// <summary>Enables wheel impact events (bump stop, landing, kerb) from the suspension travel of each wheel (FL, FR, RL, RR). Call before the loop runs.</summary>
@@ -252,6 +243,7 @@ public sealed partial class PhysicsSession(
         long nextAttempt = requestedAttempt ?? checked(Attempt + 1);
         if (nextAttempt <= Attempt)
             throw new ArgumentOutOfRangeException(nameof(requestedAttempt), "Attempt must increase at each reset.");
+        FlushHybridRecording();
 
         if (_trackRubber is { } rubber)
         {
@@ -262,20 +254,14 @@ public sealed partial class PhysicsSession(
         Array.Clear(_tireCompression);
         Array.Clear(_tirePeak);
         _mobileWorld?.Reset();
-        _footprintsStale = true;
-        EnsureWorkerThreads();
         _vehicle = solver.Reset(in spawn);
         _playerStep = VehicleStepResult.From(in _vehicle);
-        for (int i = 0; i < _opponentCount; i++)
-        {
-            _opponentSources[i].Reset();
-            VehicleFrame opponentFrame = _opponentSolvers[i].Reset(in _opponentSpawns[i]);
-            _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
-        }
-        _scheduler?.Reset();
+        EnsureOpponentBuffers();
+        ResetContacts();
+        ResetHybridRecording(nextAttempt);
+        ResetCars(nextAttempt);
         ResetWakes();
         Attempt = nextAttempt;
-        CarContactCount = 0;
         _tick = 0;
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
@@ -301,10 +287,11 @@ public sealed partial class PhysicsSession(
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
+        if (_hybrid is not null) RecordHybridStates(0);
         return PublishTrackside(new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
         {
             Telemetry = ReadTelemetry(), Throttle01 = 0f,
-            Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
+            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
         });
     }
 
@@ -313,9 +300,9 @@ public sealed partial class PhysicsSession(
 
     internal PublishedStep Advance(out bool steeringPublished)
     {
-        BeginBatch();
+        _world.BeginBatch();
         try { return AdvanceCore(true, out steeringPublished); }
-        finally { EndBatch(); }
+        finally { _world.EndBatch(); }
     }
 
     /// <summary>
@@ -324,7 +311,7 @@ public sealed partial class PhysicsSession(
     /// </summary>
     public PublishedStep AdvanceBatch(out bool steeringPublished)
     {
-        BeginBatch();
+        _world.BeginBatch();
         try
         {
             int count = Rate.SubStepsPerBatch;
@@ -336,7 +323,7 @@ public sealed partial class PhysicsSession(
                 last = AdvanceCore(i == count - 1, out steeringPublished);
             return last;
         }
-        finally { EndBatch(); }
+        finally { _world.EndBatch(); }
     }
 
     private SteeringTorqueAccumulator _steeringSum;
@@ -348,6 +335,8 @@ public sealed partial class PhysicsSession(
             throw new InvalidOperationException("Reset the session before its first step.");
 
         long nextTick = checked(_tick + 1);
+        _connection?.Drain(nextTick, _remote!);
+        if (_hybridReplay is not null) BeginHybridReplayStep(nextTick);
         ApplyWind(nextTick);
         ComputeWakesIfDue();
         ApplyTireAmbient(nextTick);
@@ -362,7 +351,7 @@ public sealed partial class PhysicsSession(
         if (_mobileWorld is { } mobiles)
         {
             mobiles.ContactCar(solver as IChassisCollisionBody);
-            for (int i = 1; i <= _opponentCount; i++) mobiles.ContactCar(_bodies[i]);
+            for (int i = 0; i < _world.Count; i++) mobiles.ContactCar(_world.Body(i));
             mobiles.Advance();
         }
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
@@ -373,7 +362,8 @@ public sealed partial class PhysicsSession(
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
         if (_stepSource is { } lightSource)
-            _playerStep = _opponentCount == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
+            _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
+                : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
                 : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
         else
         {
@@ -383,7 +373,14 @@ public sealed partial class PhysicsSession(
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
-        if (_opponentCount > 0) { AdvanceOpponents(nextTick); ResolveCarContacts(); }
+        if (_hybridReplay is not null) EndHybridReplayStep(nextTick);
+        else if (_connection is { } connection)
+        {
+            ResolveRemoteContacts(connection, nextTick);
+            if (_hybrid is not null) RecordHybridStep(nextTick);
+            PostPlayerState(connection, nextTick, in command);
+            _localServer?.AdvanceStep(nextTick);
+        }
         SampleWildlifeTraffic();
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         if (_hoodMount is { } hoodMount)
@@ -443,7 +440,7 @@ public sealed partial class PhysicsSession(
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
-            Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
+            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount
         });
     }
 

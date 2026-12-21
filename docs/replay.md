@@ -17,7 +17,7 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 6)
+## Format du fichier (version 7)
 
 Tous les entiers sont en petit-boutiste.
 
@@ -40,9 +40,27 @@ Une commande est représentée par douze mots de 32 bits (volant, accélérateur
 
 Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas) pèse environ 53 Ko, un tour d'Imola (63 082 pas, 157 s) environ 300 Ko. Un flux de 160 000 pas qui varient à chaque pas fait environ 0,9 Mo avec des signaux lisses et 2,8 Mo avec des flottants aléatoires (pire cas) ; le scénario impose moins de 4 Mo.
 
+### Sections hybrides (version 7)
+
+La charge utile v7 est celle de la v6 suivie de quatre sections (cinq pour une course hybride), chacune précédée de sa longueur (entier 7 bits) ; vides pour une course solo (`ReplayFile.Hybrid` nul, aussi pour les v3 à v6). Entiers en LEB128, signés en zigzag.
+
+- **Participants** : `ParticipantId`, `VehicleId`, `LiveryId`, empreinte du véhicule et `CarDescription` (octets bruts) de chaque voiture, joueur compris.
+- **États** : un échantillon tous les `round(Hz / 60)` pas (17 à 1 000 Hz) par voiture, joueur compris, en colonnes (une colonne par champ, écart avec l'échantillon précédent de la même voiture). Quantification (`HybridStateSample`) : position 1/1 024 m, prédite par les vitesses (seul le résidu est écrit) ; quaternion × 8 191, vitesse linéaire × 20, vitesse angulaire × 100, vitesse des roues × 2, braquage et suspension × 1 000, éclaboussures × 10, profondeur d'eau × 1 000, hors-piste × 255, écrasement × 1 000, plus drapeaux et masque des roues cassées. La pose relue est à moins de 1 mm de la pose publiée.
+- **Contacts du joueur** : à chaque pas où l'attente de contact du joueur a changé, l'état absolu (`PendingContactState`, flottants bruts) après la résolution contre les fantômes (`VehicleSimulator.ReadPendingContact` / `WritePendingContact`).
+- **Effets de piste** : à chaque application des lots d'effets des autres voitures, les cellules de gomme puis d'eau écrites, valeur brute lue après application (OU exclusif avec la dernière valeur de la même cellule, par plans d'octets). À l'écriture du fichier, seules les écritures que la voiture du joueur peut lire sont gardées (`HybridEffectFilter` : le joueur passe à moins de 15 m le long de la route entre cette écriture et la suivante de la cellule) ; les traces des autres voitures loin de sa trajectoire ne sont pas rejouées.
+- **Sillage du joueur** (cinquième section, écrite seulement si une des quatre autres n'est pas vide) : le `AeroWake` (traînée, appui, déficits) que le joueur subit, à chaque pas où il change ; il agit sur la physique du joueur et ne se recalcule pas sans les voitures.
+
+Le filtre spatial des effets ne s'applique qu'à la gomme : l'eau se propage d'environ une cellule par pas (flux non local), donc toutes ses écritures sont gardées, sinon le joueur diverge (constaté à 15 m et 30 m).
+
+Le label d'un échantillon d'IA est `pas - retard` (le temps propre de la voiture, les IA tournent à une cadence propre) ; un échantillon supplémentaire est écrit avant et après chaque saut de vitesse (> 0,1 m/s) ou de position (> 4 mm) et un dernier à la fin de la tentative (`PhysicsSession.FlushHybridRecording`).
+
+**Rejeu hybride** : `SessionComposer` compose `ReplayRaceConnection` (ni serveur ni IA). Le joueur est re-simulé depuis ses commandes ; les cellules de piste et le sillage sont réinjectés en début de pas, les attentes de contact (`WritePendingContact`) en fin de pas, aux pas enregistrés ; la résolution des contacts contre les fantômes est coupée. Les IA sont affichées depuis leurs états enregistrés, interpolés (Hermite en position, Slerp en orientation, extrapolation d'au plus un intervalle) par le mode rejeu de `RemoteCarBody` / `RemoteCarSet`. Mesuré (Sebring, 60 s, 8 IA, pluie et gomme) : état du joueur identique au bit à chaque pas ; erreur de pose des IA 5,2 mm sur les poses exactes (pas où l'IA a été simulée), 4,8 cm contre l'escalier publié à 550 Hz. Limites : les barrières de pneus et objets mobiles heurtés par les IA ne sont pas reproduits pour le joueur.
+
+L'enregistrement (`HybridReplayRecorder`, branché par `PhysicsSession.HybridRecorder`) est préalloué par blocs de 1 024 entrées, comme `ReplayRecorder` ; l'hôte le crée dès qu'il y a des adversaires. `ReplayCompatibility.Check` compare en avertissement l'empreinte de chaque participant.
+
 ### Lecture et fichiers invalides
 
-Les versions 3 à 6 sont lues (la 5 ajoute les commandes de push-to-pass et d'hybride, la 6 la livrée du joueur : `ReplayHeader.LiveryId`, présentation seulement, vide avant la 6, ce qui donne la livrée par défaut ; le rejeu la réapplique au véhicule). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 6.
+Les versions 3 à 7 sont lues (la 7 ajoute les sections hybrides décrites plus bas ; la 5 ajoute les commandes de push-to-pass et d'hybride, la 6 la livrée du joueur : `ReplayHeader.LiveryId`, présentation seulement, vide avant la 6, ce qui donne la livrée par défaut ; le rejeu la réapplique au véhicule). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 7.
 
 `ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 

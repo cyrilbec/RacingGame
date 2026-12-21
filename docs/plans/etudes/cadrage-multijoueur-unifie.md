@@ -1,7 +1,8 @@
 # Cadrage : multijoueur unifié (IA locale, IA distante et joueurs derrière une même connexion, jusqu'au réseau)
 
 **Statut** : décidé (C)
-**Date** : 2026-12-14
+**Date** : 2026-12-14 (mise à jour le 2026-12-20 : état existant revérifié, questions ouvertes 1 et 2 tranchées, découpage du plan 1)
+**Plan 1** : [`docs/plans/archives/136-multijoueur-unifie`](../archives/136-multijoueur-unifie/index.md)
 
 **Schémas** (images SVG dans [`docs/schemas/`](../../schemas/)) :
 - [vue d'ensemble](../../schemas/multijoueur-01-vue-ensemble.svg)
@@ -32,8 +33,8 @@ Décisions déjà prises par l'utilisateur :
   - **Replay hybride.** Une course de 8 IA avec contacts est enregistrée puis relue.
     - La voiture du joueur, re-simulée à partir de ses commandes et des impulsions extérieures enregistrées, est identique au bit près à la course d'origine.
     - Les poses des IA relues à partir des états restent à moins de 1 cm de l'original, interpolation comprise.
-    - Les replays de commandes existants (version 5) se relisent sans changement.
-- **Essai en jeu.** Sebring, Porsche 992 GT3 Cup, 8 IA locales choisies dans le launcher. On pousse une IA par l'arrière et on la percute sur le côté en courbe. Aucun rebond, accrochage ni téléportation perceptible, et pas de saccade des IA. Le chrono et le classement s'affichent.
+    - Les replays de commandes existants (versions 3 à 6) se relisent sans changement.
+- **Essai en jeu.** Sebring, Porsche 992 GT3 Cup, 8 IA locales choisies dans le launcher. On pousse une IA par l'arrière et on la percute sur le côté en courbe. Aucun rebond, accrochage ni téléportation perceptible, et pas de saccade des IA. Le chrono s'affiche (le classement officiel arrive avec le directeur complet du plan 2).
 - **Réseau, scénario et mesure (plan 3 sur le transport en mémoire, puis plan 4 en UDP réel).** Un serveur et deux clients sans rendu tournent sur la même machine. Ils sont d'abord reliés par le transport en mémoire, puis par UDP réel en boucle locale, avec une latence injectée de 100 ms ± 20 ms et 2 % de pertes.
   - **Position des voitures distantes** : hors contact, l'écart entre la position affichée et la position réelle reste sous 0,5 m à 250 km/h, prédiction comprise.
   - **Contacts en réseau** : la variation de vitesse et l'impulsion restent à ±20 % du contact symétrique, rollback compris.
@@ -79,7 +80,7 @@ Deux limites à traiter dans le plan :
 ## Contraintes dures
 
 - **Règles d'architecture.** `Session` ne référence pas `AI`, et seul l'hôte assemble `AI` et `Session`. Le serveur de course référence `Session` et `AI` : c'est donc une racine de composition.
-  - Il faut une nouvelle catégorie dans `ProjectGraph.props`. Elle doit être déclarée dans le tableau des modules de `docs/ARCHITECTURE.md` et vérifiée par `ArchitectureScenarios.VerifyProjects`.
+  - Il faut une nouvelle catégorie dans `ProjectGraph.props`. Elle doit être déclarée dans le tableau des modules de `docs/ARCHITECTURE.md` et vérifiée par `ArchitectureScenarios.VerifyProjects` (`tests/RacingGame.Architecture.Tests/Projets/ArchitectureScenarios.cs`).
 - **Temps réel.** Les fréquences par défaut (1 000 Hz pour le joueur, 550 Hz pour les adversaires, retour de force) sont impératives. Le banc est obligatoire, puisque la boucle temps réel change.
 - **Déterminisme.**
   - Sans adversaire, la sortie reste identique au bit près.
@@ -106,12 +107,16 @@ Deux limites à traiter dans le plan :
   - `GameHost.Compose` appelle `SessionComposer.Compose(SessionCompositionRequest)`. Il passe `OpponentRequests()` (grille via `GridSpawns.Behind`) et `HostOptions.OpponentDriverFactory`, ou à défaut `GameHost.AiOpponentFactory`. Celle-ci crée un `AiDriver` avec une `RacingLine` constante et `OpponentPace` = 0,8, ou un `ParkedDriver` sans `OpponentCapability`.
   - `OpponentRequest` contient `Configuration`, `Specs`, `Spawn` et `Driver`. `PhysicsSession.AddOpponent` accepte au plus 31 adversaires (`PhysicsSession.MaxOpponents`).
 - **Pas de simulation.**
-  - `PhysicsSession.Step` fait avancer le joueur, puis `AdvanceOpponents`, puis `ResolveCarContacts`.
+  - `PhysicsSession.AdvanceCore` (appelé par `Advance` et `AdvanceBatch`, une fois par pas du lot) fait avancer le joueur, puis `AdvanceOpponents`, puis `ResolveCarContacts`. Le joueur et les adversaires sont donc entrelacés **pas par pas** (deux fois par lot à 2 000 Hz).
+  - `OpponentWorkers.cs` est une partie de `PhysicsSession` (classe partielle), et `PhysicsSession.cs` fait déjà 500 lignes, la limite RG0008.
+  - Depuis le plan 123, les adversaires ont 10 éléments de brosse par pneu (`PhysicsModelRevision.OpponentElementCount`), contre 32 pour le joueur.
   - `OpponentScheduler` cadence les adversaires à min(550, fréquence du joueur) (`PhysicsModelRevision.OpponentHz`), avec un accumulateur entier décalé (i×618 mod F).
   - `OpponentWorkers` parallélise par grappes (`OpponentClusters.Build`, union-find sur les empreintes des roues). Le résultat est identique au bit près au chemin série. On repasse en série si `IDriverCommandSource.ReadsSharedTrackState` est vrai, ou si la gomme `DepositObserved` est activée.
   - Les adversaires partagent `TrackRubberState` et `TrackWaterState`, avec `AdvancesTrackState` = faux : seul le solveur du joueur fait avancer l'eau.
+  - **Toutes les voitures modifient l'état de piste** : chaque roue dépose de la gomme (`TrackRubberState.DepositFromWheel`) et déplace de l'eau. Les déplacements d'eau des adversaires passent par un `WheelVolumeJournal` par adversaire, rejoué dans l'ordre des indices après la phase des adversaires (`TrackWaterState.ReplayJournal`).
 - **Contacts.**
-  - `CarContactSolver.Resolve` traite des paires de sphères via `IChassisCollisionBody`, de façon symétrique. Les impulsions sont appliquées au pas suivant, sans correction de position (SI, ISO 8855).
+  - `CarContactSolver.Resolve(bodies, centers, radii, count)` traite des paires de sphères via `IChassisCollisionBody`, de façon symétrique et couplée (jusqu'à 8 points par paire, 8 itérations). Il corrige d'abord les positions (tolérance 1 cm, 50 %, à l'horizontale), puis applique les impulsions normales et de frottement, et plafonne l'énergie (SI, ISO 8855).
+  - Les effets sont stockés dans `VehicleSimulator` (`_pendingLinearVelocity`, `_pendingAngularVelocity`, `_pendingPositionShift`) et appliqués au début du pas suivant (`ApplyPendingContact`).
   - `MobileObjectWorld` gère les objets mobiles.
 - **État publié.**
   - `PublishedStep` contient `OpponentStates` (tableau en ligne de 31 `OpponentState`) et passe par `PublishedStepExchange` (un seul emplacement).
@@ -126,20 +131,25 @@ Deux limites à traiter dans le plan :
   - `AiDriver.GetCommand` ne lit que `DriverObservation.Kinematics` : **elle ne perçoit pas les autres voitures**.
   - Côté circuit, elle utilise `DrivableCorridor(StageSetup)`, `RacingLine` (constante ou `LineOptimizer.Optimize`), `SpeedProfile.Compute` et `DriverCapability`, mesurée par `CalibrationScenarios.MeasureEnvelope`.
   - Elle a besoin du `StagePackage` local (`stage.json`, tracé, terrain, visuel).
-- **Contrôles existants.**
-  - `AdversairesScenarios` vérifie le nombre d'adversaires, l'identité entre un duo et un solo, et l'absence d'allocation. Ses adversaires sont scriptés (`ConstantDriver`, `ManeuverDriver`), pas pilotés par `AiDriver`.
-  - `AiDriverScenarios` vérifie l'ovale, les tours et Sebring. `TourOptimalScenarios` fige au bit près les temps de l'ovale et de la chicane.
+- **Contrôles existants** (ancienne suite headless supprimée au plan 127 : les scénarios réutilisés restent dans `src/RacingGame.Harness`, appelés par des tests xUnit sous `tests/`).
+  - `AdversairesScenarios` vérifie le nombre d'adversaires, l'identité entre un duo et un solo (`SoloIdentical`) et l'absence d'allocation. Ses adversaires sont scriptés (`ConstantDriver`, `ManeuverDriver`), pas pilotés par `AiDriver`. `ParallelismeScenarios` vérifie l'égalité au bit entre les chemins parallèle et série (`tests/RacingGame.Reference.Tests/Ports/RealtimeAdversaireTests.cs`).
+  - `AiDriverScenarios` (`ProfileAndLaps`, `VerifyCorridors`) vérifie l'ovale et les couloirs (`tests/RacingGame.AI.Tests/AiOptimalReplayTests.cs`). Aucun test de temps au tour d'IA à Sebring n'existe.
+  - `TourOptimalScenarios.VerifyUpToDate` vérifie l'empreinte source des fichiers `*.optimal.json` ; ses constantes de temps figés ne sont pas comparées. L'empreinte du solveur est `SolverFingerprintScenarios` (`fingerprints/solver-m1.json`, `tests/RacingGame.Reference.Tests/Determinisme/DeterminismeTests.cs`).
+  - Banc avec 31 adversaires : `RealtimeAdversaireTests.AdversairesScenarios_CircuitLoad` (`tests/RacingGame.Bench/Ports/`, 2 000 Hz, sans seuil).
 - **Replay et état.**
-  - Le replay ne contient que les commandes du joueur. Au rejeu, les adversaires sont recomposés et leur IA est re-simulée.
+  - Format actuel : version 6 (`ReplayFile.CurrentFormatVersion`, lisible depuis la version 3). Le replay ne contient que les commandes du joueur, en blocs de 1 024 pas (`ReplayRecorder`, préremplis pour 300 s par l'hôte), compressés par Brotli. La grille de gomme de départ est un fichier annexe `.rubber.bin`.
+  - **Un rejeu ne recrée pas d'adversaires** (`HostReplays`, et l'hôte n'enregistre qu'en l'absence de rejeu) : le replay actuel ne couvre que la voiture du joueur.
   - **Aucun scénario connu ne vérifie le rejeu au bit près d'une course avec IA.**
   - `PhysicsSession.SaveState` et `LoadState` (`ISimulationStateStore`) couvrent le joueur, les adversaires, l'eau, la gomme, le chrono, les pneus, les objets mobiles et l'ordonnanceur, mais pas l'état interne des pilotes.
+  - `VehicleSimulator.SaveState` et `LoadState` existent pour une seule voiture, mais sans l'état de piste ni le chrono : la restauration du seul joueur n'est pas cohérente avec la session telle quelle.
 - **Boucle.**
   - `RealtimePhysicsLoop` reçoit `RealtimeLoopOptions(HighPriority, AffinityCore, MaxCatchUpBatches, Clock)`, avec une horloge injectable.
   - `StartOffline` et `AdvanceOffline` font avancer la simulation sans thread dédié. `GameHost.Start` les choisit si `HostOptions.OfflineStep` est vrai.
 - **Règles.**
   - `ProjectGraph.props` est la seule source du graphe des projets (RG0001), et `GardeFous.targets` impose 500 lignes au plus par fichier (RG0008).
   - Les listes `BannedSymbols.*.txt` et `determinisme-adaptateurs.txt` (RG2009, lue par `DeterminismAnalyzer`) restent à respecter.
-  - Aucune catégorie « serveur » ni « réseau » n'existe encore.
+  - Aucune catégorie « serveur » ni « réseau » n'existe encore. Catégories en usage : outils, contrat, contrat du launcher, chargeur, client, cœur, hôte, composition, natif.
+  - `InternalsVisibleTo` n'est permis que vers `Harness`, `Bench` et les projets de tests : le serveur ne peut pas utiliser les membres internes de `Session`.
 
 ## Options
 
@@ -335,6 +345,10 @@ La mesure est manuelle, faute d'intégration continue. Elle doit être consigné
   - L'IA locale à parité.
   - Le replay hybride.
   - Les prérequis du pipeline et du rollback.
+  - **Résultats des mesures 1 à 3** (prompt 01, « Acquis » du plan) :
+    - mesure 1 (porte des contacts) : écarts max de -3,2 % sur le ΔV de B et de +3,8 % sur l'impulsion de A, dans le seuil de ±10 % ; porte franchie ;
+    - mesure 2 (peloton) : reproductible au bit sur l'ovale et sur Sebring ;
+    - mesure 3 (coût du pas, CircuitLoad, en µs par lot, réparti / peloton) : 1 000 Hz 584,5 / 536,8 ; 2 000 Hz 696,1 / 645,2 ; aucun `AVERT`.
 - **Plan 2 — Directeur de course complet.** Phases, drapeaux, pénalités et classement officiel.
 - **Plan 3 — Comportement réseau simulé en mémoire.**
   - **Défauts injectés** : latence, gigue et pertes dans le transport en mémoire.
@@ -358,6 +372,8 @@ Ce découpage respecte la règle d'au plus deux plans écrits et non commencés 
 
 ## Mesures préalables (premier prompt du plan)
 
+Mesures 1 à 3 : prompt 01 du plan 1. Mesures 4 et 5 : premier prompt du plan 2 (décision 4 du 2026-12-20).
+
 1. **Contacts.** Un scénario headless de choc arrière et de choc latéral en courbe compare `CarContactSolver` symétrique à un contact asymétrique, en deux variantes :
    - la voiture fantôme est prédite ;
    - l'impulsion est renvoyée au monde des IA avec 1 lot de retard.
@@ -380,7 +396,7 @@ Ce découpage respecte la règle d'au plus deux plans écrits et non commencés 
 | Les messages d'état ne suffiront pas au son des adversaires ni au réseau. | Le message d'état d'une voiture porte dès maintenant le régime, le rapport, l'accélérateur et le braquage, même s'ils ne sont pas encore affichés. |
 | Les replays de course deviennent inutilisables. | Replay hybride dans le plan 1 : les états de toutes les voitures pour revoir, les commandes et les impulsions extérieures du joueur pour re-simuler. Scénario de re-simulation au bit près de la voiture du joueur. |
 | Un replay hybride ne re-simule pas au bit près (état de piste modifié par les autres voitures, impulsion datée au mauvais pas). | Scénario avec 8 IA, contacts et gomme activée. On enregistre ou on fige l'état de piste partagé, et on vérifie que les impulsions sont appliquées au même pas que dans la course d'origine. |
-| Les anciens replays ou les outils (`--ai-lap --record`, scénarios de rejeu) cassent. | Le format version 5 reste lisible. Le contrôle de compatibilité (`ReplayCompatibility`) reconnaît la nouvelle version. Les scénarios de rejeu existants passent inchangés. |
+| Les anciens replays ou les outils (`--ai-lap --record`, scénarios de rejeu) cassent. | Les formats des versions 3 à 6 restent lisibles. Le contrôle de compatibilité (`ReplayCompatibility`) reconnaît la nouvelle version. Les scénarios de rejeu existants passent inchangés. |
 | Les fichiers de replay deviennent trop gros. | Mesure de taille sur une course d'1 h avec 31 voitures, avec un seuil fixé au plan (ordre de grandeur visé : quelques dizaines de Mo). |
 | Le mode en pipeline diverge du mode synchrone (lecture d'un état N au lieu de N−1, ordre des contacts). | Scénario d'égalité au bit près entre le mode synchrone et le mode en pipeline, à latence L égale, avec 8 IA et des contacts. |
 | Le rendez-vous du pipeline provoque des saccades quand le monde des IA est en retard. | Banc à 1 000 et 2 000 Hz, 31 IA, sans `AVERT`. Le mode en pipeline n'est mis en service que s'il fait mieux que le mode synchrone au banc. |
@@ -400,9 +416,27 @@ Ce découpage respecte la règle d'au plus deux plans écrits et non commencés 
 | Le contre-la-montre est modifié par le passage obligatoire par `RaceServer`. | Contrôle au bit près sans adversaire (`TourOptimalScenarios`, empreinte du solveur). |
 | Le fichier `PhysicsSession` grossit au-delà de 500 lignes. | `AdvanceOpponents`, `OpponentWorkers` et `OpponentScheduler` sortent de la session vers le monde des IA. |
 
+## Décisions du 2026-12-20 (écriture du plan 1)
+
+1. **Projets** (décision de l'utilisateur) : deux projets.
+   - `RacingGame.Race.Protocol`, catégorie cœur, référence `Physics` : messages, `IRaceConnection`, transport en mémoire. `Session` le référence.
+   - `RacingGame.Race.Server`, nouvelle catégorie « serveur », racine de composition : il référence `Session`, `AI`, `Physics` et `Race.Protocol`.
+   - Le transport UDP du plan 4 ne référencera que `Race.Protocol` et LiteNetLib.
+2. **Effets des autres voitures sur la piste** (décision de l'utilisateur) : ils sont enregistrés dès le plan 1.
+   - Le monde des IA accumule ses dépôts de gomme et ses déplacements d'eau dans des journaux, livrés par la connexion à des pas datés (tous les quarts de seconde).
+   - La session les applique à la livraison. Le replay hybride enregistre les valeurs des cellules modifiées après application, pour un rejeu au bit près.
+   - Au plan 3, le message transportera les cellules elles-mêmes au lieu de partager la mémoire.
+3. **Mesure 1 en porte** (décision de l'utilisateur) : le plan 1 est écrit en entier. Son prompt 01 s'arrête en « Bloqué » si les contacts asymétriques sortent de ±10 %, et l'option C est alors revue.
+4. **Ce qui passe au plan 2** pour tenir en 10 prompts :
+   - le mode en pipeline (interface d'ordonnancement et scénario d'égalité au bit) ;
+   - le fantôme du meilleur tour ;
+   - le classement affiché ;
+   - les mesures 4 (coût du rollback) et 5 (déterminisme entre machines), en premier prompt du plan 2, toujours avant l'écriture du plan 4.
+5. **Ce qui passe au plan 3** : la sauvegarde de la seule voiture du joueur dans un tampon circulaire. Le plan 3 construit le rollback, et `VehicleSimulator.SaveState` n'est pas cohérent seul (voir « État existant »).
+6. **Latence** : dans le mode synchrone, le joueur et le monde des IA restent entrelacés pas par pas, comme aujourd'hui. Avec L = 1 lot à 1 000 Hz, l'IA reçoit l'impulsion au même pas qu'avec le solveur symétrique ; seule la voiture fantôme est prédite.
+7. **Launcher** : au plan 1, le choix reste le nombre d'adversaires (0 = aucun, sinon IA locale). Le choix exclusif Aucun, IA locale, Rejoindre ou Héberger arrive au plan 4.
+
 ## Questions ouvertes
 
-1. **La taille du plan 1.** Le découpage est décidé : d'abord sans réseau (voir « Découpage décidé »). Avec le replay hybride, le plan 1 approche ou dépasse 10 prompts. `/write-plan` devra regrouper (par exemple le format et l'enregistreur dans un même prompt), ou reporter au plan 2 le fantôme du meilleur tour.
-2. **Le projet et sa catégorie.** Un seul projet `RacingGame.Race` (contrat de connexion et serveur), ou deux projets séparés : le contrat de connexion, référencé par l'hôte, et le serveur, référencé par l'hôte et plus tard par le serveur dédié ?
 3. **Le contenu sur le serveur dédié.** Le serveur a besoin des données physiques des voitures et des circuits (`vehicle.json`, tracé, terrain), mais pas des modèles 3D (`.glb`). Un paquet de serveur réduit est-il prévu, ou le serveur lit-il le dossier `content/` complet ? À trancher au plan 4.
 4. **La perception de l'IA.** Elle ne voit pas les autres voitures. On garde ce comportement pour la parité. L'évitement est un chantier distinct.

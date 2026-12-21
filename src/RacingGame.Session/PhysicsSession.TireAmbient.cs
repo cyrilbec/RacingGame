@@ -15,7 +15,7 @@ public sealed partial class PhysicsSession
         RacingGame.Physics.Weather.WeatherSample sample = weather.Evaluate(tick / (double)Rate.FrequencyHz);
         float road = RacingGame.Physics.Weather.RoadTemperature.Of(in sample);
         if (solver is ITireAmbientReceiver player) player.SetTireAmbient(sample.AirTemperatureC, road);
-        for (int i = 0; i < _opponentCount; i++)
-            if (_opponentSolvers[i] is ITireAmbientReceiver opponent) opponent.SetTireAmbient(sample.AirTemperatureC, road);
+        for (int i = 0; i < _world.Count; i++)
+            if (_world.Solver(i) is ITireAmbientReceiver opponent) opponent.SetTireAmbient(sample.AirTemperatureC, road);
     }
 }

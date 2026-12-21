@@ -78,9 +78,9 @@ public sealed partial class PhysicsSession
 
     private void PrepareBarrierCulling(float dt)
     {
-        for (int car = 0; car <= _opponentCount; car++)
+        for (int car = 0; car <= _world.Count; car++)
         {
-            IChassisCollisionBody? body = car == 0 ? solver as IChassisCollisionBody : _opponentSolvers[car - 1] as IChassisCollisionBody;
+            IChassisCollisionBody? body = car == 0 ? solver as IChassisCollisionBody : _world.Solver(car - 1) as IChassisCollisionBody;
             _cullBodies[car] = body;
             if (body is null || body.CollisionSphereCount == 0) { _cullBodies[car] = null; continue; }
             body.GetBoundingSphere(out Vector3 center, out float reach);
@@ -112,7 +112,7 @@ public sealed partial class PhysicsSession
             {
                 Vector3 barrierCenter = _barrierCenters[i];
                 float barrierRadius = _barrierRadii[i];
-                for (int car = 0; car <= _opponentCount; car++)
+                for (int car = 0; car <= _world.Count; car++)
                 {
                     if (_cullBodies[car] is not { } body) continue;
                     float reach = barrierRadius + _cullRadii[car];
@@ -123,7 +123,7 @@ public sealed partial class PhysicsSession
             else
             {
                 AddTireContact(solver as IChassisCollisionBody, i, b, dt, ref count);
-                for (int car = 0; car < _opponentCount; car++) AddTireContact(_opponentSolvers[car] as IChassisCollisionBody, i, b, dt, ref count);
+                for (int car = 0; car < _world.Count; car++) AddTireContact(_world.Solver(car) as IChassisCollisionBody, i, b, dt, ref count);
             }
             bool hysteresis = b.UnloadEnergyFraction > 0;
             float peak = hysteresis ? _tirePeak[i] : 0;
