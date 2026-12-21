@@ -157,6 +157,12 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
     /// <summary>Version et empreintes jointes à la demande ; null : demande de 32 octets (liaison sans vérification).</summary>
     public JoinFingerprints? Fingerprints { get; init; }
 
+    /// <summary>
+    /// Vrai : le client ne connaît pas son participant avant l'acceptation (il rejoint une partie dont il ignore le nombre d'IA) ; celui que le serveur
+    /// attribue est accepté et devient <see cref="Local"/>. Faux : une acceptation d'un autre participant que <see cref="Expected"/> est un refus.
+    /// </summary>
+    public bool AcceptsAnyParticipant { get; init; }
+
     public RemoteRaceClient(IRaceConnection transport, ParticipantId expected, ReadOnlySpan<byte> sessionKey, ReadOnlySpan<byte> previousToken = default)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
@@ -212,6 +218,18 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
         _transport.Drain(long.MaxValue, this);
     }
 
+    private BufferedMessages? _kept;
+
+    /// <summary>
+    /// Comme <see cref="Poll"/>, mais ce que le serveur livre en plus de la poignée de main (voitures présentes, états) est gardé pour le premier <see cref="Drain"/> de la session
+    /// au lieu d'être perdu. Sert à une session composée après l'acceptation (partie rejointe sur le réseau).
+    /// </summary>
+    public void PollKeeping()
+    {
+        _sink = _kept ??= new BufferedMessages();
+        _transport.Drain(long.MaxValue, this);
+    }
+
     public ParticipantId Local => State == JoinState.Accepted ? Participant : Expected;
     public int LatencySteps => _transport.LatencySteps;
     public long Dropped => _transport.Dropped;
@@ -253,7 +271,8 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
     {
         _sink = sink;
         if (State == JoinState.Idle) Begin();
-        return _transport.Drain(step, this);
+        int kept = _kept?.Flush(sink, step) ?? 0;
+        return kept + _transport.Drain(step, this);
     }
 
     public void OnCarDescription(in CarDescriptionMessage message) => _sink?.OnCarDescription(in message);
@@ -270,7 +289,7 @@ public sealed class RemoteRaceClient : IRaceConnection, IRaceMessageSink
         {
             case PayloadKind.JoinAccepted:
                 if (State != JoinState.Pending || !JoinPayloads.TryReadAccepted(payload, out ParticipantId participant, out long serverStep, out RacePhase phase, out bool resumed)) return;
-                if (participant != Expected) { State = JoinState.Refused; return; }
+                if (participant != Expected && !AcceptsAnyParticipant) { State = JoinState.Refused; return; }
                 payload.Slice(1, JoinPayloads.TokenBytes).CopyTo(_token);
                 if (_transport is ISignedConnection signed) signed.UseKeys(participant, _token, _sessionKey);
                 Participant = participant;

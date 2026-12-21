@@ -27,6 +27,14 @@ public sealed record SessionRequest
     public int NetLossPercent { get; init; }
     /// <summary>Monde des IA dans un thread à part, un lot derrière le joueur (mode réseau, latence d'au moins 2 lots) ; absent d'une requête ancienne = inactif.</summary>
     public bool AiPipeline { get; init; }
+    /// <summary>Mode multijoueur ; absent d'une requête ancienne = aucun.</summary>
+    public MultiplayerMode Multiplayer { get; init; }
+    /// <summary>Code de connexion de la partie à rejoindre (<c>adresse:port:clé</c>).</summary>
+    public string? JoinCode { get; init; }
+    /// <summary>Port d'écoute de la partie hébergée.</summary>
+    public int HostPort { get; init; }
+    /// <summary>Clé de la partie hébergée (base32, 26 caractères).</summary>
+    public string? HostKey { get; init; }
     /// <summary>Fantôme du meilleur tour en contre-la-montre ; absent d'une requête ancienne = actif.</summary>
     public bool Ghost { get; init; } = true;
     public required HostConditions Conditions { get; init; }
@@ -84,6 +92,10 @@ public sealed record SessionRequest
         NetLatencyMs = NetLatencyMs,
         NetLossPercent = NetLossPercent,
         AiPipeline = AiPipeline,
+        Multiplayer = Multiplayer,
+        JoinCode = JoinCode,
+        HostPort = HostPort,
+        HostKey = HostKey,
         Ghost = Ghost,
         Conditions = Conditions,
         Birds = Birds,

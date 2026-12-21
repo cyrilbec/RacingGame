@@ -29,8 +29,13 @@ public sealed class UdpPump : IDisposable
         _manager = manager;
         _drainOutgoing = drainOutgoing;
         _thread = new Thread(Run) { Name = name, IsBackground = true };
-        _thread.Start();
     }
+
+    /// <summary>
+    /// Lance le thread. Appelé par l'extrémité une fois la pompe rangée dans son champ : les événements (une trame du serveur peut suivre la connexion de quelques
+    /// microsecondes) appellent <see cref="NoteArrival"/> sur ce champ.
+    /// </summary>
+    internal void Start() => _thread.Start();
 
     /// <summary>Une trame est arrivée dans l'anneau entrant : la pompe ne dort pas ce tour-ci.</summary>
     internal void NoteArrival() => Volatile.Write(ref _arrived, 1);

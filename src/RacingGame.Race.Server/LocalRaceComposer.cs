@@ -44,13 +44,33 @@ public static class LocalRaceComposer
     {
         int latency = context.AiPipeline ? Math.Max(2, context.LatencyBatches) : context.LatencyBatches;
         InMemoryRaceLink link = new(new RaceLinkOptions(latency, 1), threadSafe: context.AiPipeline);
+        RaceServer raceServer = ComposeNetworkServer(context, link.Server, null, null);
+        SeparateLocalServer server = context.AiPipeline ? new PipelinedLocalServer(raceServer) : new SeparateLocalServer(raceServer);
+        return new RaceAttachment(link.Client(ParticipantId.Local), server, server, PredictsRemoteCars: true);
+    }
+
+    /// <summary>
+    /// Serveur du mode réseau sur le côté serveur d'un transport : directeur (classement sérialisé), piste du serveur, IA sur cette piste. Avec <paramref name="secrets"/> il exige la
+    /// poignée de main et les empreintes (<c>RequireFingerprints</c>) ; avec <paramref name="vehiclesDirectory"/> il vérifie les véhicules des arrivants. Sans l'un ni l'autre,
+    /// le serveur du mode réseau local d'avant. Le serveur n'est pas avancé ici.
+    /// </summary>
+    public static RaceServer ComposeNetworkServer(RaceCompositionContext context, IRaceConnection serverEnd, ISessionSecrets? secrets, string? vehiclesDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(serverEnd);
+        context = context with { SeparateServer = true };
         RaceDirector director = ComposeDirector(context);
         ServerTrack? track = ServerTrack.Create(context);
         AiWorld? ai = ComposeAi(track is null ? context : context with { Water = track.Water, Rubber = track.Rubber }, director);
-        RaceServer raceServer = new(link.Server, ai, director);
-        if (track is not null) raceServer.UseTrack(track);
-        SeparateLocalServer server = context.AiPipeline ? new PipelinedLocalServer(raceServer) : new SeparateLocalServer(raceServer);
-        return new RaceAttachment(link.Client(ParticipantId.Local), server, server, PredictsRemoteCars: true);
+        RaceServer server = new(serverEnd, ai, director);
+        if (track is not null) server.UseTrack(track);
+        if (secrets is not null)
+        {
+            server.UseSessionSecrets(secrets);
+            server.RequireFingerprints = true;
+        }
+        if (vehiclesDirectory is not null) server.UseContent(vehiclesDirectory);
+        return server;
     }
 
     /// <summary>Directeur de la course : partie libre (0 tour) = le directeur d'avant, sans suivi ni barrière.</summary>

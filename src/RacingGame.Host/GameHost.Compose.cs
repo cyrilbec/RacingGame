@@ -8,6 +8,7 @@ using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
 using RacingGame.Host.Features;
+using RacingGame.Host.Multiplayer;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -68,12 +69,23 @@ public sealed partial class GameHost
 
         // 3. Session et solveur.
         _recordedDamage = _replayFile?.Header.Damage ?? _controls.Cockpit.Current.DamageMode;
+        // Multijoueur : sans rejeu seulement. En réseau (héberger, rejoindre) le transport est réel : conditions simulées et pipeline sans objet ; en rejoignant, adversaires et tours viennent du serveur.
+        MultiplayerMode multiplayer = _replayFile is null ? _options.Multiplayer : MultiplayerMode.None;
+        bool joining = multiplayer == MultiplayerMode.Join;
+        NetworkAttachment? network = null;
+        Func<RaceCompositionContext, RaceAttachment> attach = multiplayer switch
+        {
+            MultiplayerMode.Host => context => (network = HostNetworkSession(context)).Attachment,
+            MultiplayerMode.Join => context => (network = JoinNetworkSession(context)).Attachment,
+            _ => LocalRaceComposer.Attach,
+        };
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
-            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: _replayFile is null ? OpponentRequests() : null, Race: LocalRaceComposer.Attach,
-            OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null ? _options.RaceLaps : 0,
-            Network: _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
-            AiPipeline: _replayFile is null && _options.AiPipeline));
+            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null && !joining, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
+            OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null && !joining ? _options.RaceLaps : 0,
+            Network: multiplayer != MultiplayerMode.None ? NetworkConditions.Live : _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
+            AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline));
+        if (network is not null) composed = ConnectNetwork(composed, network, multiplayer);
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
         if (_controls.Cockpit.Current.DamageMode != DamageMode.Off) _damageMaxCrush = SessionInfoBuilder.DamageZones(_specs.Damage);
@@ -161,6 +173,69 @@ public sealed partial class GameHost
         _featureTicks = new long[_features.Length];
         if (_rainOverride >= 0f) _weatherPublisher?.SetRainOverride(_rainOverride);
     }
+
+    private NetworkAttachment? _network;
+    private Func<double>? _clockRate;
+
+    /// <summary>Port d'écoute de la partie hébergée (0 hors hébergement) ; valable après <see cref="Compose"/>.</summary>
+    internal int HostedPort => _network?.Port ?? 0;
+
+    // Empreintes de la partie : solveur (révision du modèle, indépendante du véhicule), circuit, conditions de départ et véhicule du joueur (contrat-fil.md, section 3).
+    private JoinFingerprints NetworkFingerprints()
+    {
+        byte[] Hash(string path)
+        {
+            try { byte[] bytes = _options.Content.ReadBytes(path); return bytes.Length == 0 ? new byte[JoinFingerprints.HashBytes] : System.Security.Cryptography.SHA256.HashData(bytes); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return new byte[JoinFingerprints.HashBytes]; }
+        }
+        string solver = $"m{PhysicsModelRevision.Current}|opp={PhysicsModelRevision.OpponentHz}";
+        return new JoinFingerprints(WireCodec.ProtocolVersion, SolverFingerprint.Compute(solver), Hash($"stages/{_stageId}/stage.json"),
+            ConditionsFingerprint.Compute(_stage, _options.RubberLevel), Hash($"{_vehicleDirectory}/vehicle.json"), _vehicleId);
+    }
+
+    private NetworkAttachment HostNetworkSession(RaceCompositionContext context)
+    {
+        byte[]? key = null;
+        if (_options.HostKey is { Length: > 0 } text)
+        {
+            key = new byte[ConnectionCode.KeyBytes];
+            if (!ConnectionCode.TryDecodeKey(text, key)) throw new NetworkSessionException("Clé de partie invalide : 26 caractères en base32 attendus.");
+        }
+        System.Net.IPAddress bind = _options.HostBindAddress is { Length: > 0 } address ? System.Net.IPAddress.Parse(address) : System.Net.IPAddress.Any;
+        // Le contenu doit être sur disque pour que le serveur vérifie le véhicule des arrivants.
+        string? vehicles = _options.Content.TryGetDiskPath($"{_vehicleDirectory}/vehicle.json", out string manifest) ? Path.GetDirectoryName(Path.GetDirectoryName(manifest)) : null;
+        return NetworkSessions.Host(context, bind, _options.HostPort, key, NetworkFingerprints(), vehicles);
+    }
+
+    private NetworkAttachment JoinNetworkSession(RaceCompositionContext context)
+    {
+        try { return NetworkSessions.Join(context, _options.JoinCode ?? "", NetworkFingerprints()); }
+        catch (NetworkSessionException exception)
+        {
+            RaiseNotice(exception.Message);
+            throw;
+        }
+    }
+
+    // Après la composition : le joueur de l'hôte se présente au serveur, celui qui rejoint attend l'instantané de la piste et prend place derrière la grille.
+    private ComposedSession ConnectNetwork(ComposedSession composed, NetworkAttachment network, MultiplayerMode mode)
+    {
+        _network = network;
+        _clockRate = network.Attachment.ClockRate;
+        PhysicsSession session = composed.Session;
+        if (network.Attachment.LocalServer is HostedLocalServer hosted)
+        {
+            hosted.Player = network.Attachment.Connection;
+            hosted.DescribePlayer = () => session.PlayerDescription;
+        }
+        if (mode != MultiplayerMode.Join) return composed;
+        if (network.ServerStep > 0) session.AwaitTrackSnapshot();
+        // Les IA et l'hôte occupent la grille : un joueur qui arrive se range loin derrière (une place par participant).
+        int index = JoinRowFirstIndex + network.Participant.Value % JoinRowCount;
+        return composed with { Spawn = GridSpawns.Behind(_stage, composed.Spawn, index + 1)[index] };
+    }
+
+    private const int JoinRowFirstIndex = 24, JoinRowCount = 8;
 
     private RacingGame.Frontend.Wildlife.BirdWorldDefinition? _birdDefinition;
     private HostBirdDensity WildlifeDensity => _options.Birds ?? Settings.Wildlife.Birds;

@@ -88,7 +88,8 @@ public sealed partial class GameHost
 
     internal void SetTimeScale(float scale)
     {
-        if (_loop is { } loop) loop.TimeScale = scale;
+        // Partie rejointe : la vitesse de la boucle est celle de l'horloge du serveur, rien d'autre n'y touche.
+        if (_clockRate is null && _loop is { } loop) loop.TimeScale = scale;
     }
 
     internal void FillCameraState(ref CameraView state) => FrameViewBuilder.FillCamera(_camera, _coordinates, ref state);

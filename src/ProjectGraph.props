@@ -27,7 +27,7 @@
 
     <RgProject Include="RacingGame.Race.Udp" Category="transport" References="RacingGame.Race.Protocol" Packages="LiteNetLib" />
     <RgProject Include="RacingGame.Race.Server" Category="serveur" References="RacingGame.AI;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Session" Packages="" />
-    <RgProject Include="RacingGame.Host" Category="hôte" References="RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.AI;RacingGame.Audio;RacingGame.Audio.Fmod;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Host" Category="hôte" References="RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.AI;RacingGame.Audio;RacingGame.Audio.Fmod;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Physics;RacingGame.Race.Protocol;RacingGame.Race.Server;RacingGame.Race.Udp;RacingGame.Session" Packages="" />
     <RgProject Include="RacingGame.Composition" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher" Packages="" />
     <RgProject Include="RacingGame.Composition.Native" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Native" Packages="" />
     <RgProject Include="RacingGame.Host.Native" Category="natif" References="RacingGame.Host.Contract" Packages="" />

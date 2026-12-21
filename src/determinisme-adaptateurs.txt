@@ -21,6 +21,7 @@ RacingGame.Controls.DirectInput;RacingGame.Controls.DirectInput.DirectInputWheel
 RacingGame.Host;RacingGame.Host.ControlsService;production : commandes de l'hôte, horloge réelle par défaut, injectable
 RacingGame.Host;RacingGame.Host.EngineSession;production : processus du jeu lancé par le launcher
 RacingGame.Host;RacingGame.Host.GameHost;production : hôte, horloge réelle par défaut, injectable
+RacingGame.Host;RacingGame.Host.Multiplayer.NetworkSessions;production : minuterie des pompes UDP (horloge murale)
 RacingGame.Host;RacingGame.Host.UserDataLock;production : nouvel essai du verrou entre processus
 RacingGame.Host.Native;RacingGame.Host.Native.NativeHost;production : API native de l'hôte, horloge réelle par défaut, injectable
 RacingGame.Session;RacingGame.Session.MonotonicDeadlineWaiter;production : attente d'échéance du système

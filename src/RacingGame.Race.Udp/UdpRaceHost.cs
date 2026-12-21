@@ -28,6 +28,7 @@ public sealed class UdpRaceHost : UdpRaceEndpoint
         if (!_manager.Start(bind, IPAddress.IPv6None, port)) throw new SocketException((int)SocketError.AddressAlreadyInUse);
         Port = _manager.LocalPort;
         _pump = new UdpPump("rg-udp-host", _manager, DrainOutgoing);
+        _pump.Start();
     }
 
     public override ParticipantId Local => ParticipantId.Server;

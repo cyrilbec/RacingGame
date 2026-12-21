@@ -29,6 +29,7 @@ public sealed class UdpRaceClient : UdpRaceEndpoint
         if (!_manager.Start(bind, IPAddress.IPv6None, 0)) throw new SocketException((int)SocketError.AddressNotAvailable);
         _manager.Connect(address, port, ConnectionKey);
         _pump = new UdpPump("rg-udp-client", _manager, DrainOutgoing);
+        _pump.Start();
     }
 
     public override ParticipantId Local => _local;
