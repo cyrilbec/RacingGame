@@ -44,6 +44,8 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - Prompt 04 : S1 = 151,147 s (seuil 152,64 s), S4 10 tours sans perte, S5 et S6 (0 octet) passent ; S2 (étalement 0 %) et S3 (T50 = T80 = T100 = 151,209 s) échouent tant que `AiDriver` ignore `Style`. S6 à revérifier au prompt 05.
 - Prompt 05 : `AiLevel.LapTimeSensitivity` = 0,722 ; `AiDriver.Style` branché (zones de freinage sur le profil de base, `LapFactor` par tour, erreur ×1,03 tirée à l'entrée de zone, `IsWet` via `WetGripField.MeanGrip`) ; sans style, calcul identique au bit.
 - Prompt 05 (T_ref 151,127 s) : S1 max 1,0072 ; S2 étalement 0,720 % ; S3 T50 158,821 s, T80 153,996 s, T100 151,209 s (écarts 5,03 % et 1,84 %) ; S4 10 tours sans perte (3 hors limites) ; S5 identiques ; S6 0 octet. `IaRythme` 6/6.
+- Prompt 06 : `AiLineSource` (contenu, cache, repli 0,6 × `LineOptimizer` à 0,9) et `AiRoster` dans `Race.Server`, branchés dans `GameHost.AiOpponentFactory` (sans `OpponentCapability`) et `DedicatedServer.Create` ; options `HostOptions.AiLevel` (80) et `AiLineCacheDirectory`. S9 `LesIaRoulent` et S10 `AiLineSourceTests` verts (repli ovale environ 1,7 s) ; `Race.Tests` référence désormais `RacingGame.Harness`.
+- Prompt 06 : les tests multijoueur (`HebergerRejoindre`, `EnvoiReplay`) et `OptionsScenarios` roulent maintenant avec de vraies IA locales : paliers reference et e2e à revérifier à la revue.
 
 ## Prompts
 
@@ -52,7 +54,7 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - [Prompt 03 — Génération des 20 lignes apprises](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Scénarios du rythme et squelette du style](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Style branché dans `AiDriver` : niveau, régularité, erreurs](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Résolution des lignes, grille d'IA, IA branchées dans le jeu et le serveur dédié](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Résolution des lignes, grille d'IA, IA branchées dans le jeu et le serveur dédié](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Pluie : eau liée aux pilotes des adversaires](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Options : niveau des IA dans le launcher et le serveur dédié](prompt-08.md) — À faire — dépend de 06
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 07, 08
