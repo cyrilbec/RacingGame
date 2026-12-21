@@ -42,6 +42,8 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - Prompt 03 : 10 couples sur 20 ont une ligne apprise (30 itérations, 2 591 s) ; Sebring Cup 149,834 s (validation min 151,127 s, rythme 0,588, marge 2,0 %). Sans fichier, donc repli à l'exécution : Imola (pas de `stage.json`, 4 couples), Daytona sauf GT3 R, Sebring IndyCar (aucun tour valide), Road Atlanta Mercedes et Cup (validation hors limites). Détail : `docs/mesures/ia-lignes.md` ; test `LignesApprisesTests`.
 - Prompt 04 : `AiRandom`, `DriverPersonality`, `AiLevel` (S = 1,0 provisoire, à remplacer par 0,722), `DriverStyle`, `AiDriver.Style` (non lu) ; scénarios `Harness/IaRythmeScenarios.cs` (`Load`, `Stint`, `MeasureGetCommandAllocations`), `IaRythmeTests` (S1 à S6) et `StyleTests` (U1 à U4, verts).
 - Prompt 04 : S1 = 151,147 s (seuil 152,64 s), S4 10 tours sans perte, S5 et S6 (0 octet) passent ; S2 (étalement 0 %) et S3 (T50 = T80 = T100 = 151,209 s) échouent tant que `AiDriver` ignore `Style`. S6 à revérifier au prompt 05.
+- Prompt 05 : `AiLevel.LapTimeSensitivity` = 0,722 ; `AiDriver.Style` branché (zones de freinage sur le profil de base, `LapFactor` par tour, erreur ×1,03 tirée à l'entrée de zone, `IsWet` via `WetGripField.MeanGrip`) ; sans style, calcul identique au bit.
+- Prompt 05 (T_ref 151,127 s) : S1 max 1,0072 ; S2 étalement 0,720 % ; S3 T50 158,821 s, T80 153,996 s, T100 151,209 s (écarts 5,03 % et 1,84 %) ; S4 10 tours sans perte (3 hors limites) ; S5 identiques ; S6 0 octet. `IaRythme` 6/6.
 
 ## Prompts
 
@@ -49,7 +51,7 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - [Prompt 02 — Format de ligne apprise, capacité commune et outil de génération](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Génération des 20 lignes apprises](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Scénarios du rythme et squelette du style](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Style branché dans `AiDriver` : niveau, régularité, erreurs](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Style branché dans `AiDriver` : niveau, régularité, erreurs](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Résolution des lignes, grille d'IA, IA branchées dans le jeu et le serveur dédié](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Pluie : eau liée aux pilotes des adversaires](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Options : niveau des IA dans le launcher et le serveur dédié](prompt-08.md) — À faire — dépend de 06
