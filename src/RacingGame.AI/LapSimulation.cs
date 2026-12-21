@@ -22,6 +22,30 @@ public sealed record LapRunOptions
     public TireStartConditions? TireStart { get; init; }
     /// <summary>Called with the loop count and the vehicle snapshot each time the driver completes a loop.</summary>
     public Action<int, VehicleRenderSnapshot>? LoopCompleted { get; init; }
+    /// <summary>Runs the car as an opponent of a race: the session ticks at <see cref="SimulationRate.DefaultFrequencyHz"/> and the solver (10-element brush)
+    /// and the driver advance at <see cref="PhysicsModelRevision.OpponentHz"/> through the cadence of <c>OpponentScheduler</c>. False (default): the player model, unchanged to the bit.</summary>
+    public bool OpponentModel { get; init; }
+    /// <summary>Called with every published step of the run (diagnostic tools); null: nothing is called.</summary>
+    public Action<PublishedStep>? StepObserver { get; init; }
+}
+
+/// <summary>A stint: laps timed back to back by one driver after warm-up laps (<see cref="LapSimulation.RunStint"/>).</summary>
+public sealed record StintRun
+{
+    /// <summary>Timed laps completed, in order, in seconds.</summary>
+    public required IReadOnlyList<double> LapSeconds { get; init; }
+    /// <summary>The stint was lost.</summary>
+    public bool Lost { get; init; }
+    /// <summary>Index of the lap lost, warm-up laps included; -1 without a loss.</summary>
+    public int LostAtLap { get; init; } = -1;
+    /// <summary>"offline", "spin" or "timeout"; null without a loss.</summary>
+    public string? LossReason { get; init; }
+    /// <summary>Node of the line the car was closest to when the stint was lost; -1 without a loss.</summary>
+    public int LostAtNode { get; init; } = -1;
+    /// <summary>Largest distance from the line over the timed laps, in metres.</summary>
+    public float MaxOffLineMeters { get; init; }
+    /// <summary>Timed laps that went beyond the limits by more than <see cref="LapRunOptions.LimitToleranceMeters"/>.</summary>
+    public int LimitExcessLaps { get; init; }
 }
 
 /// <summary>What the timed lap of a run showed at every node of the corridor: the signals the learning reads.</summary>
@@ -81,6 +105,23 @@ public static class LapSimulation
 {
     private const int ArmNodes = 8;
 
+    private static (VehicleSimulator Simulator, PhysicsSession Session, int RateHz) CreateSession(StageSetup stage, in VehicleSpecs specs, AiDriver driver,
+        IDriverCommandSource? source, LapRunOptions options, TrackRubberState? rubber, TrackWaterState? water)
+    {
+        if (!options.OpponentModel)
+        {
+            VehicleSimulator plain = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber, Water: water, Tires: options.TireStart));
+            return (plain, new PhysicsSession(plain, source ?? driver, stage.Course, stage.Terrain), PhysicsSession.ReferenceFrequencyHz);
+        }
+        // As RaceComposition.OpponentSolverFactory builds an opponent: brush of 10 elements, stepped at the opponent rate by the scheduler's accumulator.
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber, Water: water, Tires: options.TireStart,
+            BrushElements: PhysicsModelRevision.OpponentElementCount));
+        SimulationRate rate = new(SimulationRate.DefaultFrequencyHz);
+        OpponentCadence cadence = new(rate.FrequencyHz);
+        PhysicsSession session = new(new OpponentCadenceSolver(simulator, cadence), new OpponentCadenceSource(source ?? driver, cadence), stage.Course, stage.Terrain, rate);
+        return (simulator, session, rate.FrequencyHz);
+    }
+
     /// <param name="driver">The driver, fresh or not: the session resets it.</param>
     /// <param name="source">The command source the session calls; defaults to <paramref name="driver"/>. A recorder wrapping
     /// the driver goes here (the driver is still read for its line and diagnostics).</param>
@@ -94,8 +135,7 @@ public static class LapSimulation
         bool loop = corridor.IsLoop;
         int warm = loop ? Math.Max(0, warmupLaps) : 0;
 
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber, Water: water, Tires: options.TireStart));
-        PhysicsSession session = new(simulator, source ?? driver, stage.Course, stage.Terrain);
+        (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, source, options, rubber, water);
         VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
 
@@ -105,7 +145,7 @@ public static class LapSimulation
         LapNodeStats nodes = new(count);
         string? reason = null;
         float maxOffLine = 0, maxExcess = float.NegativeInfinity, maxFront = 0, maxRear = 0;
-        int steps = 0, limit = (int)(options.MaxSimulatedSeconds * PhysicsSession.ReferenceFrequencyHz), failure = -1;
+        int steps = 0, limit = (int)(options.MaxSimulatedSeconds * rateHz), failure = -1;
         bool finished = false, outside = false;
         double seconds = 0;
         int loopsSeen = 0;
@@ -114,6 +154,7 @@ public static class LapSimulation
         {
             PublishedStep step = session.Advance();
             steps++;
+            options.StepObserver?.Invoke(step);
             if (driver.LoopsCompleted > loopsSeen)
             {
                 loopsSeen = driver.LoopsCompleted;
@@ -184,6 +225,89 @@ public static class LapSimulation
             Seconds = finished ? seconds : 0, MaxOffLineMeters = maxOffLine,
             MaxLimitExcessMeters = float.IsFinite(maxExcess) ? maxExcess : 0f,
             MaxFrontTireC = maxFront, MaxRearTireC = maxRear, FailureNode = failure, FailureReason = reason ?? (finished || steps < limit ? null : "timeout"), Steps = steps, Nodes = nodes,
+        };
+    }
+
+    /// <summary>
+    /// Drives <paramref name="driver"/> through <paramref name="warmupLaps"/> warm-up laps, then times <paramref name="laps"/> laps back to back
+    /// (the timing is re-armed at each finish line). The stint stops at the first loss, with the same rules as <see cref="Run"/>.
+    /// </summary>
+    public static StintRun RunStint(StageSetup stage, in VehicleSpecs specs, AiDriver driver, int warmupLaps, int laps,
+        LapRunOptions? options = null, TrackRubberState? rubber = null, TrackWaterState? water = null)
+    {
+        options ??= new LapRunOptions();
+        DrivableCorridor corridor = driver.Line.Corridor;
+        int count = corridor.Count;
+        int warm = corridor.IsLoop ? Math.Max(0, warmupLaps) : 0;
+        (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, null, options, rubber, water);
+        VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
+        session.Reset(in spawn);
+
+        StageTiming timing = new(stage.Course);
+        bool armed = !corridor.IsLoop;
+        if (armed) timing.Reset(new StageSample(spawn.PositionMeters, 0d));
+        List<double> times = [];
+        string? reason = null;
+        float maxOffLine = 0;
+        int excessLaps = 0, lostAt = -1, lostNode = -1;
+        bool lapOutside = false;
+        long limit = (long)(options.MaxSimulatedSeconds * (warm + Math.Max(1, laps)) * rateHz);
+        long steps = 0;
+        StageSample previous = new(spawn.PositionMeters, 0d);
+
+        while (steps < limit && times.Count < laps)
+        {
+            PublishedStep step = session.Advance();
+            steps++;
+            options.StepObserver?.Invoke(step);
+            Vector3 position = step.Vehicle.State.PositionMeters;
+            StageSample sample = new(position, step.SimulationTimeSeconds);
+            if (!armed && driver.LoopsCompleted >= warm && driver.NodeIndex >= count - ArmNodes)
+            {
+                timing.Reset(sample);
+                armed = true;
+            }
+            if (driver.ProgressMeters > options.FailureGraceMeters)
+            {
+                if (MathF.Abs(driver.OffLineMeters) > options.FailureOffLineMeters) reason = "offline";
+                else if (MathF.Abs(driver.HeadingErrorRad) > 1.3f) reason = "spin";
+                if (reason is not null) { lostAt = driver.LoopsCompleted; lostNode = driver.NodeIndex; break; }
+            }
+            if (armed)
+            {
+                StageStatus status = timing.Advance(sample);
+                if (status.IsRunning)
+                {
+                    maxOffLine = MathF.Max(maxOffLine, MathF.Abs(driver.OffLineMeters));
+                    int node = driver.NodeIndex;
+                    Vector2 along = Vector2.Normalize(corridor.Centre(node + 1) - corridor.Centre(node - 1));
+                    float offset = Vector2.Dot(new Vector2(position.X, position.Y) - corridor.Centre(node), new Vector2(along.Y, -along.X));
+                    float excess = MathF.Max(offset - corridor.UpperOffset(node), corridor.LowerOffset(node) - offset);
+                    if (excess > options.LimitToleranceMeters) lapOutside = true;
+                }
+                if (status.IsFinished)
+                {
+                    if (status.CheckpointsPassed != status.CheckpointCount) { reason = "offline"; lostAt = driver.LoopsCompleted; lostNode = driver.NodeIndex; break; }
+                    times.Add(status.ElapsedSeconds);
+                    if (lapOutside) excessLaps++;
+                    lapOutside = false;
+                    // The next lap starts at this very line: re-arm from the previous sample so the crossing is seen at the same step.
+                    if (times.Count < laps)
+                    {
+                        timing.Reset(previous);
+                        timing.Advance(sample);
+                    }
+                }
+            }
+            previous = sample;
+        }
+        if (reason is null && times.Count < laps) { reason = "timeout"; lostAt = driver.LoopsCompleted; lostNode = driver.NodeIndex; }
+        session.Dispose();
+        _ = simulator;
+        return new StintRun
+        {
+            LapSeconds = times, Lost = reason is not null, LostAtLap = lostAt, LossReason = reason, LostAtNode = lostNode,
+            MaxOffLineMeters = maxOffLine, LimitExcessLaps = excessLaps,
         };
     }
 }

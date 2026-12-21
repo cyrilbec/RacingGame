@@ -25,20 +25,24 @@ public sealed class AiDriver : IDriverCommandSource
     private bool _recovering;
     private readonly WetGripField? _wetGrip;
     private float _wetClock = WetGripField.RefreshSeconds;
+    private readonly float _brakeFraction;
 
+    /// <param name="brakeFraction">Share of the measured braking capability the speed profile asks for, in (0, 1] (see
+    /// <see cref="SpeedProfile.Compute(RacingLine, DriverCapability, float, IReadOnlyList{float}?, float)"/>). One (default) leaves the profile as it always was.</param>
     /// <param name="wetGrip">Water on the track under the line; when given, the profile is recomputed from it every
     /// <see cref="WetGripField.RefreshSeconds"/> of simulated time (and at the first command). Null leaves the dry profile untouched.</param>
     /// <param name="speedScale">Optional coefficient per node on the cornering limit of the speed profile (see
     /// <see cref="SpeedProfile.Compute(RacingLine, DriverCapability, float, IReadOnlyList{float}?)"/>); null leaves the profile as is.</param>
     public AiDriver(in VehicleSpecs specs, RacingLine line, DriverCapability capability, float pace = 1f,
-        IReadOnlyList<float>? speedScale = null, WetGripField? wetGrip = null)
+        IReadOnlyList<float>? speedScale = null, WetGripField? wetGrip = null, float brakeFraction = 1f)
     {
         if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
             throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
         _specs = specs;
         _line = line;
         _capability = capability;
-        _target = SpeedProfile.Compute(line, capability, pace, speedScale);
+        _brakeFraction = brakeFraction;
+        _target = SpeedProfile.Compute(line, capability, pace, speedScale, brakeFraction);
         _wetGrip = wetGrip;
         // Direction of the line at every node, over the neighbouring nodes (so it varies smoothly between them).
         DrivableCorridor corridor = line.Corridor;
@@ -59,6 +63,8 @@ public sealed class AiDriver : IDriverCommandSource
     /// <summary>Time constant of the filter on the yaw-rate error that feeds the steering damping, in seconds.</summary>
     public float YawDampingFilterSeconds { get; init; } = .04f;
     public float Pace { get; }
+    /// <summary>Share of the measured braking capability the speed profile asks for (one: the full capability).</summary>
+    public float BrakeFraction => _brakeFraction;
     /// <summary>Coefficient per node applied to the cornering limit of the profile; null when none was given.</summary>
     public IReadOnlyList<float>? SpeedScale { get; }
     public RacingLine Line => _line;
@@ -264,7 +270,7 @@ public sealed class AiDriver : IDriverCommandSource
         if (_wetClock < WetGripField.RefreshSeconds) return;
         _wetClock = 0f;
         _wetGrip!.Refresh();
-        SpeedProfile.Fill(_target, _line, _capability, Pace, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap);
+        SpeedProfile.Fill(_target, _line, _capability, Pace, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap, _brakeFraction);
     }
 
     /// <summary>

@@ -22,6 +22,14 @@ if (args.Contains(ReferenceRecordTool.Flag, StringComparer.Ordinal))
 if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
     return DeterminismReportTool.Run(args);
 
+// --ai-rhythm-report : rythme de l'IA, ligne apprise et pluie à Sebring (plan 141, prompt 01).
+if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
+    return AiRhythmReportTool.Run(args);
+
+// --ai-rhythm-diagnostic : relevés autour de la perte de contrôle de l'IA (plan 141, prompt 01).
+if (args.Contains(AiRhythmDiagnosticTool.Flag, StringComparer.Ordinal))
+    return AiRhythmDiagnosticTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 

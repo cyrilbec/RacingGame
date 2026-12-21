@@ -15,6 +15,10 @@ public sealed record CorridorOptions
     public float EdgeMarginMeters { get; init; }
     /// <summary>Materials a driver may run on. Anything else (grass, gravel...) bounds the corridor.</summary>
     public IReadOnlyList<SurfaceMaterialId> DrivableMaterials { get; init; } = [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb];
+    /// <summary>The limits never get wider than the nearest obstacle (a wall, a bollard: anything the probe of the scan collides with) within one node on either side.
+    /// False (default): the limits are the moving average of the scan, which smooths the ripples of the road material but also widens a local pinch
+    /// (the end of a pit wall) by the width of its neighbours, so a line that follows the limits runs into the obstacle.</summary>
+    public bool KeepPinches { get; init; }
 }
 
 /// <summary>
@@ -69,8 +73,23 @@ public sealed class DrivableCorridor
             _lower[i] = -Reach(stage.Terrain, frame, -1, options) + options.EdgeMarginMeters;
             _upper[i] = Reach(stage.Terrain, frame, +1, options) - options.EdgeMarginMeters;
         }
+        float[]? rawLower = options.KeepPinches ? new float[Count] : null, rawUpper = options.KeepPinches ? new float[Count] : null;
+        if (rawLower is not null && rawUpper is not null)
+            for (int i = 0; i < Count; i++)
+            {
+                RoadFrame frame = road.At(FirstStation + i * SpacingMeters);
+                rawLower[i] = -Reach(stage.Terrain, frame, -1, options, obstaclesOnly: true) + options.EdgeMarginMeters;
+                rawUpper[i] = Reach(stage.Terrain, frame, +1, options, obstaclesOnly: true) - options.EdgeMarginMeters;
+            }
         Smooth(_lower);
         Smooth(_upper);
+        if (rawLower is not null && rawUpper is not null)
+            for (int i = 0; i < Count; i++)
+                for (int k = -1; k <= 1; k++)
+                {
+                    _lower[i] = MathF.Max(_lower[i], rawLower[Index(i + k)]);
+                    _upper[i] = MathF.Min(_upper[i], rawUpper[Index(i + k)]);
+                }
         for (int i = 0; i < Count; i++)
         {
             if (_lower[i] > _upper[i]) _lower[i] = _upper[i] = (_lower[i] + _upper[i]) / 2;
@@ -105,15 +124,14 @@ public sealed class DrivableCorridor
     }
 
     // Lateral reach over drivable surface, level with the axis and clear of obstacles, scanned every 0.25 m.
-    private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, CorridorOptions options)
+    private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, CorridorOptions options, bool obstaclesOnly = false)
     {
         float reach = 0;
         for (float d = .25f; d <= options.MaxHalfWidthMeters; d += .25f)
         {
             Vector2 point = frame.XY + side * d * frame.Right;
             if (!terrain.TryQuery(new Vector3(point, frame.Center.Z + .5f), out TrackSurfaceSample sample) ||
-                !options.DrivableMaterials.Contains(sample.MaterialId) ||
-                MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f ||
+                (!obstaclesOnly && (!options.DrivableMaterials.Contains(sample.MaterialId) || MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f)) ||
                 terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), .4f, out _))
                 break;
             reach = d;
