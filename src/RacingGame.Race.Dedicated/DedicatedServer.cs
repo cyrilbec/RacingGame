@@ -10,6 +10,7 @@ using RacingGame.Race.Server;
 using RacingGame.Race.Udp;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
+using RacingGame.Session.Replay;
 
 namespace RacingGame.Race.Dedicated;
 
@@ -46,8 +47,7 @@ public sealed class DedicatedServer : IDisposable
         ArgumentNullException.ThrowIfNull(config);
         string stageDirectory = Path.Combine(config.Content, "stages", config.Stage);
         string vehiclesDirectory = Path.Combine(config.Content, "vehicles");
-        Stream Open(string name) => File.OpenRead(Path.Combine(stageDirectory, name));
-        StageSetup stage = StagePackage.Read(Open).Load(Open);
+        StageSetup stage = LoadStage(stageDirectory);
         if (config.Weather != WeatherPreset.Dry)
             stage = stage.WithConditions(WeatherPresets.Create(config.Weather, RainMillimetersPerHour, 0, 1), InitialTrackWater.FromWeather, null);
 
@@ -83,7 +83,10 @@ public sealed class DedicatedServer : IDisposable
             transport = new UdpRaceHost(config.Bind, config.Port, config.MaxHumans);
             RaceServer server = LocalRaceComposer.ComposeNetworkServer(context, transport, new FixedKeySessionSecrets(key), vehiclesDirectory);
             server.UseRate(config.Hz);
-            server.UseExpected(NetworkFingerprints.Build(stage, File.ReadAllBytes(Path.Combine(stageDirectory, "stage.json")), config.Rubber, [], ""));
+            string stageJson = Path.Combine(stageDirectory, "stage.json");
+            server.UseExpected(NetworkFingerprints.Build(stage, File.ReadAllBytes(stageJson), config.Rubber, [], ""));
+            // Les tours sont vérifiés par re-simulation du replay de chaque humain (contrat-verification.md) : dans un thread de fond, sur un circuit rechargé pour elle seule.
+            server.UseVerification(new LapVerificationContent(() => LoadStage(stageDirectory), config.Stage, ReplayHash.OfFile(stageJson), vehiclesDirectory, config.Rubber));
             return new DedicatedServer(config, transport, server, key);
         }
         catch
@@ -91,6 +94,13 @@ public sealed class DedicatedServer : IDisposable
             transport?.Dispose();
             throw;
         }
+    }
+
+    // Un circuit chargé depuis le dossier du contenu : un objet neuf à chaque appel, jamais partagé entre le serveur et la vérification.
+    private static StageSetup LoadStage(string stageDirectory)
+    {
+        Stream Open(string name) => File.OpenRead(Path.Combine(stageDirectory, name));
+        return StagePackage.Read(Open).Load(Open);
     }
 
     /// <summary>Code de connexion à donner aux joueurs : adresse de cette machine, port d'écoute et clé de partie.</summary>

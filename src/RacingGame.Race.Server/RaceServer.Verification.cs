@@ -29,6 +29,9 @@ public sealed partial class RaceServer
     /// </summary>
     public void UseVerification(LapVerificationContent content) => _verification = content ?? throw new ArgumentNullException(nameof(content));
 
+    /// <summary>Contenu de la vérification des tours ; null tant que <see cref="UseVerification"/> n'a pas été appelé (rien n'est vérifié).</summary>
+    public LapVerificationContent? VerificationContent => _verification;
+
     /// <summary>Résultat de la vérification des tours du participant, null tant qu'elle n'est pas finie.</summary>
     public LapVerificationResult? LapVerification(ParticipantId participant) => participant.Value < _lapResults.Length ? _lapResults[participant.Value] : null;
 

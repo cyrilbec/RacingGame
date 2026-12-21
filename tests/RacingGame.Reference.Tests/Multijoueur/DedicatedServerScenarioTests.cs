@@ -2,10 +2,12 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using RacingGame.Harness;
 using RacingGame.Physics.Track;
+using RacingGame.Race.Dedicated;
 using RacingGame.Race.Protocol;
 using RacingGame.Race.Server;
 using RacingGame.Race.Udp;
 using RacingGame.Session;
+using RacingGame.Session.Replay;
 using RacingGame.Tests.Support;
 using Xunit;
 
@@ -120,6 +122,40 @@ public sealed partial class DedicatedServerScenarioTests
         {
             client?.Dispose();
             if (!server.HasExited) server.Kill(entireProcessTree: true);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact(DisplayName = "serveur dédié : la vérification des tours est branchée sur le contenu qu'il charge, avec un circuit rechargé pour elle seule")]
+    public void VerificationBranchee()
+    {
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-dedie-verif-"));
+        string content = Path.Combine(root, "content");
+        string stageDirectory = Path.Combine(content, "stages", "oval");
+        string vehicleDirectory = Path.Combine(content, "vehicles", VehicleId);
+        Directory.CreateDirectory(vehicleDirectory);
+        try
+        {
+            SyntheticStage.WriteOval(stageDirectory, straight: 150f, radius: 60f);
+            File.Copy(Path.Combine(TestPaths.Vehicles, VehicleId, "vehicle.json"), Path.Combine(vehicleDirectory, "vehicle.json"));
+            string json = $$"""
+                { "content": "{{content.Replace('\\', '/')}}", "stage": "oval", "laps": 3, "ai": 0, "hz": 1000, "port": 0, "maxHumans": 2, "weather": "dry", "rubber": 0, "bind": "127.0.0.1" }
+                """;
+            Assert.True(ServerConfig.TryParse(json, root, out ServerConfig config, out string error), error);
+            using DedicatedServer server = DedicatedServer.Create(config);
+            LapVerificationContent? verification = server.Server.VerificationContent;
+            Assert.NotNull(verification);
+            Assert.Equal("oval", verification.StageId);
+            Assert.Equal(ReplayHash.OfFile(Path.Combine(stageDirectory, "stage.json")), verification.StageSha256);
+            Assert.Equal(Path.Combine(content, "vehicles"), verification.VehiclesDirectory);
+            Assert.Equal(0f, verification.RubberLevel);
+            // Le circuit de la vérification est ouvert à la demande, une seule fois, et se charge depuis le dossier (aucune instance des sessions du serveur).
+            StageSetup own = verification.Stage;
+            Assert.Same(own, verification.Stage);
+            Assert.True(own.Course.Road.Length > 100f);
+        }
+        finally
+        {
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
     }

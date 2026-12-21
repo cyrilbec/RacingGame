@@ -80,12 +80,14 @@ public sealed class NetworkRig : IDisposable
         string root = RepositoryRoot();
         VehicleConfiguration configuration = HarnessLoader.LoadConfiguration(HarnessLoader.VehicleManifest(Path.Combine(root, "content", "vehicles"), setup.VehicleId));
         VehicleSpecs specs = configuration.ToVehicleSpecs();
-        StageSetup stage = setup.StageId switch
+        // Un circuit neuf à chaque appel : la vérification des tours en ouvre un à elle (elle ne partage aucun objet avec les sessions du banc).
+        StageSetup NewStage() => setup.StageId switch
         {
             "oval" => SyntheticStage.Oval(),
             null => SyntheticStage.Build([SyntheticStage.Segment.Straight(4000f)], loop: false, SurfaceMaterialId.Asphalt, halfWidth: 800f),
             var id => HarnessLoader.LoadStage(Path.Combine(root, "content", "stages"), id),
         };
+        StageSetup stage = NewStage();
         if (setup.Wet) stage = stage.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
         Stage = stage;
         DriverCapability capability = AiDriverScenarios.CapabilityOf(setup.VehicleId, in specs);
@@ -149,7 +151,7 @@ public sealed class NetworkRig : IDisposable
         if (setup.VerifyLaps)
         {
             if (setup.RaceLaps < 1) throw new ArgumentException("La vérification des tours demande une course à tours.", nameof(setup));
-            _server.UseVerification(new LapVerificationContent(stage, stageId, stageSha, Path.Combine(root, "content", "vehicles"), rubberLevel));
+            _server.UseVerification(new LapVerificationContent(NewStage, stageId, stageSha, Path.Combine(root, "content", "vehicles"), rubberLevel));
         }
         Server = new RigParticipant(serverClock, serverLink) { Udp = _host };
 

@@ -21,8 +21,21 @@ public enum VerificationMode : byte
 }
 
 /// <summary>Ce que le serveur sait du contenu de la partie pour re-simuler un tour : le circuit, le dossier des véhicules et le niveau de gomme de départ.</summary>
+/// <param name="OpenStage">
+/// Ouvre un circuit <b>à la vérification</b> (chargement ou construction neufs, jamais l'instance des sessions vivantes) : la re-simulation tourne dans un thread de fond pendant que les sessions
+/// du processus (serveur, IA, joueur de l'hôte) avancent sur le leur. Appelé une seule fois, au premier tour à vérifier, par le thread de vérification ; <see cref="Stage"/> garde le résultat.
+/// </param>
 /// <param name="StageSha256">Empreinte de <c>stage.json</c> en hexadécimal minuscule ; vide pour un circuit sans fichier (l'ovale synthétique).</param>
-public sealed record LapVerificationContent(StageSetup Stage, string StageId, string StageSha256, string VehiclesDirectory, float RubberLevel = 0f);
+public sealed record LapVerificationContent(Func<StageSetup> OpenStage, string StageId, string StageSha256, string VehiclesDirectory, float RubberLevel = 0f)
+{
+    private readonly Lazy<StageSetup> _stage = new(() => OpenStage() ?? throw new InvalidOperationException("Le contenu de vérification n'a rendu aucun circuit."), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>
+    /// Le circuit propre à la vérification, ouvert au premier appel. Les vérifications en cours le partagent entre elles en lecture seule (terrain, route, gomme de départ : jamais écrits) ;
+    /// aucune session vivante ne le voit.
+    /// </summary>
+    public StageSetup Stage => _stage.Value;
+}
 
 /// <summary>Premier écart entre un état reçu et celui de la re-simulation, pour le compte rendu d'un tour refusé.</summary>
 public readonly record struct VerificationMismatch(long ServerStep, long ReplayStep, int Lap, VehicleState Received, VehicleState Resimulated);
@@ -111,19 +124,21 @@ public static class LapVerifier
             .SequenceEqual(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(header.SolverVersion + "|" + header.PhysicsModelSignature)));
         VerificationMode mode = sameSolver && NetworkReplay.SamePlatform(header) ? VerificationMode.Exact : VerificationMode.Tolerance;
 
-        if (content.Stage.RubberBaseline is { } baseline)
+        // The stage of the verifications only (opened by the first one, in its thread): the live sessions of the process never see it.
+        StageSetup stage = content.Stage;
+        if (stage.RubberBaseline is { } baseline)
         {
             RubberGrid start = baseline.Clone();
             start.Scale(Math.Clamp(content.RubberLevel, 0f, 1f));
             file.UseRubberStart(start.QuantizedCopy());
         }
         long offset = doneStep - file.StepCount;
-        return Compare(participant, generation, file, configuration, specs, trace, offset, mode, content, cancel);
+        return Compare(participant, generation, file, configuration, specs, trace, offset, mode, stage, cancel);
     }
 
     // Re-simulates the player from the commands and the recorded cars, and compares the kept states at the same step.
     private static LapVerificationResult Compare(ParticipantId participant, int generation, ReplayFile file, VehicleConfiguration configuration, VehicleSpecs specs,
-        VerifiedTrace trace, long offset, VerificationMode mode, LapVerificationContent content, CancellationToken cancel)
+        VerifiedTrace trace, long offset, VerificationMode mode, StageSetup stage, CancellationToken cancel)
     {
         int laps = trace.Laps;
         bool[] ok = new bool[laps];
@@ -135,7 +150,7 @@ public static class LapVerifier
         int compared = 0, index = 0, lap = 0, steps = 0;
         if (lastNeeded >= 0)
         {
-            ComposedSession replay = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, content.Stage, new SimulationRate(file.Header.PhysicsHz), Replay: file));
+            ComposedSession replay = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(file.Header.PhysicsHz), Replay: file));
             try
             {
                 replay.Session.Reset(file.Spawn);

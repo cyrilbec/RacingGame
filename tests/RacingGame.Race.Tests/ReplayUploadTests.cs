@@ -143,4 +143,16 @@ public sealed class ReplayUploadTests
         // À 50 m/s, 10 ms valent 0,5 m : seule la limite de 0,10 m en position coupe ; à l'arrêt, seule la position compte.
         Assert.False(LapVerifier.Matches(VerificationMode.Tolerance, At(100f, 0f), At(100.2f, 0f)));
     }
+
+    [Fact(DisplayName = "contenu de vérification : le circuit s'ouvre à la demande, une seule fois, jamais avant qu'une vérification le demande")]
+    public void CircuitOuvertALaDemande()
+    {
+        int opened = 0;
+        LapVerificationContent content = new(() => { Interlocked.Increment(ref opened); return null!; }, "oval", "", "vehicles");
+        Assert.Equal(0, opened);
+        // Sans circuit rendu, la vérification échoue ; la fabrique n'est pas rappelée à chaque vérification (le circuit, ou l'échec, est gardé).
+        Assert.Throws<InvalidOperationException>(() => content.Stage);
+        Assert.Throws<InvalidOperationException>(() => content.Stage);
+        Assert.Equal(1, opened);
+    }
 }

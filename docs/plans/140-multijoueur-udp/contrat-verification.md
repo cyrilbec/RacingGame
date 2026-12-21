@@ -8,7 +8,7 @@
 
 ## 2. Re-simulation (serveur)
 
-- `LapVerifier` (`src/RacingGame.Race.Server/LapVerifier.cs`) : un thread de fond `"rg-lap-verify"` par vérification ; re-simule la voiture du joueur comme `ReplayHybrideScenarios.Run` (composition `SessionComposer.Compose(..., Replay: loaded)`, sans serveur ni IA), avec le véhicule et le circuit du contenu du serveur (`RaceServer.UseContent`).
+- `LapVerifier` (`src/RacingGame.Race.Server/LapVerifier.cs`) : un thread de fond `"rg-lap-verify"` par vérification ; re-simule la voiture du joueur comme `ReplayHybrideScenarios.Run` (composition `SessionComposer.Compose(..., Replay: loaded)`, sans serveur ni IA), avec le véhicule et le circuit du contenu du serveur (`RaceServer.UseContent`). Le circuit de la vérification est ouvert pour elle seule (`LapVerificationContent.OpenStage`, appelé une fois par le thread de vérification) : elle ne partage avec les sessions vivantes du processus (serveur, IA, joueur de l'hôte) aucun objet du circuit. Le serveur dédié branche `UseVerification` sur le contenu qu'il charge.
 - Pendant la course, le serveur garde pour chaque humain les états reçus (`EmitStep`, `VehicleState`) des pas de passage de ligne et, entre deux, un état sur 6 (10 Hz à 60 Hz d'envoi) : `VerifiedTrace`, préalloué à `laps · 2 h · 10 Hz` au plus.
 - **Mode** : `Exact` si `SolverSignature` du replay = celle du serveur (`contrat-fil.md`, § 3), sinon `Tolerance`.
   - `Exact` : à chaque état gardé, l'état re-simulé au même pas a les mêmes bits de position, d'orientation et de vitesse ;
