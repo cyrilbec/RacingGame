@@ -54,7 +54,9 @@ public static class ContactReseauScenarios
         }
     }
 
-    public static Result Run(VehicleSpecs specs, string vehicleId, ContactCase contactCase)
+    public static Result Run(VehicleSpecs specs, string vehicleId, ContactCase contactCase) => Run(specs, vehicleId, contactCase, RigTransport.Simulated);
+
+    public static Result Run(VehicleSpecs specs, string vehicleId, ContactCase contactCase, RigTransport transport)
     {
         Outcome reference = Compare(specs, contactCase, Hz, LeadSeconds);
         float dt = 1f / Hz;
@@ -62,7 +64,7 @@ public static class ContactReseauScenarios
         LaunchedDriver[] drivers = [new(specs, dt, a) { Brakes = true }, new(specs, dt, b)];
         ScriptedParameters[] scripts = [a, b];
         NetworkRigSetup setup = new(null, vehicleId, Hz, 0, 2, NetworkConditions.Reference, [0d, 0d],
-            h => AdversairesScenarios.Pose(specs, scripts[h].X + StartMeters, scripts[h].Y), h => drivers[h], ComposeNetwork: true);
+            h => AdversairesScenarios.Pose(specs, scripts[h].X + StartMeters, scripts[h].Y), h => drivers[h], ComposeNetwork: true, Transport: transport);
         using NetworkRig rig = new(setup);
         RigClient resolver = rig.Clients[0], target = rig.Clients[1];
         int from = Math.Max(1, reference.ContactStep - (int)(BeforeContactSeconds * Hz)), to = reference.ContactStep + (int)(AfterContactSeconds * Hz);

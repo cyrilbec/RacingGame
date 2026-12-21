@@ -24,11 +24,15 @@ public static class ParticipantsScenarios
 
     public static ArriveeResult Arrivee() => Arrivee("oval", wet: false, JoinSeconds, Seconds);
 
+    public static ArriveeResult Arrivee(RigTransport transport) => Arrivee("oval", wet: false, JoinSeconds, Seconds, transport);
+
+    public static ArriveeResult Arrivee(string stage, bool wet, double joinSeconds, double seconds) => Arrivee(stage, wet, joinSeconds, seconds, RigTransport.Simulated);
+
     /// <param name="stage">« oval », ou un circuit : l'instantané porte alors toute la grille de gomme et d'eau.</param>
-    public static ArriveeResult Arrivee(string stage, bool wet, double joinSeconds, double seconds)
+    public static ArriveeResult Arrivee(string stage, bool wet, double joinSeconds, double seconds, RigTransport transport)
     {
         NetworkRigSetup setup = new(stage, HarnessLoader.ReferenceVehicle, Hz, AiCount, 1, new NetworkConditions(1, 0, 0, 0, 1), [0],
-            RaceLaps: stage == "oval" ? RaceLaps : 0, ComposeNetwork: true, Wet: wet, Rubber: wet);
+            RaceLaps: stage == "oval" ? RaceLaps : 0, ComposeNetwork: true, Wet: wet, Rubber: wet, Transport: transport);
         using NetworkRig rig = new(setup);
         RigClient a = rig.Clients[0];
         rig.RunFor(joinSeconds);
@@ -96,10 +100,12 @@ public static class ParticipantsScenarios
         int[] ProgressBefore, int[] ProgressAfter, double MetersBefore, double MetersAfter, int OldAddressBound, int NewAddressBound,
         double TrackSyncedSeconds, JoinState IntruderState, JoinRefusal IntruderRefusal, long[] GhostWindow, long[] Dropped, long[] Steps, long ServerSteps, bool LeftOnServer);
 
-    public static ReconnexionResult Reconnexion()
+    public static ReconnexionResult Reconnexion() => Reconnexion(RigTransport.Simulated);
+
+    public static ReconnexionResult Reconnexion(RigTransport transport)
     {
         NetworkRigSetup setup = new("oval", HarnessLoader.ReferenceVehicle, Hz, AiCount, 2, new NetworkConditions(1, 0, 0, 0, 1), [0, 0],
-            RaceLaps: RaceLaps, ComposeNetwork: true);
+            RaceLaps: RaceLaps, ComposeNetwork: true, Transport: transport);
         using NetworkRig rig = new(setup);
         RigClient a = rig.Clients[0], b = rig.Clients[1];
         ParticipantId id = b.Id;

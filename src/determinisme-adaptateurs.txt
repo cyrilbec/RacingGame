@@ -33,6 +33,8 @@ RacingGame.DevTools;RacingGame.DevTools.MltpExportTool;outil hors suite : durée
 RacingGame.Tests.Support;RacingGame.Tests.Support.SeededOrder;test : graine aléatoire tirée quand RG_TEST_SEED est absente, écrite pour rejouer l'ordre
 RacingGame.Session;RacingGame.Session.Rollback.RollbackWorker;production : thread du rollback, attente active bornée puis sommeil
 RacingGame.Harness;RacingGame.Harness.RollbackPacer;banc : pas des scénarios de rollback cadencés à la période, pour que le thread de travail rattrape comme en temps réel
+RacingGame.Harness;RacingGame.Harness.UdpBench;banc : pompes UDP attendant 0,5 ms par la minuterie à haute résolution, horloge murale
+RacingGame.Harness;RacingGame.Harness.RealTimePacer;banc : temps simulé cadencé sur l'horloge murale pour les bancs UDP en boucle locale
 RacingGame.Race.Server;RacingGame.Race.Server.PipelinedLocalServer;production : thread du pipeline du monde des IA, attente active bornée puis sommeil
 RacingGame.Race.Server;RacingGame.Race.Server.RandomSessionSecrets;production : clé de partie et jetons aléatoires
 RacingGame.Race.Udp;RacingGame.Race.Udp.UdpPump;sockets et horloge murale : transport réseau

@@ -41,6 +41,8 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
     private long _step;
     private uint _sequence;
     private long _overflow;
+    private readonly long[] _sentByWireKind = new long[256];
+    private readonly long[] _sentByPayloadKind = new long[256];
 
     private protected UdpRaceEndpoint(int peerSlots, NetworkConditions? conditions)
     {
@@ -62,8 +64,11 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
 
     public abstract ParticipantId Local { get; }
 
-    /// <summary>Transport réel : la livraison est immédiate à l'arrivée de la trame.</summary>
-    public int LatencySteps => 0;
+    /// <summary>
+    /// Transport réel : 0, la livraison est immédiate à l'arrivée de la trame. Avec des conditions injectées (bancs) : la latence injectée en pas, au moins 1, comme
+    /// <c>SimulatedNetwork</c> : la session en tire la durée de vie de ses contacts provisoires, qui doit couvrir l'aller-retour.
+    /// </summary>
+    public int LatencySteps => _conditions is { } c && _rateHz > 0 ? Math.Max(1, (int)Math.Round(c.LatencyMs * _rateHz / 1000d, MidpointRounding.AwayFromZero)) : 0;
 
     /// <summary>Trames non envoyées faute de place dans l'anneau sortant, ou adressées à une destination qui n'existe pas.</summary>
     public long Dropped { get; private set; }
@@ -84,6 +89,21 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
     public long Lost { get; private set; }
 
     public long Decimated { get; private set; }
+
+    /// <summary>Octets de trame envoyés (signature comprise, une fois par pair destinataire), par <see cref="WireKind"/> ; relevé des bancs.</summary>
+    public long SentBytes(WireKind kind) => Volatile.Read(ref _sentByWireKind[(byte)kind]);
+
+    /// <summary>Octets de trame envoyés pour les trames <see cref="WireKind.Payload"/> de ce <see cref="PayloadKind"/>.</summary>
+    public long SentBytes(PayloadKind kind) => Volatile.Read(ref _sentByPayloadKind[(byte)kind]);
+
+    /// <summary>Vrai : les conditions injectées sont suspendues (ni délai, ni perte, ni décimation) ; remise à zéro des bancs. Sans conditions, sans effet.</summary>
+    public volatile bool Bypass;
+
+    private void CountSent(ReadOnlySpan<byte> frame)
+    {
+        _sentByWireKind[frame[0]] += frame.Length;
+        if (frame[0] == (byte)WireKind.Payload && frame.Length > OffsetBody) _sentByPayloadKind[frame[OffsetBody]] += frame.Length;
+    }
 
     internal void CountOverflow() => Interlocked.Increment(ref _overflow);
 
@@ -194,6 +214,7 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
         if (_conditions is null && !signed && mask == AllPeers && IsServer)
         {
             if (!Outgoing.TryWrite(BroadcastTag, _frame.AsSpan(0, length))) Dropped++;
+            else for (int peers = System.Numerics.BitOperations.PopCount((uint)mask); peers > 0; peers--) CountSent(_frame.AsSpan(0, length));
             return;
         }
         for (int slot = 0; mask != 0; slot++, mask >>= 1)
@@ -209,9 +230,10 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
             total += FrameSigner.SignatureBytes;
         }
         ReadOnlySpan<byte> frame = _frame.AsSpan(0, total);
-        if (_conditions is not { } c)
+        if (_conditions is not { } c || Bypass)
         {
             if (!Outgoing.TryWrite((byte)slot, frame)) Dropped++;
+            else CountSent(frame);
             return;
         }
         ref DeterministicRandom random = ref _random![slot];
@@ -243,14 +265,16 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
         Span<byte> frame = _frame;
         while (_reliableQueue!.TryDequeue(step, frame, out byte tag, out int length))
             if (!Outgoing.TryWrite(tag, frame[..length])) Dropped++;
+            else CountSent(frame[..length]);
         while (_stateQueue!.TryDequeue(step, frame, out byte tag, out int length))
             if (!Outgoing.TryWrite(tag, frame[..length])) Dropped++;
+            else CountSent(frame[..length]);
     }
 
     // ---- Réception.
     public int Drain(long step, IRaceMessageSink sink)
     {
-        _step = step;
+        if (step != long.MaxValue) _step = step;
         RefreshPeers();
         if (_conditions is not null) Flush(step);
         _delivery.Target = sink;

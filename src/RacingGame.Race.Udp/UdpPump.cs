@@ -15,6 +15,14 @@ public sealed class UdpPump : IDisposable
     private readonly Thread _thread;
     private volatile bool _stop;
     private int _arrived;
+    private readonly Action? _idleWait = IdleWaitFactory?.Invoke();
+
+    /// <summary>
+    /// Fabrique de l'attente de 0,5 ms d'une pompe au repos, appelée une fois par pompe (le thread de la pompe l'utilise seul). Sous Windows <c>Sleep(1)</c> dure 15 ms sans minuterie
+    /// à haute résolution, que seuls l'hôte et les bancs (<c>CadenceTimer</c>) savent fournir : ce projet ne fait pas d'appel natif. Sans fabrique, <c>Sleep(1)</c>.
+    /// À poser avant de créer les extrémités.
+    /// </summary>
+    public static Func<Action>? IdleWaitFactory { get; set; }
 
     internal UdpPump(string name, NetManager manager, Func<bool> drainOutgoing)
     {
@@ -37,6 +45,7 @@ public sealed class UdpPump : IDisposable
                 bool sent = _drainOutgoing();
                 if (sent) _manager.TriggerUpdate();
                 if (sent || Interlocked.Exchange(ref _arrived, 0) != 0) Thread.Sleep(0);
+                else if (_idleWait is not null) _idleWait();
                 else Thread.Sleep(1);
             }
         }
