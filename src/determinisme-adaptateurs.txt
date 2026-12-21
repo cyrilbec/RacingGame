@@ -39,3 +39,4 @@ RacingGame.Harness;RacingGame.Harness.RealTimePacer;banc : temps simulé cadenc�
 RacingGame.Race.Server;RacingGame.Race.Server.PipelinedLocalServer;production : thread du pipeline du monde des IA, attente active bornée puis sommeil
 RacingGame.Race.Server;RacingGame.Race.Server.RandomSessionSecrets;production : clé de partie et jetons aléatoires
 RacingGame.Race.Udp;RacingGame.Race.Udp.UdpPump;sockets et horloge murale : transport réseau
+RacingGame.Host;RacingGame.Host.Multiplayer.HostKeys;production : clé de partie de l'hôte

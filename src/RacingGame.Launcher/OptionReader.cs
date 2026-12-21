@@ -160,6 +160,7 @@ public sealed class OptionReader : UserControl
         private readonly ComboBox? _combo;
         private readonly CalendarDatePicker? _date;
         private readonly TimePicker? _time;
+        private readonly TextBox? _text;
         private readonly TextBlock _unit = new() { VerticalAlignment = VerticalAlignment.Center };
         private IReadOnlyList<OptionChoice>? _choices;
 
@@ -230,6 +231,13 @@ public sealed class OptionReader : UserControl
                     Panel.Children.Add(_time);
                     Panel.Children.Add(_unit);
                     break;
+                case OptionKind.Text:
+                    _text = new TextBox { Width = 420, MaxLength = 100 };
+                    // Validé en quittant le champ ou par Entrée ; en lecture seule, rien n'est envoyé.
+                    _text.LostFocus += (_, _) => CommitText();
+                    _text.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Enter) CommitText(); };
+                    Panel.Children.Add(_text);
+                    break;
                 default:
                     Button button = new() { Content = d.Label };
                     button.Click += (_, _) => Commit(OptionValue.Of(true));
@@ -252,6 +260,11 @@ public sealed class OptionReader : UserControl
 
         private void Commit(OptionValue value) => _owner.Commit(Descriptor, value);
 
+        private void CommitText()
+        {
+            if (_text is { IsReadOnly: false } && !_owner._updating) Commit(OptionValue.Of(_text.Text ?? ""));
+        }
+
         private static int Decimals(double step)
         {
             string text = step.ToString("0.########", CultureInfo.InvariantCulture);
@@ -266,12 +279,17 @@ public sealed class OptionReader : UserControl
                 && state.Choices[0].Id == AutoChoice && state.Value.Choice != AutoChoice;
             if (Overridden) _label.Foreground = Brushes.Orange;
             else _label.ClearValue(TextBlock.ForegroundProperty);
-            Panel.IsEnabled = state.Enabled && !readOnly;
+            Panel.IsEnabled = state.Enabled && !readOnly || Descriptor.Kind == OptionKind.Text;
             if (_toggle is not null) _toggle.IsChecked = state.Value.AsBool;
             if (_slider is not null) _slider.Value = state.Value.Number;
             if (_number is not null) _number.Value = (decimal)state.Value.Number;
             if (_combo is not null) RefreshChoices(state);
             if (_date is not null) _date.SelectedDate = DateOnly.FromDayNumber((int)state.Value.Number).ToDateTime(TimeOnly.MinValue);
+            if (_text is not null)
+            {
+                _text.IsReadOnly = !state.Enabled || readOnly;
+                if (!_text.IsFocused || _text.IsReadOnly) _text.Text = state.Value.Choice ?? "";
+            }
             if (_time is not null) _time.SelectedTime = TimeSpan.FromMinutes(state.Value.Number);
             if (_date is not null || _time is not null || _combo is not null)
                 _unit.Text = _owner._catalog.Descriptors.FirstOrDefault(x => x.Id == Descriptor.Id)?.Unit ?? Descriptor.Unit;

@@ -17,6 +17,12 @@ public sealed class OptionsAndLinkTests
         OptionsScenarios.ReseauSimule();
     }
 
+    [Fact(DisplayName = "options : multijoueur (visibilités par mode, clé de partie relue identique)")]
+    public void OptionsScenarios_Multijoueur()
+    {
+        OptionsScenarios.Multijoueur();
+    }
+
     [Fact(DisplayName = "options : écriture (groupes session, weather, render, simulation)")]
     public void OptionsScenarios_Ecriture()
     {
