@@ -119,6 +119,16 @@ namespace
 			return Lines;
 		}
 
+		/** Taille en pixels d'écran d'un texte de Size pixels de référence. */
+		FVector2D Measure(const FString& Str, float Size) const
+		{
+			UFont* Font = FontFor(Size);
+			if (!Font || Str.IsEmpty()) return FVector2D::ZeroVector;
+			float Width = 0.f, Height = 0.f;
+			Hud.GetTextSize(Str, Width, Height, Font, Px(Size) / Font->GetMaxCharHeight());
+			return FVector2D(Width, Height);
+		}
+
 		void Text(const FString& Str, float X, float Y, float Size, const FLinearColor& C, EHudAlign Align = EHudAlign::Left, bool bOutline = false) const
 		{
 			UFont* Font = FontFor(Size);
@@ -885,6 +895,85 @@ namespace
 		}
 	}
 
+	/** Disque plein (feux de départ) : éventail de triangles. */
+	void DrawDisc(const FHudPainter& P, float Cx, float Cy, float Radius, const FLinearColor& C)
+	{
+		constexpr int32 Segments = 24;
+		FVector2D Previous(Cx + Radius, Cy);
+		for (int32 I = 1; I <= Segments; ++I)
+		{
+			const float Angle = 2.f * UE_PI * I / Segments;
+			const FVector2D Next(Cx + Radius * FMath::Cos(Angle), Cy + Radius * FMath::Sin(Angle));
+			P.Triangle(FVector2D(Cx, Cy), Previous, Next, C);
+			Previous = Next;
+		}
+	}
+
+	/**
+	 * Course (FrameView.Race) : feux, bandeau, position, tour, écarts et tour du classement, tous textes publiés par l'hôte.
+	 * Disposition en proportion de la hauteur H, identique à celle de l'autre client.
+	 */
+	void DrawRace(const FHudPainter& P, float W, float H, const rg_race_hud_view& R, FRacingHudTexts& Texts)
+	{
+		if (R.visible == 0) return;
+		const float RefH = ReferenceHeight;   // fractions de h exprimées en pixels de référence (le dessin multiplie par S)
+		if (R.lights_visible != 0)
+		{
+			const float Diameter = 0.05f * H, Pitch = 0.065f * H, CenterY = 0.12f * H;
+			const FLinearColor Lit(0.92f, 0.08f, 0.06f, 1.f), Off(0.14f, 0.14f, 0.15f, 1.f);
+			for (int32 I = 0; I < 5; ++I)
+				DrawDisc(P, W * 0.5f + (I - 2) * Pitch, CenterY, Diameter * 0.5f, I < R.lights_on ? Lit : Off);
+		}
+		if (R.banner_visible != 0)
+		{
+			const FString& Banner = Texts.Utf8(FRacingHudTexts::EField::RaceBanner, R.banner.items);
+			const float Size = 0.04f * RefH;
+			const FVector2D Extent = P.Measure(Banner, Size);
+			const float PadX = P.Px(14.f), PadY = P.Px(4.f), Top = 0.22f * H - Extent.Y * 0.5f;
+			if (!Banner.IsEmpty()) P.Rect(FLinearColor(0.f, 0.f, 0.f, 0.5f), (W - Extent.X) * 0.5f - PadX, Top - PadY, Extent.X + 2.f * PadX, Extent.Y + 2.f * PadY);
+			P.Text(Banner, W * 0.5f, Top, Size, HudColor(R.banner_color), EHudAlign::Center);
+		}
+		{
+			const float Margin = 0.02f * H;
+			float Y = Margin;
+			const FString* Rows[4] = {
+				&Texts.Utf8(FRacingHudTexts::EField::RacePosition, R.position.items), &Texts.Utf8(FRacingHudTexts::EField::RaceLap, R.lap.items),
+				&Texts.Utf8(FRacingHudTexts::EField::RaceGap, R.gap_ahead.items), &Texts.Utf8(FRacingHudTexts::EField::RacePenalty, R.penalty.items) };
+			const float Sizes[4] = { 0.045f * RefH, 0.045f * RefH, 0.025f * RefH, 0.025f * RefH };
+			const FLinearColor Colors[4] = { ColWhite, ColWhite, ColSteering, ColOrange };
+			for (int32 I = 0; I < 4; ++I)
+			{
+				if (Rows[I]->IsEmpty()) continue;
+				P.Text(*Rows[I], W - Margin, Y, Sizes[I], Colors[I], EHudAlign::Right, true);
+				Y += Sizes[I] * P.S * 1.3f;
+			}
+		}
+		const int32 Count = FMath::Min<int32>(R.standings_count, FRacingHudTexts::RaceLineCount);
+		if (R.standings_visible != 0 && Count > 0)
+		{
+			// Police monospace simulée : chaque caractère dans sa cellule (les polices du canvas sont proportionnelles).
+			const float Size = 0.022f * RefH, Pad = P.Px(8.f);
+			const float Cell = P.Measure(TEXT("0"), Size).X, LineHeight = P.Measure(TEXT("0"), Size).Y * 1.1f;
+			int32 Columns = 0;
+			for (int32 I = 0; I < Count; ++I)
+				Columns = FMath::Max(Columns, Texts.Utf8(FRacingHudTexts::RaceLine(I), R.standings_lines.items[I].items).Len());
+			const float Left = 0.02f * H, Top = 0.25f * H;
+			P.Rect(FLinearColor(0.f, 0.f, 0.f, 0.4f), Left, Top, Columns * Cell + 2.f * Pad, Count * LineHeight + 2.f * Pad);
+			for (int32 I = 0; I < Count; ++I)
+			{
+				const FString& Line = Texts.Utf8(FRacingHudTexts::RaceLine(I), R.standings_lines.items[I].items);
+				const FLinearColor& C = I == R.standings_highlight ? ColYellow : ColTireTitle;
+				static FString Glyph(TEXT(" "));   // un seul caractère réécrit sur place : aucune allocation par image
+				for (int32 Column = 0; Column < Line.Len(); ++Column)
+				{
+					if (Line[Column] == TEXT(' ')) continue;
+					Glyph[0] = Line[Column];
+					P.Text(Glyph, Left + Pad + Column * Cell, Top + Pad + I * LineHeight, Size, C);
+				}
+			}
+		}
+	}
+
 	/** Valeur absente (équivalent du null de la publication du solveur côté Godot). */
 	const float NotANumber = std::numeric_limits<float>::quiet_NaN();
 }
@@ -991,6 +1080,9 @@ void ARacingHud::DrawHUD()
 		const FString Detail = Host->GetFaultDetail();
 		if (!Detail.IsEmpty()) P.Text(Detail, W * 0.5f, P.Px(116.f), 20.f, ColOrange, EHudAlign::Center, true);
 	}
+
+	// Course : feux, bandeau, position, tour, écarts, classement (FrameView.Race).
+	DrawRace(P, W, H, V.race, Texts);
 
 	// Rejeu, suspensions, télémétrie FFB : données publiées seulement.
 	DrawReplayBanner(P, W, H, V, Texts);

@@ -151,6 +151,10 @@ Le test d’effet vérifie la base sans lancer de partie ; tenez le volant avant
 
 La télémétrie FFB du HUD (`FfbTelemetryHud`, publiée dans `FrameView`) trace le couple brut, le couple traité et les trois composantes physiques (latérale, verticale, longitudinale), et affiche la cadence physique et FFB mesurée, le retard de réveil, les rattrapages et le délai entre la publication physique et l’envoi à la base.
 
+## Course et fantôme (page Partie)
+
+Le groupe `session` porte **Tours de course** (`session.raceLaps`, 0 pour la partie libre) : avec des tours, la partie démarre sur la grille, cinq feux puis le départ, et le classement s'affiche en direct et à l'arrivée. **Fantôme du meilleur tour** (`session.ghost`) n'agit qu'en contre-la-montre, sans adversaire ni tour. La page **HUD** règle **Classement de course** (`hud.standings`), masquable à tout moment.
+
 ## Rejeu
 
 En rejeu (`-- --replay fichier.rgreplay` ou la page **Partie** du launcher), aucune commande de conduite n'est lue : les pédales, le volant et la boîte viennent du fichier, et le retour de force est coupé (un volant n'est pas nécessaire). Les actions de caméra, de FOV, de siège et de HUD du profil restent actives. Touches dédiées, non reconfigurables : **Espace** pause/reprise, **Page haut** / **Page bas** vitesse (0,25×, 0,5×, 1×, 2×, 4×), **Retour arrière** (ou la touche « Recommencer » du profil) redémarrage. [Détails](../../docs/replay.md#rejeu-dans-le-client)

@@ -142,7 +142,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         _brakes.Load(ref r); r.ReadArray(_tireTempC);
         r.ReadArray(_wheelSpinAngle); r.ReadArray(_wheelSpinDelta); r.ReadArray(_flatSpotDeficit);
         r.ReadArray(_wheelRoad); _sampledRoad = r.ReadStruct<RoadProjection>();
-        _bodyResponse = r.ReadStruct<BodyResponse>();
+        _bodyResponse = r.ReadStruct<BodyResponseData>();
         r.ReadArray(_kinematicWheels); _rackMeters = r.ReadSingle();
         r.ReadArray(_previousPivotAngle); r.ReadArray(_treadTwist);
         _wheelSteeringAngles = r.ReadNullable<Vector4>(); _wheelCamberAngles = r.ReadNullable<Vector4>();

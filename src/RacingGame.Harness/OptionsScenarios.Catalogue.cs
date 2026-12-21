@@ -153,7 +153,7 @@ public static partial class OptionsScenarios
         DirectoryHostContent content = scope.Content();
         OptionCatalog catalog = OptionCatalog.Open(content);
         string[] ids = [.. catalog.Descriptors.Where(d => d.Group == "hud").Select(d => d.Id)];
-        Require(ids.SequenceEqual(["hud.inputs", "hud.suspension", "hud.tyres"]), "groupe hud : " + string.Join(", ", ids));
+        Require(ids.SequenceEqual(["hud.inputs", "hud.suspension", "hud.tyres", "hud.standings"]), "groupe hud : " + string.Join(", ", ids));
         Require(catalog.GroupLabel("hud") == "HUD", "libellé du groupe hud");
         Require(catalog.Descriptors.All(d => d.Group != "controls" || !d.Id.Contains("Hud") && !d.Id.Contains("Hub")), "plus d'option de HUD dans controls");
         Require(catalog.Descriptors.Where(d => d.Group == "hud").All(d => d.Kind == OptionKind.Toggle && d.Apply == OptionApply.Immediate), "hud : interrupteurs à effet immédiat");

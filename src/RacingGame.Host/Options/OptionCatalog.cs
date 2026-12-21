@@ -124,6 +124,10 @@ public sealed partial class OptionCatalog : IOptionSource
                 clamped = Math.Clamp(Math.Round(clamped / d.Step) * d.Step, d.Min, d.Max);
                 value = OptionValue.Of(d.Kind != OptionKind.Real ? Math.Round(clamped) : Math.Round(clamped, 6));
                 break;
+            case OptionKind.Text:
+                if (value.Choice is null) return new(OptionSetStatus.Rejected, state.Value);
+                value = OptionValue.Of(value.Choice.Trim());
+                break;
             case OptionKind.Choice:
                 if (value.Choice is null || !state.Choices.Any(c => c.Id == value.Choice)) return new(OptionSetStatus.Rejected, state.Value);
                 value = OptionValue.Of(value.Choice);

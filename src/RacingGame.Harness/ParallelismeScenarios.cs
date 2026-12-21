@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using System.Security.Cryptography;
@@ -177,7 +178,7 @@ public static class ParallelismeScenarios
         Require(spawns.Count == expected, $"{spawns.Count} poses au lieu de {expected}");
         OpponentRequest[] opponents = spawns.Select(s => new OpponentRequest(configuration, specs, s, null)).ToArray();
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
+            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver()));
         composed.Session.ConfigureOpponentWorkers(workers);
         composed.Session.Reset(composed.Spawn);
         return composed;
@@ -274,7 +275,7 @@ public static class ParallelismeScenarios
         PhysicsSession session = new(AdversairesScenarios.Solver(specs, opponent: false), new AdversairesScenarios.ConstantDriver(command),
             rate: new SimulationRate(400));
         for (int i = 0; i < opponents; i++)
-            session.AddOpponent(new FaultySolver(AdversairesScenarios.Solver(specs, opponent: true), i is 7 or 3 ? failFromStep : 0),
+            LocalRaceComposer.AddOpponent(session, new FaultySolver(AdversairesScenarios.Solver(specs, opponent: true), i is 7 or 3 ? failFromStep : 0),
                 new AdversairesScenarios.ConstantDriver(command), AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
         session.ConfigureOpponentWorkers(workers);
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));

@@ -27,6 +27,8 @@ public readonly record struct PublishedStep(
     public byte OpponentCount { get; init; }
     /// <summary>Continuous chassis scrape at the last step (inactive without a wall or ground drag).</summary>
     public ChassisScrapeState Scrape { get; init; }
+    /// <summary>Statut de la course (classement reçu, marques des événements du joueur) ; inactif en partie libre.</summary>
+    public RacingGame.Session.Race.RaceStatus Race { get; init; }
     public float Throttle01 { get; init; }
     /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
     public float SteeringWheelAngleRad { get; init; }
@@ -43,7 +45,7 @@ public readonly record struct PublishedStep(
         Attempt == other.Attempt && Tick == other.Tick && SimulationTimeSeconds == other.SimulationTimeSeconds &&
         Vehicle.SameAs(other.Vehicle) && Stage == other.Stage && Equals(Telemetry, other.Telemetry) &&
         Opponents.SameAs(other.Opponents) && OpponentCount == other.OpponentCount &&
-        Throttle01 == other.Throttle01 && SteeringWheelAngleRad == other.SteeringWheelAngleRad && Scrape == other.Scrape &&
+        Race.SameAs(other.Race) && Throttle01 == other.Throttle01 && SteeringWheelAngleRad == other.SteeringWheelAngleRad && Scrape == other.Scrape &&
         TracksideObjectCount == other.TracksideObjectCount && SameTrackside(in other);
 
     private readonly bool SameTrackside(in PublishedStep other)

@@ -11,6 +11,18 @@ public sealed class OptionsAndLinkTests
         OptionsScenarios.Catalogue();
     }
 
+    [Fact(DisplayName = "options : réseau simulé (session.netLatencyMs et session.netLossPercent jusqu'aux conditions de la composition)")]
+    public void OptionsScenarios_ReseauSimule()
+    {
+        OptionsScenarios.ReseauSimule();
+    }
+
+    [Fact(DisplayName = "options : multijoueur (visibilités par mode, clé de partie relue identique)")]
+    public void OptionsScenarios_Multijoueur()
+    {
+        OptionsScenarios.Multijoueur();
+    }
+
     [Fact(DisplayName = "options : écriture (groupes session, weather, render, simulation)")]
     public void OptionsScenarios_Ecriture()
     {

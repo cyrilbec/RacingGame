@@ -11,9 +11,12 @@ public static class AiCapabilities
     /// <summary>Measures the vehicle on the solver once (a few seconds) and keeps the result for the other checks.</summary>
     public static DriverCapability CapabilityOf(string id, in VehicleSpecs specs)
     {
-        if (Capabilities.TryGetValue(id, out DriverCapability? known)) return known;
+        // Les scénarios tournent en parallèle : le dictionnaire se lit et s'écrit sous verrou (la mesure, déterministe, peut se refaire).
+        lock (Capabilities)
+            if (Capabilities.TryGetValue(id, out DriverCapability? known)) return known;
         CalibrationEnvelope.Envelope e = CalibrationEnvelope.MeasureEnvelope(specs);
-        return Capabilities[id] = new DriverCapability(e.AccelerationMps2, e.DecelerationMps2, e.LateralBaseG,
-            e.LateralPerSpeedSqG, e.MaxSpeedMps);
+        DriverCapability measured = new(e.AccelerationMps2, e.DecelerationMps2, e.LateralBaseG, e.LateralPerSpeedSqG, e.MaxSpeedMps);
+        lock (Capabilities)
+            return Capabilities.TryAdd(id, measured) ? measured : Capabilities[id];
     }
 }

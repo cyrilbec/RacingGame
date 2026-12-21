@@ -10,6 +10,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingHudTextsTest, "RacingGame.Hud.TextCache"
 namespace
 {
 	void SetText(uint8 (&Items)[32], const char* Text) { FMemory::Memzero(Items); FMemory::Memcpy(Items, Text, FCStringAnsi::Strlen(Text)); }
+	void SetText16(uint8 (&Items)[16], const char* Text) { FMemory::Memzero(Items); FMemory::Memcpy(Items, Text, FCStringAnsi::Strlen(Text)); }
 }
 
 /**
@@ -24,6 +25,9 @@ bool FRacingHudTextsTest::RunTest(const FString& Parameters)
 	SetText(View->hud.speed.items, "123 km/h");
 	SetText(View->hud.steering.items, "VOLANT 12°G");
 	SetText(View->hud.road_wheels.items, "ROUES 1,2°G");
+	View->race.visible = 1;
+	SetText16(View->race.position.items, "P3/9");
+	SetText(View->race.standings_lines.items[0].items, " 1 Vous           Tête");
 	View->tyres.aero_count = 2;
 	View->tyres.aero_openings = { 0.5f, 0.25f, 0.f, 0.f };
 	View->powertrain.push_to_pass_present = 1;
@@ -49,6 +53,8 @@ bool FRacingHudTextsTest::RunTest(const FString& Parameters)
 		}
 		Texts.OptimalWindows(true, true, Optimal);
 		Texts.Pause(PauseState, 2.4f);
+		Texts.Utf8(FRacingHudTexts::EField::RacePosition, View->race.position.items);
+		Texts.Utf8(FRacingHudTexts::RaceLine(0), View->race.standings_lines.items[0].items);
 	};
 
 	Present(85.f, 0.5f, 0);
@@ -78,6 +84,8 @@ bool FRacingHudTextsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("plat affiche"), bFlat);
 	TestEqual(TEXT("fenetres"), Texts.OptimalWindows(true, false, Optimal), FString(TEXT("AV 80–100 · AR — °C")));
 	TestEqual(TEXT("reprise"), Texts.Pause(2, 2.4f), FString(TEXT("Reprise dans 3")));
+	TestEqual(TEXT("position de course"), Texts.Utf8(FRacingHudTexts::EField::RacePosition, View->race.position.items), FString(TEXT("P3/9")));
+	TestEqual(TEXT("ligne du classement"), Texts.Utf8(FRacingHudTexts::RaceLine(0), View->race.standings_lines.items[0].items), FString(TEXT(" 1 Vous           Tête")));
 	TestEqual(TEXT("course : pas de bandeau"), Texts.Pause(0, 0.f), FString());
 	return true;
 }

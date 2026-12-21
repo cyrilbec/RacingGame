@@ -144,6 +144,45 @@ public static partial class FrontiereClientScenarios
             host => created = host);
     }
 
+    // ---- Course : trois tours contre un adversaire, départ anticipé du joueur (pénalité), sortie de piste après le départ (avertissement), écart ----
+
+    /// <summary>L'IA suit la route sans attendre les feux (départ anticipé) ; un coup de volant à heure fixe la sort de la piste (limites de piste).</summary>
+    public sealed class RaceDriver(IDriverCommandSource ai) : IDriverCommandSource
+    {
+        public bool ReadsSharedTrackState => true;
+        public void Reset() => ai.Reset();
+
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
+        {
+            double seconds = step.StepNumber / 1000d;
+            DriverInputs inputs = ai.GetCommand(in step, in observation);
+            return seconds is > 9 and < 10.5 ? inputs with { SteeringWheelAngleRad = inputs.SteeringWheelAngleRad + 1f } : inputs;
+        }
+    }
+
+    public static Played RunRace(string clientRoot, string userData)
+    {
+        SteppedHost pace = new();
+        GameHost? created = null;
+        // Joueur plus lent que l'adversaire (allure .2) : celui-ci le double, d'où l'écart à la voiture de devant.
+        IDriverCommandSource driver = new RaceDriver(new LateDriver(() =>
+        {
+            VehicleSpecs specs = created!.Specs;
+            RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
+            return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .2f);
+        }));
+        HostOptions options = Options(clientRoot, userData, pace, driver) with
+        {
+            Opponents = [VehicleId],
+            OpponentCapability = (id, specs) => AiDriverScenarios.CapabilityOf(id, in specs),
+            RaceLaps = 3,
+        };
+        // Jouée jusqu'à ce que l'écart à la voiture de devant soit publié (au plus deux minutes) : la durée du dépassement dépend de l'IA.
+        return Drive(ProbeScript.Race, options, pace, 60 * 120, null,
+            (GameHost host, int i, in FrameView last) => i < 60 * 15 || last.Race.GapAhead[0] == 0,
+            host => created = host);
+    }
+
     // ---- Pluie : piste détrempée, départ en patinage, adversaire de l'IA qui double sous la pluie, balai au ressort affaibli -----------
 
     public static Played RunRain(string clientRoot, string userData)

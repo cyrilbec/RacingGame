@@ -109,12 +109,33 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     /// <summary>Journal of the current thread: when set, <see cref="ApplyWheelPass"/> adds the volume it throws to it instead of the cumulated wheel volume.</summary>
     public static WheelVolumeJournal? JournalOnThisThread { get => _journalOnThisThread; set => _journalOnThisThread = value; }
 
-    /// <summary>Adds the journal to the cumulated wheel volume in the order of its entries, then empties it.</summary>
-    public void ReplayJournal(WheelVolumeJournal journal)
+    /// <summary>
+    /// Adds the journal to the cumulated wheel volume in the order of its entries, then plays its deferred wheel passes in order through the code of
+    /// <see cref="ApplyWheelPass"/>, then empties it. <paramref name="touched"/> receives the cells a pass may have written.
+    /// </summary>
+    public void ReplayJournal(WheelVolumeJournal journal, TouchedCells? touched = null)
     {
         for (int i = 0; i < journal.Count; i++) _wheel += journal[i];
+        for (int i = 0; i < journal.PassCount; i++)
+        {
+            ref readonly WheelVolumeJournal.Pass pass = ref journal.PassAt(i);
+            WheelPass(pass.Station, pass.Offset, pass.WidthMeters, pass.SpeedMps, pass.Dt, null, touched);
+        }
         journal.Clear();
     }
+
+    /// <summary>The cell of the grid at <paramref name="cell"/> (station × lateral cells + lateral): every persistent field.</summary>
+    public WaterCell ReadCell(int cell) => new(_depth[cell]);
+
+    /// <summary>Writes the cells as read by <see cref="ReadCell"/>; the other state (volumes, off-road depth) is not touched.</summary>
+    public void WriteCells(ReadOnlySpan<int> cells, ReadOnlySpan<WaterCell> values)
+    {
+        if (cells.Length != values.Length) throw new ArgumentException("One value per cell.", nameof(values));
+        for (int i = 0; i < cells.Length; i++) _depth[cells[i]] = values[i].DepthMeters;
+    }
+
+    /// <summary>Number of cells of the grid.</summary>
+    public int CellCount => _depth.Length;
 
     /// <summary>Area of one cell (m²), to turn depths into volumes.</summary>
     public float CellAreaSquareMeters => _cellAreaSquareMeters;
@@ -403,6 +424,16 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     /// </summary>
     public float ApplyWheelPass(float station, float offset, float widthMeters, float speedMps, float dt)
     {
+        if (_journalOnThisThread is { DefersPasses: true } deferred)
+        {
+            deferred.AddPass(station, offset, widthMeters, speedMps, dt);
+            return 0f;
+        }
+        return WheelPass(station, offset, widthMeters, speedMps, dt, _journalOnThisThread, null);
+    }
+
+    private float WheelPass(float station, float offset, float widthMeters, float speedMps, float dt, WheelVolumeJournal? volumes, TouchedCells? touched)
+    {
         float half = _layout.HalfWidthMeters;
         if (!(dt > 0f) || !(speedMps > 0f) || !float.IsFinite(station) || !float.IsFinite(offset) || !float.IsFinite(widthMeters) || MathF.Abs(offset) > half) return 0f;
         if (!_loop && (station < 0f || station > _layout.LengthMeters)) return 0f;
@@ -414,6 +445,7 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
         if (high < low) low = high = (int)MathF.Round(position);
         low = Math.Max(low, 0); high = Math.Min(high, _laterals - 1);
         int row = s * _laterals;
+        touched?.MarkRange(row + Math.Max(low - 1, 0), row + Math.Min(high + 1, _laterals - 1));
         float removed = 0f;
         for (int l = low; l <= high; l++)
         {
@@ -429,7 +461,7 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
             if (hasRight) { _depth[row + high + 1] += each; delivered += each; }
         }
         double thrown = (removed - delivered) * (double)_cellAreaSquareMeters;
-        if (_journalOnThisThread is { } journal) journal.Add(thrown); else _wheel += thrown;
+        if (volumes is not null) volumes.Add(thrown); else _wheel += thrown;
         return (float)(thrown * WaterDensity / dt);
     }
 

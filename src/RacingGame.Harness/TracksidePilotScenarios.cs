@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
@@ -15,7 +16,7 @@ public static class TracksidePilotScenarios
         spawn = new(new(0, 0, specs.CenterOfMassHeightMeters), Quaternion.Identity);
         var commands = new AdversairesScenarios.ConstantDriver(new() { RequestedGear = 1, Throttle = throttle });
         PhysicsSession session = new(new VehicleSimulator(setup), commands, rate: new(hz));
-        session.AddOpponent(new VehicleSimulator(setup), commands, spawn with { PositionMeters = spawn.PositionMeters + 5 * Vector3.UnitY });
+        LocalRaceComposer.AddOpponent(session, new VehicleSimulator(setup), commands, spawn with { PositionMeters = spawn.PositionMeters + 5 * Vector3.UnitY });
         if (loaded)
         {
             session.ConfigureTireBarriers(stage.TireBarriers);

@@ -19,6 +19,24 @@ public sealed record SessionRequest
     public string? LiveryId { get; init; }
     public float RubberLevel { get; init; }
     public IReadOnlyList<string> Opponents { get; init; } = [];
+    /// <summary>Tours de la course (0 à 50) ; 0 ou absent d'une requête ancienne = partie libre.</summary>
+    public int RaceLaps { get; init; }
+    /// <summary>Latence simulée du réseau de la course, en ms (0 à 300) ; absente d'une requête ancienne = 0.</summary>
+    public int NetLatencyMs { get; init; }
+    /// <summary>Pertes simulées des états, en pourcent (0 à 10) ; absente d'une requête ancienne = 0.</summary>
+    public int NetLossPercent { get; init; }
+    /// <summary>Monde des IA dans un thread à part, un lot derrière le joueur (mode réseau, latence d'au moins 2 lots) ; absent d'une requête ancienne = inactif.</summary>
+    public bool AiPipeline { get; init; }
+    /// <summary>Mode multijoueur ; absent d'une requête ancienne = aucun.</summary>
+    public MultiplayerMode Multiplayer { get; init; }
+    /// <summary>Code de connexion de la partie à rejoindre (<c>adresse:port:clé</c>).</summary>
+    public string? JoinCode { get; init; }
+    /// <summary>Port d'écoute de la partie hébergée.</summary>
+    public int HostPort { get; init; }
+    /// <summary>Clé de la partie hébergée (base32, 26 caractères).</summary>
+    public string? HostKey { get; init; }
+    /// <summary>Fantôme du meilleur tour en contre-la-montre ; absent d'une requête ancienne = actif.</summary>
+    public bool Ghost { get; init; } = true;
     public required HostConditions Conditions { get; init; }
     /// <summary>Densité des oiseaux (plan 64) ; absente d'une requête ancienne = « Normal ».</summary>
     public HostBirdDensity Birds { get; init; } = HostBirdDensity.Normal;
@@ -70,6 +88,15 @@ public sealed record SessionRequest
         LiveryId = LiveryId,
         RubberLevel = RubberLevel,
         Opponents = Opponents,
+        RaceLaps = RaceLaps,
+        NetLatencyMs = NetLatencyMs,
+        NetLossPercent = NetLossPercent,
+        AiPipeline = AiPipeline,
+        Multiplayer = Multiplayer,
+        JoinCode = JoinCode,
+        HostPort = HostPort,
+        HostKey = HostKey,
+        Ghost = Ghost,
         Conditions = Conditions,
         Birds = Birds,
     };

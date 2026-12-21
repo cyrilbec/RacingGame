@@ -63,8 +63,60 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
             return MathF.Max(MathF.Max(alongRoad, 2f * stationCell), acrossRoad);
         }
     }
+    [ThreadStatic] private static RubberDepositJournal? _journalOnThisThread;
+    /// <summary>Journal of the current thread: when set, the deposits and debris writes are recorded in it instead of being made (see <see cref="ReplayJournal"/>).</summary>
+    public static RubberDepositJournal? JournalOnThisThread { get => _journalOnThisThread; set => _journalOnThisThread = value; }
+
+    /// <summary>Plays the entries of the journal back in order through the code of the direct writes, then empties it. <paramref name="touched"/> receives the cells written.</summary>
+    public void ReplayJournal(RubberDepositJournal journal, TouchedCells? touched = null)
+    {
+        for (int i = 0; i < journal.Count; i++)
+        {
+            ref readonly RubberDepositJournal.Entry e = ref journal[i];
+            switch (e.Kind)
+            {
+                case RubberDepositJournal.EntryKind.Wheel:
+                    DepositWheel(e.Station, e.Offset, e.LateralSlipSign, e.SlidingPowerW, e.NormalLoadN, e.DistanceRolledM, e.Dt, e.ContactWidthMeters, e.Wet, touched);
+                    break;
+                case RubberDepositJournal.EntryKind.Debris: LayDebris(e.Station, e.Offset, e.SlidingPowerW, touched); break;
+                default: ThrowDebrisCore(e.Station, e.Offset, e.SlidingPowerW, touched); break;
+            }
+        }
+        journal.Clear();
+    }
+
+    /// <summary>The cell of the grid at <paramref name="cell"/> (station x lateral cells + lateral): every persistent field.</summary>
+    public RubberCell ReadCell(int cell) => new(Grid.Rubber[cell], Grid.Marbles[cell], Grid.Debris[cell]);
+
+    /// <summary>Writes the cells as read by <see cref="ReadCell"/>; the debris flag follows as after a deposit.</summary>
+    public void WriteCells(ReadOnlySpan<int> cells, ReadOnlySpan<RubberCell> values)
+    {
+        if (cells.Length != values.Length) throw new ArgumentException("One value per cell.", nameof(values));
+        Span<float> rubber = Grid.Rubber, marbles = Grid.Marbles, debris = Grid.Debris;
+        for (int i = 0; i < cells.Length; i++)
+        {
+            int cell = cells[i];
+            rubber[cell] = values[i].Rubber; marbles[cell] = values[i].Marbles; debris[cell] = values[i].Debris;
+            if (values[i].Debris != 0f) Volatile.Write(ref _hasDebris, true);
+        }
+    }
+
+    /// <summary>Number of cells of the grid.</summary>
+    public int CellCount => Grid.Rubber.Length;
+
     public void DepositFromWheel(float station, float offset, float lateralSlipSign, float slidingPowerW,
         float normalLoadN, float distanceRolledM, float dt, float contactWidthMeters = .3f, bool wet = false)
+    {
+        if (_journalOnThisThread is { } journal)
+        {
+            journal.AddWheel(station, offset, lateralSlipSign, slidingPowerW, normalLoadN, distanceRolledM, dt, contactWidthMeters, wet);
+            return;
+        }
+        DepositWheel(station, offset, lateralSlipSign, slidingPowerW, normalLoadN, distanceRolledM, dt, contactWidthMeters, wet, null);
+    }
+
+    private void DepositWheel(float station, float offset, float lateralSlipSign, float slidingPowerW,
+        float normalLoadN, float distanceRolledM, float dt, float contactWidthMeters, bool wet, TouchedCells? touched)
     {
         if (!Grid.Layout.TryLocate(station, offset, out int row, out _, out _, out _) || dt <= 0f) return;
         DepositObserved?.Invoke(station, offset, slidingPowerW, lateralSlipSign, dt);
@@ -81,6 +133,7 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
             bool underThrow = thrown >= -Grid.HalfWidthMeters && thrown <= Grid.HalfWidthMeters && MathF.Abs(position - thrown) <= .4f;
             if (!underWheel && !underThrow) continue;
             int index = row * Grid.LateralCells + lateral;
+            touched?.Mark(index);
             if (underWheel && rubber != 0f) Grid.Rubber[index] = Math.Clamp(Grid.Rubber[index] + rubber, 0f, 1f);
             float value = Grid.Marbles[index];
             if (underWheel && sweep != 0f) value *= 1f - sweep;
@@ -108,18 +161,32 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
 
     public void DepositDebris(float station, float offset, float contamination)
     {
+        if (_journalOnThisThread is { } journal) { journal.AddDebris(station, offset, contamination); return; }
+        LayDebris(station, offset, contamination, null);
+    }
+
+    private void LayDebris(float station, float offset, float contamination, TouchedCells? touched)
+    {
         float amount = MathF.Max(0f, contamination) * Settings.DebrisPerContamination;
         if (amount > 0f) Volatile.Write(ref _hasDebris, true);
         Grid.Splat(station, offset, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
+        if (touched is not null) Grid.MarkSplat(station, offset, Settings.DebrisSplatRadiusMeters, touched);
     }
 
     public void ThrowDebris(float station, float offset, float slidingEnergyJoules)
+    {
+        if (_journalOnThisThread is { } journal) { journal.AddThrow(station, offset, slidingEnergyJoules); return; }
+        ThrowDebrisCore(station, offset, slidingEnergyJoules, null);
+    }
+
+    private void ThrowDebrisCore(float station, float offset, float slidingEnergyJoules, TouchedCells? touched)
     {
         if (Settings.DebrisThrowPerJoule <= 0f || MathF.Abs(offset) > Grid.HalfWidthMeters + Settings.DebrisSplatRadiusMeters) return;
         float edge = Math.Clamp(offset, -Grid.HalfWidthMeters, Grid.HalfWidthMeters);
         float amount = MathF.Max(0f, slidingEnergyJoules) * Settings.DebrisThrowPerJoule;
         if (amount > 0f) Volatile.Write(ref _hasDebris, true);
         Grid.Splat(station, edge, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
+        if (touched is not null) Grid.MarkSplat(station, edge, Settings.DebrisSplatRadiusMeters, touched);
     }
     /// <summary>Après une écriture directe dans <see cref="Grid"/> (banc de vérification) : le canal de débris suit la grille.</summary>
     public void RefreshDebrisPresence() => _hasDebris = Grid.Debris.ContainsAnyExcept(0f);

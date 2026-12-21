@@ -62,13 +62,19 @@ public static class HostReplays
         // Le rejeu tourne à la fréquence du replay (les commandes sont indexées par pas), quel que soit le réglage du jeu.
         // Une fréquence que le client ne sait pas simuler est comparée à la fréquence par défaut : le refus la nomme.
         int hz = SimulationRate.SupportedFrequenciesHz.Contains(header.PhysicsHz) ? header.PhysicsHz : SimulationRate.DefaultFrequencyHz;
-        // Mode de calcul de la session de rejeu : le véhicule du replay seul (un rejeu ne recrée pas d'adversaires), lu de son manifeste.
+        // Mode de calcul de la session de rejeu : la grille de l'enregistrement, le joueur d'abord (un rejeu ne recrée pas d'adversaires, mais ceux de
+        // l'enregistrement font partie de sa signature), lue des manifestes.
         string modelSignature;
+        Dictionary<string, string> participantShas = [];
         try
         {
             RacingGame.Physics.Configuration.VehiclePackageDefinition definition = HostSettings.ReadVehiclePackage(content, manifest);
-            modelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Build([new RacingGame.Physics.Contracts.PhysicsModelCar(
-                header.VehicleId, RacingGame.Physics.Configuration.PhysicsModelConfiguration.RevisionOf(definition.Physics))]);
+            List<RacingGame.Physics.Contracts.PhysicsModelCar> grid = [new(header.VehicleId, RacingGame.Physics.Configuration.PhysicsModelConfiguration.RevisionOf(definition.Physics))];
+            if (file.Hybrid is { } hybrid)
+            {
+                if (!TryReadParticipants(content, hybrid, grid, participantShas, out error)) return false;
+            }
+            modelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Build(grid);
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException or ArgumentException or System.Text.Json.JsonException)
         {
@@ -76,7 +82,8 @@ public static class HostReplays
             return false;
         }
         ReplayVerdict verdict = ReplayCompatibility.Check(header,
-            ReplayEnvironment.Current(header.VehicleId, header.StageId, Fingerprint(content, manifest), Fingerprint(content, stageJson), hz, modelSignature));
+            ReplayEnvironment.Current(header.VehicleId, header.StageId, Fingerprint(content, manifest), Fingerprint(content, stageJson), hz, modelSignature)
+                with { ParticipantVehicleSha256 = file.Hybrid is null ? null : participantShas }, file.Hybrid);
         if (!verdict.CanReplay)
         {
             error = verdict.Message;
@@ -86,6 +93,35 @@ public static class HostReplays
         playback = new HostReplayPlayback(diskPath, header.VehicleId, header.StageId, header.PhysicsHz, file.StepCount,
             file.DurationSeconds, (HostReplayVerdict)verdict.Kind, verdict.Message);
         error = "";
+        return true;
+    }
+
+    /// <summary>
+    /// Les voitures des autres participants d'un replay v7 : numérotées de 1 à n sans trou (leur indice dans la vue du client), installées dans le jeu.
+    /// Complète <paramref name="grid"/> (modèle de calcul) et <paramref name="shas"/> (empreintes actuelles).
+    /// </summary>
+    private static bool TryReadParticipants(HostContent content, HybridReplayData hybrid, List<RacingGame.Physics.Contracts.PhysicsModelCar> grid,
+        Dictionary<string, string> shas, out string error)
+    {
+        error = "";
+        int expected = 1;
+        foreach (HybridParticipant participant in hybrid.Participants.Where(p => p.ParticipantId > 0).OrderBy(p => p.ParticipantId))
+        {
+            if (participant.ParticipantId != expected++ || !StagePackage.IsId(participant.VehicleId))
+            {
+                error = "Replay invalide : participants non consécutifs ou identifiant de véhicule illisible.";
+                return false;
+            }
+            string manifest = $"vehicles/{participant.VehicleId}/vehicle.json";
+            if (!content.Exists(manifest))
+            {
+                error = $"Rejeu impossible : le véhicule « {participant.VehicleId} » d'un autre participant du replay n'est pas installé dans le jeu.";
+                return false;
+            }
+            RacingGame.Physics.Configuration.VehiclePackageDefinition definition = HostSettings.ReadVehiclePackage(content, manifest);
+            grid.Add(new(participant.VehicleId, RacingGame.Physics.Configuration.PhysicsModelConfiguration.RevisionOf(definition.Physics)));
+            shas[participant.VehicleId] = Fingerprint(content, manifest);
+        }
         return true;
     }
 

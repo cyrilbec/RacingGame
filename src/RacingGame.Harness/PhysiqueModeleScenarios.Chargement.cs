@@ -31,7 +31,7 @@ public static partial class PhysiqueModeleScenarios
 
     public static void H2()
     {
-        Require(ReplayFile.CurrentFormatVersion == 6, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 6");
+        Require(ReplayFile.CurrentFormatVersion == 8, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 8");
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());
         ReplayHeader header = new()
         {
@@ -43,7 +43,7 @@ public static partial class PhysiqueModeleScenarios
         byte[] current = Bytes(new ReplayFile(header, default, commands));
 
         ReplayFile read4 = ReplayFile.Read(new MemoryStream(current));
-        Require(read4.Header.FormatVersion == 6 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 6 et legacy");
+        Require(read4.Header.FormatVersion == 8 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 8 et legacy");
         string mixed = "m7|opp=550|a:1,b:0";
         ReplayFile signed = ReplayFile.Read(new MemoryStream(Bytes(new ReplayFile(header with { PhysicsModelSignature = mixed }, default, commands))));
         Require(signed.Header.PhysicsModelSignature == mixed, "H2 : la signature ne survit pas à l'aller-retour");
@@ -58,7 +58,7 @@ public static partial class PhysiqueModeleScenarios
         ReplayVerdict verdict = ReplayCompatibility.Check(read3.Header, ReplayEnvironment.Current("v", "s", sha, stageSha, 1000));
         Require(verdict.Kind == ReplayVerdictKind.Exact, $"H2 : le rejeu d'avant le bloc doit être Exact sur une grille historique ({verdict.Kind} : {verdict.Message})");
 
-        foreach (ushort version in new ushort[] { 2, 7 })
+        foreach (ushort version in new ushort[] { 2, 9 })
         {
             byte[] wrong = (byte[])current.Clone();
             BitConverter.TryWriteBytes(wrong.AsSpan(4), version);
@@ -74,6 +74,9 @@ public static partial class PhysiqueModeleScenarios
     }
 
     /// <summary>Réécrit un fichier de format 6 en format 3 : charge utile sans les chaînes de signature et de livrée ni les plans du douzième mot (palette hybride, derniers octets ; une plage par pas ici), conteneur de version 3.</summary>
+    // Les cinq longueurs (nulles) des sections vides (quatre hybrides et les corrections) qui terminent un fichier solo de format 8.
+    private const int HybridTrailerBytes = 5;
+
     private static byte[] ToVersion3(byte[] current, int runs)
     {
         const int container = 48;
@@ -87,7 +90,7 @@ public static partial class PhysiqueModeleScenarios
         reader.ReadString(); // signature du mode de calcul
         reader.ReadString(); // livrée (format 6)
         int end = (int)reader.BaseStream.Position;
-        byte[] old = [.. payload.AsSpan(0, start), .. payload.AsSpan(end, payload.Length - end - 4 * runs)];
+        byte[] old = [.. payload.AsSpan(0, start), .. payload.AsSpan(end, payload.Length - end - 4 * runs - HybridTrailerBytes)];
         using MemoryStream packed = new();
         using (BrotliStream encoder = new(packed, CompressionLevel.Fastest, leaveOpen: true)) encoder.Write(old);
         byte[] compressed = packed.ToArray();

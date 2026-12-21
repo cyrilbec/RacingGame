@@ -233,6 +233,11 @@ public static partial class FrontiereClientScenarios
             "Damage.WingDetached", "Surface.DiscGlow.R", "Surface.DiscGlow.G", "Surface.DiscGlow.B", "Surface.DiscGlow.Energy", "WeatherFx.CameraSheltered01",
             "Effects.Spawns.Dust", "Effects.Spawns.Sheets", "OpponentExtras.Top", "Scatter.DebrisCount", "Season.SpringFlush",
             "Photo.Active", "Photo.CaptureSerial", "Photo.FocalMm", "Photo.FNumber", "Photo.ExposureEv", "Photo.FocusMeters", "Photo.NearSharpMeters", "Photo.FarSharpMeters",
+            // Plan 136 : le joueur ne heurte plus l'adversaire avant le prompt 05 (contacts par la connexion) ; il le double au lieu de le suivre dans sa gerbe.
+            "WindscreenSprayKgPerM2PerS",
+            // Plan 136, prompt 06 : les effets des IA sur la gomme et l'eau arrivent par lots ; l'adversaire du script de choc roule sur une piste légèrement différente
+            // et le choc n'arrache plus son becquet.
+            "OpponentExtras.SplitterDetached",
         ];
         List<string> pending = [.. neverWritten.Where(toRecalibrate.Contains)];
         neverWritten.RemoveAll(toRecalibrate.Contains);

@@ -97,6 +97,18 @@ public sealed class RubberGrid
             if (debrisWeights > 0f) _debris[index] = Math.Clamp(_debris[index] + debris * weight / debrisWeights, 0, 1);
         }
     }
+    /// <summary>Marks the cells <see cref="Splat(float, float, float, float, float, float)"/> writes at the same arguments.</summary>
+    public void MarkSplat(float station, float offset, float radiusMeters, TouchedCells touched)
+    {
+        if (!Layout.TryLocate(station, offset, out int s, out int l, out _, out _)) return;
+        int sr = Math.Max(1, (int)MathF.Ceiling(radiusMeters / (LengthMeters / StationCells)));
+        int lr = Math.Max(1, (int)MathF.Ceiling(radiusMeters / (2 * HalfWidthMeters / Math.Max(1, LateralCells - 1))));
+        for (int ds = -sr; ds <= sr; ds++)
+        {
+            int row = ((s + ds) % StationCells + StationCells) % StationCells * LateralCells;
+            touched.MarkRange(row + Math.Max(0, l - lr), row + Math.Min(LateralCells - 1, l + lr));
+        }
+    }
     internal void Save(ref RacingGame.Physics.Threading.StateWriter w) { w.Write(_rubber); w.Write(_marbles); w.Write(_debris); }
     internal void Load(ref RacingGame.Physics.Threading.StateReader r) { r.Read(_rubber); r.Read(_marbles); r.Read(_debris); }
     public RubberGrid Clone() { RubberGrid copy = new(LengthMeters, HalfWidthMeters); _rubber.CopyTo(copy._rubber, 0); _marbles.CopyTo(copy._marbles, 0); _debris.CopyTo(copy._debris, 0); return copy; }

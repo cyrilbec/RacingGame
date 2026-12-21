@@ -27,6 +27,26 @@ public sealed record HostOptions
     internal IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
     /// <summary>Identifiants des véhicules adverses (31 au plus), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide = solo. Ignorés pendant un rejeu.</summary>
     public IReadOnlyList<string> Opponents { get; init; } = [];
+    /// <summary>Tours de la course ; 0 = partie libre. Ignorés pendant un rejeu.</summary>
+    public int RaceLaps { get; init; }
+    /// <summary>Latence simulée du réseau de la course, en ms (0 à 300) ; 0 avec <see cref="NetLossPercent"/> à 0 : aucun réseau simulé.</summary>
+    public int NetLatencyMs { get; init; }
+    /// <summary>Pertes simulées des états, en pourcent (0 à 10).</summary>
+    public int NetLossPercent { get; init; }
+    /// <summary>Monde des IA dans un thread à part (mode réseau, latence d'au moins 2 lots) ; sans adversaire : sans effet.</summary>
+    public bool AiPipeline { get; init; }
+    /// <summary>Mode multijoueur ; ignoré pendant un rejeu. <see cref="MultiplayerMode.Join"/> ignore adversaires, tours, conditions réseau simulées et pipeline : tout vient du serveur.</summary>
+    public MultiplayerMode Multiplayer { get; init; }
+    /// <summary>Code de connexion <c>adresse:port:clé</c> de la partie à rejoindre (<see cref="MultiplayerMode.Join"/>).</summary>
+    public string? JoinCode { get; init; }
+    /// <summary>Port d'écoute de la partie hébergée (<see cref="MultiplayerMode.Host"/>) ; 0 : un port libre.</summary>
+    public int HostPort { get; init; }
+    /// <summary>Clé de partie hébergée en base32 (26 caractères) ; nulle : tirée au hasard.</summary>
+    public string? HostKey { get; init; }
+    /// <summary>Adresse d'écoute de la partie hébergée ; nulle : toutes les interfaces. Les essais la fixent à la boucle locale.</summary>
+    internal string? HostBindAddress { get; init; }
+    /// <summary>Fantôme du meilleur tour (contre-la-montre sans adversaire, hors rejeu).</summary>
+    public bool Ghost { get; init; }
     /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>
     internal Func<int, IDriverCommandSource>? OpponentDriverFactory { get; init; }
     /// <summary>

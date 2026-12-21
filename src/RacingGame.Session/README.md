@@ -1,6 +1,6 @@
 # Commandes de conduite au pas fixe
 
-`Hosting.SessionComposer` assemble une session, son solveur et sa pose de départ. Le rejeu prime sur la source injectée, elle-même prioritaire sur `ConfiguredDriver`. `CabinVibrationHighPassHz` active facultativement le filtre de vibrations (Hz ; absent par défaut). L'hôte (`GameHost`, projet `RacingGame.Host`) lance ensuite la boucle `RealtimePhysicsLoop` et assure la présentation.
+`Hosting.SessionComposer` assemble une session, son solveur et sa pose de départ. Les adversaires ne sont plus composés ici : `LocalRaceComposer` (`RacingGame.Race.Server`, appelé par l'hôte) crée un `RaceServer` local et un `InMemoryRaceLink`, et la session reçoit les IA par `ConfigureRace` et `RemoteCarSet`, avec un pas de retard (plan 136). Le rejeu prime sur la source injectée, elle-même prioritaire sur `ConfiguredDriver`. `CabinVibrationHighPassHz` active facultativement le filtre de vibrations (Hz ; absent par défaut). L'hôte (`GameHost`, projet `RacingGame.Host`) lance ensuite la boucle `RealtimePhysicsLoop` et assure la présentation.
 
 `ConfiguredDriver` reçoit les niveaux normalisés et les demandes de rapport déjà résolues par le client. Il implémente `IDriverCommandSource` et produit le même contrat `DriverInputs` que les autres sources de la session. L’axe de direction utilise `[-1, 1]`, avec les valeurs positives vers la gauche. Les pédales et le frein à main utilisent `[0, 1]`. Une valeur d’embrayage égale à `1` représente une pédale enfoncée.
 
@@ -17,3 +17,7 @@ Le séquentiel monte de N ou R vers le premier rapport et descend jusqu’en pre
 ## Replay
 
 `Replay/` (namespace `RacingGame.Session.Replay`) enregistre les commandes d'une `IDriverCommandSource` (`ReplayRecorder`), les écrit dans un fichier binaire versionné et sans perte (`ReplayFile`), puis les rejoue dans une session neuve (`ReplaySource`) qui re-simule le même tour. `ReplayCompatibility` compare l'en-tête (véhicule, circuit, empreintes, solveur) à l'état courant. Avec `SessionCompositionRequest.RecordPlayer`, `SessionComposer` enveloppe le `ConfiguredDriver` dans un `ReplayRecorder` ; un pilote injecté ou un rejeu ne sont jamais enregistrés. L'hôte écrit les tours du joueur. Format, garanties et limites : [docs/replay.md](../../docs/replay.md).
+
+## Rollback et prédiction (réseau simulé)
+
+`Rollback/` (namespace `RacingGame.Session.Rollback`) : `PlayerRollback` garde l'historique du joueur et range les corrections par profondeur (immédiat si D ≤ 4 pas à 1 000 Hz, sinon étalé sur 10 pas au présent). La re-simulation passe par une copie fantôme du solveur (`AdvancesTrackState` faux, effets vers un journal jeté) ; le thread « Rollback shadow » l'exécute sans verrou. `PresentationSmoother` lisse la pose et le couple. Les voitures distantes sont prédites par leurs commandes publiées, avec correction lissée. Sans conditions réseau (`NetworkConditions.None`), rien de ce chemin ne s'active. Contrats et chiffres : `docs/plans/archives/138-multijoueur-reseau-simule/`.

@@ -22,6 +22,9 @@
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
     <ProjectReference Include="..\RacingGame.Frontend\RacingGame.Frontend.csproj" />
     <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\RacingGame.Race.Protocol\RacingGame.Race.Protocol.csproj" />
+    <ProjectReference Include="..\RacingGame.Race.Server\RacingGame.Race.Server.csproj" />
+    <ProjectReference Include="..\RacingGame.Race.Udp\RacingGame.Race.Udp.csproj" />
     <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
   </ItemGroup>
 </Project>

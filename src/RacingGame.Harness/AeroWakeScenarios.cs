@@ -1,3 +1,4 @@
+using RacingGame.Race.Server;
 using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
@@ -206,7 +207,7 @@ public static class AeroWakeScenarios
         DriverInputs command = new() { RequestedGear = 1, Throttle = 1f };
         PhysicsSession session = new(AdversairesScenarios.Solver(specs, opponent: false), new AdversairesScenarios.ConstantDriver(command), rate: new SimulationRate(hz));
         for (int i = 1; i < cars; i++)
-            session.AddOpponent(AdversairesScenarios.Solver(specs, opponent: true), new AdversairesScenarios.ConstantDriver(command),
+            LocalRaceComposer.AddOpponent(session, AdversairesScenarios.Solver(specs, opponent: true), new AdversairesScenarios.ConstantDriver(command),
                 AdversairesScenarios.Pose(specs, -15f * i, 0f));
         session.ConfigureOpponentWorkers(workers);
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));

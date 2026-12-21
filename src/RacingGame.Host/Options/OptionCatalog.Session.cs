@@ -1,3 +1,6 @@
+using RacingGame.Race.Protocol;
+using RacingGame.Race.Udp;
+
 namespace RacingGame.Host;
 
 // Groupe « session » : véhicule, spéciale, composé, carburant, masse, gomme, adversaires. Valeurs tenues en mémoire (requête)
@@ -14,9 +17,38 @@ public sealed partial class OptionCatalog
     private StageOption[] _stages = [];
     private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
     private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [], _liveryChoices = [];
-    private int _vehicleIndex, _stageIndex, _opponents;
+    private int _vehicleIndex, _stageIndex, _opponents, _raceLaps, _netLatencyMs, _netLossPercent;
+    private bool _ghost = true, _aiPipeline;
+    private string _multiplayer = "aucun", _joinCode = "";
+    private int _hostPort = DefaultHostPort;
     private double? _fuelLiters, _driverKg;
     private string? _opponentVehicle;
+
+    private const int DefaultHostPort = 47800;
+
+    private static readonly IReadOnlyList<OptionChoice> MultiplayerChoices =
+        [new("aucun", "Aucun / IA locale"), new("heberger", "Héberger"), new("rejoindre", "Rejoindre")];
+
+    private bool Hosting => _multiplayer == "heberger";
+
+    private bool Joining => _multiplayer == "rejoindre";
+
+    private MultiplayerMode Mode => Hosting ? MultiplayerMode.Host : Joining ? MultiplayerMode.Join : MultiplayerMode.None;
+
+    /// <summary>Clé enregistrée de la partie hébergée ; tirée et enregistrée au premier besoin.</summary>
+    private string EnsureHostKey()
+    {
+        if (_settings.HostKey is { } key) return key;
+        key = Multiplayer.HostKeys.New();
+        _settings.SetHostKey(key);
+        return key;
+    }
+
+    private string ConnectionCodeText()
+    {
+        byte[] key = new byte[ConnectionCode.KeyBytes];
+        return _settings.HostKey is { } text && ConnectionCode.TryDecodeKey(text, key) ? ConnectionCode.Format(LocalAddress.Find(), _hostPort, key) : "";
+    }
 
     private VehicleOption Vehicle => _vehicles[_vehicleIndex];
 
@@ -94,15 +126,51 @@ public sealed partial class OptionCatalog
         { Choices = () => RubberChoices, Enabled = () => Stage.HasRubberMap, InRequest = true });
         Add(new(new("session.opponents", "session", "Adversaires", OptionKind.Integer, OptionApply.NextStart, 0, OpponentViews.MaxOpponents, 1, ""),
             () => OptionValue.Of(_opponents), v => { _opponents = (int)v.Number; return true; })
-        { InRequest = true });
+        { Visible = () => !Joining, InRequest = true });
+        Add(new(new("session.raceLaps", "session", "Tours de course (0 = libre)", OptionKind.Integer, OptionApply.NextStart, 0, RacingGame.Race.Protocol.RaceFormat.MaxLaps, 1, ""),
+            () => OptionValue.Of(_raceLaps), v => { _raceLaps = (int)v.Number; return true; })
+        { Visible = () => !Joining, InRequest = true });
+        Add(new(new("session.netLatencyMs", "session", "Latence réseau simulée (ms)", OptionKind.Integer, OptionApply.NextStart, 0, 300, 10, ""),
+            () => OptionValue.Of(_netLatencyMs), v => { _netLatencyMs = (int)v.Number; return true; })
+        { Visible = () => _multiplayer == "aucun", InRequest = true });
+        Add(new(new("session.netLossPercent", "session", "Pertes réseau simulées (%)", OptionKind.Integer, OptionApply.NextStart, 0, 10, 1, ""),
+            () => OptionValue.Of(_netLossPercent), v => { _netLossPercent = (int)v.Number; return true; })
+        { Visible = () => _multiplayer == "aucun", InRequest = true });
+        Add(new(new("session.aiPipeline", "session", "Monde des IA en pipeline", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_aiPipeline), v => { _aiPipeline = v.AsBool; return true; })
+        { Visible = () => _opponents > 0 && _multiplayer == "aucun", InRequest = true });
+        Add(new(new("session.ghost", "session", "Fantôme du meilleur tour", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_ghost), v => { _ghost = v.AsBool; return true; })
+        { Visible = () => _opponents == 0 && _raceLaps == 0 && _multiplayer == "aucun", InRequest = true });
         Add(new(new("session.opponentVehicle", "session", "Véhicule des adversaires", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(OpponentVehicleId), v => { _opponentVehicle = v.Choice; return true; })
-        { Choices = () => _vehicleChoices, Visible = () => _opponents > 0, InRequest = true });
+        { Choices = () => _vehicleChoices, Visible = () => _opponents > 0 && !Joining, InRequest = true });
         Add(new(new("session.tireBlankets", "session", "Couvertures chauffantes (°C, 0 = sans)", OptionKind.Integer, OptionApply.NextStart,
                 OptionBounds.TireBlanketMin, OptionBounds.TireBlanketMax, 1, "°C"),
             () => OptionValue.Of(_settings.Weather.TireBlanketC),
             v => WriteWeather(w => w with { TireBlanketC = (int)v.Number is > 0 and < 40 ? 40 : (int)v.Number }))
         { InRequest = true });
+        Add(new(new("session.multiplayer", "session", "Multijoueur", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_multiplayer),
+            v =>
+            {
+                _multiplayer = v.Choice!;
+                if (Hosting) EnsureHostKey();
+                return true;
+            })
+        { Choices = () => MultiplayerChoices, InRequest = true });
+        Add(new(new("session.joinCode", "session", "Code de connexion", OptionKind.Text, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_joinCode), v => { _joinCode = v.Choice!; return true; })
+        { Visible = () => Joining, InRequest = true });
+        Add(new(new("session.hostPort", "session", "Port d'écoute", OptionKind.Integer, OptionApply.NextStart, 1024, 65535, 1, ""),
+            () => OptionValue.Of(_hostPort), v => { _hostPort = (int)v.Number; return true; })
+        { Visible = () => Hosting, InRequest = true });
+        Add(new(new("session.connectionCode", "session", "Code à communiquer", OptionKind.Text, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(ConnectionCodeText()), _ => false)
+        { Visible = () => Hosting, Enabled = () => false });
+        Add(new(new("session.newHostKey", "session", "Nouveau code", OptionKind.Command, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(false), _ => _settings.SetHostKey(Multiplayer.HostKeys.New()))
+        { Visible = () => Hosting, InRequest = true });
     }
 
     private static string RubberId(float level) => RubberLevels.MinBy(r => Math.Abs(r.Level - level)).Id;
@@ -128,6 +196,15 @@ public sealed partial class OptionCatalog
         LiveryId = Vehicle.Liveries is { Count: > 0 } ? Livery : null,
         RubberLevel = _settings.RubberLevel(Stage.Id),
         Opponents = [.. Enumerable.Repeat(OpponentVehicleId, _opponents)],
+        RaceLaps = _raceLaps,
+        NetLatencyMs = _netLatencyMs,
+        NetLossPercent = _netLossPercent,
+        AiPipeline = _aiPipeline,
+        Ghost = _ghost,
+        Multiplayer = Mode,
+        JoinCode = Joining ? _joinCode : null,
+        HostPort = Hosting ? _hostPort : 0,
+        HostKey = Hosting ? _settings.HostKey : null,
         Conditions = _settings.Conditions(Compound),
         Birds = _settings.Wildlife.Birds,
     };

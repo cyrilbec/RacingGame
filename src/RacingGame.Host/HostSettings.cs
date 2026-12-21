@@ -111,6 +111,31 @@ public sealed partial class HostSettings : IHostSettings
         return _rubber.Save(_directory);
     }
 
+    // Clé de la partie hébergée (host-key.txt) : relue par le jeu, lancé dans un autre processus.
+
+    private string HostKeyPath => Path.Combine(_directory, "host-key.txt");
+
+    internal string? HostKey
+    {
+        get
+        {
+            try { return File.Exists(HostKeyPath) && File.ReadAllText(HostKeyPath).Trim() is var text && Multiplayer.HostKeys.IsValid(text) ? text : null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+    }
+
+    /// <summary>Enregistre la clé ; faux si le fichier n'a pas pu être écrit.</summary>
+    internal bool SetHostKey(string key)
+    {
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            AtomicJsonFile.Write(HostKeyPath, null, output => output.Write(System.Text.Encoding.ASCII.GetBytes(key)));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     // Simulation (lecture publique et écriture sans ControlsService, pour le catalogue hors partie).
 
     public SimulationSettingsView Simulation => ViewOf(SimulationSettings.Load(_directory));

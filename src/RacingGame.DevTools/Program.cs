@@ -18,6 +18,10 @@ if (args.FirstOrDefault() == SessionWriter.Flag)
 if (args.Contains(ReferenceRecordTool.Flag, StringComparer.Ordinal))
     return ReferenceRecordTool.Run(args);
 
+// --determinism-report : empreintes de la machine pour les comparer à une autre (plan 137, mesure 5).
+if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
+    return DeterminismReportTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 

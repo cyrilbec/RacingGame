@@ -1,4 +1,5 @@
 using RacingGame.Host;
+using RacingGame.Race.Protocol;
 
 namespace RacingGame.Harness;
 
@@ -23,13 +24,14 @@ public static partial class OptionsScenarios
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.livery", "session.fuel", "session.driverMass", "session.rubber",
-        "session.opponents", "session.opponentVehicle", "session.tireBlankets",
+        "session.opponents", "session.raceLaps", "session.netLatencyMs", "session.netLossPercent", "session.aiPipeline", "session.ghost", "session.opponentVehicle", "session.tireBlankets",
+        "session.multiplayer", "session.joinCode", "session.hostPort", "session.connectionCode", "session.newHostKey",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "weather.temperature", "weather.climate", "weather.propose",
         "time.mode", "time.date", "time.local", "time.rate", "time.season",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",
         "controls.transmission", "controls.clutch", "controls.wheelRange",
-        "hud.inputs", "hud.suspension", "hud.tyres",
+        "hud.inputs", "hud.suspension", "hud.tyres", "hud.standings",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
         "ffb.nominalGain", "ffb.lateral", "ffb.vertical", "ffb.longitudinal", "ffb.steeringSystem", "ffb.detail", "ffb.filter",
         "ffb.detailCutoff", "ffb.maxSampleAge", "ffb.gainRamp", "ffb.rate",
@@ -100,6 +102,59 @@ public static partial class OptionsScenarios
         string[] onDisk = [.. Directory.GetDirectories(Path.Combine(client, "vehicles")).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
         Require(vehicles.Order(StringComparer.Ordinal).SequenceEqual(onDisk.Where(d => File.Exists(Path.Combine(client, "vehicles", d, "vehicle.json")))),
             "mêmes véhicules que le dossier");
+    }
+
+    /// <summary>Réseau simulé (plan 138, prompt 04) : <c>session.netLatencyMs</c> et <c>session.netLossPercent</c> vont du catalogue aux conditions de la composition ; à 0, aucun réseau.</summary>
+    public static void ReseauSimule()
+    {
+        using Scope scope = new();
+        OptionCatalog catalog = OptionCatalog.Open(scope.Content());
+        HostLaunch launch = new(HostEngine.Godot, "");
+        NetworkConditions Current()
+        {
+            HostOptions options = HostOptionsMapping.ToOptions(in launch, catalog.BuildRequest().ToStart());
+            return NetworkConditions.FromOptions(options.NetLatencyMs, options.NetLossPercent);
+        }
+        Require(Current().IsNone, "à 0 et 0 : aucune condition réseau");
+        Require(catalog.Set("session.netLatencyMs", OptionValue.Of(100)).Status == OptionSetStatus.Applied, "latence 100 ms appliquée");
+        Require(catalog.Set("session.netLossPercent", OptionValue.Of(2)).Status == OptionSetStatus.Applied, "pertes 2 % appliquées");
+        NetworkConditions conditions = Current();
+        Require(!conditions.IsNone && conditions.LatencyMs == 100 && conditions.JitterMs == 20 && conditions.LossRate == .02 && conditions.StateRateHz == 60
+            && conditions.Seed == NetworkConditions.Reference.Seed, $"conditions : {conditions}");
+    }
+
+    /// <summary>Multijoueur (plan 140, prompt 05) : visibilités par mode, clé tirée une fois et relue identique, champs de la requête.</summary>
+    public static void Multijoueur()
+    {
+        using Scope scope = new();
+        OptionCatalog catalog = OptionCatalog.Open(scope.Content());
+        bool Visible(string id) => catalog.GetState(id).Visible;
+        Require(catalog.GetState("session.multiplayer").Value.Choice == "aucun" && catalog.BuildRequest().Multiplayer == MultiplayerMode.None, "défaut : aucun");
+        Require(!Visible("session.joinCode") && !Visible("session.hostPort") && !Visible("session.connectionCode") && !Visible("session.newHostKey"), "aucun : options réseau cachées");
+        Require(Visible("session.netLatencyMs") && Visible("session.opponents") && Visible("session.raceLaps"), "aucun : options locales visibles");
+        Require(catalog.GetState("session.hostPort").Value.Number == 47800, "port par défaut 47800");
+
+        Require(catalog.Set("session.multiplayer", OptionValue.Of("heberger")).Status == OptionSetStatus.Applied, "héberger accepté");
+        Require(Visible("session.hostPort") && Visible("session.connectionCode") && Visible("session.newHostKey") && !Visible("session.joinCode"), "héberger : options d'hôte");
+        Require(!Visible("session.netLatencyMs") && !Visible("session.netLossPercent") && !Visible("session.aiPipeline") && !Visible("session.ghost"), "héberger : réseau simulé caché");
+        Require(Visible("session.opponents") && Visible("session.raceLaps"), "héberger : adversaires et tours visibles");
+        string? code = catalog.GetState("session.connectionCode").Value.Choice;
+        byte[] key = new byte[16];
+        Require(code is not null && ConnectionCode.TryParse(code, out _, out int port, key) && port == 47800, $"code de connexion {code}");
+        SessionRequest hosting = catalog.BuildRequest();
+        Require(hosting.Multiplayer == MultiplayerMode.Host && hosting.HostPort == 47800 && hosting.HostKey == ConnectionCode.EncodeKey(key), "requête d'hébergement");
+        OptionCatalog reopened = OptionCatalog.Open(scope.Content());
+        reopened.Set("session.multiplayer", OptionValue.Of("heberger"));
+        Require(reopened.BuildRequest().HostKey == hosting.HostKey, "clé relue identique après rechargement");
+        Require(catalog.Set("session.connectionCode", OptionValue.Of("x")).Status == OptionSetStatus.Rejected, "code de connexion en lecture seule");
+        Require(catalog.Set("session.newHostKey", OptionValue.Of(true)).Status == OptionSetStatus.Applied
+            && catalog.BuildRequest().HostKey != hosting.HostKey && reopened.BuildRequest().HostKey == catalog.BuildRequest().HostKey, "nouveau code tiré et enregistré");
+
+        Require(catalog.Set("session.multiplayer", OptionValue.Of("rejoindre")).Status == OptionSetStatus.Applied, "rejoindre accepté");
+        Require(Visible("session.joinCode") && !Visible("session.hostPort") && !Visible("session.opponents") && !Visible("session.raceLaps"), "rejoindre : visibilités");
+        Require(catalog.Set("session.joinCode", OptionValue.Of(" 192.168.1.20:47800:AAAQEAYEAUDAOCAJBIFQYDIOB4 ")).Status == OptionSetStatus.Applied, "code saisi");
+        SessionRequest join = catalog.BuildRequest();
+        Require(join.Multiplayer == MultiplayerMode.Join && join.JoinCode == "192.168.1.20:47800:AAAQEAYEAUDAOCAJBIFQYDIOB4" && join.HostKey is null, "requête de jonction");
     }
 
     /// <summary>Livrée : choix du launcher (liste du manifeste, défaut, mémorisation par véhicule) jusqu'à la description de scène publiée.</summary>

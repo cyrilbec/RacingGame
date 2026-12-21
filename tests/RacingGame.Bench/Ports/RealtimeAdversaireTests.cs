@@ -7,10 +7,14 @@ namespace RacingGame.Bench;
 [Collection("Horloge")]
 public sealed class RealtimeAdversaireTests
 {
-    public static IEnumerable<TheoryDataRow<string>> Peintures() =>
+    public static IEnumerable<TheoryDataRow<string, int>> Peintures() =>
     [
-        new("réparti") { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)" },
-        new("peloton") { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)" },
+        new("réparti", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)" },
+        new("peloton", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)" },
+        new("réparti", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 1 000 Hz, réparti, sans seuil)" },
+        new("peloton", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 1 000 Hz, en peloton, sans seuil)" },
+        new("course", 1000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, course de 3 tours après le départ, 1 000 Hz, sans seuil)" },
+        new("course", 2000) { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, course de 3 tours après le départ, 2 000 Hz, sans seuil)" },
     ];
 
     [Fact(DisplayName = "filtrage du reset et arrêt du thread temps réel")]
@@ -39,6 +43,12 @@ public sealed class RealtimeAdversaireTests
 
     [Theory]
     [MemberData(nameof(Peintures))]
-    public void AdversairesScenarios_CircuitLoad(string layout) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
-        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout));
+    public void AdversairesScenarios_CircuitLoad(string layout, int hz) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
+        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout, hz));
+
+    [Theory(DisplayName = "adversaires : monde des IA en pipeline contre synchrone séparé (31 IA, latence de 2 lots, µs par lot, sans seuil de mise en service)")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void AdversairesPipeline_CoutParLot(int hz) => Banc.Run(() => PipelineBench.Run(
+        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, hz));
 }

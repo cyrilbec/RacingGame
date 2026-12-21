@@ -26,6 +26,9 @@ public:
 	/** Construit l'adversaire Index (rg_session_info.opponents) depuis son nodes.json. Faux (journalisé) en cas d'échec. */
 	bool Build(const URacingHostSubsystem& Host, int32 Index);
 
+	/** Fantôme du meilleur tour : copie translucide de la voiture du joueur, présentée d'après rg_frame_view.ghost et masquée si ghost_visible vaut 0. Faux (journalisé) en cas d'échec. */
+	bool BuildGhost(const URacingHostSubsystem& Host);
+
 	/** Applique la pose et les roues publiées, puis la surface (saleté, mouillé, poussière de frein) de rg_opponent_extra_view. */
 	void Present(const rg_opponent_view& View, const rg_opponent_extra_view* Extra = nullptr);
 
@@ -34,6 +37,8 @@ public:
 
 private:
 	void BindSurfaceMaterials();
+	/** Matériau translucide unique (verre des voitures, teinte bleu pâle, opacité 0,35), sans ombre ni collision, sur tous les maillages. */
+	bool ApplyGhostMaterial();
 
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMaterials;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RimMaterials;
@@ -52,4 +57,5 @@ private:
 	FVector WheelRestCm[4];
 	float TravelM[4] = { 0, 0, 0, 0 };
 	bool bBuilt = false;
+	bool bGhost = false;
 };

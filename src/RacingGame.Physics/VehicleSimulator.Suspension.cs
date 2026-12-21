@@ -12,23 +12,10 @@ public sealed partial class VehicleSimulator
 {
     private readonly float[] _wheelAxialSpeeds = new float[4];
     private SprungChassis _chassis;
-    private BodyResponse _bodyResponse;
+    private BodyResponseData _bodyResponse;
 
     private readonly record struct WheelContact(Vector3 BaseOffset, Vector3 HubOffset, Vector3 HubVelocity,
         Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad);
-
-    private readonly record struct BodyResponse(Vector3 InverseMass, Vector3 WheelFirstMoment, ChassisInertia InverseInertia, ChassisInertia Inertia)
-    {
-        public (Vector3 Linear, Vector3 Angular) Solve(Vector3 force, Vector3 moment)
-        {
-            Vector3 uncoupled = force * InverseMass;
-            Vector3 angular = InverseInertia.Apply(moment - Vector3.Cross(WheelFirstMoment, Transverse(uncoupled)));
-            Vector3 linear = uncoupled - Transverse(Vector3.Cross(angular, WheelFirstMoment)) * InverseMass;
-            return (linear, angular);
-        }
-
-        private static Vector3 Transverse(Vector3 vector) => new(vector.X, vector.Y, 0f);
-    }
 
     private readonly float[] _radialRate = new float[4];
 
@@ -269,11 +256,11 @@ public sealed partial class VehicleSimulator
         _wheelAxialSpeeds[wheel] += guide.LengthSquared() * (float)changeRight;
     }
 
-    private BodyResponse BuildBodyResponse()
+    private BodyResponseData BuildBodyResponse()
     {
         float inverseSprungMass = 1f / _chassis.MassKg;
         if (!_specs.FrontUnsprungWheel.HasValue)
-            return new BodyResponse(new Vector3(inverseSprungMass), Vector3.Zero, _chassis.InverseInertia, _chassis.Inertia);
+            return new BodyResponseData(new Vector3(inverseSprungMass), Vector3.Zero, _chassis.InverseInertia, _chassis.Inertia);
 
         float inverseTotalMass = 1f / _specs.MassKg;
         Vector3 firstMoment = Vector3.Zero;
@@ -291,7 +278,7 @@ public sealed partial class VehicleSimulator
         AddTransverseInertia(ref diagonal, ref offDiagonal, firstMoment, -inverseTotalMass);
         ChassisInertia effectiveInertia = new(diagonal, offDiagonal);
         effectiveInertia.TryInvert(out ChassisInertia inverse);
-        return new BodyResponse(new Vector3(inverseTotalMass, inverseTotalMass, inverseSprungMass), firstMoment, inverse, effectiveInertia);
+        return new BodyResponseData(new Vector3(inverseTotalMass, inverseTotalMass, inverseSprungMass), firstMoment, inverse, effectiveInertia);
     }
 
     private static void AddTransverseInertia(ref Vector3 diagonal, ref Vector3 offDiagonal, Vector3 hub, float mass)

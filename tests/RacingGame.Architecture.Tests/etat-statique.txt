@@ -2,4 +2,6 @@
 RacingGame.Host.EngineSession.s_linkCounter;compteur incrémenté par Interlocked pour nommer de façon unique chaque tube de lien du processus ; n'influence aucun état de simulation
 RacingGame.Physics.Track.TrackWaterState._journalOnThisThread;champ [ThreadStatic] : journal des volumes de roue d'un banc de mesure, local au thread qui l'installe, vide hors de ce banc
 RacingGame.Physics.Track.TrackWaterState.JournalOnThisThread;accesseur public du champ [ThreadStatic] précédent, installé et retiré par le seul banc de mesure du thread appelant
+RacingGame.Physics.Track.TrackRubberState._journalOnThisThread;champ [ThreadStatic] : journal des écritures de gomme de la voiture que le thread appelant fait avancer (monde des IA du serveur), local au thread qui l'installe, vide hors de cette phase
+RacingGame.Physics.Track.TrackRubberState.JournalOnThisThread;accesseur public du champ [ThreadStatic] précédent, installé et retiré par le seul monde des voitures du serveur, sur le thread qui fait avancer la voiture
 RacingGame.Host.RenderSettingsFile.s_generation;compteur d'écritures de render-settings.json incrémenté par Interlocked : invalide les copies en cache des réglages de rendu du processus sans interroger le disque à chaque image ; n'influence aucun état de simulation
