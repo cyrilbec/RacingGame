@@ -34,11 +34,13 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : l'IA à freinage 100 % de la capacité mesurée décroche à Sebring (nœuds 545-546, 793 : pneus avant saturés au freinage). Correction : `brakeFraction` (`AiDriver`, `SpeedProfile.Compute/Fill`, `OptimalLapOptions.BrakeFraction`), valeur `SpeedProfile.RobustBrakeFraction` = 0,85 ; `OptimalLapSearch` et `LearnedLine.CreateDriver` doivent la passer. `CorridorOptions.KeepPinches` (mur des stands, nœud 1110) est optionnel ; défauts identiques au bit.
+- Prompt 01 : recherche Learning valide à Sebring seulement avec `BrakeFraction` 0,85 et `StartPace` 0,6 (ligne centrée, `KeepPinches` désactivé) : 149,834 s en 137 s (17 itérations). Sur 10 tours, modèle des adversaires 149,2 s, joueur 149,3 s ; 5 tours sur 10 sortent des limites côté adversaires, donc la validation à 1 % par essai reste nécessaire. S = 0,722.
+- Prompt 01 : repli 8,72 s (capacité 1,61 s + `LineOptimizer` 7,12 s) ; pluie 50 mm/h : 264,0 s sans perte. Rapport `docs/mesures/ia-rythme-sebring.md`, outils `--ai-rhythm-report` et `--ai-rhythm-diagnostic`, test `IaSebringTests` (palier reference).
 
 ## Prompts
 
-- [Prompt 01 — Mesure du rythme et relais sur le modèle des adversaires](prompt-01.md) — À faire
+- [Prompt 01 — Mesure du rythme et relais sur le modèle des adversaires](prompt-01.md) — Fait
 - [Prompt 02 — Format de ligne apprise, capacité commune et outil de génération](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Génération des 20 lignes apprises](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Scénarios du rythme et squelette du style](prompt-04.md) — À faire — dépend de 03
