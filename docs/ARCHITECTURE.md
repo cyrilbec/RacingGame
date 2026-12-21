@@ -277,6 +277,16 @@ Sans `NetworkConditions.None` (défaut), le solo passe par `InMemoryRaceLink` et
 - **Lissage** : `PresentationSmoother` lisse la pose (e^{-dt/0,1}) et le couple (rampe de 10 · 12 N·m/s). Le replay passe au format 8 avec une section Corrections.
 - **Contacts entre humains** : résolveur côté serveur, impulsions provisoires puis définitives après une fenêtre de 0,05 s, rollback de la voiture locale. Contact à 1 000 Hz : écarts de ΔV et d'impulsion de +3,7 % à +12,4 % en valeur absolue selon le cas, marge mince sur un choc arrière (voir le contrat du plan).
 
+## Multijoueur réseau (plan 139)
+
+- **Piste du serveur** : en mode réseau, le serveur a sa propre piste et fait foi ; chaque client publie ses journaux de piste (gomme, eau), filtrés par `TrackJournalReader.Inspect` (voiture = participant lié, bornes, valeurs finies). Le serveur relaie seulement les journaux bien formés de la voiture de la connexion ; les rejets sont comptés (`MalformedPayloads`, `Spoofed`).
+- **Charges utiles** : messages à charge utile dans une arène (`PayloadArena`, 65 536 octets par message) ; le classement voyage sérialisé (`StandingsTable.SerializedBytes` = 854). La bande passante reste dominée par les journaux de piste (à régler au plan 4).
+- **Pipeline** : `session.aiPipeline` fait tourner le monde des IA dans un thread à part, sur des files à un producteur et un consommateur sans verrou, avec une latence d'au moins 2 lots. Il est identique au bit près au mode synchrone de même latence. Sans adversaire, l'option est sans effet ; avec conditions réseau, elle reste sans effet.
+- **Poignée de main et jeton** : `RaceServer.UseSessionSecrets` exige une clé de partie ; une clé fausse est refusée et l'usurpation ignorée. Une reprise se fait par jeton (`Resumed`) ; le jeton est refusé après exclusion (`Excluded`).
+- **Robustesse** : un humain sans message accepté pendant 3 s est déclaré parti (`Left`), son adresse est délié et sa progression gardée ; une reconnexion par jeton reprend la voiture (`Ghosted` de 5 s, instantané de piste). L'arrivée en cours de course passe par `Join(late: true)`.
+- **Vraisemblance** : `Plausibility` (Race.Server) compte une violation par état d'humain ; avertissement au 3e en 10 s, exclusion au 10e. `RaceDirector.Verify`/`VoidLap` annulent un tour sans les trois tiers ou avec téléportation, pour les seuls participants vérifiés.
+- **Limites laissées au plan 4** : `EmitStep` choisi par le client contourne la vraisemblance ; excuse de contact sans preuve ; impulsions vers les IA non bornées ; `_step` non remis à 0 au `Reset`.
+
 ## Points d'extension
 
 - **Autre solveur** : implémenter `IVehicleSimulation` avec un constructeur qui reçoit `SimulationSetup`, puis `SessionCompositionRequest.SimulationFactory` (`RacingGame.Session`), transmise par `HostOptions.SimulationFactory` (interne à l'hôte, renseignée par une racine de composition ou un scénario headless) ; aucun client ne choisit le solveur. Déformation des pneus facultative (`HasTireDeformations` faux : pneus au repos). [Contrat](../src/RacingGame.Physics/Contracts/IVehicleSimulation.cs)
