@@ -1,0 +1,50 @@
+# Chantier « IA de course, plan 1 : rythme » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Elles suivent des lignes apprises sur le modèle des adversaires (20 couples livrés, repli calculé et mis en cache sinon), avec un niveau de 0 à 100 et des personnalités déterministes, y compris sous la pluie. Les IA locales, aujourd'hui immobiles, sont branchées ([cadrage](../etudes/cadrage-ia-course.md), [contexte](contexte.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 141-ia-rythme
+
+## Règles communes
+
+- Branche `feature/ia-course`, partie d'`origin/main` ; la revue compare à `origin/main`.
+- Sans adversaire, et pour tout `AiDriver` sans style ni `BindsWetGrip`, la sortie reste identique au bit près : `Determinisme`, `CourseConforme`, `HoteReference` et `AiOptimalReplay` passent sans régénération.
+- Aucune allocation, aucune entrée-sortie et aucun aléa partagé dans le pas. Les lignes se résolvent à la composition.
+- Les scénarios de `contrat-scenarios.md` et leurs seuils sont intouchables : un écart est un `Bloqué (échec : …)`.
+- Validation : à chaque prompt, ses tests avec `-Only`, puis `-Palier unit,architecture`. `reference` complet et bancs à la finalisation.
+
+## Critère de sortie et essai en jeu
+
+- Scénarios S1 à S10, U1 à U4 et lignes apprises : voir `contrat-scenarios.md`. Banc sans `AVERT` avec 31 IA.
+- **Essai en jeu, rythme**, à Sebring en Porsche 992 GT3 Cup, sur le sec, avec 1 IA :
+  - au niveau 100, l'IA tourne nettement plus vite qu'aujourd'hui et près des meilleurs tours de l'utilisateur ;
+  - aux niveaux 80 et 50, elle est plus lente, dans l'ordre.
+- **Essai en jeu, variété et pluie** : 8 IA au niveau 80, sur le sec puis sous la pluie.
+  - Les IA roulent, ne forment pas un train identique et ralentissent sous la pluie.
+  - Les contacts entre IA sont attendus : la perception arrive au plan 2.
+
+## Contrats figés
+
+- [contrat-ligne.md](contrat-ligne.md) : modèle des adversaires et relais, format `LearnedLine`, capacité commune, outil `--ai-lines`, résolution et repli.
+- [contrat-pilotes.md](contrat-pilotes.md) : `AiRandom`, `DriverPersonality`, `AiLevel`, `DriverStyle` dans `AiDriver`, `AiRoster`, pluie, options.
+- [contrat-scenarios.md](contrat-scenarios.md) : scénarios S1 à S10 et U1 à U4, avec leurs seuils.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure du rythme et relais sur le modèle des adversaires](prompt-01.md) — À faire
+- [Prompt 02 — Format de ligne apprise, capacité commune et outil de génération](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Génération des 20 lignes apprises](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Scénarios du rythme et squelette du style](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Style branché dans `AiDriver` : niveau, régularité, erreurs](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Résolution des lignes, grille d'IA, IA branchées dans le jeu et le serveur dédié](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 07 — Pluie : eau liée aux pilotes des adversaires](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Options : niveau des IA dans le launcher et le serveur dédié](prompt-08.md) — À faire — dépend de 06
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 07, 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
