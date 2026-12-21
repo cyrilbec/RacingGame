@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Numerics;
 using RacingGame.AI;
@@ -11,6 +12,8 @@ using RacingGame.Race.Server;
 using RacingGame.Race.Udp;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
+using RacingGame.Session.Race;
+using RacingGame.Session.Replay;
 
 namespace RacingGame.Harness;
 
@@ -30,9 +33,10 @@ public enum RigTransport { Simulated = 0, Udp = 1 }
 /// <param name="HumanPace">Allure (part de la vitesse limite) du pilote par défaut de l'humain d'indice donné ; défaut : celle des adversaires.</param>
 /// <param name="Rubber">Le circuit a une grille de gomme (refusé sinon), au niveau 0 au départ : toute la gomme relevée a été déposée par les voitures.</param>
 /// <param name="Transport">Réseau simulé (défaut) ou UDP sur 127.0.0.1 : en UDP, le temps simulé est cadencé sur l'horloge murale (<see cref="NetworkRig.PaceSpeed"/>).</param>
+/// <param name="VerifyLaps">Vérification des tours (plan 140, prompt 07) : le serveur re-simule le replay de chaque client, qui l'envoie après son arrivée ; exige des tours (<paramref name="RaceLaps"/>).</param>
 public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
     double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false, int RaceLaps = 0,
-    bool Wet = false, bool Rubber = false, Func<int, float>? HumanPace = null, RigTransport Transport = RigTransport.Simulated);
+    bool Wet = false, bool Rubber = false, Func<int, float>? HumanPace = null, RigTransport Transport = RigTransport.Simulated, bool VerifyLaps = false);
 
 /// <summary>
 /// Banc d'une course en réseau simulé (contrat-transport.md, section 4) : un serveur autonome et des humains en mode distant, chacun sur son
@@ -43,6 +47,9 @@ public sealed class NetworkRig : IDisposable
 {
     /// <summary>Les octets alloués ne sont comptés qu'après ce temps vrai.</summary>
     public const double WarmUpSeconds = 5;
+
+    /// <summary>Secondes de course dont l'enregistrement du replay a ses blocs d'avance (avec <see cref="NetworkRigSetup.VerifyLaps"/>).</summary>
+    public const int ReplaySeconds = 400;
     private const float OpponentPace = .8f;
 
     /// <summary>Millisecondes d'attente au plus de la connexion d'un client UDP.</summary>
@@ -135,6 +142,15 @@ public sealed class NetworkRig : IDisposable
         _server = new RaceServer(serverLink, LocalRaceComposer.ComposeAi(context, director), director);
         if (track is not null) _server.UseTrack(track);
         _server.UseSessionSecrets(new SeededSessionSecrets(setup.Conditions.Seed ^ 0x5EC7E75UL));
+        string vehicleSha = ReplayHash.OfFile(HarnessLoader.VehicleManifest(Path.Combine(root, "content", "vehicles"), setup.VehicleId));
+        string stageId = setup.StageId ?? "flat", stageSha = "";
+        if (setup.StageId is not null and not "oval" && File.Exists(Path.Combine(root, "content", "stages", setup.StageId, "stage.json")))
+            stageSha = ReplayHash.OfFile(Path.Combine(root, "content", "stages", setup.StageId, "stage.json"));
+        if (setup.VerifyLaps)
+        {
+            if (setup.RaceLaps < 1) throw new ArgumentException("La vérification des tours demande une course à tours.", nameof(setup));
+            _server.UseVerification(new LapVerificationContent(stage, stageId, stageSha, Path.Combine(root, "content", "vehicles"), rubberLevel));
+        }
         Server = new RigParticipant(serverClock, serverLink) { Udp = _host };
 
         _makeClient = (h, drift, driver, token) =>
@@ -144,15 +160,35 @@ public sealed class NetworkRig : IDisposable
             // Le client est une adresse de connexion ; son participant lui est attribué par la poignée de main.
             IRaceConnection transport = NewTransport(clock, id);
             RemoteRaceClient remote = new(transport, id, _server.SessionKey, token);
+            IDriverCommandSource pilot = driver ?? setup.HumanDriver?.Invoke(h) ?? (setup.HumanPace is { } pace ? NewDriver(pace(h)) : NewDriver());
+            ReplayRecorder? recorder = null;
+            if (setup.VerifyLaps)
+            {
+                // Le client enregistre ses commandes (blocs fournis d'avance, comme l'hôte) et, avec elles, les autres voitures et la piste.
+                recorder = new ReplayRecorder(pilot, growOnDemand: false);
+                int blocks = ReplaySeconds * setup.Hz / ReplayRecorder.BlockLength + 4;
+                recorder.ReserveCap = blocks;
+                recorder.Replenish(blocks);
+                pilot = recorder;
+            }
             RigConnection link = new(remote) { Rig = this };
             link.Clear();
             ClockedConnection clocked = new(link, new ClockSync(setup.Hz));
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
-                DriverOverride: driver ?? setup.HumanDriver?.Invoke(h) ?? (setup.HumanPace is { } pace ? NewDriver(pace(h)) : NewDriver()),
+                DriverOverride: pilot,
                 RubberLevel: rubberLevel,
                 Race: _ => new RaceAttachment(clocked, null, null, setup.ComposeNetwork),
                 Network: setup.ComposeNetwork ? setup.Conditions : default));
-            return new RigClient(clock, link, clocked, id, composed.Session, drift) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote, Transport = transport };
+            HybridReplayRecorder? hybrid = null;
+            if (recorder is not null)
+            {
+                hybrid = new HybridReplayRecorder();
+                hybrid.Prefill(setup.Hz, 1 + setup.AiCount + setup.HumanCount, ReplaySeconds);
+                composed.Session.HybridRecorder = hybrid;
+                ReplayHeader header = NetworkReplay.Header(setup.VehicleId, stageId, vehicleSha, stageSha, setup.Hz, specs, stage);
+                composed.Session.ConfigureReplayUpload(new ReplayUpload(recorder, hybrid, header, setup.VehicleId, vehicleSha));
+            }
+            return new RigClient(clock, link, clocked, id, composed.Session, drift) { Solver = composed.Solver, Rubber = composed.Rubber, Water = composed.Water, Remote = remote, Transport = transport, Recorder = recorder, Hybrid = hybrid };
         };
         _poseAtRelative = relative =>
         {
@@ -332,7 +368,24 @@ public sealed class NetworkRig : IDisposable
             {
                 Server.Clock.NowMicros = micros;
                 long before = GC.GetAllocatedBytesForCurrentThread();
+                long started = Stopwatch.GetTimestamp();
                 _server.AdvanceStep(++Server.Steps);
+                long elapsedMicros = (Stopwatch.GetTimestamp() - started) * 1_000_000 / Stopwatch.Frequency;
+                Server.MaxStepMicros = Math.Max(Server.MaxStepMicros, elapsedMicros);
+                if (LapVerifier.Active == 0 && measured)
+                {
+                    Server.StepsOutsideVerification++;
+                    if (elapsedMicros > _period) Server.StepsOverPeriodOutsideVerification++;
+                }
+                if (LapVerifier.Active > 0)
+                {
+                    Server.StepsDuringVerification++;
+                    if (elapsedMicros > _period)
+                    {
+                        Server.StepsOverPeriodDuringVerification++;
+                        if (Server.SlowSteps.Count < 64) Server.SlowSteps.Add((Server.Steps, elapsedMicros));
+                    }
+                }
                 if (measured) Server.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
                 foreach (UdpRaceClient retired in _retired) retired.Drain(Server.Steps, null!);
                 _serverNext = (Server.Steps + 1) * _period;
@@ -342,7 +395,13 @@ public sealed class NetworkRig : IDisposable
                 who.Clock.NowMicros = micros;
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 PublishedStep step = who.Session.Advance();
-                if (measured) who.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
+                // Le pas qui écrit le replay alloue : il est exclu du relevé.
+                if (measured && who.Session.ReplayUpload?.WriteStep != step.Tick) who.AllocatedBytes += GC.GetAllocatedBytesForCurrentThread() - before;
+                if (who.Hybrid is not null && who.Steps % 100 == 0)
+                {
+                    who.Hybrid.Replenish();
+                    who.Recorder!.Replenish();
+                }
                 who.Steps++;
                 who.RemoteCars = step.OpponentCount;
                 if (step.Race.Active && step.Race.Step != who.Race.Step) who.StandingsSeen++;

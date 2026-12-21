@@ -225,9 +225,13 @@ public sealed class RemoteCarSet : IRaceMessageSink
     /// <summary>True while the car of the slot has no contact at <paramref name="step"/>.</summary>
     public bool IsGhosted(int slot, long step) => (uint)slot < (uint)_ghostUntil.Length && step < _ghostUntil[slot];
 
+    /// <summary>True once the server announced the arrival of the local car (<see cref="RaceEventKind.Finished"/>): the client then sends its replay.</summary>
+    public bool LocalFinished { get; internal set; }
+
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);
+        if (message.Kind == RaceEventKind.Finished && message.Subject == _local) LocalFinished = true;
         if (message.Kind == RaceEventKind.Ghosted)
         {
             if (SlotOf(message.Subject) is var ghost and >= 0) _ghostUntil[ghost] = Math.Max(_ghostUntil[ghost], message.Value);

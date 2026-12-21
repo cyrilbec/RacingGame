@@ -41,3 +41,5 @@ RacingGame.Race.Server;RacingGame.Race.Server.RandomSessionSecrets;production : 
 RacingGame.Race.Dedicated;RacingGame.Race.Dedicated.DedicatedLoop;production : le serveur dédié suit l'horloge murale et dort 1 ms quand il est en avance
 RacingGame.Race.Udp;RacingGame.Race.Udp.UdpPump;sockets et horloge murale : transport réseau
 RacingGame.Host;RacingGame.Host.Multiplayer.HostKeys;production : clé de partie de l'hôte
+RacingGame.Race.Server;RacingGame.Race.Server.LapVerifier;production : durée de la re-simulation d'un replay relevée sur l'horloge murale (thread de fond)
+RacingGame.Harness;RacingGame.Harness.NetworkRig;banc : durée murale du pas du serveur, relevée pendant la vérification des tours (thread de fond)

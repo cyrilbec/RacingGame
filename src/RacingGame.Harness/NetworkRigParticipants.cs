@@ -14,6 +14,15 @@ public class RigParticipant(ManualClock clock, IRaceConnection connection)
     public ManualClock Clock { get; } = clock;
     public IRaceConnection Connection { get; } = connection;
     public long Steps { get; internal set; }
+    /// <summary>Plus long pas mesuré, en µs d'horloge murale (serveur seulement), et pas faits pendant qu'une vérification de tour tourne : leur nombre, et ceux qui ont dépassé la période.</summary>
+    public long MaxStepMicros { get; internal set; }
+    public long StepsDuringVerification { get; internal set; }
+    /// <summary>Pas du serveur au-delà de leur période hors vérification (après la mise en température) : le bruit de la machine, pour comparer.</summary>
+    public long StepsOverPeriodOutsideVerification { get; internal set; }
+    public long StepsOutsideVerification { get; internal set; }
+    public long StepsOverPeriodDuringVerification { get; internal set; }
+    /// <summary>Les premiers pas du serveur au-delà de leur période pendant une vérification : pas et durée en µs (diagnostic).</summary>
+    public List<(long Step, long Micros)> SlowSteps { get; } = [];
     /// <summary>Octets alloués par les pas faits après <see cref="NetworkRig.WarmUpSeconds"/> de temps vrai.</summary>
     public long AllocatedBytes { get; internal set; }
     public long Dropped => Connection.Dropped;
@@ -29,6 +38,9 @@ public sealed class RigClient(ManualClock clock, RigConnection connection, Clock
     : RigParticipant(clock, clocked)
 {
     public ParticipantId Id { get; } = id;
+    /// <summary>Enregistreurs du replay envoyé au serveur après l'arrivée ; null sans <see cref="NetworkRigSetup.VerifyLaps"/>.</summary>
+    internal RacingGame.Session.Replay.ReplayRecorder? Recorder { get; init; }
+    internal RacingGame.Session.Replay.HybridReplayRecorder? Hybrid { get; init; }
     public PhysicsSession Session { get; } = session;
     /// <summary>Solveur du joueur de ce client.</summary>
     public IVehicleSimulation? Solver { get; internal init; }
@@ -130,7 +142,14 @@ public sealed class RigConnection(IRaceConnection inner) : IRaceConnection, IRac
     public void OnCarDescription(in CarDescriptionMessage message) => _sink!.OnCarDescription(in message);
     public void OnContact(in ContactMessage message) => _sink!.OnContact(in message);
     public void OnTrackEffects(in TrackEffectsMessage message) => _sink!.OnTrackEffects(in message);
-    public void OnRaceEvent(in RaceEventMessage message) => _sink!.OnRaceEvent(in message);
+    /// <summary>Verdicts de la vérification des tours reçus (<see cref="RaceEventKind.LapVerified"/> et suivants), dans l'ordre d'arrivée.</summary>
+    public List<(RaceEventKind Kind, ParticipantId Subject, int Value)> LapEvents { get; } = [];
+
+    public void OnRaceEvent(in RaceEventMessage message)
+    {
+        if (message.Kind >= RaceEventKind.LapVerified) LapEvents.Add((message.Kind, message.Subject, message.Value));
+        _sink!.OnRaceEvent(in message);
+    }
     public void OnStandings(in StandingsMessage message) => _sink!.OnStandings(in message);
     public void OnClock(in ClockMessage message) => _sink!.OnClock(in message);
     public void OnPayload(in PayloadMessage message, ReadOnlySpan<byte> payload)

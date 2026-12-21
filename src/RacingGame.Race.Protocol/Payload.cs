@@ -3,7 +3,14 @@ using System.Buffers.Binary;
 namespace RacingGame.Race.Protocol;
 
 /// <summary>Nature d'une charge utile (contrat-piste.md, section 1).</summary>
-public enum PayloadKind : byte { TrackJournals = 1, TrackCells = 2, Standings = 3, JoinRequest = 4, JoinAccepted = 5, JoinRefused = 6 }
+public enum PayloadKind : byte
+{
+    TrackJournals = 1, TrackCells = 2, Standings = 3, JoinRequest = 4, JoinAccepted = 5, JoinRefused = 6,
+    /// <summary>Morceau du replay du client, envoyé après son arrivée (contrat-verification.md, section 1) : <c>int Offset</c>, <c>int Total</c>, puis les octets.</summary>
+    ReplayChunk = 7,
+    /// <summary>Fin du replay : le SHA-256 (32 octets) du fichier ; <c>Step</c> = nombre de pas du replay, en pas du client (décalé par l'horloge de la connexion).</summary>
+    ReplayDone = 8,
+}
 
 /// <summary>Message dont le contenu voyage en octets (petit-boutiste) : le transport les copie à l'envoi dans son arène et les rend au receveur en vue.</summary>
 public readonly record struct PayloadMessage(MessageHeader Header, PayloadKind Kind, long Step, int Length) : IRaceMessage

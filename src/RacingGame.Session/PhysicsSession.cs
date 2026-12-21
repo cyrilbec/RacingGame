@@ -254,6 +254,7 @@ public sealed partial class PhysicsSession(
             rubber.Reset(AttemptRubber);
         }
         commands.Reset();
+        ResetReplayUpload(in spawn);
         Array.Clear(_tireCompression);
         Array.Clear(_tirePeak);
         _mobileWorld?.Reset();
@@ -399,6 +400,7 @@ public sealed partial class PhysicsSession(
             {
                 StartGhostWindow(nextTick);
                 PostPlayerState(connection, nextTick, in command);
+                if (_upload is not null) StepReplayUpload(connection, nextTick);
             }
             _localServer?.AdvanceStep(nextTick);
         }

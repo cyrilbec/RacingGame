@@ -167,6 +167,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         ai?.Advance(step);
         ObserveCars();
         Director.OnStep(Connection, step);
+        StepVerification();
         ai?.PostStates(Connection, step);
         FlushTrackEffects(step);
         int cells = _track?.Sweep(Connection, step) ?? 0;
@@ -218,6 +219,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         _track?.Reset();
         ResetEffects();
         Director.Reset();
+        ResetVerification();
         LastPlayerStep = -1;
         // Everything is emitted so as to be delivered at step 0: the session reads the cars at their spawn when its Reset returns.
         long step = -Connection.LatencySteps;
@@ -289,6 +291,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         _seen[id] = true;
         _state[id] = message;
         _hasState[id] = true;
+        KeepState(id, in message);
         if (_introduced[id])
             Connection.Post(message with { Header = new MessageHeader(from, ParticipantId.Broadcast, message.Header.EmitStep, 0, 0) });
     }
@@ -337,6 +340,11 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
     {
         if (message.Kind == PayloadKind.JoinRequest) { OnJoinRequest(message.Header.From, payload); return; }
         if (!Accept(message.Header.From, null, out ParticipantId from)) return;
+        if (message.Kind is PayloadKind.ReplayChunk or PayloadKind.ReplayDone)
+        {
+            if (IsHuman(from)) OnReplayPayload(in message, payload, from);
+            return;
+        }
         if (_track is not { } track || !_acceptContacts || message.Kind != PayloadKind.TrackJournals || !IsHuman(from)) return;
         // Only the journals of the car of the connection are applied and relayed: another car's blocks (an AI's, another human's) or a malformed message are dropped.
         switch (TrackJournalReader.Inspect(payload, from.Value))
@@ -362,5 +370,9 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         if (Accept(message.Header.From, null, out _) && message.Kind == ClockKind.Ping) Connection.Post(ClockSync.Reply(in message, _step));
     }
 
-    public void Dispose() => ai?.Dispose();
+    public void Dispose()
+    {
+        DisposeVerification();
+        ai?.Dispose();
+    }
 }

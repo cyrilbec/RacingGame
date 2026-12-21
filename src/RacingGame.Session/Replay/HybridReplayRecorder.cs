@@ -259,6 +259,28 @@ public sealed class HybridReplayRecorder
         _headerIndex = -1;
     }
 
+    /// <summary>
+    /// Closes the attempt in progress where it stands and takes it: a client that arrived writes its replay at that step without a reset. The recorder starts a new, empty
+    /// attempt under the same number; null if nothing was recorded or the completed queue is full.
+    /// </summary>
+    public HybridAttempt? Seal()
+    {
+        if (DrainCompleted(null) is { } stale) Return(stale);
+        Reset(_attempt);
+        return DrainCompleted(null);
+    }
+
+    // Takes every finished attempt, gives back all but the newest and returns it.
+    private HybridAttempt? DrainCompleted(HybridAttempt? latest)
+    {
+        while (TryTakeCompleted(out HybridAttempt? attempt))
+        {
+            if (latest is not null) Return(latest);
+            latest = attempt;
+        }
+        return latest;
+    }
+
     /// <summary>Main thread: takes the oldest finished attempt, if any.</summary>
     public bool TryTakeCompleted(out HybridAttempt? attempt)
     {

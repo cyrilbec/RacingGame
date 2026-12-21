@@ -36,6 +36,12 @@ public enum RaceEventKind
     ContactApplied = 13,
     /// <summary>Voiture arrivée en cours de course : aucune paire avec elle n'est résolue jusqu'au pas <c>Value</c> (en pas du serveur ; pas locaux pour la session).</summary>
     Ghosted = 14,
+    /// <summary>Tour vérifié par re-simulation du replay du participant (<c>Subject</c>) ; <c>Value</c> = numéro du tour.</summary>
+    LapVerified = 15,
+    /// <summary>Tour annulé : le replay ne redonne pas les états reçus ; <c>Value</c> = numéro du tour.</summary>
+    LapVoided = 16,
+    /// <summary>Tours non vérifiés : <c>Value</c> = 0 replay absent, 1 trop gros, 2 refusé, SHA-256 faux ou illisible.</summary>
+    LapsUnverified = 17,
 }
 
 /// <summary>Phase de la course vue du directeur.</summary>

@@ -206,6 +206,7 @@ public sealed partial class RaceServer
         _boundTo[address.Value] = (short)id;
         JoinsAccepted++;
         _lastHeard[id] = _step;
+        PrepareTrace(id);
         _plausibility?.Restart(id, _step);
         if (resumed) Resume(id);
         // The connection signs what it sends to this address from now on (the acceptance itself is not signed).
