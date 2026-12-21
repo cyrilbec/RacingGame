@@ -39,12 +39,13 @@ Objectif : des IA rapides et variées dans le jeu et sur le serveur dédié. Ell
 - Prompt 01 : repli 8,72 s (capacité 1,61 s + `LineOptimizer` 7,12 s) ; pluie 50 mm/h : 264,0 s sans perte. Rapport `docs/mesures/ia-rythme-sebring.md`, outils `--ai-rhythm-report` et `--ai-rhythm-diagnostic`, test `IaSebringTests` (palier reference).
 - Prompt 02 : le cœur de `--ai-lines` est `RacingGame.Harness.AiLineGenerator.Generate(...)` (public, sans E/S, rend `Outcome(Line, Reason, Search)`) ; `DevTools.AiLinesTool` ne fait que les E/S (graphe RG0001). `DriverCapabilityProbe.Measure(in specs)` est public dans `Race.Server` ; `LearnedLineFile.Serialize` donne le texte exact de `Save`.
 - Prompt 02 : Sebring (Cup) : 2 itérations ne donnent aucun fichier, 6 donnent 171,2 s en 139 s, 17 donnent 149,834 s en 214 s (validation min 151,127 s, marge 2,0 %). Prévoir au moins 17 itérations par couple.
+- Prompt 03 : 10 couples sur 20 ont une ligne apprise (30 itérations, 2 591 s) ; Sebring Cup 149,834 s (validation min 151,127 s, rythme 0,588, marge 2,0 %). Sans fichier, donc repli à l'exécution : Imola (pas de `stage.json`, 4 couples), Daytona sauf GT3 R, Sebring IndyCar (aucun tour valide), Road Atlanta Mercedes et Cup (validation hors limites). Détail : `docs/mesures/ia-lignes.md` ; test `LignesApprisesTests`.
 
 ## Prompts
 
 - [Prompt 01 — Mesure du rythme et relais sur le modèle des adversaires](prompt-01.md) — Fait
 - [Prompt 02 — Format de ligne apprise, capacité commune et outil de génération](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Génération des 20 lignes apprises](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Génération des 20 lignes apprises](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Scénarios du rythme et squelette du style](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Style branché dans `AiDriver` : niveau, régularité, erreurs](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Résolution des lignes, grille d'IA, IA branchées dans le jeu et le serveur dédié](prompt-06.md) — À faire — dépend de 05 — essai en jeu
