@@ -63,6 +63,8 @@ public sealed class AiDriver : IDriverCommandSource
     /// <summary>Time constant of the filter on the yaw-rate error that feeds the steering damping, in seconds.</summary>
     public float YawDampingFilterSeconds { get; init; } = .04f;
     public float Pace { get; }
+    /// <summary>Style du pilote (niveau, régularité, erreurs) ; null : le pilote reste identique au bit près. Pas encore utilisé (prompt 05).</summary>
+    public DriverStyle? Style { get; init; }
     /// <summary>Share of the measured braking capability the speed profile asks for (one: the full capability).</summary>
     public float BrakeFraction => _brakeFraction;
     /// <summary>Coefficient per node applied to the cornering limit of the profile; null when none was given.</summary>
