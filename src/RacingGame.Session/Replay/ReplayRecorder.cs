@@ -127,10 +127,19 @@ public sealed class ReplayRecorder : IDriverCommandSource
     public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
     {
         DriverInputs command = _inner.GetCommand(in step, in observation);
+        Record(in step, command);
+        return command;
+    }
+
+    /// <summary>Enregistre une commande imposée par la session (voiture retenue à l'arrivée en cours de course) : le pilote n'est pas interrogé, le replay la rejoue telle quelle.</summary>
+    public void RecordImposed(in DriverStep step, DriverInputs command) => Record(in step, command);
+
+    private void Record(in DriverStep step, DriverInputs command)
+    {
         long index = step.StepNumber - 1;
         if (index < 0 || index > _count)
         {
-            if (_truncated && index > _count) return command;
+            if (_truncated && index > _count) return;
             throw new InvalidOperationException(
                 $"Le pas {step.StepNumber} ne suit pas les {_count} commandes enregistrées : l'enregistrement doit commencer au pas 1 après un Reset.");
         }
@@ -148,12 +157,11 @@ public sealed class ReplayRecorder : IDriverCommandSource
                 _truncated = true;
                 Interlocked.Increment(ref _truncatedAttempts);
             }
-            return command;
+            return;
         }
         _attempt = step.Attempt;
         _blocks[block][_count % BlockLength] = command;
         _count++;
-        return command;
     }
 
     private bool TryAddBlock()

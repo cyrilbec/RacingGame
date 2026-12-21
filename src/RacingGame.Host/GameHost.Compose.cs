@@ -4,6 +4,8 @@ using System.Numerics;
 using RacingGame.AI;
 using RacingGame.Audio;
 using RacingGame.Frontend;
+using RacingGame.Frontend.Content;
+using RacingGame.Session.Replay;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
@@ -81,7 +83,7 @@ public sealed partial class GameHost
         };
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
-            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null && !joining, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
+            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
             OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null && !joining ? _options.RaceLaps : 0,
             Network: multiplayer != MultiplayerMode.None ? NetworkConditions.Live : _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
             AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline));
@@ -202,7 +204,22 @@ public sealed partial class GameHost
         System.Net.IPAddress bind = _options.HostBindAddress is { Length: > 0 } address ? System.Net.IPAddress.Parse(address) : System.Net.IPAddress.Any;
         // Le contenu doit être sur disque pour que le serveur vérifie le véhicule des arrivants.
         string? vehicles = _options.Content.TryGetDiskPath($"{_vehicleDirectory}/vehicle.json", out string manifest) ? Path.GetDirectoryName(Path.GetDirectoryName(manifest)) : null;
-        return NetworkSessions.Host(context, bind, _options.HostPort, key, NetworkFingerprints(), vehicles);
+        NetworkAttachment hosted = NetworkSessions.Host(context, bind, _options.HostPort, key, NetworkFingerprints(), vehicles);
+        // Le serveur de l'hébergement vérifie les tours des humains distants, sur un circuit ouvert pour la vérification seule (contrat-verification.md, section 2).
+        if (vehicles is not null && hosted.Attachment.LocalServer is HostedLocalServer { Inner: { } server })
+        {
+            IContentStore store = _store;
+            string stageId = _stageId;
+            SimulationSettings simulation = SimulationSettings.Load(_options.Content.UserDataDirectory);
+            ReplayConditions conditions = _conditions;
+            StageSetup OpenStage()
+            {
+                StageSetup opened = StageCatalog.ReadPackage(store, stageId).Load(file => StageCatalog.Open(store, stageId, file), simulation.TracksidePhysics, simulation.TireBarriers);
+                return conditions.IsDefault ? opened : opened.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound, conditions.TireBlanketC);
+            }
+            server.UseVerification(new LapVerificationContent(OpenStage, stageId, _stageSha ??= Fingerprint($"stages/{stageId}/stage.json"), vehicles, _options.RubberLevel));
+        }
+        return hosted;
     }
 
     private NetworkAttachment JoinNetworkSession(RaceCompositionContext context)

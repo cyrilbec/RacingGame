@@ -51,11 +51,21 @@ public sealed partial class GameHost
         recorder.ReserveCap = blocks;
         recorder.Replenish(blocks);
         // Course contre d'autres voitures : états, contacts du joueur et effets de piste sont enregistrés avec les commandes (format 7).
-        if (_opponentVehicles.Count > 0)
+        // En réseau, l'enregistreur compte les participants de la course (inconnus de celui qui rejoint : le maximum) et le replay part au serveur après l'arrivée.
+        bool network = _network is not null;
+        if (_opponentVehicles.Count > 0 || network)
         {
             _hybrid = new HybridReplayRecorder();
-            _hybrid.Prefill(composed.Session.Rate.FrequencyHz, 1 + _opponentVehicles.Count, PrefilledSeconds);
+            _hybrid.Prefill(composed.Session.Rate.FrequencyHz, network ? RacingGame.Race.Protocol.ParticipantId.MaxParticipants : 1 + _opponentVehicles.Count, PrefilledSeconds);
             composed.Session.HybridRecorder = _hybrid;
+        }
+        if (network && _hybrid is { } hybrid)
+        {
+            _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json");
+            _stageSha ??= Fingerprint($"stages/{_stageId}/stage.json");
+            string livery = Info.Vehicle.Visual.LiveryId ?? "";
+            ReplayHeader header = RacingGame.Session.Replay.NetworkReplay.Header(_vehicleId, _stageId, _vehicleSha, _stageSha, composed.Session.Rate.FrequencyHz, _specs, _stage, _recordedDamage, livery);
+            composed.Session.ConfigureReplayUpload(new RacingGame.Session.Race.ReplayUpload(recorder, hybrid, header, _vehicleId, _vehicleSha, livery));
         }
     }
 
@@ -73,6 +83,13 @@ public sealed partial class GameHost
         while (recorder.TryTakeCompleted(out RecordedAttempt attempt))
         {
             HybridAttempt? hybridAttempt = TakeHybridAttempt(attempt.Attempt);
+            // En réseau, le replay part au serveur : aucun fichier local.
+            if (_network is not null)
+            {
+                if (hybridAttempt is not null) _hybrid!.Return(hybridAttempt);
+                recorder.Return(in attempt);
+                continue;
+            }
             if (attempt.Attempt == _finishedAttempt || attempt.Count >= MinimumRecordedSeconds * composed.Session.Rate.FrequencyHz)
                 StartWrite(recorder, attempt, hybridAttempt);
             else

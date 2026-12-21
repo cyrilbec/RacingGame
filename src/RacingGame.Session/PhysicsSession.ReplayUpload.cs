@@ -24,6 +24,13 @@ public sealed partial class PhysicsSession
         if (_connection is null) throw new InvalidOperationException("L'envoi du replay demande ConfigureRace.");
     }
 
+    // Retenue de la voiture qui attend la piste : le replay envoyé commence au pas 1, la retenue y figure comme une commande.
+    private DriverInputs HeldCommand(in DriverStep step)
+    {
+        _upload?.Commands.RecordImposed(in step, HoldCommand);
+        return HoldCommand;
+    }
+
     private void ResetReplayUpload(in VehicleSpawn spawn)
     {
         _attemptSpawn = spawn;
