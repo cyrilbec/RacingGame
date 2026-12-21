@@ -27,6 +27,7 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
             return new AiDriver(in specs, line.LineOn(stage, in specs), line.Capability, line.Pace, line.SpeedScale, brakeFraction: SpeedProfile.RobustBrakeFraction)
             {
                 Style = new DriverStyle(DriverPersonality.Draw(seed, index), level, seed, index),
+                BindsWetGrip = true,
             };
         };
     }
