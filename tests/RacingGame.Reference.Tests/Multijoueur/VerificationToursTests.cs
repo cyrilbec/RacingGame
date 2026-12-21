@@ -6,6 +6,7 @@ using Xunit;
 namespace RacingGame.Reference.Tests.Multijoueur;
 
 /// <summary>Plan 140, prompt 07 (contrat-verification.md, sections 1 à 3) : vérification des tours par re-simulation du replay hybride, ovale, 2 humains, 2 IA, 3 tours, conditions de référence.</summary>
+[Collection("Horloge")]
 public sealed class VerificationToursTests(ITestOutputHelper output)
 {
     private static readonly Lazy<VerificationToursScenarios.Result> Run = new(VerificationToursScenarios.Run);
