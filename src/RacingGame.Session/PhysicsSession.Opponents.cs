@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Contracts;
 using RacingGame.Race.Protocol;
 using RacingGame.Session.Race;
 
@@ -66,6 +67,15 @@ public sealed partial class PhysicsSession
     private void ResetCars(long attempt)
     {
         if (_hybridReplay is not null) { ResetHybridReplayCars(); return; }
+        if (_localServer is null && _connection is { } remoteConnection)
+        {
+            // Remote server: the car introduces itself, then reads what the server already published.
+            _raceStatus?.Reset();
+            CarDescription own = solver is RacingGame.Physics.VehicleSimulator simulator ? simulator.Describe() : default;
+            remoteConnection.Post(new CarDescriptionMessage(new MessageHeader(remoteConnection.Local, ParticipantId.Server, 0, 0, 0), remoteConnection.Local, own));
+            remoteConnection.Drain(0, _remote!);
+            return;
+        }
         if (_localServer is not ILocalCarServer server) { _world.Reset(attempt); return; }
         DiscardInFlight();
         _raceStatus?.Reset();
@@ -95,6 +105,7 @@ public sealed partial class PhysicsSession
     public void Dispose()
     {
         _world.Dispose();
+        _rollback?.Dispose();
         (_localServer as IDisposable)?.Dispose();
     }
 }

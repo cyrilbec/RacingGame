@@ -23,6 +23,8 @@ internal static partial class HybridReplayCodec
         // The wake of the player is the fifth section, present when one of the four others is: a solo race keeps the four empty sections only (the
         // payload of a solo v7 is that of a v6 plus four zero bytes).
         if (data is not null && sections.Any(section => section is { Length: > 0 })) Section(w, WriteWakes(data));
+        // Format 8: the rollback switches of the player, always present (a race without any writes a single zero byte).
+        Section(w, data is null ? null : WriteCorrections(data));
     }
 
     private static void Section(BinaryWriter w, byte[]? bytes)
@@ -197,13 +199,13 @@ internal static partial class HybridReplayCodec
     // ---- Reading ----
 
     public static HybridReplayData? Read(ReadOnlySpan<byte> participantsBytes, ReadOnlySpan<byte> statesBytes, ReadOnlySpan<byte> contactsBytes, ReadOnlySpan<byte> effectsBytes,
-        ReadOnlySpan<byte> wakesBytes, int hz)
+        ReadOnlySpan<byte> wakesBytes, ReadOnlySpan<byte> correctionsBytes, int hz)
     {
-        if (participantsBytes.IsEmpty && statesBytes.IsEmpty && contactsBytes.IsEmpty && effectsBytes.IsEmpty && wakesBytes.IsEmpty) return null;
+        if (participantsBytes.IsEmpty && statesBytes.IsEmpty && contactsBytes.IsEmpty && effectsBytes.IsEmpty && wakesBytes.IsEmpty && correctionsBytes.IsEmpty) return null;
         List<HybridParticipant> participants = ReadParticipants(participantsBytes);
         int interval = 1;
         HybridStateSample[] states = ReadStates(statesBytes, ref interval, hz);
-        return new HybridReplayData(interval, participants, states, ReadContacts(contactsBytes), ReadEffects(effectsBytes), ReadWakes(wakesBytes));
+        return new HybridReplayData(interval, participants, states, ReadContacts(contactsBytes), ReadEffects(effectsBytes), ReadWakes(wakesBytes), ReadCorrections(correctionsBytes));
     }
 
     private static List<HybridParticipant> ReadParticipants(ReadOnlySpan<byte> bytes)

@@ -106,12 +106,12 @@ public sealed class RaceDirector
 
     public bool Started => _started;
 
-    /// <summary>Registers a participant and announces it, emitted at <paramref name="step"/>.</summary>
-    public void Join(IRaceConnection server, ParticipantId id, long step)
+    /// <summary>Registers a participant and announces it, emitted at <paramref name="step"/>. The announcement carries <c>Value = 1</c> for a human.</summary>
+    public void Join(IRaceConnection server, ParticipantId id, long step, bool human = false)
     {
         if (_participants >= ParticipantId.MaxParticipants - 1) throw new InvalidOperationException("Too many participants.");
         _participants++;
-        server.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), RaceEventKind.Joined, id, 0));
+        server.Post(new RaceEventMessage(new MessageHeader(ParticipantId.Server, ParticipantId.Broadcast, step, 0, 0), RaceEventKind.Joined, id, human ? 1 : 0));
     }
 
     /// <summary>Announces the start at the first step after a <see cref="Reset"/>, then drives the phases of a race.</summary>

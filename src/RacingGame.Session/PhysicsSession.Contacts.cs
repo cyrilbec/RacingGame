@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Race.Protocol;
 using RacingGame.Session.Race;
@@ -56,34 +57,62 @@ public sealed partial class PhysicsSession
         _contactRadii = new float[1 + CarWorld.MaxCars];
         _localBody = solver is IChassisCollisionBody local ? new LocalContactBody(local) : null;
         (_localServer as ILocalCarServer)?.UseLedger(_ledger);
+        ConfigureHumanContacts();
     }
 
     private void ResetContacts()
     {
         _ghostContacts = 0;
         _ledger.Reset();
+        ResetHumanContacts();
     }
 
-    /// <summary>At the end of step <paramref name="step"/>: predicts the remote cars, resolves their contacts with the player and posts the impulses of the remote cars.</summary>
+    /// <summary>
+    /// At the end of step <paramref name="step"/>: predicts the remote cars, resolves their contacts with the player and posts the impulses of the remote cars.
+    /// Between two humans only the smaller identifier posts (the other one keeps its own part as a provisional, see <see cref="ReceiveContact"/>).
+    /// </summary>
+    // The player resolved a contact with a human at step c: that car applied its own part at a step close to c (its provisional), so the states it emitted from c + 1 + this
+    // many steps hold the impulse. Its acknowledgement (the switch of its rollback) comes later than those states reach the resolver: waiting for it would count the impulse twice.
+    private const long HumanStateLeadSteps = 8;
     private void ResolveRemoteContacts(IRaceConnection connection, long step)
     {
         RemoteCarSet remote = _remote!;
         int count = remote.Count;
         if (count == 0 || _localBody is not { } local) return;
+        RecordOrientation(step);
+        _provisional.Expire(step, 2L * ProvisionalWindow + 2L * connection.LatencySteps);
+        bool asTarget = false;
         _contactBodies[0] = local;
         for (int i = 0; i < count; i++)
         {
-            RemoteCarBody? body = remote.IsPresent(i) ? remote.Body(i) : null;
+            RemoteCarBody? body = remote.IsPresent(i) && remote.Body(i) is { HasSample: true } sampled ? sampled : null;
             body?.PredictTo(step);
             _contactBodies[1 + i] = body;
+            asTarget |= body is not null && IsResolverOf(remote, i, connection.Local);
         }
         local.Clear();
+        VehicleSimulator? player = asTarget ? solver as VehicleSimulator : null;
+        PendingContactState before = player?.ReadPendingContact() ?? default;
         _ghostContacts += CarContactSolver.Resolve(_contactBodies, _contactCenters, _contactRadii, 1 + count, 1);
         if (local.Impulse != Vector3.Zero) _ledger.RecordLocal(local.Impulse);
+        PendingContactState after = player?.ReadPendingContact() ?? default;
+        float total = 0f;
+        if (player is not null)
+            for (int i = 0; i < count; i++)
+                if (_contactBodies[1 + i] is RemoteCarBody body) total += body.PendingImpulseNorm;
         for (int i = 0; i < count; i++)
         {
-            if (_contactBodies[1 + i] is not RemoteCarBody body || !body.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift, out uint sequence)) continue;
-            ParticipantId target = new((byte)(i + 1));
+            if (_contactBodies[1 + i] is not RemoteCarBody body) continue;
+            ParticipantId target = remote.IdOf(i);
+            if (IsResolverOf(remote, i, connection.Local))
+            {
+                float share = total > 0f ? body.PendingImpulseNorm / total : 0f;
+                // The ghost of the resolver keeps the reaction in flight until a state sampled after this step holds it.
+                if (body.TakeImpulse(out _, out _, out _, out _, step + 1) && player is not null && share > 0f)
+                    RecordProvisional(target, step, in before, in after, share);
+                continue;
+            }
+            if (!body.TakeImpulse(out Vector3 linear, out Vector3 angular, out Vector3 shift, out uint sequence, remote.IsHuman(i) ? step + 1 + HumanStateLeadSteps : long.MaxValue)) continue;
             connection.Post(new ContactMessage(new MessageHeader(connection.Local, ParticipantId.Server, step, 0, 0), connection.Local, target, step, sequence, linear, angular, shift));
             _ledger.RecordSent(i, step, in linear);
         }
@@ -92,7 +121,8 @@ public sealed partial class PhysicsSession
     private void PostPlayerState(IRaceConnection connection, long step, in DriverInputs command)
     {
         MessageHeader header = new(connection.Local, ParticipantId.Server, step, 0, 0);
-        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, 0f);
+        float steer = _playerStep.WheelSteeringAnglesRad is { } angles ? .5f * (angles.X + angles.Y) : 0f;
+        CarControls controls = new(command.Throttle, command.Brake, command.Clutch, steer);
         connection.Post(new CarStateMessage(header, connection.Local, _playerStep.State, controls, default, 0));
     }
 

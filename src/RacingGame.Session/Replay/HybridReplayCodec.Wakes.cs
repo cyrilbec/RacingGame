@@ -72,4 +72,40 @@ internal static partial class HybridReplayCodec
     private static bool ValidWake(in AeroWake wake) =>
         wake.DragScale is >= 0f and <= 1f && wake.DownforceScale is >= 0f and <= 1f &&
         wake.FrontDeficit is >= 0f and <= AeroWake.MaxDeficit && wake.CenterDeficit is >= 0f and <= AeroWake.MaxDeficit && wake.RearDeficit is >= 0f and <= AeroWake.MaxDeficit;
+
+    private static byte[] WriteCorrections(HybridReplayData data)
+    {
+        if (data.Corrections.Length == 0) return [];
+        using MemoryStream stream = new();
+        using BinaryWriter w = new(stream, Encoding.UTF8, leaveOpen: true);
+        w.Write7BitEncodedInt(data.Corrections.Length);
+        long last = 0;
+        foreach (HybridCorrectionEntry e in data.Corrections)
+        {
+            WriteVar(w, e.Step - last);
+            last = e.Step;
+            w.Write7BitEncodedInt(e.State.Length);
+            w.Write(e.State);
+        }
+        w.Flush();
+        return stream.ToArray();
+    }
+
+    private static HybridCorrectionEntry[] ReadCorrections(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.IsEmpty) return [];
+        Reader r = new(bytes);
+        int count = r.Var7();
+        if (count is < 0 or > MaxCountPerSection || count > bytes.Length) throw Inconsistent("section des corrections hors bornes");
+        HybridCorrectionEntry[] corrections = new HybridCorrectionEntry[count];
+        long step = 0;
+        for (int i = 0; i < count; i++)
+        {
+            step += r.Zig();
+            int length = r.Var7();
+            corrections[i] = new HybridCorrectionEntry(step, r.Take(length).ToArray());
+        }
+        if (!r.AtEnd) throw Inconsistent("octets en trop dans les corrections");
+        return corrections;
+    }
 }

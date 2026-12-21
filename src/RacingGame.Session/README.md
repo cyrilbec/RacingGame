@@ -17,3 +17,7 @@ Le séquentiel monte de N ou R vers le premier rapport et descend jusqu’en pre
 ## Replay
 
 `Replay/` (namespace `RacingGame.Session.Replay`) enregistre les commandes d'une `IDriverCommandSource` (`ReplayRecorder`), les écrit dans un fichier binaire versionné et sans perte (`ReplayFile`), puis les rejoue dans une session neuve (`ReplaySource`) qui re-simule le même tour. `ReplayCompatibility` compare l'en-tête (véhicule, circuit, empreintes, solveur) à l'état courant. Avec `SessionCompositionRequest.RecordPlayer`, `SessionComposer` enveloppe le `ConfiguredDriver` dans un `ReplayRecorder` ; un pilote injecté ou un rejeu ne sont jamais enregistrés. L'hôte écrit les tours du joueur. Format, garanties et limites : [docs/replay.md](../../docs/replay.md).
+
+## Rollback et prédiction (réseau simulé)
+
+`Rollback/` (namespace `RacingGame.Session.Rollback`) : `PlayerRollback` garde l'historique du joueur et range les corrections par profondeur (immédiat si D ≤ 4 pas à 1 000 Hz, sinon étalé sur 10 pas au présent). La re-simulation passe par une copie fantôme du solveur (`AdvancesTrackState` faux, effets vers un journal jeté) ; le thread « Rollback shadow » l'exécute sans verrou. `PresentationSmoother` lisse la pose et le couple. Les voitures distantes sont prédites par leurs commandes publiées, avec correction lissée. Sans conditions réseau (`NetworkConditions.None`), rien de ce chemin ne s'active. Contrats et chiffres : `docs/plans/archives/138-multijoueur-reseau-simule/`.

@@ -88,6 +88,7 @@ public sealed partial class CarWorld
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
             source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
         DriverInputs command = source.GetCommand(in carStep, in observation);
+        _lastCommands[i] = command;
         if (_opponentStepSources[i] is { } lightSource)
             _opponentResults[i] = lightSource.Advance(dt, in command, in _wakes[i + 1]);
         else

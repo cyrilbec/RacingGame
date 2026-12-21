@@ -3,6 +3,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
+using RacingGame.Race.Protocol;
 using RacingGame.Session.Driving;
 using RacingGame.Session.Replay;
 
@@ -15,7 +16,7 @@ public sealed record SessionCompositionRequest(
     float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
     IReadOnlyList<OpponentRequest>? Opponents = null,
     Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null,
-    Func<RaceCompositionContext, RaceAttachment>? Race = null, int RaceLaps = 0);
+    Func<RaceCompositionContext, RaceAttachment>? Race = null, int RaceLaps = 0, NetworkConditions Network = default);
 
 /// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
@@ -83,10 +84,13 @@ public static class SessionComposer
         else if (request.Race is { } attach)
         {
             race = attach(new RaceCompositionContext(request.Rate, stage, rubber, water, tires, setup.Damage, opponents,
-                request.OpponentDriverFactory, request.SimulationFactory, PhysicsSession.DefaultOpponentWorkers(opponents.Count), RaceLaps: request.RaceLaps));
-            session.ConfigureRace(race.Connection, race.LocalServer);
+                request.OpponentDriverFactory, request.SimulationFactory, PhysicsSession.DefaultOpponentWorkers(opponents.Count), RaceLaps: request.RaceLaps, Network: request.Network));
+            session.ConfigureRace(race.Connection, race.LocalServer, race.PredictsRemoteCars);
         }
         session.ConfigureTireAmbient(stage.Weather);
+        // Conditions réseau : l'historique du joueur et sa copie fantôme (rien en solo, bits inchangés).
+        if (!request.Network.IsNone && request.Replay is null && solver is VehicleSimulator)
+            session.ConfigureRollback(new VehicleSimulator(setup with { AdvancesTrackState = false }));
         if (wind is { ActsOnCar: true } windSettings) session.ConfigureWind(new WindModel(stage.Weather, windSettings));
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder, race);
     }

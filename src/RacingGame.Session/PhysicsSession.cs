@@ -62,11 +62,11 @@ public sealed partial class PhysicsSession(
     /// Connects the session to the race: the opponents are simulated by <paramref name="localServer"/> (advanced after the player's step) and
     /// reach the session as messages of <paramref name="connection"/>. Call before the loop runs; without it the session is solo and pure.
     /// </summary>
-    public void ConfigureRace(IRaceConnection connection, ILocalRaceServer? localServer)
+    public void ConfigureRace(IRaceConnection connection, ILocalRaceServer? localServer, bool predictRemoteCars = false)
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _localServer = localServer;
-        _remote = new RemoteCarSet(Rate);
+        _remote = new RemoteCarSet(Rate, connection.Local, predictRemoteCars);
         if (localServer is ILocalCarServer { World: { } world })
         {
             _world = world;
@@ -263,6 +263,8 @@ public sealed partial class PhysicsSession(
         ResetWakes();
         Attempt = nextAttempt;
         _tick = 0;
+        _rollback?.Reset();
+        ResetRollbackPresentation();
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
         _shiftAnnounced = false;
@@ -361,6 +363,11 @@ public sealed partial class PhysicsSession(
             commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
+        _smoother?.Advance();
+        AdvanceHumanContacts(nextTick);
+        _rollback?.BeginStep(nextTick, in command);
+        if (_rollback is not null) OnRollbackStep(nextTick);
+        if (_replayCorrections.Length > 0) ReplayCorrection(nextTick);
         if (_stepSource is { } lightSource)
             _playerStep = _hybridReplay is not null ? lightSource.Advance(Rate.StepDeltaSeconds, in command, in _replayWakeNow)
                 : _world.Count == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
@@ -418,6 +425,7 @@ public sealed partial class PhysicsSession(
         ForceFeedbackOutput torque = _playerStep.ForceFeedback.GetValueOrDefault();
         SteeringTorqueSample instant = SteeringTorqueSample.From(in torque, Attempt, _tick, 0,
             lockExcess, command.SteeringWheelAngleRad);
+        if (_smoother is not null) instant = SmoothTorque(in instant);
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)
         {
@@ -432,6 +440,7 @@ public sealed partial class PhysicsSession(
         StageStatus stage = _stage?.Advance(new StageSample(_playerStep.State.PositionMeters, time)) ?? default;
         if (!publishSteering) return default;
         VehicleFrame frame = ReadPlayerFrame();
+        if (_smoother is not null) frame = _smoother.Apply(in frame);
         if (_wipers is { } publishedWipers)
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
         if (_hoodMount is { } publishedHood)
@@ -446,8 +455,6 @@ public sealed partial class PhysicsSession(
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>
     private VehicleFrame ReadPlayerFrame() => _stepSource?.ReadFrame() ?? _vehicle;
-
-    private const float WiperForceCutoffHz = 25f;
 
     /// <summary>Energy, in joules, of an impact event that gives a force of 1 (about a 60 km/h frontal crash of a 1 250 kg car).</summary>
     public const float ImpactReferenceEnergyJ = 150_000f;
@@ -465,31 +472,6 @@ public sealed partial class PhysicsSession(
             if (energy > 0f) return Math.Clamp(energy / ImpactReferenceEnergyJ, 0f, 1f);
         }
         return Math.Clamp(impulseNewtonSeconds / 120f, 0f, 1f);
-    }
-
-    private void AdvanceWipers(WiperSystem wipers, in DriverInputs command)
-    {
-        float dt = Rate.StepDeltaSeconds;
-        VehicleState state = _playerStep.State;
-        System.Numerics.Quaternion toBody = System.Numerics.Quaternion.Inverse(state.Orientation);
-        System.Numerics.Vector3 velocity = state.LinearVelocityMps;
-        System.Numerics.Vector3 air = -System.Numerics.Vector3.Transform(velocity, toBody);
-        if (_wiperHasPreviousVelocity)
-        {
-            // Specific force = acceleration minus gravity, low-passed: contact jitter would otherwise shake the blades at the physics rate.
-            System.Numerics.Vector3 world = (velocity - _wiperPreviousVelocity) / dt + new System.Numerics.Vector3(0f, 0f, 9.80665f);
-            System.Numerics.Vector3 raw = System.Numerics.Vector3.Transform(world, toBody);
-            float alpha = 1f - MathF.Exp(-MathF.Tau * WiperForceCutoffHz * dt);
-            _wiperForce += (raw - _wiperForce) * alpha;
-        }
-        _wiperPreviousVelocity = velocity;
-        _wiperHasPreviousVelocity = true;
-        wipers.Step(dt, command.Wipers, command.WiperSweep, air, _wiperForce);
-        if (_wiperAudio is { } queue)
-        {
-            WiperAudioSample sample = WiperAudioSample.From(Attempt, _tick, wipers);
-            queue.TryWrite(in sample);
-        }
     }
 
     private PhysicsTelemetry? ReadTelemetry() => solver is IPhysicsTelemetrySource source &&

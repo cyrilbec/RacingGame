@@ -61,11 +61,11 @@ public sealed class ReplayHybrideFormatTests
     }
 
     [Fact]
-    public void Aller_retour_v7_identique()
+    public void Aller_retour_v8_identique()
     {
         ReplayFile file = Build(hybrid: true);
         ReplayFile read = RoundTrip(file);
-        Assert.Equal(7, read.Header.FormatVersion);
+        Assert.Equal(8, read.Header.FormatVersion);
         Assert.Equal(file.Commands.Count, read.Commands.Count);
         HybridReplayData a = file.Hybrid!, b = read.Hybrid!;
         Assert.Equal(a.StateIntervalSteps, b.StateIntervalSteps);
@@ -103,7 +103,7 @@ public sealed class ReplayHybrideFormatTests
     {
         ReplayFile read = RoundTrip(Build(hybrid: false));
         Assert.Null(read.Hybrid);
-        Assert.Equal(7, read.Header.FormatVersion);
+        Assert.Equal(8, read.Header.FormatVersion);
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class ReplayHybrideFormatTests
     [Fact]
     public void En_tete_v6_toujours_lu()
     {
-        // Une charge utile v6 est la charge v7 sans les quatre longueurs de sections (quatre octets nuls).
+        // Une charge utile v6 est la charge v8 sans les cinq longueurs de sections (cinq octets nuls : quatre hybrides et les corrections).
         using MemoryStream written = new();
         Build(hybrid: false).Write(written);
         byte[] container = written.ToArray();
@@ -164,7 +164,7 @@ public sealed class ReplayHybrideFormatTests
         byte[] payload = new byte[payloadLength];
         using (BrotliStream brotli = new(new MemoryStream(container, 48, container.Length - 48), CompressionMode.Decompress))
             brotli.ReadExactly(payload);
-        byte[] v6 = payload[..^4];
+        byte[] v6 = payload[..^5];
         using MemoryStream packed = new();
         using (BrotliStream brotli = new(packed, CompressionLevel.Optimal, leaveOpen: true)) brotli.Write(v6);
         byte[] compressed = packed.ToArray();

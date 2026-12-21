@@ -127,9 +127,12 @@ public sealed record HybridEffectEntry(long Step, int[] RubberCells, RubberCell[
 /// <summary>The wake the player is in (drag and downforce factors, deficits), held from <see cref="Step"/> until the next entry. It comes from the other cars at the 1 kHz step, which the sampled states do not give back.</summary>
 public readonly record struct HybridWakeEntry(long Step, AeroWake Wake);
 
+/// <summary>The state of the solver of the player, after a rollback switch at the start of the step <see cref="Step"/> (loaded, waiting contact rewritten): the replay loads it there, before the step.</summary>
+public readonly record struct HybridCorrectionEntry(long Step, byte[] State);
+
 /// <summary>What a hybrid replay holds besides the commands of the player: participants, sampled states, contacts of the player, effects on the track, wake of the player.</summary>
 public sealed class HybridReplayData(int stateIntervalSteps, IReadOnlyList<HybridParticipant> participants, HybridStateSample[] states,
-    HybridContactEntry[] contacts, HybridEffectEntry[] effects, HybridWakeEntry[]? wakes = null)
+    HybridContactEntry[] contacts, HybridEffectEntry[] effects, HybridWakeEntry[]? wakes = null, HybridCorrectionEntry[]? corrections = null)
 {
     public int StateIntervalSteps { get; } = stateIntervalSteps;
     public IReadOnlyList<HybridParticipant> Participants { get; } = participants;
@@ -137,8 +140,10 @@ public sealed class HybridReplayData(int stateIntervalSteps, IReadOnlyList<Hybri
     public HybridContactEntry[] Contacts { get; } = contacts;
     public HybridEffectEntry[] Effects { get; } = effects;
     public HybridWakeEntry[] Wakes { get; } = wakes ?? [];
+    /// <summary>Format 8: the rollback switches of the player, in step order.</summary>
+    public HybridCorrectionEntry[] Corrections { get; } = corrections ?? [];
 
-    public bool IsEmpty => Participants.Count == 0 && States.Length == 0 && Contacts.Length == 0 && Effects.Length == 0 && Wakes.Length == 0;
+    public bool IsEmpty => Participants.Count == 0 && States.Length == 0 && Contacts.Length == 0 && Effects.Length == 0 && Wakes.Length == 0 && Corrections.Length == 0;
 
     /// <summary>One sample every round(Hz / 60) steps.</summary>
     public static int IntervalFor(int hz) => Math.Max(1, (int)MathF.Round(hz / 60f));

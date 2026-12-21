@@ -1,4 +1,5 @@
 using RacingGame.Host;
+using RacingGame.Race.Protocol;
 
 namespace RacingGame.Harness;
 
@@ -23,7 +24,7 @@ public static partial class OptionsScenarios
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.livery", "session.fuel", "session.driverMass", "session.rubber",
-        "session.opponents", "session.raceLaps", "session.ghost", "session.opponentVehicle", "session.tireBlankets",
+        "session.opponents", "session.raceLaps", "session.netLatencyMs", "session.netLossPercent", "session.ghost", "session.opponentVehicle", "session.tireBlankets",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "weather.temperature", "weather.climate", "weather.propose",
         "time.mode", "time.date", "time.local", "time.rate", "time.season",
@@ -100,6 +101,25 @@ public static partial class OptionsScenarios
         string[] onDisk = [.. Directory.GetDirectories(Path.Combine(client, "vehicles")).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
         Require(vehicles.Order(StringComparer.Ordinal).SequenceEqual(onDisk.Where(d => File.Exists(Path.Combine(client, "vehicles", d, "vehicle.json")))),
             "mêmes véhicules que le dossier");
+    }
+
+    /// <summary>Réseau simulé (plan 138, prompt 04) : <c>session.netLatencyMs</c> et <c>session.netLossPercent</c> vont du catalogue aux conditions de la composition ; à 0, aucun réseau.</summary>
+    public static void ReseauSimule()
+    {
+        using Scope scope = new();
+        OptionCatalog catalog = OptionCatalog.Open(scope.Content());
+        HostLaunch launch = new(HostEngine.Godot, "");
+        NetworkConditions Current()
+        {
+            HostOptions options = HostOptionsMapping.ToOptions(in launch, catalog.BuildRequest().ToStart());
+            return NetworkConditions.FromOptions(options.NetLatencyMs, options.NetLossPercent);
+        }
+        Require(Current().IsNone, "à 0 et 0 : aucune condition réseau");
+        Require(catalog.Set("session.netLatencyMs", OptionValue.Of(100)).Status == OptionSetStatus.Applied, "latence 100 ms appliquée");
+        Require(catalog.Set("session.netLossPercent", OptionValue.Of(2)).Status == OptionSetStatus.Applied, "pertes 2 % appliquées");
+        NetworkConditions conditions = Current();
+        Require(!conditions.IsNone && conditions.LatencyMs == 100 && conditions.JitterMs == 20 && conditions.LossRate == .02 && conditions.StateRateHz == 60
+            && conditions.Seed == NetworkConditions.Reference.Seed, $"conditions : {conditions}");
     }
 
     /// <summary>Livrée : choix du launcher (liste du manifeste, défaut, mémorisation par véhicule) jusqu'à la description de scène publiée.</summary>

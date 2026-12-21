@@ -4,7 +4,8 @@ using RacingGame.Race.Protocol;
 namespace RacingGame.Session.Race;
 
 /// <summary>
-/// The cars simulated elsewhere, as the session sees them: 31 slots allocated once and indexed by <c>ParticipantId.Value - 1</c>. Each holds
+/// The cars simulated elsewhere, as the session sees them: 31 slots allocated once, given by increasing identifier without the local one
+/// (<c>Value - 1</c> for the participant 0, the solo and the first human). Each holds
 /// the ghost body (<see cref="RemoteCarBody"/>), the last published state and a presence flag. It is the sink of the messages drained from the
 /// connection; <see cref="Fill"/> publishes the last states without prediction.
 /// </summary>
@@ -13,15 +14,36 @@ public sealed class RemoteCarSet : IRaceMessageSink
     private readonly RemoteCarBody?[] _bodies = new RemoteCarBody?[CarWorld.MaxCars];
     private readonly OpponentState[] _states = new OpponentState[CarWorld.MaxCars];
     private readonly bool[] _present = new bool[CarWorld.MaxCars];
+    private readonly bool[] _human = new bool[CarWorld.MaxCars];
     private readonly System.Numerics.Vector3[] _angular = new System.Numerics.Vector3[CarWorld.MaxCars];
     private readonly long[] _lag = new long[CarWorld.MaxCars];
     private readonly SimulationRate _rate;
+    // Identifier -> slot (-1: the local car or an identifier outside the participants), 32 entries.
+    private readonly int[] _slotOfId = new int[ParticipantId.MaxParticipants];
+    private readonly ParticipantId _local;
+    private readonly bool _predict;
     private int _count;
 
-    public RemoteCarSet(SimulationRate rate) => _rate = rate;
+    /// <param name="predict">True under simulated network conditions: the ghosts extrapolate with a <see cref="RemoteCarPredictor"/> and <see cref="Fill"/> publishes their smoothed display pose.</param>
+    public RemoteCarSet(SimulationRate rate, ParticipantId local = default, bool predict = false)
+    {
+        _rate = rate;
+        _local = local;
+        _predict = predict;
+        for (int id = 0; id < _slotOfId.Length; id++) _slotOfId[id] = id == local.Value ? -1 : id < local.Value ? id : id - 1;
+    }
+
+    /// <summary>Slot of a participant, -1 for the local car (ignored) and for an identifier that is not a participant.</summary>
+    public int SlotOf(ParticipantId id) => id.Value < _slotOfId.Length ? _slotOfId[id.Value] : -1;
+
+    /// <summary>Identifier of the participant held by a slot.</summary>
+    public ParticipantId IdOf(int slot) => new((byte)(slot < _local.Value ? slot : slot + 1));
 
     /// <summary>Number of published cars: the highest present slot + 1 (identifiers are consecutive).</summary>
     public int Count => _count;
+
+    /// <summary>True for a slot announced as a human (the <c>Joined</c> event of the server carries <c>Value = 1</c>): its contacts with the player have one resolver.</summary>
+    public bool IsHuman(int slot) => (uint)slot < (uint)_human.Length && _human[slot];
 
     public bool IsPresent(int slot) => (uint)slot < (uint)_present.Length && _present[slot];
 
@@ -44,17 +66,25 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public RemoteCarBody? Body(int slot) => (uint)slot < (uint)_bodies.Length ? _bodies[slot] : null;
 
-    /// <summary>Writes the last received state of each present car, in slot order.</summary>
+    /// <summary>
+    /// Writes the state of each present car, in slot order: the last received one, or, for a predicted ghost, the same with the pose shown
+    /// (prediction plus smoothed correction) and the predicted velocity.
+    /// </summary>
     public void Fill(Span<OpponentState> destination)
     {
-        for (int i = 0; i < _count; i++) destination[i] = _states[i];
+        for (int i = 0; i < _count; i++)
+        {
+            if (_predict && _present[i] && _bodies[i] is { HasDisplay: true } body)
+                destination[i] = _states[i] with { PositionMeters = body.DisplayReferencePositionMeters, Orientation = body.DisplayOrientation, LinearVelocityMps = body.PredictedReferenceVelocityMps };
+            else destination[i] = _states[i];
+        }
     }
 
     public void OnCarDescription(in CarDescriptionMessage message)
     {
-        int slot = message.Car.Value - 1;
-        if ((uint)slot >= (uint)_present.Length) return;
-        _bodies[slot] = new RemoteCarBody(message.Description, _rate);
+        int slot = SlotOf(message.Car);
+        if (slot < 0) return;
+        _bodies[slot] = new RemoteCarBody(message.Description, _rate, _predict);
         CarDescription description = message.Description;
         Hybrid?.NoteDescription(message.Car.Value, in description);
         Mark(slot);
@@ -62,13 +92,13 @@ public sealed class RemoteCarSet : IRaceMessageSink
 
     public void OnCarState(in CarStateMessage message)
     {
-        int slot = message.Car.Value - 1;
-        if ((uint)slot >= (uint)_present.Length) return;
+        int slot = SlotOf(message.Car);
+        if (slot < 0) return;
         _states[slot] = RaceStateCodec.ToOpponentState(in message);
         _angular[slot] = message.State.AngularVelocityRadPerSec;
         _lag[slot] = message.SampleLagSteps;
         if (_window is not null) PushReplaySample(slot, in message);
-        else _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence);
+        else _bodies[slot]?.SetSample(message.Header.EmitStep - message.SampleLagSteps, message.State, message.AppliedContactSequence, message.Controls.SteerRoadWheelRad);
         Mark(slot);
     }
 
@@ -163,7 +193,12 @@ public sealed class RemoteCarSet : IRaceMessageSink
         }
     }
 
-    public void OnContact(in ContactMessage message) { }
+    /// <summary>Receives the contact impulses the server relays to the player (a human target); null: they are ignored.</summary>
+    internal delegate void ContactReceiver(in ContactMessage message);
+
+    internal ContactReceiver? Contacts { get; set; }
+
+    public void OnContact(in ContactMessage message) => Contacts?.Invoke(in message);
 
     /// <summary>Where the track effects delivered by the server go; null: they are ignored.</summary>
     internal TrackEffectsApplier? Effects { get; set; }
@@ -178,9 +213,12 @@ public sealed class RemoteCarSet : IRaceMessageSink
     public void OnRaceEvent(in RaceEventMessage message)
     {
         Race?.OnRaceEvent(in message);
-        if (message.Kind == RaceEventKind.Left && (uint)(message.Subject.Value - 1) < (uint)_present.Length)
+        if (message.Kind == RaceEventKind.Joined && SlotOf(message.Subject) is var joined and >= 0) _human[joined] = message.Value == 1;
+        if (message.Kind == RaceEventKind.ContactApplied && SlotOf(message.Header.From) is var target and >= 0)
+            _bodies[target]?.Acknowledge((uint)message.Value, message.Header.EmitStep);
+        if (message.Kind == RaceEventKind.Left && SlotOf(message.Subject) is var slot and >= 0)
         {
-            _present[message.Subject.Value - 1] = false;
+            _present[slot] = false;
             RecountFrom(_count);
         }
     }

@@ -180,6 +180,7 @@ public sealed class InMemoryRaceLink
         public void Post(in TrackEffectsMessage message) => outgoing.Post(in message, LatencySteps);
         public void Post(in RaceEventMessage message) => outgoing.Post(in message, LatencySteps);
         public void Post(in StandingsMessage message) => outgoing.Post(in message, LatencySteps);
+        public void Post(in ClockMessage message) { }
         public int Drain(long step, IRaceMessageSink sink) => incoming.Drain(step, sink);
     }
 
