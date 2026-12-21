@@ -5,6 +5,7 @@
 - Après l'arrivée du joueur (`RaceEventKind.Finished` le concernant) en mode réseau, la session écrit son replay hybride en mémoire (`ReplayFile` et `HybridReplayCodec.Write`, comme l'enregistrement existant, dans un `MemoryStream` préalloué hors du pas : l'écriture se fait au premier pas après l'arrivée, hors du relevé d'allocation des bancs) puis l'envoie au serveur en morceaux.
 - Nouveaux `PayloadKind` : `ReplayChunk = 7` (`int Offset`, `int Total`, puis les octets ; au plus `MaxPayloadBytes`), `ReplayDone = 8` (`byte[32]` SHA-256 du fichier). Au plus 4 morceaux par pas.
 - Le serveur assemble par participant (tampon de `Total` octets, au plus 256 Mio, refus au-delà : `RaceEventKind.LapsUnverified = 17`, `Value` = 1), vérifie le SHA-256, puis lance la vérification.
+- Clients qui envoient (révision du 2026-12-21, prompt 12) : le banc (`NetworkRig`) et `GameHost` en `Join` et pour le joueur local du mode `Host`. Serveurs qui vérifient : le serveur dédié et le serveur de l'hébergement (`HostedLocalServer`), chacun avec une fabrique qui ouvre un circuit propre à la vérification.
 
 ## 2. Re-simulation (serveur)
 

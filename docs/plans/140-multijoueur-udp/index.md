@@ -40,6 +40,8 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 05 : scénario `OptionsScenarios.Multijoueur` ; `HostKeys` existe aussi dans le contrat (touches), d'où `Multiplayer.HostKeys` qualifié dans `RacingGame.Host`.
 - Prompt 06 : projet `Race.Dedicated` (`ServerConfig`, `DedicatedServer`, `DedicatedLoop`), compilé pour `linux-x64`, arrêt par `q` sur l'entrée standard ; retard abandonné 0 pas (ovale 2 IA 3 tours, Sebring 6 IA sur 60 s).
 - Prompt 06 : `NetworkFingerprints.Build` (Race.Server) partagé par l'hôte, le serveur dédié et les clients de test ; `SyntheticStage.WriteOval` ; `DriverCapabilityProbe` duplique la mesure sèche du Harness (risque de dérive). Le serveur lance la course dès le premier pas.
+- Prompt 07 : `LapVerifier` re-simule sur un circuit à lui (`LapVerificationContent.OpenStage`, ouvert par le thread de vérification) ; serveur dédié branché sur `UseVerification` ; mode Exact, 2,4 s de calcul par minute de course ; 1 à 6 pas sur ~36 000 au-delà de la période (max 2,6 ms), critère révisé à ≤ 0,1 % et aucun au-delà de 5 périodes.
+- Prompt 07 : le client réel (`GameHost`) n'envoyait pas de replay et l'hébergement ne vérifiait pas : prompt 12 ajouté. NaN intermittent non reproduit (1 sur ~140) ; banc non déterministe d'une exécution à l'autre dès ~96 s (travailleur de rollback cadencé par l'horloge murale, probable) ; flake ~5 % de `ServeurNonBloque` (pauses GC au lancement).
 
 ## Prompts
 
@@ -50,9 +52,10 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Serveur dédié](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — À faire — dépend de 01
+- [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — Fait — dépend de 01
+- [Prompt 12 — Envoi du replay par le client réel et vérification en hébergement](prompt-12.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — À faire — dépend de 07
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08, 11
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08, 11, 12
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 
 ## Critère de sortie
