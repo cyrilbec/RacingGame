@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using LiteNetLib;
 using RacingGame.Race.Protocol;
 
 namespace RacingGame.Race.Udp;
@@ -17,6 +18,18 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
 
     internal const byte ReliableChannel = 0;
     internal const byte StateChannel = 1;
+    /// <summary>Ping et Pong de l'horloge : non fiable, pour ne jamais attendre derrière l'instantané de la piste ni les morceaux du replay (canal 0).</summary>
+    internal const byte ClockChannel = 2;
+    internal const int ChannelCount = 3;
+
+    /// <summary>Canal et mode d'envoi d'une trame : états et horloge non fiables sur leur canal, le reste fiable et ordonné sur le canal 0.</summary>
+    internal static byte ChannelOf(byte wireKind, out DeliveryMethod method)
+    {
+        if (wireKind == (byte)WireKind.CarState) { method = DeliveryMethod.Unreliable; return StateChannel; }
+        if (wireKind == (byte)WireKind.Clock) { method = DeliveryMethod.Unreliable; return ClockChannel; }
+        method = DeliveryMethod.ReliableOrdered;
+        return ReliableChannel;
+    }
     internal const byte BroadcastTag = 255;
 
     private const int OffsetFrom = 1, OffsetEmitStep = 3, OffsetSequence = 11, OffsetBody = 15;

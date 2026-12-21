@@ -16,6 +16,7 @@ public sealed class AiWorld : IDisposable
     private readonly CarDescription[] _descriptions = new CarDescription[CarWorld.MaxCars];
     // Contact sequence received and sequence whose effect the car's state includes, per car; step counts before the step, to see which cars really stepped.
     private readonly uint[] _receivedSequence = new uint[CarWorld.MaxCars], _appliedSequence = new uint[CarWorld.MaxCars];
+    private readonly VehicleSimulator?[] _simulators = new VehicleSimulator?[CarWorld.MaxCars];
     private readonly int[] _stepMarks = new int[CarWorld.MaxCars];
     // Tick of the last real step of each car (a scheduled car skips some ticks and holds its state), long.MinValue when unknown.
     private readonly long[] _sampleTick = new long[CarWorld.MaxCars];
@@ -35,6 +36,7 @@ public sealed class AiWorld : IDisposable
     {
         int index = World.Count;
         World.Add(solver, driver, in spawn);
+        _simulators[index] = solver as VehicleSimulator;
         _descriptions[index] = solver is VehicleSimulator simulator ? simulator.Describe() : default;
         return new ParticipantId((byte)(index + 1));
     }
@@ -56,12 +58,27 @@ public sealed class AiWorld : IDisposable
     }
 
     /// <summary>Applies the impulse the player's resolver sent to a car, at the step of delivery; the car takes it at its next step. The ledger sees one application.</summary>
-    public void ApplyContact(in ContactMessage message, long step, ContactLedger? ledger)
+    public bool ApplyContact(in ContactMessage message, long step, ContactLedger? ledger)
     {
         int index = message.Target.Value - 1;
-        if (!World.ApplyExternalImpulse(index, message.LinearImpulseNs, message.AngularImpulseNms, message.PositionShiftMeters)) return;
+        if (!World.ApplyExternalImpulse(index, message.LinearImpulseNs, message.AngularImpulseNms, message.PositionShiftMeters)) return false;
         if (message.ContactSequence > _receivedSequence[index]) _receivedSequence[index] = message.ContactSequence;
         ledger?.RecordApplied(index, step, message.LinearImpulseNs);
+        return true;
+    }
+
+    public const float MaxImpulseSpeedMps = 30f, MaxImpulseSpinRadPerSec = 30f;
+
+    /// <summary>The impulse stays within |J| &lt;= m * 30 m/s and |dL| &lt;= I * 30 rad/s for the mass and inertia of the target; true when the target is not a described AI of the world.</summary>
+    public bool ImpulseWithinBounds(in ContactMessage message)
+    {
+        int index = message.Target.Value - 1;
+        if ((uint)index >= (uint)World.Count || _simulators[index] is not { } simulator) return true;
+        BodyResponseData body = simulator.Describe().Response;
+        float inverseMass = MathF.Min(body.InverseMass.X, MathF.Min(body.InverseMass.Y, body.InverseMass.Z));
+        float inertia = MathF.Max(body.InertiaDiagonal.X, MathF.Max(body.InertiaDiagonal.Y, body.InertiaDiagonal.Z));
+        if (inverseMass <= 0f || inertia <= 0f) return true;
+        return message.LinearImpulseNs.Length() <= MaxImpulseSpeedMps / inverseMass && message.AngularImpulseNms.Length() <= inertia * MaxImpulseSpinRadPerSec;
     }
 
     public void Reset(long attempt)

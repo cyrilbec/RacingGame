@@ -124,6 +124,70 @@ public sealed class ClockSyncTests
         Assert.Equal(-0.005, sync.Rate);
     }
 
+    // Un Pong au pas local "local" pour un Ping parti au pas "client", aller de "toServer" pas et retour de "toClient" pas, serveur en avance de "offset".
+    private static void Pong(ClockSync sync, long client, long toServer, long toClient, long offset) =>
+        sync.OnPong(client, client + toServer + offset, client + toServer + toClient);
+
+    [Fact(DisplayName = "horloge : 20 Pong de 7 s d'aller-retour ne fixent pas l'écart ; les quatre premiers Pong de 0,2 s le fixent à ±1 pas de la vérité")]
+    public void PremiereSynchronisationApresUnRetourRetarde()
+    {
+        const long truth = 7000;
+        ClockSync sync = new(1000);
+        long c = 0;
+        for (int i = 0; i < 20; i++) { c += 100; Pong(sync, c, 100, 6900, truth); }
+        Assert.False(sync.Synchronized);
+        Assert.Equal(0, sync.StepOffset);
+        for (int i = 0; i < 3; i++) { c += 100; Pong(sync, c, 100, 100, truth); Assert.False(sync.Synchronized); }
+        c += 100;
+        Pong(sync, c, 100, 100, truth);
+        Assert.True(sync.Synchronized);
+        Assert.InRange(sync.StepOffset, truth - 1, truth + 1);
+        Assert.Equal(0, sync.Resyncs);
+    }
+
+    [Theory(DisplayName = "horloge : un saut de 1,5 s de l'horloge locale recale l'écart à ±1 pas en moins d'une seconde")]
+    [InlineData(1500)]
+    [InlineData(-1500)]
+    public void RecalageApresUnSaut(int jump)
+    {
+        const long truth = 4000;
+        ClockSync sync = Synchronized(truth, out long last);
+        Assert.InRange(sync.StepOffset, truth - 1, truth + 1);
+        // Le client a perdu (jump > 0 : le serveur est plus loin) ou gagné des pas : le vrai écart change de "jump" ; un Ping tous les 100 pas, rtt 200.
+        long c = last;
+        long jumped = truth + jump;
+        int pongs = 0;
+        while (sync.Resyncs == 0 && pongs < 10) { c += 100; Pong(sync, c, 100, 100, jumped); pongs++; }
+        Assert.Equal(1, sync.Resyncs);
+        Assert.True(pongs <= 10, "moins d'une seconde (un Ping tous les 100 pas à 1 000 Hz)");
+        Assert.InRange(sync.StepOffset, jumped - 1, jumped + 1);
+        for (int i = 0; i < 20; i++) { c += 100; Pong(sync, c, 100, 100, jumped); }
+        Assert.Equal(1, sync.Resyncs);
+        Assert.InRange(sync.StepOffset, jumped - 1, jumped + 1);
+        Assert.InRange(sync.Rate, -0.0005, 0.0005);
+    }
+
+    [Fact(DisplayName = "horloge : 10 000 Pong à la gigue de référence (100 ms ± 20 ms, 2 % de perte) ne recalent jamais l'horloge")]
+    public void LaGigueDeReferenceNeRecalePas()
+    {
+        const long truth = 3000;
+        Random random = new(20261221);
+        ClockSync sync = new(1000);
+        long c = 0;
+        int pongs = 0;
+        while (pongs < 10_000)
+        {
+            c += 100;
+            if (random.NextDouble() < 0.02) continue;
+            long toServer = 80 + random.Next(41), toClient = 80 + random.Next(41);
+            Pong(sync, c, toServer, toClient, truth);
+            pongs++;
+        }
+        Assert.True(sync.Synchronized);
+        Assert.Equal(0, sync.Resyncs);
+        Assert.InRange(sync.StepOffset, truth - 20, truth + 20);
+    }
+
     [Fact(DisplayName = "horloge : le Pong rend le pas du client et pose le pas du serveur")]
     public void Reponse()
     {

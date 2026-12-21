@@ -113,4 +113,31 @@ public sealed class RaceServerTests
         Assert.Contains(("event:Joined", a.Local, 1L), seenByB.Seen);
         Assert.Equal(0, serverLink.Dropped + a.Dropped + b.Dropped);
     }
+
+    private sealed class PongTap : IRaceMessageSink
+    {
+        public long ServerStep = -1;
+        public void OnCarDescription(in CarDescriptionMessage message) { }
+        public void OnCarState(in CarStateMessage message) { }
+        public void OnContact(in ContactMessage message) { }
+        public void OnTrackEffects(in TrackEffectsMessage message) { }
+        public void OnRaceEvent(in RaceEventMessage message) { }
+        public void OnClock(in ClockMessage message) { if (message.Kind == ClockKind.Pong) ServerStep = message.ServerStep; }
+    }
+
+    [Fact(DisplayName = "serveur : Reset remet le pas à 0 (le pas suivant repart de zéro)")]
+    public void Reset_ResetsStepToZero()
+    {
+        SimulatedNetwork network = new(new NetworkConditions(1, 0, 0, 0, 1), 1000);
+        ManualClock serverClock = new(), clockA = new();
+        using RaceServer server = new(network.Server(serverClock), null, new RaceDirector());
+        IRaceConnection a = network.Connect(RaceServer.HumanId(0, 0), clockA);
+        server.AdvanceStep(500);
+        server.Reset(0);
+        server.OnClock(new ClockMessage(new MessageHeader(a.Local, ParticipantId.Server, 0, 0, 0), ClockKind.Ping, 0, 0));
+        serverClock.NowMicros = clockA.NowMicros = 5000;
+        PongTap tap = new();
+        a.Drain(5, tap);
+        Assert.Equal(0, tap.ServerStep);
+    }
 }

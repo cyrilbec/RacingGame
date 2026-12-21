@@ -164,4 +164,52 @@ public sealed class PlausibilityTests
         foreach (double fraction in new[] { 1.1, 1.4, 1.8, 2.01 }) rig.Step(++s, (0, fraction * rig.Length), (1, fraction * rig.Length));
         Assert.Equal(1, rig.Director.LapsOf(0));
     }
+
+    [Theory(DisplayName = "vraisemblance : l'EmitStep reçu est borné à [pas - 2 Hz ; pas + latence + Hz / 10]")]
+    [InlineData(10_000L, 8_000L, true)]
+    [InlineData(10_000L, 7_999L, false)]
+    [InlineData(10_000L, 10_150L, true)]
+    [InlineData(10_000L, 10_151L, false)]
+    public void EmitStepBounds(long now, long emit, bool inside)
+    {
+        Plausibility p = new(Hz);
+        Assert.Equal(inside, p.EmitStepInBounds(emit, now, 50));
+    }
+
+    [Fact(DisplayName = "vraisemblance : un EmitStep hors bornes compte une violation, un EmitStep non postérieur est ignoré sans violation")]
+    public void EmitStepViolationAndStale()
+    {
+        (Plausibility p, long step) = Cruising();
+        Assert.Equal(PlausibilitySanction.None, p.Reject(Id, PlausibilityViolation.EmitStep, step));
+        Assert.Equal(1, p.Violations(Id));
+        Assert.Equal(1, p.Violations(Id, PlausibilityViolation.EmitStep));
+        Assert.True(p.IsStale(Id, step - 1));
+        Assert.True(p.IsStale(Id, step - 1 + 1 - 1));
+        Assert.False(p.IsStale(Id, step + 1));
+        Assert.Equal(1, p.Violations(Id));
+    }
+
+    [Fact(DisplayName = "vraisemblance : l'excuse de contact n'existe qu'après un contact relayé")]
+    public void ContactExcuseNeedsRelayedContact()
+    {
+        (Plausibility p, long step) = Cruising();
+        Assert.False(p.HasRelayedContact(Id, step));
+        p.Check(Id, step + 1, new Vector3(500, 0, 0), new Vector3(50f, 0, 0), step + 1, out PlausibilityViolation without);
+        Assert.NotEqual(PlausibilityViolation.None, without & PlausibilityViolation.Teleport);
+
+        (p, step) = Cruising();
+        p.ContactRelayed(Id, step);
+        Assert.True(p.HasRelayedContact(Id, step + 499));
+        Assert.False(p.HasRelayedContact(Id, step + 501));
+        p.Check(Id, step + 1, new Vector3(500, 0, 0), new Vector3(50f, 0, 0), step + 1, out PlausibilityViolation with);
+        Assert.Equal(PlausibilityViolation.None, with);
+    }
+
+    [Fact(DisplayName = "vraisemblance : une impulsion hors bornes compte une violation d'impulsion")]
+    public void ImpulseViolationCounted()
+    {
+        Plausibility p = new(Hz);
+        p.Reject(Id, PlausibilityViolation.Impulse, 0);
+        Assert.Equal(1, p.Violations(Id, PlausibilityViolation.Impulse));
+    }
 }

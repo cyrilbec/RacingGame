@@ -74,7 +74,8 @@ public sealed class UdpTransportTests
         from.Post(new PayloadMessage(Header(to), PayloadKind.TrackCells, 1000, PayloadBytes.Length), PayloadBytes);
     }
 
-    private static void AssertAll(Collector sink, ParticipantId expectedFrom, ParticipantId to, long deliverAt)
+    // Les trames du canal fiable, des états et de l'horloge (trois canaux) peuvent sortir de la pompe à des Drain voisins : le pas posé par le receveur est entre le premier et le dernier Drain.
+    private static void AssertAll(Collector sink, ParticipantId expectedFrom, ParticipantId to, long firstStep, long lastStep)
     {
         Assert.Single(sink.Descriptions);
         Assert.Single(sink.States);
@@ -91,7 +92,7 @@ public sealed class UdpTransportTests
         Assert.Equal(PayloadBytes, sink.Payloads[0].Bytes);
         Assert.Equal(PayloadKind.TrackCells, sink.Payloads[0].Message.Kind);
         Assert.All(new[] { sink.Descriptions[0].Header, sink.States[0].Header, sink.Contacts[0].Header, sink.Events[0].Header, sink.Clocks[0].Header, sink.Payloads[0].Message.Header },
-            h => { Assert.Equal(expectedFrom, h.From); Assert.Equal(to, h.To); Assert.Equal(deliverAt, h.DeliverAtStep); });
+            h => { Assert.Equal(expectedFrom, h.From); Assert.Equal(to, h.To); Assert.InRange(h.DeliverAtStep, firstStep, lastStep); });
     }
 
     [Fact(DisplayName = "udp : un client se connecte, le serveur lui attribue l'adresse 128 puis 129")]
@@ -125,15 +126,15 @@ public sealed class UdpTransportTests
         using UdpRaceClient client = NewClient(host);
         Assert.True(host.WaitForPeers(1, WaitMs));
         Collector atHost = new(), atClient = new();
-        long hostStep = 40, clientStep = 90;
+        long hostStep = 40, clientStep = 90, hostFirst = hostStep, clientFirst = clientStep;
 
         PostAll(client, ParticipantId.Server);
         Assert.True(Receive(host, atHost, () => atHost.Total == 6, ref hostStep));
-        AssertAll(atHost, new ParticipantId(128), ParticipantId.Server, hostStep - 1);
+        AssertAll(atHost, new ParticipantId(128), ParticipantId.Server, hostFirst, hostStep - 1);
 
         PostAll(host, new ParticipantId(128));
         Assert.True(Receive(client, atClient, () => atClient.Total == 6, ref clientStep));
-        AssertAll(atClient, ParticipantId.Local, new ParticipantId(128), clientStep - 1);
+        AssertAll(atClient, ParticipantId.Local, new ParticipantId(128), clientFirst, clientStep - 1);
         Assert.Equal(0, host.Dropped + client.Dropped);
         Assert.Equal(0, host.Malformed + client.Malformed);
     }

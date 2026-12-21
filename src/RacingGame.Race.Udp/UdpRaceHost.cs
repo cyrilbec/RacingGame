@@ -24,7 +24,7 @@ public sealed class UdpRaceHost : UdpRaceEndpoint
         ArgumentNullException.ThrowIfNull(bind);
         if (maxPeers is < 1 or > SimulatedNetwork.MaxClients) throw new ArgumentOutOfRangeException(nameof(maxPeers));
         _peers = new NetPeer?[maxPeers];
-        _manager = new NetManager(new Listener(this)) { ChannelsCount = 2, UnsyncedEvents = false };
+        _manager = new NetManager(new Listener(this)) { ChannelsCount = ChannelCount, UnsyncedEvents = false };
         if (!_manager.Start(bind, IPAddress.IPv6None, port)) throw new SocketException((int)SocketError.AddressAlreadyInUse);
         Port = _manager.LocalPort;
         _pump = new UdpPump("rg-udp-host", _manager, DrainOutgoing);
@@ -83,9 +83,7 @@ public sealed class UdpRaceHost : UdpRaceEndpoint
         while (Outgoing.TryRead(PumpFrame, out byte tag, out int length))
         {
             ReadOnlySpan<byte> frame = PumpFrame.AsSpan(0, length);
-            bool state = frame[0] == (byte)WireKind.CarState;
-            byte channel = state ? StateChannel : ReliableChannel;
-            DeliveryMethod method = state ? DeliveryMethod.Unreliable : DeliveryMethod.ReliableOrdered;
+            byte channel = ChannelOf(frame[0], out DeliveryMethod method);
             try
             {
                 if (tag == BroadcastTag) _manager.SendToAll(frame, channel, method, null!);

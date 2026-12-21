@@ -23,7 +23,7 @@ public sealed class UdpRaceClient : UdpRaceEndpoint
     public UdpRaceClient(string address, int port, NetworkConditions? conditions = null) : base(1, conditions)
     {
         ArgumentException.ThrowIfNullOrEmpty(address);
-        _manager = new NetManager(new Listener(this)) { ChannelsCount = 2, UnsyncedEvents = false };
+        _manager = new NetManager(new Listener(this)) { ChannelsCount = ChannelCount, UnsyncedEvents = false };
         // Une adresse locale se lie à la boucle locale : aucune écoute hors de la machine.
         IPAddress bind = IPAddress.TryParse(address, out IPAddress? parsed) && IPAddress.IsLoopback(parsed) ? IPAddress.Loopback : IPAddress.Any;
         if (!_manager.Start(bind, IPAddress.IPv6None, 0)) throw new SocketException((int)SocketError.AddressNotAvailable);
@@ -57,8 +57,8 @@ public sealed class UdpRaceClient : UdpRaceEndpoint
         {
             if (_server is not { } server) continue;
             ReadOnlySpan<byte> frame = PumpFrame.AsSpan(0, length);
-            bool isState = frame[0] == (byte)WireKind.CarState;
-            try { server.Send(frame, isState ? StateChannel : ReliableChannel, isState ? DeliveryMethod.Unreliable : DeliveryMethod.ReliableOrdered); }
+            byte channel = ChannelOf(frame[0], out DeliveryMethod method);
+            try { server.Send(frame, channel, method); }
             catch (ArgumentException) { }
             sent = true;
         }
