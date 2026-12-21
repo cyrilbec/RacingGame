@@ -1,0 +1,43 @@
+# Chantier « multijoueur unifié, plan 4 : UDP, programmes et vérification des tours » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, transport UDP par LiteNetLib derrière `IRaceConnection`, messages fiables signés, « Héberger » et « Rejoindre » dans le launcher, serveur dédié console, vérification des tours par re-simulation du replay hybride, et correction des failles laissées par le plan 3b. Le solo reste identique au bit près ([cadrage](../etudes/cadrage-multijoueur-unifie.md), [contexte](contexte.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 140-multijoueur-udp
+
+## Règles communes
+
+- Branche `feature/multijoueur-udp`, empilée sur `feature/multijoueur-reseau-robuste` (plan 3b, non fusionné) : la revue compare à cette branche.
+- Sans mode multijoueur, le solo est identique au bit près : `CourseConforme`, `Determinisme` et `HoteReference` passent sans régénération.
+- Aucun appel réseau, verrou ni allocation dans le pas ; tests en écoute sur 127.0.0.1 seulement (pare-feu).
+- Les tests et scénarios des contrats sont intouchables : un écart est un `Bloqué (échec : …)`.
+- Validation : à chaque prompt, ses tests avec `-Only` puis `-Palier unit,architecture`. Paliers entiers `reference`, `e2e` et bancs à la finalisation.
+
+## Contrats figés
+
+- [contrat-fil.md](contrat-fil.md) : trame, encodage des messages, version, empreintes et refus de la poignée de main.
+- [contrat-udp.md](contrat-udp.md) : projet et catégorie `transport`, extrémités, canaux, threads, signature HMAC, conditions injectées, banc en boucle locale et débit.
+- [contrat-programmes.md](contrat-programmes.md) : héberger et rejoindre dans l'hôte, cadence du client, options et code de connexion, serveur dédié.
+- [contrat-verification.md](contrat-verification.md) : envoi du replay, re-simulation et annulation des tours, failles du 3b.
+
+## Acquis
+
+## Prompts
+
+- [Prompt 01 — Encodage binaire, version et empreintes à la poignée de main](prompt-01.md) — À faire
+- [Prompt 02 — Transport UDP avec LiteNetLib](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Banc en boucle locale UDP et débit](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Serveur dédié](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — À faire — dépend de 01
+- [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 03, 06, 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+
+## Critère de sortie
+
+Les critères de [contexte.md](contexte.md) (« Critère de sortie du plan ») sont tenus par les scénarios, et l'essai en jeu sur deux PC est fait par l'utilisateur : contact cohérent sur les deux écrans, déconnexion et reconnexion sans blocage, serveur dédié et hébergement depuis le launcher.
