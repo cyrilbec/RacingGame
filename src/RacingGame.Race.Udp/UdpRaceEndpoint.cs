@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using LiteNetLib;
 using RacingGame.Race.Protocol;
 
@@ -45,7 +45,7 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
     private readonly byte[][] _keys;
     private readonly bool[] _hasKey;
     private readonly Delivery _delivery;
-    private readonly long[] _lastDelivered = new long[256];
+    private readonly long[] _lastDelivered;
     private DelayQueue? _reliableQueue, _stateQueue;
     private DeterministicRandom[]? _random;
     private long[]? _lastTransmitted;
@@ -64,6 +64,8 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
         for (int i = 0; i < peerSlots; i++) _keys[i] = new byte[FrameSigner.KeyBytes];
         _hasKey = new bool[peerSlots];
         _delivery = new Delivery(this);
+        // Serveur : un ordre par (pair, voiture) ; les états ne sont pas signés, un pair qui revendique la voiture d'un autre ne doit pas rendre ses états périmés.
+        _lastDelivered = new long[IsServer ? 256 * 256 : 256];
         Array.Fill(_lastDelivered, long.MinValue);
         if (conditions is not null)
         {
@@ -320,9 +322,9 @@ public abstract class UdpRaceEndpoint : IRaceConnection, ISignedConnection, IDis
 
         public void OnCarState(in CarStateMessage message)
         {
-            byte car = message.Car.Value;
-            if (message.Header.EmitStep <= owner._lastDelivered[car]) { owner.Stale++; return; }
-            owner._lastDelivered[car] = message.Header.EmitStep;
+            int order = (owner.IsServer ? message.Header.From.Value << 8 : 0) | message.Car.Value;
+            if (message.Header.EmitStep <= owner._lastDelivered[order]) { owner.Stale++; return; }
+            owner._lastDelivered[order] = message.Header.EmitStep;
             Count++;
             Target?.OnCarState(in message);
         }

@@ -83,7 +83,8 @@ public static class LapVerifier
                 LapVerificationResult result;
                 try { result = Verify(participant, generation, file, doneStep, trace, content, hz, cancel); }
                 catch (OperationCanceledException) { return; }
-                catch (Exception exception) when (exception is InvalidDataException or IOException or InvalidOperationException or ArgumentException or NotSupportedException)
+                // Le replay vient d'un client : un fichier forgé peut lever n'importe quelle exception du décodeur (dépassement, index, format, taille de tableau) ; sur ce thread elle arrêterait tout le processus.
+                catch (Exception exception)
                 {
                     result = Unverified(participant, generation, 2, "replay illisible ou re-simulation impossible : " + exception.Message);
                 }

@@ -203,6 +203,26 @@ public sealed class UdpTransportTests
         Assert.Equal([500L, 100L, 600L], atHost.States.Select(s => s.Header.EmitStep).ToArray());
     }
 
+    [Fact(DisplayName = "udp : un état qui revendique la voiture d'un autre pair ne rend pas ses états périmés (revue 140)")]
+    public void ForgedStateDoesNotMuteAnotherPeer()
+    {
+        using UdpRaceHost host = NewHost();
+        using UdpRaceClient honest = NewClient(host);
+        using UdpRaceClient forger = NewClient(host);
+        Assert.True(host.WaitForPeers(2, WaitMs));
+        Collector atHost = new();
+        long step = 0;
+
+        // Les états ne sont pas signés : n'importe quel pair connecté peut en poster un au nom de la voiture 5, avec un pas d'émission énorme.
+        forger.Post(State(ParticipantId.Server, 5, 1_000_000_000));
+        Assert.True(Receive(host, atHost, () => atHost.States.Count == 1, ref step));
+        honest.Post(State(ParticipantId.Server, 5, 20));
+        honest.Post(State(ParticipantId.Server, 5, 30));
+        Assert.True(Receive(host, atHost, () => atHost.States.Count == 3, ref step));
+        Assert.Equal(0, host.Stale);
+        Assert.Equal([20L, 30L], atHost.States.Skip(1).Select(x => x.Header.EmitStep).ToArray());
+    }
+
     private static (byte[] Token, byte[] SessionKey) Keys(byte seed) =>
         (Enumerable.Range(0, 16).Select(i => (byte)(i + seed)).ToArray(), Enumerable.Repeat((byte)0xFF, 16).ToArray());
 
