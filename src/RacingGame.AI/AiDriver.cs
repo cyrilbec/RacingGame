@@ -134,6 +134,8 @@ public sealed class AiDriver : IDriverCommandSource
     private void StartStyle()
     {
         _style!.Reset();
+        // The first lap reads the water as it is now: until the first refresh the field still holds the dry value (or the one of the previous attempt).
+        _wetGrip?.Refresh();
         _styleStarted = true;
         _currentZone = -1;
         _mistakeActive = false;

@@ -69,6 +69,6 @@ public sealed class LearnedLineTests
         VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
         LearnedLine line = Build(stage, in specs);
         Assert.Equal(line.NodeCount, line.LineOn(stage, in specs).Offsets.Count);
-        Assert.NotNull(line.CreateDriver(stage, in specs));
+        Assert.Equal(SpeedProfile.RobustBrakeFraction, line.CreateDriver(stage, in specs).BrakeFraction);
     }
 }

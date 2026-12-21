@@ -64,7 +64,15 @@ public sealed class AiLineSource
         string cachePath = Path.Combine(_cacheDirectory, stageId, vehicleId + ".line.json");
         if (vehicleJson is not null && stageJson is not null && File.Exists(vehicleJson) && File.Exists(stageJson))
         {
-            hash = OptimalTrajectoryFile.ComputeSourceHash(vehicleJson, stageJson);
+            try { hash = OptimalTrajectoryFile.ComputeSourceHash(vehicleJson, stageJson); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Fichier verrouillé ou disparu entre le test d'existence et la lecture : pas d'empreinte, donc repli sans cache.
+                _warn?.Invoke($"IA : contenu de {vehicleId} ou de {stageId} illisible : {exception.Message}");
+            }
+        }
+        if (hash is not null)
+        {
             signature = PhysicsModelSignature.Build([new PhysicsModelCar(vehicleId, PhysicsModelConfiguration.RevisionOf(configuration))]);
             string? contentPath = _contentDiskPath($"stages/{stageId}/ai/{vehicleId}.line.json");
             if (contentPath is not null && File.Exists(contentPath))
@@ -76,12 +84,17 @@ public sealed class AiLineSource
             if (File.Exists(cachePath))
             {
                 LineStatus status = Verdict(cachePath, stage, in specs, hash, signature, out LearnedLine? line);
-                if (status == LineStatus.Usable) { origin = LineOrigin.Cache; return line!; }
+                if (status == LineStatus.Usable)
+                {
+                    // Un fichier de contenu présent mais refusé se signale à chaque fois, même quand le cache a gardé le repli.
+                    if (contentVerdict is not null) WarnFallback(stageId, vehicleId, contentVerdict);
+                    origin = LineOrigin.Cache;
+                    return line!;
+                }
             }
         }
 
-        _warn?.Invoke($"IA : pas de ligne apprise à jour pour {vehicleId} sur {stageId} ({contentVerdict ?? "absente"}) ; ligne de repli, rythme réduit. "
-            + $"Régénérer : dotnet run --project src/RacingGame.DevTools -c Release -- --ai-lines --stage {stageId} --vehicle {vehicleId}");
+        WarnFallback(stageId, vehicleId, contentVerdict ?? "absente");
         LearnedLine fallback = Fallback(stage, stageId, vehicleId, in specs, hash ?? "", signature ?? "");
         if (hash is not null)
         {
@@ -94,6 +107,10 @@ public sealed class AiLineSource
         origin = LineOrigin.Computed;
         return fallback;
     }
+
+    private void WarnFallback(string stageId, string vehicleId, string verdict) =>
+        _warn?.Invoke($"IA : pas de ligne apprise à jour pour {vehicleId} sur {stageId} ({verdict}) ; ligne de repli, rythme réduit. "
+            + $"Régénérer : dotnet run --project src/RacingGame.DevTools -c Release -- --ai-lines --stage {stageId} --vehicle {vehicleId}");
 
     private static LineStatus Verdict(string path, StageSetup stage, in VehicleSpecs specs, string hash, string signature, out LearnedLine? line)
     {
