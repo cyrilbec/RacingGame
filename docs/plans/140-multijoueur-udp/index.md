@@ -36,6 +36,8 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - Prompt 11 : rollbacks étalés répétés exacts (`RollbacksEtalesRepetesTests`) ; le contact asymétrique est sensible à la gigue même en réseau simulé (ΔV B de 0,3 à 2 fois la référence selon la graine) : porte UDP réduite au transport, ΔV relevés ; défaut renvoyé au plan 5 (contexte.md, « Contact sous gigue »).
 - Prompt 04 : héberger et rejoindre dans `GameHost` (`MultiplayerMode`, `NetworkSessions`, `HostedLocalServer`) ; handshake bloquant à la composition avec `RemoteRaceClient.PollKeeping` ; cadence du client par `RaceAttachment.ClockRate` (TimeScale observé 1,000 à 1,005) ; `ConnectionCode` déjà livré (reste au prompt 05 : options, `HostKeys`, launcher).
 - Prompt 04 : `UdpPump` démarre par `Start()` après rangement du champ `_pump` (course fatale au démarrage du client sous charge) ; banc `RealtimeBench` sans AVERT.
+- Prompt 05 : `OptionKind.Text` et six options `session.*` (multiplayer, joinCode, hostPort, connectionCode, newHostKey) ; clé de partie dans `host-key.txt` (`HostSettings.HostKey`/`SetHostKey`), `HostKeys.New()` ; `LocalAddress.Find()` dans `Race.Udp`.
+- Prompt 05 : scénario `OptionsScenarios.Multijoueur` ; `HostKeys` existe aussi dans le contrat (touches), d'où `Multiplayer.HostKeys` qualifié dans `RacingGame.Host`.
 
 ## Prompts
 
@@ -44,7 +46,7 @@ Objectif : brancher le vrai réseau. Encodage binaire versionné du protocole, t
 - [Prompt 03 — Banc en boucle locale UDP et débit](prompt-03.md) — Fait — dépend de 02
 - [Prompt 11 — Rollbacks étalés répétés pendant un contact prolongé](prompt-11.md) — Fait — dépend de 03
 - [Prompt 04 — Héberger et rejoindre dans l'hôte](prompt-04.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Options, code de connexion et launcher](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Serveur dédié](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Vérification des tours par re-simulation](prompt-07.md) — À faire — dépend de 01
 - [Prompt 08 — Failles laissées par le plan 3b](prompt-08.md) — À faire — dépend de 07
