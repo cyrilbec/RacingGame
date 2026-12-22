@@ -76,6 +76,9 @@ public sealed class LimitCourse
     /// <summary>Share of the grip that costs a lap time <paramref name="gap"/> (a fraction of the lap) over the one of the full grip: see <see cref="LimitLevel.ShareForGap"/>.</summary>
     public float ShareForGap(float gap) => LimitLevel.ShareForGap(GripRows.AsSpan(0, _lapSeconds.Length), _lapSeconds, gap);
 
+    /// <summary>Share of the grip that costs a lap time <paramref name="gap"/> over the one of the full grip, in real laps: see <see cref="LimitLevel.ShareForRealGap"/>.</summary>
+    public float ShareForRealGap(float gap, float referenceSeconds) => LimitLevel.ShareForRealGap(GripRows.AsSpan(0, _lapSeconds.Length), _lapSeconds, referenceSeconds, gap);
+
     private float AtGrip(int gripRow, float position, float brakes)
     {
         int row = 0;

@@ -62,6 +62,15 @@ public static class LimitFingerprint
         return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(LimitEnvelopeFile.SerializeData(data)))).ToLowerInvariant();
     }
 
+    /// <summary>Marque des révisions et empreintes courantes, écrite à la fin d'un verdict de génération : un verdict qui la porte est à jour (<c>AiLimitGenerator.Stamp</c>).
+    /// <paramref name="courseHash"/> est l'empreinte du couloir libre (vibreurs et murs, sans marge).</summary>
+    public static string Stamp(string physicsHash, string envelopeHash, string courseHash)
+    {
+        static string Short(string hash) => hash.Length > 12 ? hash[..12] : hash;
+        LimitRevisions r = LimitRevisions.Current;
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[révisions {r.Probe}.{r.Optimizer}.{r.Pilot} physique {Short(physicsHash)} enveloppe {Short(envelopeHash)} circuit {Short(courseHash)}]");
+    }
+
     private static void WriteNode(Utf8JsonWriter writer, JsonElement root, string name)
     {
         if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out JsonElement node)) node.WriteTo(writer);

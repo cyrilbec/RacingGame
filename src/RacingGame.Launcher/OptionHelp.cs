@@ -9,7 +9,7 @@ internal static class OptionHelp
         ["session.netLossPercent"] = "Pourcentage d'états des adversaires perdus par le réseau simulé (0 à 10). Les voitures adverses sont alors prédites. 0 avec une latence à 0 : aucun réseau simulé.",
         ["session.raceLaps"] = "Nombre de tours de la course. Avec des tours, la partie démarre sur la grille : cinq feux s'allument, puis s'éteignent pour le départ, et les adversaires restent retenus jusque-là. 0 : partie libre, sans départ arrêté. Réservé aux circuits bouclés.",
         ["session.aiPipeline"] = "Fait tourner le monde des adversaires dans un thread à part, un lot derrière votre voiture (mode réseau, latence d'au moins 2 lots, piste du serveur séparée). Les adversaires ne subissent plus le sillage, le vent ni les barrières de pneus. Sans effet sans adversaire, ou avec une latence ou des pertes simulées.",
-        ["session.aiLevel"] = "Rythme des IA : 100 roule à environ 1 % du meilleur tour calculé pour la voiture et le circuit, 0 environ 10 % plus lentement. Chaque IA garde sa personnalité autour de ce niveau.",
+        ["session.aiLevel"] = "Rythme des IA : 100 roule à la limite de la voiture sur ce circuit, 0 environ 10 % plus lentement. Chaque IA garde sa personnalité autour de ce niveau.",
         ["session.multiplayer"] ="Aucun : course contre des IA locales. Héberger : votre jeu sert la course et d'autres joueurs vous rejoignent. Rejoindre : vous vous connectez à la partie d'un autre joueur (code de connexion).",
         ["session.joinCode"] = "Code communiqué par l'hôte, de la forme adresse:port:clé.",
         ["session.hostPort"] = "Port UDP d'écoute de la partie hébergée (1024 à 65535). À ouvrir sur la box ou le pare-feu pour des joueurs hors du réseau local.",

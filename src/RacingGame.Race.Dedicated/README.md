@@ -35,7 +35,7 @@ Un champ inconnu ou une valeur hors bornes est refusé avec un message et le cod
   "rubber": 0.5,             // gomme initiale, de 0 à 1
   "key": null,               // clé de partie en base32 (26 caractères) ; null : tirée au démarrage
   "bind": "0.0.0.0",         // adresse d'écoute
-  "aiLevel": 80,             // rythme des IA, de 0 à 100 (100 : environ 1 % du meilleur tour calculé ; 0 : environ 10 % plus lent)
+  "aiLevel": 80,             // rythme des IA, de 0 à 100 (100 : la limite de la voiture sur ce circuit ; 0 : environ 10 % plus lent)
   "aiSeed": 1,               // graine des personnalités des IA (entier >= 0)
   "aiCache": "cache/ai"      // dossier de cache des lignes de repli des IA, relatif à server.json ; absent : AiLineSource.DefaultCacheDirectory
 }

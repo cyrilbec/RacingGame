@@ -103,10 +103,7 @@ public static class AiLimitGenerator
     }
 
     /// <summary>Marque des révisions et empreintes courantes, écrite à la fin d'un verdict : un verdict qui la porte est à jour.</summary>
-    public static string Stamp(AiLimitJob job) =>
-        string.Create(CultureInfo.InvariantCulture, $"[révisions {LimitRevisions.Current.Probe}.{LimitRevisions.Current.Optimizer}.{LimitRevisions.Current.Pilot} physique {Short(job.PhysicsHash)} enveloppe {Short(LimitFingerprint.Envelope(job.Envelope.Data))} circuit {Short(FreeCourse(job))}]");
-
-    private static string Short(string hash) => hash.Length > 12 ? hash[..12] : hash;
+    public static string Stamp(AiLimitJob job) => LimitFingerprint.Stamp(job.PhysicsHash, LimitFingerprint.Envelope(job.Envelope.Data), FreeCourse(job));
 
     private static string FreeCourse(AiLimitJob job) => LimitFingerprint.Course(new DrivableCorridor(job.Stage, new CorridorOptions { KeepPinches = true }));
 

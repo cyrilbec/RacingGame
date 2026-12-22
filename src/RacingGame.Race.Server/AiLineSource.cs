@@ -13,7 +13,7 @@ public enum LineOrigin { Content, Cache, Computed }
 /// Résolution de la ligne d'une IA (plan 141, contrat-ligne.md, § 5) : fichier de contenu à jour, sinon fichier de cache à jour, sinon repli calculé
 /// puis écrit dans le cache. Tout se passe à la composition ; une ligne résolue est gardée en mémoire par couple.
 /// </summary>
-public sealed class AiLineSource
+public sealed partial class AiLineSource
 {
     /// <summary>Rythme du repli (ligne non apprise).</summary>
     public const float FallbackPace = .9f;
@@ -26,13 +26,15 @@ public sealed class AiLineSource
     private readonly Dictionary<(string Stage, string Vehicle), (LearnedLine Line, LineOrigin Origin)> _resolved = [];
     private readonly Lock _gate = new();
 
-    public AiLineSource(Func<string, string?> contentDiskPath, string cacheDirectory, Action<string>? warn = null)
+    /// <param name="envelopes">Source des enveloppes du pilote à la limite ; nul : une source sur le même contenu, dont le cache est sous <paramref name="cacheDirectory"/>.</param>
+    public AiLineSource(Func<string, string?> contentDiskPath, string cacheDirectory, Action<string>? warn = null, LimitEnvelopeSource? envelopes = null)
     {
         ArgumentNullException.ThrowIfNull(contentDiskPath);
         ArgumentException.ThrowIfNullOrEmpty(cacheDirectory);
         _contentDiskPath = contentDiskPath;
         _cacheDirectory = cacheDirectory;
         _warn = warn;
+        _envelopes = envelopes ?? new LimitEnvelopeSource(contentDiskPath, cacheDirectory, warn: warn);
     }
 
     /// <summary>Dossier de cache par défaut : données locales de l'utilisateur.</summary>

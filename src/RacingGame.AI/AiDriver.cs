@@ -96,7 +96,8 @@ public sealed partial class AiDriver : IDriverCommandSource
 
     public void BindTrackState(TrackWaterState? water)
     {
-        if (BindsWetGrip && water is not null && _wetGrip is null) _wetGrip = new WetGripField(_line, water, in _specs);
+        // The driver at the limit does not read the water yet: the roster gives the historical driver a stage with water.
+        if (BindsWetGrip && Limit is null && water is not null && _wetGrip is null) _wetGrip = new WetGripField(_line, water, in _specs);
     }
     /// <summary>Heading error of the last command (desired minus actual yaw), in radians; a large value means the car is spinning.</summary>
     public float HeadingErrorRad { get; private set; }
@@ -148,11 +149,14 @@ public sealed partial class AiDriver : IDriverCommandSource
         _styleStarted = true;
         _currentZone = -1;
         _mistakeActive = false;
+        if (Limit is not null) StartLimitShare();
         ApplyLapFactor();
     }
 
     private void ApplyLapFactor()
     {
+        // The driver at the limit reads a share of the grip from the profiles it already has: no profile is rebuilt.
+        if (Limit is not null) { SetLimitShareTarget(); return; }
         _lapFactor = _style!.NextLapFactor(IsWet);
         FillProfile();
     }

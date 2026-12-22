@@ -19,6 +19,15 @@ public sealed class IaLimiteTests
         }
     }
 
+    /// <summary>Un chiffre de scénario : à la console et dans <c>artifacts/ia-limite-tests/mesures.txt</c> (la console d'un test réussi n'est pas affichée).</summary>
+    private static void Note(string line)
+    {
+        Console.WriteLine(line);
+        string directory = Path.Combine(TestPaths.Repository, "artifacts", "ia-limite-tests");
+        Directory.CreateDirectory(directory);
+        lock (Memo) File.AppendAllText(Path.Combine(directory, "mesures.txt"), line + "\n");
+    }
+
     private static string Show(IEnumerable<IaLimiteScenarios.Trial> trials) => "\n" + string.Join("\n", trials.Select(t => t.ToString()));
 
     private static readonly Dictionary<string, IReadOnlyList<IaLimiteScenarios.Trial>> Memo = [];
@@ -78,6 +87,93 @@ public sealed class IaLimiteTests
         Assert.True(run.Finished && !run.Lost && run.MaxPathErrorMeters <= 1.5 && run.MaxSpeedAfterBrakingMps <= 31, run.ToString());
     }
 
+    // ---- Rythme et intégration (prompt 06) : pilotes fabriqués par AiRoster ----
+
+    private static string Show(IEnumerable<IaLimiteScenarios.RosterStint> stints) => "\n" + string.Join("\n", stints.Select(t => t.ToString()));
+
+    [Fact(DisplayName = "IA limite L1 : huit emplacements au niveau 100 par AiRoster, aucune perte, meilleur tour à 1,010 × T_ref")]
+    public void RosterNiveauCent()
+    {
+        IaLimiteScenarios s = Scenario("sebring", "porsche_992_gt3_cup");
+        IaLimiteScenarios.RosterStint[] stints = s.NiveauCent();
+        double limit = 1.010 * s.ReferenceLapSeconds;
+        Note($"IA L1 : T_ref {s.ReferenceLapSeconds:F3} s, limite {limit:F3} s, meilleurs tours [{string.Join("; ", stints.Select(t => t.Best.ToString("F3")))}]");
+        Assert.Empty(s.Warnings);
+        Assert.True(stints.All(t => !t.Lost && t.Run.LapSeconds.Count == 3 && t.Best <= limit), $"T_ref {s.ReferenceLapSeconds:F3} s, limite {limit:F3} s" + Show(stints));
+    }
+
+    [Fact(DisplayName = "IA limite L2 : niveaux 50, 80 et 100 ordonnés, écart à T100 égal à l'écart visé à ±0,005")]
+    public void RosterOrdreDesNiveaux()
+    {
+        foreach ((string stage, string vehicle) in IaLimiteScenarios.Couples)
+        {
+            IaLimiteScenarios s = Scenario(stage, vehicle);
+            IaLimiteScenarios.RosterStint[] stints = s.OrdreDesNiveaux();
+            Assert.True(stints.All(t => !t.Lost && t.Run.LapSeconds.Count == 2), $"{stage}" + Show(stints));
+            double t50 = stints[0].Best, t80 = stints[1].Best, t100 = stints[2].Best;
+            string numbers = $"{stage} : T50 {t50:F3} ; T80 {t80:F3} ; T100 {t100:F3} ; écarts {t50 / t100 - 1:F4} (visé {RacingGame.AI.AiLevel.GapOf(50):F4}) et {t80 / t100 - 1:F4} (visé {RacingGame.AI.AiLevel.GapOf(80):F4})";
+            Note("IA L2 : " + numbers);
+            Assert.True(t50 > t80 && t80 > t100, numbers);
+            Assert.InRange(t50 / t100 - 1, RacingGame.AI.AiLevel.GapOf(50) - .005, RacingGame.AI.AiLevel.GapOf(50) + .005);
+            Assert.InRange(t80 / t100 - 1, RacingGame.AI.AiLevel.GapOf(80) - .005, RacingGame.AI.AiLevel.GapOf(80) + .005);
+        }
+    }
+
+    [Fact(DisplayName = "IA limite L3 : dix tours avec 3 % d'erreurs au niveau 100, ni perte, ni mur, ni sortie")]
+    public void RosterDixTours()
+    {
+        foreach ((string stage, string vehicle) in IaLimiteScenarios.Couples)
+        {
+            IaLimiteScenarios.RosterStint stint = Scenario(stage, vehicle).DixTours();
+            Note($"IA L3 : {stage} {stint}");
+            Assert.True(!stint.Lost && stint.Run.LapSeconds.Count == 10 && stint.Contacts == 0 && stint.Offences == 0, $"{stage} {stint}");
+        }
+    }
+
+    [Fact(DisplayName = "IA limite L4 : même graine, mêmes temps au bit près")]
+    public void RosterMemeGraine()
+    {
+        IaLimiteScenarios.RosterStint[] stints = Scenario("sebring", "porsche_992_gt3_cup").MemeGraine();
+        Assert.True(stints.All(t => !t.Lost && t.Run.LapSeconds.Count == 2), Show(stints));
+        Assert.Equal(stints[0].Run.LapSeconds, stints[1].Run.LapSeconds);
+    }
+
+    [Fact(DisplayName = "IA limite L6 : le pilote historique de AiRoster est identique au bit à celui du plan 141 (spéciale ouverte, ligne de version 1)")]
+    public void RosterHistoriqueIdentique()
+    {
+        foreach (bool open in new[] { true, false })
+        {
+            IaLimiteScenarios.HistoricalRun run = IaLimiteScenarios.HistoriqueIdentique(TestPaths.Content, open);
+            Assert.True(run.Commands > 1000 && run.Identical, $"{(open ? "spéciale ouverte" : "ligne de version 1")} : {run.Commands} commandes, identiques={run.Identical}\n{string.Join("\n", run.Warnings)}");
+        }
+    }
+
+    [Fact(DisplayName = "IA limite : l'IndyCar de la grille reçoit l'hybride du bloc (245 kJ) et tient le bouton de déploiement")]
+    public void RosterHybride()
+    {
+        (float kilojoules, int boosted) = Scenario("long_beach", "indycar_2026_road").Hybrid();
+        Assert.True(kilojoules == 245f && boosted > 0, $"{kilojoules} kJ, {boosted} stations avec déploiement");
+    }
+
+    [Fact(DisplayName = "IA limite : la ligne apprise périmée de l'IndyCar à Road Atlanta donne un avertissement et un repli, jamais une lecture silencieuse")]
+    public void RosterFichierPerime()
+    {
+        string cache = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-ia-perime-"));
+        try
+        {
+            IaLimiteScenarios.CompositionRig rig = new(TestPaths.Content, "road_atlanta", "indycar_2026_road", cache);
+            RacingGame.AI.LearnedLine line = rig.ResolveHistorical(out RacingGame.Race.Server.LineOrigin origin);
+            Assert.Equal(RacingGame.Race.Server.LineOrigin.Computed, origin);
+            Assert.False(line.Learned);
+            Assert.Contains(rig.Warnings, w => w.Contains("pas de ligne apprise à jour") && w.Contains("Stale") && w.Contains("--ai-lines --stage road_atlanta --vehicle indycar_2026_road"));
+            RacingGame.Race.Server.LimitPlan? plan = rig.ResolveLimit();
+            Assert.NotNull(plan);
+            Assert.Equal(RacingGame.AI.Limit.LimitKind.Optimized, plan.Kind);
+            Assert.Contains(rig.Warnings, w => w.Contains("--ai-limit --stage road_atlanta --vehicle indycar_2026_road"));
+        }
+        finally { try { Directory.Delete(cache, recursive: true); } catch (IOException) { } }
+    }
+
     [Fact(DisplayName = "IA limite : les quatre voitures atteignent la fenêtre des pneus avant D_f, à 20 °C sans couvertures")]
     public void PneusFroids()
     {
@@ -85,5 +181,17 @@ public sealed class IaLimiteTests
         double[] meters = new double[cars.Length];
         Parallel.For(0, cars.Length, i => meters[i] = IaLimiteScenarios.WarmUpDistance(TestPaths.Content, "sebring", cars[i], new RacingGame.AI.Limit.LimitUse(.8f, .6f, 1f, .6f), 900f, true));
         Assert.True(meters.All(m => m is > 0 and <= RacingGame.AI.Limit.LimitControl.ColdTireMeters), $"[{string.Join("; ", meters.Select(m => m.ToString("F0")))}] m pour D_f = {RacingGame.AI.Limit.LimitControl.ColdTireMeters:F0} m");
+    }
+}
+
+/// <summary>L5, hors collection du reste : l'allocation se mesure sans autre test en parallèle.</summary>
+[Collection("Allocations")]
+public sealed class IaLimiteAllocationTests
+{
+    [Fact(DisplayName = "IA limite L5 : 30 s de GetCommand d'un pilote de AiRoster à cheval sur un changement de tour n'allouent rien")]
+    public void ZeroAllocation()
+    {
+        long bytes = IaLimiteScenarios.Load(TestPaths.Content, "sebring", "porsche_992_gt3_cup").ZeroAllocation(30f, 15f);
+        Assert.True(bytes == 0, $"{bytes} octets alloués en 30 s simulées");
     }
 }

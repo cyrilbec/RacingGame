@@ -14,7 +14,7 @@ namespace RacingGame.Harness;
 /// Scénarios H1 à H6 du pilote à la limite hors de sa ligne (plan 143, prompt 05, <c>contrat-scenarios.md</c>) : une voiture seule, le modèle des adversaires,
 /// les pneus du jeu (froids), le bloc <c>limit</c> du contenu. Les seuils sont dans <c>IaLimiteTests</c>.
 /// </summary>
-public sealed class IaLimiteScenarios
+public sealed partial class IaLimiteScenarios
 {
     /// <summary>Couples de test : circuit et voiture.</summary>
     public static readonly (string Stage, string Vehicle)[] Couples = [("sebring", "porsche_992_gt3_cup"), ("long_beach", "indycar_2026_road")];
@@ -27,10 +27,14 @@ public sealed class IaLimiteScenarios
     private readonly LimitLine _block;
     private readonly DrivableCorridor _corridor;
     private readonly LimitEnvelope _envelope;
+    private readonly VehicleConfiguration _configuration;
+    private readonly string _content;
+    private AiLineSource? _lines;
+    private readonly List<string> _warnings = [];
 
-    private IaLimiteScenarios(string stageId, string vehicleId, StageSetup stage, VehicleSpecs specs, LimitLine block, DrivableCorridor corridor, LimitEnvelope envelope)
+    private IaLimiteScenarios(string contentDirectory, string stageId, string vehicleId, StageSetup stage, VehicleConfiguration configuration, VehicleSpecs specs, LimitLine block, DrivableCorridor corridor, LimitEnvelope envelope)
     {
-        (StageId, VehicleId, _stage, _specs, _block, _corridor, _envelope) = (stageId, vehicleId, stage, specs, block, corridor, envelope);
+        (_content, StageId, VehicleId, _stage, _configuration, _specs, _block, _corridor, _envelope) = (contentDirectory, stageId, vehicleId, stage, configuration, specs, block, corridor, envelope);
         ReferenceLapSeconds = block.ValidationLapSeconds.Min();
     }
 
@@ -59,7 +63,7 @@ public sealed class IaLimiteScenarios
         DrivableCorridor corridor = new(stage, block.DriveCorridor.ToOptions(in specs));
         LimitStatus status = LimitLine.Check(block, corridor, in specs, LimitFingerprint.Physics(vehicleJson), AiLineGenerator.ModelSignatureOf(vehicleId, configuration), LimitFingerprint.Envelope(record.Data));
         if (status != LimitStatus.Usable) throw new InvalidOperationException($"bloc limit {status} : {command}");
-        return new IaLimiteScenarios(stageId, vehicleId, stage, specs, block, corridor, new LimitEnvelope(record.Data));
+        return new IaLimiteScenarios(contentDirectory, stageId, vehicleId, stage, configuration, specs, block, corridor, new LimitEnvelope(record.Data));
     }
 
     /// <summary>Un pilote du bloc livré, au jeu de gains et aux pneus du jeu.</summary>
