@@ -30,7 +30,8 @@ public sealed partial class VehicleSimulator
         if (!(staticDeflection > 0f)) return 0f;
         var (_, _, roughness) = SummarizePatch(patch);
         float height = 0f;
-        roughness *= 1f - _wheelKerbCoverage[wheel];
+        // Le relief fin de la piste (road_profile.json) remplace la rugosité générique : elle n'est jamais comptée deux fois.
+        roughness *= (1f - _wheelKerbCoverage[wheel]) * (1f - _wheelRoadProfileCoverage[wheel]);
         if (roughness > 0f) height = RoadProfileAt(hub, roughness * staticDeflection, RoadProfileWavelengthMeters);
         for (int i = (int)SurfaceType.Grass; i <= (int)SurfaceType.Dirt; i++)
         {

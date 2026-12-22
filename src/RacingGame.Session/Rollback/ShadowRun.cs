@@ -70,7 +70,8 @@ internal sealed class ShadowRun(VehicleSimulator shadow, PlayerHistory history, 
     {
         if (TireWeather is not { } weather) return;
         long tick = ((step - 1) & ~63L) + 1;
-        WeatherSample sample = weather.Evaluate(tick / (double)hz);
-        shadow.SetTireAmbient(sample.AirTemperatureC, RoadTemperature.Of(in sample));
+        double seconds = tick / (double)hz;
+        WeatherSample sample = weather.Evaluate(seconds);
+        shadow.SetTireAmbient(sample.AirTemperatureC, weather.RoadTemperatureAt(seconds));
     }
 }

@@ -9,6 +9,7 @@ public readonly record struct WeatherSample(float Intensity, float RainRateMmPer
 public sealed class WeatherTimeline
 {
     private readonly WeatherKey[] _keys;
+    private readonly Lazy<RoadTemperatureTrack> _roadTemperature;
 
     public WeatherTimeline(IReadOnlyList<WeatherKey> keys, double timeScale = 1)
     {
@@ -28,6 +29,7 @@ public sealed class WeatherTimeline
         }
         TimeScale = timeScale;
         IsDry = dry;
+        _roadTemperature = new(() => new RoadTemperatureTrack(this), LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     public static WeatherTimeline Dry { get; } = new([new WeatherKey(0, 0, 0.2f, 20f)]);
@@ -38,6 +40,10 @@ public sealed class WeatherTimeline
     public double TimeScale { get; }
 
     public bool IsDry { get; }
+
+    /// <summary>Température de la route (°C) à l'instant simulé donné, avec l'inertie thermique de <see cref="RoadTemperatureTrack"/>.
+    /// Fonction pure du temps : sûre entre fils, sans état à sauvegarder. Sans allocation après la première lecture.</summary>
+    public float RoadTemperatureAt(double simulatedSeconds) => _roadTemperature.Value.At(simulatedSeconds);
 
     /// <summary>Sans allocation : smoothstep entre deux clés, constante avant la première et après la dernière.</summary>
     public WeatherSample Evaluate(double simulatedSeconds)

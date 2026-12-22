@@ -46,7 +46,7 @@ Pour ce cas réel (mod Sebring, layout `raceday`, sans réduction de texture), l
 Chaque étape est chronométrée. La commande s'arrête au premier échec, avec un message qui nomme l'étape et un code de retour 1.
 
 1. **Identifiant** : vérifie qu'un package de même `id` n'existe pas déjà, sauf avec `-Force`.
-2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` (sols multicouches) et `attribution.json`, puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
+2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` (sols multicouches), `attribution.json` et, si la surface d'asphalte dominante de `data/surfaces.ini` déclare `SIN_HEIGHT` positif, `road_profile.json` (relief fin : `SIN_HEIGHT` lu comme amplitude de crête, `SIN_LENGTH` donne la bande de longueur d'onde, estimation ; voir [Relief fin de chaussée](../content/stages/README.md#relief-fin-de-chaussée-road_profilejson)), puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
 3. **Outils** : compile `src/RacingGame.DevTools`.
 4. **Cartes** (sauf `-SkipMaps`) : construit la carte de drainage, puis la carte de gomme.
 5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.

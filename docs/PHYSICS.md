@@ -94,6 +94,16 @@ La poussée par roue vaut ρ·b·z·(C_b·g·z + C_i·v²).
 - Le fond plat (environ 4 cm) porte sur le gravier dès 0,035 m d'enfoncement.
 - En glisse à 30°, la poussée latérale du sol l'emporte et fait rouler la caisse plus que sur l'herbe.
 
+## Relief fin de chaussée
+
+Un circuit peut livrer `road_profile.json` (facultatif, [format et relevé](../content/stages/README.md#relief-fin-de-chaussée-road_profilejson)). `RoadProfileField` (`RacingGame.Physics`) y lit, par tronçon de station, une amplitude efficace par bande de longueur d'onde (0,2-1, 1-3, 3-10, 10-30 m) et ne complète que les bandes que le maillage ne contient pas. La hauteur est une somme de deux sinusoïdes par bande, fonction de la seule position projetée sur l'axe (station, décalage) : continue, dérivable, déterministe, identique pour le joueur, les adversaires, la copie du rejeu et le serveur, sans état ni allocation. Chaque onde se propage dans le repère de la route sous un angle propre à sa bande (≈ 6° à 10-30 m, 23° à 3-10 m, 52° à 1-3 m, 72° à 0,2-1 m) : les deux traces de roues, distantes de 1,6 m, voient presque le même profil aux grandes longueurs d'onde (cohérence cos(k·d·sin θ) proche de 1) et des profils presque indépendants aux courtes. L'empreinte du pneu (demi-longueur et demi-largeur du manifeste) filtre chaque onde par le passe-bas rationnel 1/(1 + x²/6 + x⁴/120), x = k·demi-taille. Sur une piste fermée les longueurs d'onde sont ajustées à un nombre entier de périodes sur le tour : le relief se referme à la ligne.
+
+La hauteur s'ajoute à celle du contact au même endroit que les dents de vibreur et les joints de dalles (`ApplySurfaceProfiles`) ; seule la hauteur est ajoutée (la pente d'une onde de quelques millimètres n'incline pas la normale). Les dents de vibreur la remplacent. Là où le profil agit, la rugosité générique à trois ondes du catalogue sur l'asphalte est retirée au prorata de sa couverture (`_wheelRoadProfileCoverage`), pour ne jamais compter le relief deux fois ; le sol meuble garde son profil. Sans fichier, ou sans axe de route (ni gomme ni eau), rien ne change : résultat identique au bit près. Coût visé : moins de 1 µs par pas pour les quatre roues (2 ondes × 3 bandes non nulles × 4 roues, un `Math.Floor` et un `MathF.Sin` chacune), **à mesurer** au banc : non mesuré.
+
+## Température de la route
+
+`RoadTemperature.Of` donne l'équilibre instantané (air + 12 °C × ciel dégagé × temps sec − 2 °C sous pluie). `RoadTemperatureTrack` y ajoute l'inertie thermique du premier ordre `dT/dt = (Téq − T)/τ`, τ = 45 min au soleil (estimation, 30 à 60 min pour une chaussée épaisse), 5 min sous pluie pleine, interpolé par l'intensité. C'est une fonction pure du temps simulé, construite une fois par chronologie (`WeatherTimeline.RoadTemperatureAt`) : exponentielle exacte au pas fixe de 1 s de temps simulé, lue par interpolation linéaire, puis relaxation analytique après la dernière clé. L'état initial est l'équilibre à t = 0 ; une météo constante donne exactement l'ancien résultat. Aucune donnée à sauvegarder : la session, la copie du rejeu (`ShadowRun`) et le rétablissement d'un instantané lisent la même valeur au même instant simulé, à toute cadence. La mise à jour de la thermique des pneus reste toutes les 64 ticks.
+
 ## Inertie des roues
 
 Deux valeurs coexistent :
