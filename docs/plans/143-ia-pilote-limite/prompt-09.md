@@ -12,6 +12,7 @@ Contrats à lire : [contrat-fichiers.md](contrat-fichiers.md), [contrat-parts.md
   - données partagées : `LimitCourse` immuable, aucun tableau modifiable partagé entre fils ;
   - péremption : aucun chemin ne lit une ligne ou une enveloppe, du contenu, du cache ou d'un état de reprise, sans comparer révisions et empreintes ;
   - `AiLineSource` et `LimitEnvelopeSource` : exceptions, écriture simultanée du cache, texte des avertissements ;
+  - jeu empaqueté : les dossiers `ai/` des circuits et des véhicules (lignes et enveloppes) sont bien copiés par les scripts d'empaquetage du client, du serveur dédié et de l'hôte natif ; sinon, corriger la liste copiée ;
   - compatibilité avec le plan 142 : `Impose`, `OffLineMeters` et la capacité tiennent les conventions du contrat.
 - Fichiers de départ : `src/RacingGame.AI/Limit/LimitControl.cs`, `src/RacingGame.AI/AiDriver.Limit.cs`, `src/RacingGame.Race.Server/AiRoster.cs`, `src/RacingGame.Race.Server/AiLineSource.cs`, `src/RacingGame.Harness/AiLimitGenerator.cs`.
 - Règles :
