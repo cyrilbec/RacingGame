@@ -12,6 +12,7 @@ public sealed partial class RealtimePhysicsLoop
     private readonly VehicleSpawn _spawn;
     private readonly object _resetGate = new();
     private readonly PublishedStepExchange _snapshots = new(default);
+    private PublishedStepExchange? _tap;
     private Thread? _worker;
     private bool _started;
     private volatile bool _running;
@@ -53,6 +54,8 @@ public sealed partial class RealtimePhysicsLoop
     public int RequestedFrequencyHz => _session.Rate.FrequencyHz;
     public SimulationAudioEventQueue AudioEvents => _session.AudioEvents;
     public CabinVibrationQueue CabinVibration => _session.CabinVibration;
+    /// <summary>Filtered suspension forces for the haptic channel; null when the session was not asked for it (<see cref="PhysicsSession.ConfigureHapticVibration"/>).</summary>
+    public CabinVibrationQueue? HapticVibration => _session.HapticVibration;
     /// <summary>Steering mechanics of the loaded vehicle, read once by the force feedback processor; null when none was configured.</summary>
     public SteeringSystemSpecs? SteeringSystem => _session.SteeringSystem;
     /// <summary>Wiper excitation for the audio thread; null when the vehicle has no wiper sound.</summary>
@@ -189,6 +192,31 @@ public sealed partial class RealtimePhysicsLoop
         return false;
     }
 
+    /// <summary>
+    /// Opens a second, independent reader of the publications for the outgoing telemetry thread (<see cref="TryReadTap"/>). The tap copies each
+    /// published step into a preallocated slot of its own, without the trackside poses: no allocation and no wait on the physics thread. Call
+    /// once before <see cref="Start"/>; without it the loop publishes to its single reader only.
+    /// </summary>
+    public void EnableTelemetryTap()
+    {
+        if (_started) throw new InvalidOperationException("The telemetry tap must be enabled before the loop starts.");
+        _tap ??= new PublishedStepExchange(default);
+    }
+
+    /// <summary>Newest published step of the current attempt for the single telemetry thread; false before the first publication or without a tap.</summary>
+    public bool TryReadTap(out PublishedStep snapshot)
+    {
+        if (_tap is { } tap && tap.TryRead(out snapshot) && snapshot.Attempt == RequestedAttempt) return true;
+        snapshot = default;
+        return false;
+    }
+
+    private void PublishStep(in PublishedStep step)
+    {
+        _snapshots.TryPublish(in step);
+        _tap?.TryPublish(step with { TracksideBuffer = null, TracksideObjectCount = 0 });
+    }
+
     public bool TryReadLatest(out PublishedStep snapshot)
     {
         if (_snapshots.TryRead(out snapshot) && snapshot.Attempt == RequestedAttempt)
@@ -244,7 +272,7 @@ public sealed partial class RealtimePhysicsLoop
                 if (attempt != 0)
                 {
                     PublishedStep initial = _session.Reset(in _spawn, attempt);
-                    _snapshots.TryPublish(in initial);
+                    PublishStep(in initial);
                     if (IsPaused) continue;
                 }
 
@@ -253,7 +281,7 @@ public sealed partial class RealtimePhysicsLoop
                 PublishedStep snapshot = _session.AdvanceBatch(out bool steeringPublished);
                 long completed = clock.GetTimestamp();
                 if (steeringPublished) Volatile.Write(ref _torqueRevision, revision);
-                _snapshots.TryPublish(in snapshot);
+                PublishStep(in snapshot);
                 // The force feedback worker wakes here, right after the batch and its publication.
                 Volatile.Write(ref _publishedBatches, _publishedBatches + 1);
                 _publication.Set();

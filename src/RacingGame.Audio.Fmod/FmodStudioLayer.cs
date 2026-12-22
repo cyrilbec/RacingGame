@@ -43,6 +43,8 @@ internal sealed class FmodStudioLayer : IDisposable
     private bool _disposed;
 
     public bool Ready { get; private set; }
+    /// <summary>L'événement Studio du turbo est joué par la banque : le sifflement synthétisé se tait.</summary>
+    public bool HasTurbo => _turbo is not null;
     public bool Failed { get; private set; }
 
     public FmodStudioLayer(FMOD.Studio.System studio, AudioProfile profile, StudioBankSource source, Action<string>? log)

@@ -33,7 +33,9 @@ public readonly record struct AudioWheelState(bool Available, bool HasContact, V
     // Poids : sec, mouillé, herbe, gravier ; sable, terre, vibreur.
     Vector4 SurfaceWeights0To3 = default, Vector3 SurfaceWeights4To6 = default,
     // Eau sous la bande de roulement (m) et gerbe projetée (kg/s) ; nuls sans eau sur la piste.
-    float WaterDepthMeters = 0f, float WaterSprayKgPerS = 0f)
+    float WaterDepthMeters = 0f, float WaterSprayKgPerS = 0f,
+    // Débattement de la suspension (m/s, signe conservé) et force de suspension (N) de la roue : sources du canal tactile.
+    float SuspensionSpeedMps = 0f, float SuspensionForceNewtons = 0f)
 {
     /// <summary>Part of the contact patch that is wet, in [0, 1]: the wet surface weight or the water depth over <see cref="FullyWetDepthMeters"/>, the larger.</summary>
     public float Wet01 => Math.Max(Clamp01(SurfaceWeights0To3.Y), Clamp01(WaterDepthMeters / FullyWetDepthMeters));
@@ -57,7 +59,9 @@ public readonly record struct AudioVehicleState(long Attempt, long Tick, bool Te
     float EngineBrake01 = 0f, bool ChassisSoilContact = false, ChassisScrapeState Scrape = default,
     // Axes de la caisse (ISO 8855), pour les cônes des événements 3D ; nuls : axes du monde.
     Vector3 Forward = default, Vector3 Up = default,
-    float PedalThrottle01 = 0f, float TractionTorqueFraction = 1f, float SuspensionSpeedMps = 0f);
+    float PedalThrottle01 = 0f, float TractionTorqueFraction = 1f, float SuspensionSpeedMps = 0f,
+    // Aéro publiée : vitesse de l'air relative à la caisse (m/s), déficit de sillage estimé de 0 à 1, dérive (rad) et décrochage de 0 à 1.
+    float AirSpeedMps = 0f, float WakeDeficit01 = 0f, float AeroYawRad = 0f, float AeroStall01 = 0f);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 
@@ -144,6 +148,12 @@ public sealed record AudioProfile
     public string TireEvent { get; init; } = "event:/Vehicles/Generic/Tire";
     public string ShiftEvent { get; init; } = "event:/Vehicles/Generic/Shift";
     public string BackfireEvent { get; init; } = "event:/Vehicles/Generic/Backfire";
+    /// <summary>Sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting) ; hors manifeste, estimations à régler à l'oreille.</summary>
+    public DrivingSoundSpec DrivingSounds { get; init; } = new();
+    /// <summary>La voiture est suralimentée (posé par l'hôte depuis les caractéristiques du moteur, jamais par le manifeste) : le turbo synthétisé ne joue que dans ce cas.</summary>
+    public bool HasTurbo { get; init; }
+    /// <summary>Explosions par tour du moteur pour la fréquence du canal tactile ; 2 : quatre cylindres. Estimation neutre.</summary>
+    public float HapticEnginePulsesPerRevolution { get; init; } = 2f;
     public float IdleRpm { get; init; } = 850f;
     public float RedlineRpm { get; init; } = 7000f;
     public float MinTireLoadNewtons { get; init; } = 150f;
@@ -212,6 +222,8 @@ public interface IAudioBackend : IDisposable
     void SetPaused(bool paused);
     /// <summary>Master reverb parameters (smoothed) and whether the effect is on; called every render frame.</summary>
     void SetReverb(in ReverbParams parameters, bool enabled);
+    /// <summary>Gain linéaire des sons de conduite synthétisés (<see cref="AudioSettings.DrivingSoundVolumeDb"/>) ; appelé à chaque image, sans effet par défaut.</summary>
+    void SetDrivingSoundGain(float gain) { }
     void Update();
 }
 
@@ -264,6 +276,8 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public ReverbParams LatestReverb { get; private set; } = ReverbParams.Dry;
     public bool ReverbOn { get; private set; }
     public void SetReverb(in ReverbParams parameters, bool enabled) { LatestReverb = parameters; ReverbOn = enabled; }
+    public float DrivingSoundGain { get; private set; } = 1f;
+    public void SetDrivingSoundGain(float gain) => DrivingSoundGain = gain;
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
     public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
     public void SetListener(in AudioListener listener) => LatestListener = listener;
