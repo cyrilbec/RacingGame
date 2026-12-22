@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bandes du rapport de ressenti",
+  "type": "object",
+  "required": ["version", "bands"],
+  "properties": {
+    "version": { "const": 1 },
+    "note": { "type": "string" },
+    "bands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "min", "max", "confidence", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "confidence": { "enum": ["sourced", "derived", "validated", "estimate"] },
+          "source": { "type": "string" },
+          "note": { "type": "string" },
+          "perVehicle": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "min": { "type": "number" },
+                "max": { "type": "number" },
+                "confidence": { "enum": ["sourced", "derived", "validated", "estimate"] },
+                "source": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

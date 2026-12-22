@@ -190,7 +190,7 @@ Lecture : le couple physique garde l'essentiel de son maximum à la limite avant
 
 Aucun signal ajouté : le pneu avant de la Porsche suit une courbe Mz(α) de slick, et le scénario [`AlignmentTorqueAB`](../src/RacingGame.Harness/FfbPhysicalScenarios.cs) en tire ses seuils.
 
-- `peakSlipAngleLoadExponent` à 0,3 sur sec (l'angle de saturation croît avec la charge : la roue extérieure, plus chargée, sature plus tard que l'intérieure) ; la chasse émerge de la brosse discrétisée (la forme de chasse calée est retirée, plan 123). Le mouillé garde un exposant de charge 0.
+- L'angle de saturation n'a plus de clé dédiée (`peakSlipAngleLoadExponent` est retirée, plan 123 : refusée par le chargeur, aucun manifeste ne la porte) : il émerge de la brosse discrétisée, comme la chasse (la forme de chasse calée est retirée) ; la roue extérieure, plus chargée, sature plus tard que l'intérieure.
 - Les rampes jusqu'à la limite (scénarios de rayon constant, d'anticipation du sous-virage, A/B Mz(α), garde de pureté) s'arrêtent sur la **saturation de l'axe** (utilisation des deux roues avant pondérée par leur charge verticale), non sur la première roue : la roue intérieure atteint 98,5 % avant l'extérieure, et la rampe s'arrêterait à 4,2° au lieu de 7,0°.
 - Le rappel au décrochage arrière est purement physique (20,7 N·m, 300 ms après +1° de dérive arrière) : aucun code ne le produit.
 

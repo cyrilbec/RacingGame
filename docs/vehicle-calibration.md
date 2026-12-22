@@ -31,6 +31,34 @@ Fichiers produits par `--lap` :
 
 Code : [CalibrationScenarios.cs](../src/RacingGame.Harness/CalibrationScenarios.cs) pour le banc (rapports dans `RacingGame.DevTools`), [LapDriver.cs](../src/RacingGame.Harness/LapDriver.cs) pour la ligne, le QSS et le pilote.
 
+## Rapport de ressenti (`--feel-report`)
+
+Mesure en headless, à 1 000 Hz et sans hasard, le ressenti des quatre voitures et le compare à des bandes cibles. À lancer à la demande (ni `test.ps1` ni `verify.ps1` ne le lancent).
+
+```
+dotnet run --project src/RacingGame.DevTools -c Release -- --feel-report [--vehicle <id>] [--json <fichier.json>] [--compare <relevé précédent.json>] [--strict] [--vehicles <dossier>]
+```
+
+Sortie : un tableau Markdown par voiture (identifiant, mesure, valeur, unité, bande, statut de la bande, résultat `OK` ou `HORS BANDE`, note), et le même relevé en JSON avec `--json` (sans horodatage : deux relevés d'un même code sont identiques). Le code de retour est 0 même hors bande ; `--strict` le passe à 1 s'il reste une ligne hors bande ou non mesurée (`NON MESURÉ` : la mesure a échoué, sa note donne la raison ; `SANS BANDE` n'échoue pas). Avec `--compare`, le tableau devient avant / après / écart / résultat avant → après : c'est la lecture de `main` face à une branche (deux relevés `--json`, l'un par arbre de travail).
+
+| Id | Mesure | Définition |
+|---|---|---|
+| `R98` | couple de colonne à 98 % du pic d'effort latéral avant / maximum (%) | rampe de vitesse à rayon constant (R 24 m, rapport 1) jusqu'à la saturation de l'essieu avant, mécanique de direction du manifeste comprise |
+| `L9`, `F1`, `L10` | couple à a_y max / couple max ; couple de colonne à 1 g (N·m) ; angle de volant à 2·α_pic (°) | banc de limite (`LimitBenchMeasures`), bandes de `targets/<véhicule>.json` |
+| `LEAD` | avance du pic de couple sur le pic d'effort latéral (° de volant) | angle de volant au pic d'effort moins angle de volant au pic de couple, sur la rampe de `R98` |
+| `SLOPE` | pente du couple au centre (N·m par ° de volant) | volant sinusoïdal ±0,1 rad à 0,25 Hz à 20 m/s, régression du couple sur l'angle (frottement et hystérésis compris) |
+| `STEP_TQ`, `STEP_YAW`, `STEP_OVT`, `STEP_OVY` | échelon de volant : temps à 90 % du couple et du lacet (ms), dépassement de chacun (%) | échelon de 0,25 rad de volant à 30 m/s ; valeur établie = moyenne de 2,5 à 3 s |
+| `BUMP_NM`, `BUMP_DFZ`, `BUMP_DAMP` | bosse arrondie de 10 mm sur 25 cm à 20 m/s : pic de couple (N·m), variation de charge d'une roue avant (N), temps d'amortissement de la caisse (s) | roue avant gauche, embrayage débrayé, différence avec un plan coplanaire ; amortissement = délai du pic d'excursion de la caisse (cote, tangage, roulis à 0,7 m) à la dernière sortie au-dessus de 20 % du pic, fenêtre de 4 s |
+| `KERB_NM`, `KERB_DFZ`, `KERB_DAMP` | idem pour l'arête de 7 cm sur 40 cm (vibreur) | même profil que le scénario de vibreur de `FfbReferenceScenarios` |
+| `GRIP_COLD`, `GRIP_HOT` | adhérence du pneu avant à 20 °C et à milieu de fenêtre + 30 °C, rapportée au milieu de la fenêtre | multiplicateur de température du solveur (`VehicleSimulator.TemperatureGripFactor`, la formule du solveur, sans simulation) |
+| `PRES_PLUS`, `PRES_MINUS` | variation (%) de l'adhérence latérale à la pression nominale ±0,2 bar | facteur de pression du modèle à brosses (termes `pressureGripLateral*` de `physicsModel.front`), sans simulation |
+| `WARM_T` | temps pour entrer dans la fenêtre (s) | cercle de 24 m à 80 % de la vitesse de saturation de la rampe, air à 20 °C, pneus sans couverture ; moyenne des deux pneus avant au bas de la fenêtre, borné à 240 s |
+| `SLALOM_REAR`, `SLALOM_CAUGHT` | dérive arrière maximale (°) et voiture rattrapée (1) ou non (0) | slalom à 25 m/s, 3 périodes de 80 m d'amplitude 2,5 m, poursuite pure ; rattrapée = cap jamais à plus de 60° de l'axe, écart latéral final sous 2,5 m, dérive arrière finale sous 3° |
+
+Bandes : `L9`, `F1` et `L10` reprennent `targets/<véhicule>.json` avec leur confiance (aujourd'hui toutes `estimate`). Les autres sont dans [`feel-bands.json`](../src/RacingGame.Harness/feel/feel-bands.json) (schéma `feel-bands.schema.json`), toutes `estimate` et chacune avec sa justification : aucune n'a de source publique vérifiée, et les bandes larges sont provisoires, à resserrer après le premier relevé (l'IndyCar contre les journaux rFactor 2 enregistrés par l'utilisateur). Une mesure nouvelle s'ajoute dans `FeelReport.Catalog`, dans `FeelMeasurements*.cs` (partielles de `FfbPhysicsScenarios`, qui réutilisent la rampe, les essais et `CircleStep`) et dans `feel-bands.json` ; un test (`FeelReportTests`) vérifie que chaque mesure a une bande ordonnée, justifiée, et que la comparaison relit le JSON à l'identique.
+
+Limites : chaque groupe de mesures est isolé (un échec donne `NON MESURÉ` sans arrêter les autres) ; la chauffe est mesurée à rythme de virage tenu, pas sur un tour ; `GRIP_HOT` dépend de la largeur de la fenêtre et de `hotGripLoss` ; l'avance `LEAD` se lit sur une rampe de vitesse, où l'angle de volant suit aussi le gradient de sous-virage. Rien de ceci ne remplace l'essai en jeu.
+
 ## Procédure
 
 Avant tout : `./tools/verify.ps1 -HeadlessOnly` sur l’état de départ, et un premier `--calibrate` pour relever les valeurs initiales.
