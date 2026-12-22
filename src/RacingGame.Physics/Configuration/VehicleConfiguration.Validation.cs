@@ -93,6 +93,14 @@ public sealed partial class VehicleConfiguration
         }
     }
 
+    /// <summary>Dry friction of the dampers (<c>damperFriction</c>): force and pre-sliding displacement in range.</summary>
+    private void ValidateDamperFriction()
+    {
+        foreach ((string name, AxleSuspensionConfiguration? axle) in new (string, AxleSuspensionConfiguration?)[] { ("front", Suspension.Front), ("rear", Suspension.Rear) })
+            if (axle?.DamperFriction is { } friction && !friction.IsValid)
+                throw new InvalidDataException($"physics.suspension.{name}.damperFriction requires forceN in ]0, 5000] N and preSlidingMeters between 0.00001 and 0.01 m (all finite).");
+    }
+
     /// <summary>Solves the tables of the <c>kinematics</c> blocks: a geometry the linkage cannot follow is a load error.</summary>
     private void ValidateSuspensionKinematics()
     {
@@ -165,6 +173,7 @@ public sealed partial class VehicleConfiguration
         if (DriverAids?.Abs?.Cycle is { IsValid: false })
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         ValidateHeaveSprings();
+        ValidateDamperFriction();
         if (!ToVehicleSpecs().IsValid)
             throw new InvalidDataException("Vehicle configuration has invalid dimensions, mass properties or solver settings.");
         ValidateSuspensionKinematics();

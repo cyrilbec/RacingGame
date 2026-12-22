@@ -122,6 +122,9 @@ public static class SnapshotScenarios
         // (indices 0..n-1) avant toute lecture à chaque Step ; les états réels (brosse, carcasse, masque) sont dans PhysicsModelState, sauvé.
         // Raideur radiale par roue : recalculée depuis la pression (état sauvé) par UpdateRadialRates au début de chaque Advance et au LoadState.
         "VehicleSimulator._radialRate",
+        // Vitesse de compression de chaque roue au début du pas : tampon réécrit à chaque Advance (après SampleWheel, avant toute lecture
+        // par l'effort du troisième ressort) ; aucune lecture ne précède l'écriture, donc rien à sauver.
+        "VehicleSimulator._wheelCompressionSpeeds",
         "DiscreteBrushModel._weight",
         "DiscreteBrushModel._load",
         "DiscreteBrushModel._tau",

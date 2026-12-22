@@ -283,6 +283,7 @@ public sealed partial class VehicleSimulator
             ApplyBodyImpulse(offset, -direction * impulse, inverseOrientation);
         }
         _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
+        AdvanceDamperFriction(wheel, _suspensionCompression[wheel] - compression);
     }
 
     /// <summary>Mechanical energy of the sprung body, the wheels, the springs, the bars and the tyres (J), relative to the ground

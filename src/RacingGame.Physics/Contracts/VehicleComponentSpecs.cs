@@ -254,6 +254,35 @@ internal readonly record struct HeaveSpringSpecs
         meanTravelMeters > GapMeters ? 0.5 * RateNPerMeter * (double)(meanTravelMeters - GapMeters) * (meanTravelMeters - GapMeters) : 0.0;
 }
 
+/// <summary>
+/// Dry friction of the dampers and joints of an axle (<c>suspension.&lt;axle&gt;.damperFriction</c>), optional: Dahl law with one state per
+/// wheel. The force rises towards <see cref="ForceN"/> over a pre-sliding displacement <see cref="PreSlidingMeters"/> and never exceeds it;
+/// at rest it holds, so there is no creep. Force and displacement are at the damper (at the wheel without kinematics). Internal, outside
+/// the public surface of the manifests.
+/// </summary>
+internal readonly record struct DamperFrictionSpecs
+{
+    /// <summary>Sliding friction force (N, &gt; 0).</summary>
+    public float ForceN { get; init; }
+    /// <summary>Damper travel over which the force rises to about 63 % of <see cref="ForceN"/> (m, &gt; 0).</summary>
+    public float PreSlidingMeters { get; init; }
+
+    internal bool IsValid => float.IsFinite(ForceN) && ForceN > 0f && ForceN <= 5000f &&
+        float.IsFinite(PreSlidingMeters) && PreSlidingMeters >= 1e-5f && PreSlidingMeters <= 0.01f;
+
+    /// <summary>Dahl rate of the force at the damper per metre of damper travel in the direction <paramref name="sign"/> (N/m).</summary>
+    internal float Tangent(float force, float sign) => (ForceN - force * sign) / PreSlidingMeters;
+
+    /// <summary>Exact solution of the Dahl law over a damper displacement <paramref name="displacement"/> (m): the force relaxes towards
+    /// ±<see cref="ForceN"/> with the length <see cref="PreSlidingMeters"/>. Passive and bounded for any step.</summary>
+    internal float Advance(float force, float displacement)
+    {
+        if (displacement == 0f) return force;
+        float target = displacement > 0f ? ForceN : -ForceN;
+        return target + (force - target) * MathF.Exp(-MathF.Abs(displacement) / PreSlidingMeters);
+    }
+}
+
 /// <summary>Spring, damper and anti-roll bar settings shared by the two wheels on one axle.</summary>
 public readonly record struct AxleSuspensionSpecs(
     float TravelMeters, float SpringRateNPerMeter, float DampingNsPerMeter,
@@ -263,11 +292,14 @@ public readonly record struct AxleSuspensionSpecs(
     /// loader refuses it elsewhere). Internal: outside the public surface of the manifests.</summary>
     internal HeaveSpringSpecs? HeaveSpring { get; init; }
 
+    /// <summary>Dry friction of the dampers (Dahl, one state per wheel); null = none, bit-identical to a manifest without the key.</summary>
+    internal DamperFrictionSpecs? DamperFriction { get; init; }
+
     internal bool IsValid => float.IsFinite(TravelMeters) && TravelMeters > 0f &&
         float.IsFinite(SpringRateNPerMeter) && SpringRateNPerMeter > 0f &&
         float.IsFinite(DampingNsPerMeter) && DampingNsPerMeter >= 0f &&
         float.IsFinite(AntiRollRateNPerMeter) && AntiRollRateNPerMeter >= 0f &&
-        (HeaveSpring is not { } heave || heave.IsValid);
+        (HeaveSpring is not { } heave || heave.IsValid) && (DamperFriction is not { } friction || friction.IsValid);
 
     public float EstimateStaticCompressionMeters(float wheelLoadNewtons)
     {

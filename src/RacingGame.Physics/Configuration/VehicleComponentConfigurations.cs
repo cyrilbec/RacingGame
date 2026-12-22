@@ -149,11 +149,13 @@ public sealed class AxleSuspensionConfiguration
     /// <summary>Third (heave) spring of the axle (<c>rateNPerMeter</c>, <c>dampingNsPerMeter</c>, <c>gapMeters</c>); absent = none. Requires
     /// <c>kinematics</c>. Internal: outside the public fingerprint of the manifests.</summary>
     [JsonInclude] internal HeaveSpringSpecs? HeaveSpring { get; init; }
+    /// <summary>Dry friction of the dampers (<c>forceN</c>, <c>preSlidingMeters</c>); absent = none. Internal: outside the public fingerprint.</summary>
+    [JsonInclude] internal DamperFrictionSpecs? DamperFriction { get; init; }
 
     internal AxleSuspensionSpecs ToSpec(SuspensionConfiguration shared) => new(
         TravelMeters ?? shared.TravelMeters, SpringRateNPerMeter ?? shared.SpringRateNPerMeter,
         DampingNsPerMeter ?? shared.DampingNsPerMeter, HydraulicDampers ?? shared.HydraulicDampers, AntiRollRateNPerMeter,
-        Kinematics?.ToSpec()) { HeaveSpring = HeaveSpring };
+        Kinematics?.ToSpec()) { HeaveSpring = HeaveSpring, DamperFriction = DamperFriction };
 }
 public sealed class TireConfiguration
 {

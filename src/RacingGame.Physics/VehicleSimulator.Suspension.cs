@@ -148,11 +148,17 @@ public sealed partial class VehicleSimulator
         float compression = _suspensionCompression[wheel];
         bool front = wheel < 2;
         UnsprungWheelSpecs? settings = _specs.GetUnsprungWheel(front);
-        if (_hasKinematics && KinematicsOf(wheel) is { } guided) return ComputeKinematicSuspensionForce(wheel, guided, compressionSpeed, dt);
+        float friction = DamperFrictionTravelForce(wheel);
+        if (_hasKinematics && KinematicsOf(wheel) is { } guided)
+        {
+            float guidedForce = ComputeKinematicSuspensionForce(wheel, guided, compressionSpeed, dt);
+            return friction == 0f ? guidedForce : guidedForce + friction;
+        }
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
-        return SuspensionForceModel.ClassicForce(in suspension, settings.HasValue, compression, _suspensionCompression[wheel ^ 1],
+        float classic = SuspensionForceModel.ClassicForce(in suspension, settings.HasValue, compression, _suspensionCompression[wheel ^ 1],
             compressionSpeed);
+        return friction == 0f ? classic : classic + friction;
     }
 
     private void TransferWheelForces(int wheel, in WheelContact contact, Vector3 up, Vector3 groundForce,
@@ -213,15 +219,19 @@ public sealed partial class VehicleSimulator
             // knee or a change of sign), and the chassis receives the damper force the wheel actually got (equal and opposite impulses).
             WheelTangent(wheel, in contact, guide, out float kneeStiffness, out float kneeDamping, withoutDamper: true);
             float speed = contact.CompressionSpeed;
+            float frictionRate = DamperFrictionTangent(wheel, speed);
             float now = ratio * knee.KneeForce(ratio * speed);
             double change = VerticalDynamics.ImplicitKneeSpeedChange(in knee, ratio, mass * guideSquared, generalizedForce + now, speed,
-                kneeDamping, kneeStiffness, dt, out double end);
-            damperCorrection = (float)end - now;
+                kneeDamping, kneeStiffness + frictionRate, dt, out double end);
+            damperCorrection = (float)end - now + (frictionRate == 0f ? 0f : frictionRate * dt * (speed + (float)change));
             return guideSquared * (float)change;
         }
         WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
-        return guideSquared * (float)VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
-            damping, stiffness, dt);
+        float rate = DamperFrictionTangent(wheel, contact.CompressionSpeed);
+        double delta = VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
+            damping, stiffness + rate, dt);
+        if (rate != 0f) damperCorrection = rate * dt * (contact.CompressionSpeed + (float)delta);
+        return guideSquared * (float)delta;
     }
 
     /// <summary>Damper of the wheel when it follows the four-slope law, with its lever ratio (1 without kinematics).</summary>
@@ -340,6 +350,7 @@ public sealed partial class VehicleSimulator
                 ApplyBodyImpulse(offset, -up * impulse, inverseOrientation);
             }
             _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
+            AdvanceDamperFriction(wheel, _suspensionCompression[wheel] - compression);
         }
         if (_hasKinematics)
             for (int pair = 0; pair < 4; pair += 2)
