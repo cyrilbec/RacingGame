@@ -20,7 +20,9 @@ public sealed partial class LapDriver
     private const float NominalSpacing = 5f;
     public const float Gravity = 9.80665f;
     // Car centre to the edge of asphalt or kerb: the outer wheels may run just past the kerb, as track limits allow.
-    private const float EdgeMargin = 0f;
+    private const float DefaultEdgeMargin = 0f;
+    // Radius of the sphere that must stay clear of walls and barriers when reading the drivable width (m).
+    private const float DefaultWallClearance = .4f;
     // Fraction of the target speed on the tyre warm-up laps (cold tyres, nothing is timed).
     private const float WarmUpPace = .7f;
     // Local speed scale applied around the point where a lap left the line (about 60 m before it).
@@ -51,7 +53,10 @@ public sealed partial class LapDriver
     public float QuasiSteadySeconds { get; }
     public float[] QuasiSteadySpeeds { get; }
 
-    public LapDriver(StageSetup stage, VehicleSpecs specs, CalibrationEnvelope.Envelope envelope)
+    /// <param name="edgeMarginMeters">Distance kept from the drivable edge (defaults unchanged: 0). Étude d'enveloppe seulement.</param>
+    /// <param name="wallClearanceMeters">Rayon dégagé devant les murs (défaut inchangé : 0,4 m, soit moins que la demi-largeur de la voiture).</param>
+    public LapDriver(StageSetup stage, VehicleSpecs specs, CalibrationEnvelope.Envelope envelope,
+        float edgeMarginMeters = DefaultEdgeMargin, float wallClearanceMeters = DefaultWallClearance)
     {
         _stage = stage;
         _specs = specs;
@@ -77,8 +82,8 @@ public sealed partial class LapDriver
             _centre[i] = frame.XY;
             height[i] = frame.Center.Z;
             _normal[i] = frame.Right;
-            _lower[i] = -Reach(stage.Terrain, frame, -1) + EdgeMargin;
-            _upper[i] = Reach(stage.Terrain, frame, +1) - EdgeMargin;
+            _lower[i] = -Reach(stage.Terrain, frame, -1, wallClearanceMeters) + edgeMarginMeters;
+            _upper[i] = Reach(stage.Terrain, frame, +1, wallClearanceMeters) - edgeMarginMeters;
             if (_lower[i] > _upper[i]) _lower[i] = _upper[i] = (_lower[i] + _upper[i]) / 2;
         }
         SmoothBounds(_lower);
@@ -94,7 +99,7 @@ public sealed partial class LapDriver
 
     private int Wrap(int i) => ((i % _count) + _count) % _count;
 
-    private static float Reach(ImportedTrack terrain, RoadFrame frame, int side)
+    private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, float wallClearance)
     {
         float reach = 0;
         for (float d = .25f; d <= 14f; d += .25f)
@@ -103,7 +108,7 @@ public sealed partial class LapDriver
             if (!terrain.TryQuery(new Vector3(point, frame.Center.Z + .5f), out TrackSurfaceSample sample) ||
                 (sample.MaterialId != SurfaceMaterialId.Asphalt && sample.MaterialId != SurfaceMaterialId.Curb) ||
                 MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f ||
-                terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), .4f, out _))
+                terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), wallClearance, out _))
                 break;
             reach = d;
         }
