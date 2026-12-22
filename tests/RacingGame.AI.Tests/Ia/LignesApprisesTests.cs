@@ -20,7 +20,7 @@ public sealed class LignesApprisesTests
         foreach (string path in Directory.GetFiles(Stages, "*.line.json", SearchOption.AllDirectories))
         {
             LearnedLine line = LearnedLineFile.Load(path);
-            Assert.Equal(1, line.SchemaVersion);
+            Assert.True(line.SchemaVersion is 1 or 2, $"{path} : version {line.SchemaVersion}");
             Assert.True(line.Learned, $"{path} : ligne de repli, non apprise");
             Assert.Equal(5, line.ValidationLapSeconds.Length);
 

@@ -1,3 +1,4 @@
+using RacingGame.AI.Limit;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
@@ -10,7 +11,8 @@ public enum LineStatus { Usable, StaleSource, StaleModel, NodeMismatch, BadSchem
 /// <summary>Ligne apprise d'un véhicule sur un circuit (<c>content/stages/&lt;circuit&gt;/ai/&lt;véhicule&gt;.line.json</c>) : décalages, échelle de vitesse et rythme validés.</summary>
 public sealed record LearnedLine
 {
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>Version 2 : bloc <see cref="Limit"/> du pilote à la limite et son verdict ; la version 1 se lit avec <see cref="Limit"/> nul.</summary>
+    public const int CurrentSchemaVersion = 2;
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public required string StageId { get; init; }
@@ -35,6 +37,10 @@ public sealed record LearnedLine
     public double RegularLapSeconds { get; init; }
     public int Iterations { get; init; }
     public double[] ValidationLapSeconds { get; init; } = [];
+    /// <summary>Pilote à la limite (version 2) ; nul pour une ligne de version 1 ou sans bloc.</summary>
+    public LimitLine? Limit { get; init; }
+    /// <summary>Raison pour laquelle l'outil n'a pas livré de bloc <see cref="Limit"/> ; nul sinon.</summary>
+    public string? LimitVerdict { get; init; }
 
     /// <summary>La ligne sur le couloir de la règle <see cref="Limits"/>.</summary>
     public RacingLine LineOn(StageSetup stage, in VehicleSpecs specs) =>
