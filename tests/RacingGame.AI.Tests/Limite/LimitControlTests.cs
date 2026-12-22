@@ -101,7 +101,7 @@ public sealed class LimitControlTests
         Assert.InRange(first.MaxOffLineMeters, 0f, 1f);
         Assert.Equal((0, 0), (seen.Contacts, seen.Offences));
         // Le relevé coupe les tours au premier nœud, le chrono à la ligne : la voiture accélère encore d'un tour à l'autre.
-        Assert.Equal(first.LapSeconds[0], seen.Times[1].Sum(), 1.);
+        Assert.Equal(first.LapSeconds[0], seen.Times[1].Sum(), 1.0);
         Assert.Equal(first.LapSeconds, Drive().run.LapSeconds);
     }
 
