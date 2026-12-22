@@ -25,6 +25,10 @@ public sealed record CorridorOptions
     /// <summary>Largest rise or fall of the surface between two readings of the scan (0.25 m apart), in metres: past it (a pavement drawn in the material
     /// of the road) the corridor ends there. Infinite by default: only the material and the obstacles count.</summary>
     public float MaxStepMeters { get; init; } = float.PositiveInfinity;
+    /// <summary>Gap left between an obstacle and the edge of the car (<see cref="EdgeMarginMeters"/>), in metres. The scan stops with its probe, a sphere of 0.4 m, against
+    /// the obstacle: by default that radius adds to the margin and the car stays 0.4 m further from the walls than the margin says.</summary>
+    public float ObstacleGapMeters { get; init; } = ProbeRadius;
+    internal const float ProbeRadius = .4f;
     /// <summary>Largest height of a kerb over the road it borders (its cross slope extended), in metres: a higher one throws the car in the air and
     /// bounds the corridor. Infinite by default.</summary>
     public float MaxCurbHeightMeters { get; init; } = float.PositiveInfinity;
@@ -168,9 +172,10 @@ public sealed class DrivableCorridor
         {
             Vector2 point = frame.XY + side * d * frame.Right;
             if (!terrain.TryQuery(new Vector3(point, frame.Center.Z + .5f), out TrackSurfaceSample sample) ||
-                (!obstaclesOnly && (!options.DrivableMaterials.Contains(sample.MaterialId) || MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f)) ||
-                terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), .4f, out _) ||
-                MathF.Abs(sample.HeightMeters - height) > options.MaxStepMeters)
+                (!obstaclesOnly && (!options.DrivableMaterials.Contains(sample.MaterialId) || MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f)))
+                break;
+            if (terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), CorridorOptions.ProbeRadius, out _)) return reach + (CorridorOptions.ProbeRadius - options.ObstacleGapMeters);
+            if (MathF.Abs(sample.HeightMeters - height) > options.MaxStepMeters)
                 break;
             height = sample.HeightMeters;
             if (sample.MaterialId != SurfaceMaterialId.Curb)
