@@ -237,8 +237,9 @@ public sealed partial class VehicleSimulator
         float work = Vector3.Dot(applied, guide) + Vector3.Dot(Vector3.Cross(contact.ContactArm, groundForce) + tireMoment, uprightRate) - suspensionForce;
         Vector3 axisRate = Vector3.Cross(_angularVelocity, guide);
         float pathRate = work / mass + Vector3.Dot(contact.HubVelocity, axisRate);
+        float damperCorrection = 0f;
         if (RigidAxleOf(wheel) is { } rigidAxle) StepRigidAxleWheel(wheel, rigidAxle, in contact, guide, pathRate * mass, dt);
-        else _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
+        else _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt, out damperCorrection);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
@@ -247,7 +248,8 @@ public sealed partial class VehicleSimulator
         Vector3 wheelAcceleration = _chassisAcceleration + Vector3.Cross(_chassisAngularAcceleration, contact.HubOffset) + guideAcceleration;
         Vector3 lateralGuide = guide - up * Vector3.Dot(guide, up);
         float lateralInertia = mass * Vector3.Dot(lateralGuide, wheelAcceleration - up * Vector3.Dot(wheelAcceleration, up));
-        float axial = Vector3.Dot(applied, up) - (work - lateralInertia) / Vector3.Dot(guide, up);
+        // The damper force of the end of the step (see ImplicitWheelSpeedChange) replaces that of the start: the chassis gets what the wheel lost.
+        float axial = Vector3.Dot(applied, up) - (work - damperCorrection - lateralInertia) / Vector3.Dot(guide, up);
         Vector3 inertiaForce = -mass * (guideAcceleration - up * Vector3.Dot(guideAcceleration, up));
         Vector3 transverseGround = groundForce - up * Vector3.Dot(groundForce, up);
         Vector3 transverseAtHub = gravity - up * Vector3.Dot(gravity, up) + inertiaForce;

@@ -195,6 +195,21 @@ public readonly record struct HydraulicDamperSpecs(
 
     internal bool HasKnee => KneeSpeedMetersPerSecond > 0f && ReboundFastNsPerMeter > 0f;
 
+    /// <summary>Straight segment <paramref name="index"/> (0 to 3, by increasing speed) of the four-slope law: on
+    /// <c>[lower, upper]</c> (m/s) the force is <c>offset + slope·speed</c> (N). The law is continuous and increasing, so the
+    /// segments join; the implicit step solves the segment that holds the end-of-step speed.</summary>
+    internal void KneeSegment(int index, out float lower, out float upper, out float slope, out float offset)
+    {
+        float knee = KneeSpeedMetersPerSecond;
+        switch (index)
+        {
+            case 0: lower = float.NegativeInfinity; upper = -knee; slope = ReboundFastNsPerMeter; offset = -(ReboundNsPerMeter - ReboundFastNsPerMeter) * knee; break;
+            case 1: lower = -knee; upper = 0f; slope = ReboundNsPerMeter; offset = 0f; break;
+            case 2: lower = 0f; upper = knee; slope = SlowCompressionNsPerMeter; offset = 0f; break;
+            default: lower = knee; upper = float.PositiveInfinity; slope = FastCompressionNsPerMeter; offset = (SlowCompressionNsPerMeter - FastCompressionNsPerMeter) * knee; break;
+        }
+    }
+
     /// <summary>Damper force for a compression speed (N, positive in compression), four-slope law.</summary>
     internal float KneeForce(float compressionRate)
     {
@@ -287,6 +302,11 @@ public readonly record struct AxleSuspensionSpecs(
         const float step = 1e-4f;
         return (GetSpringForce(compression + step) - GetSpringForce(compression)) / step;
     }
+
+    /// <summary>The four-slope law is active (all slopes positive, knee set): the wheel step then solves the damper exactly instead of
+    /// taking the secant coefficient of the start of the step.</summary>
+    internal bool UsesKneeLaw => HydraulicDampers.SlowCompressionNsPerMeter > 0f && HydraulicDampers.FastCompressionNsPerMeter > 0f &&
+        HydraulicDampers.ReboundNsPerMeter > 0f && HydraulicDampers.HasKnee;
 
     internal float GetDamperCoefficient(float compressionRate)
     {
