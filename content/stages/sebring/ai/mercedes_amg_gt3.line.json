@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stageId": "sebring",
   "vehicleId": "mercedes_amg_gt3",
   "sourceHash": "1788edc6194ce07caf497b6d1ca631f3f5b4c5355bd57eedab657fb355ff2cb5",
-  "modelSignature": "m18|opp=550|mercedes_amg_gt3:1",
+  "modelSignature": "m19|opp=550|mercedes_amg_gt3:1",
   "learned": true,
   "limits": "Curbs",
   "nodeCount": 1162,
@@ -2456,5 +2456,7 @@
     132.2510651427288,
     132.34865180055203,
     132.2028793302651
-  ]
+  ],
+  "limit": null,
+  "limitVerdict": null
 }

@@ -199,11 +199,51 @@ IndyCar en qualification, tour de 71,2 s contre la pole de 66,192 s. Le réel vi
 - Hybride : 0,3 s par tour. Sans lui, 71,572 s puis tête-à-queue au quatrième tour, avec un réglage affiné pour l'hybride.
 - Pneus : en course, l'arrière gauche atteint 145 °C. Le glissement de l'IA est du même ordre que celui du journal rF2, dont la carcasse arrière reste à 79 à 85 °C.
 
-Corrections proposées, non appliquées, chacune avec son effet mesuré sur les réglages du § 8.5 :
+Corrections, chacune avec son effet mesuré sur les réglages du § 8.5. La première est appliquée ; les deux autres restent à décider :
 
-1. **Hystérésis des pneus.** Le modèle thermique reçoit à l'arrière 2,5 à 2,8 fois l'énergie que la résistance au roulement dissipe (2,5 à 3 fois à l'avant). Les deux décrivent la même perte : l'écart est de la chaleur créée. La Cup est à 1,2 à 1,65 fois. Ramener `hysteresisLossFraction` de 0,6 à 0,2 (avant) et de 0,4 à 0,145 (arrière) donne 70,742 s et 70,763 s de moyenne en qualification, 72,253 s et 72,278 s en course, sans dérive sur 10 tours. Le réglage est commun aux quatre voitures (`docs/tire-model.md`, « Écart de température avant/arrière ») et change la conduite du joueur : décision nécessaire.
+1. **Hystérésis des pneus : appliquée le 22 décembre 2026**, à l'IndyCar seule. `hysteresisLossFraction` passe de 0,6 à 0,18 (avant) et de 0,4 à 0,12 (arrière) ; détail ci-dessous. Les chiffres du § 8.1 et des lignes ci-dessus datent d'avant.
 2. **Îlot de Long Beach.** La règle des limites de piste le laisse couper. Une hauteur maximale dans les limites, ou un matériau dédié, fermerait le passage ; les lignes apprises de production seraient à refaire.
 3. **Traînée.** Un Cx réduit de 0,18 (SCx 1,14, valeur de rF2) donne 70,916 s en qualification et 72,174 s en course, mais la voiture sort de la piste sans nouvel affinage. Aucune source publique ne justifie la valeur.
+
+**Bilan d'énergie.** Par tour lancé à Long Beach, en gomme primaire, le modèle donnait à la carcasse 622 / 469 / 1 007 / 827 kJ (avant gauche, avant droit, arrière gauche, arrière droit). La résistance au roulement en dissipe 136 / 118 / 231 / 211. Le rapport est de 3,9 à 4,6. Le « 2,5 à 3 fois » d'abord écrit ici oubliait les termes Fx² et Fy² et prenait un coefficient de 0,015 au lieu de 0,014. Ces termes comptent : leur énergie vient du glissement, déjà donné à 85 % à la bande. La fourchette sans chaleur créée est 0,145 à 0,18 à l'avant et 0,10 à 0,12 à l'arrière ([tire-model.md](../tire-model.md#écart-de-température-avantarrière)). Le haut est retenu d'après les températures.
+
+| Réglage (avant / arrière) | Course, 10 tours | Qualification, 3 tours | Alternative, 10 tours |
+|---|---|---|---|
+| 0,6 / 0,4 (avant) | 72,587 puis dérive à 75,013 s | 71,233 à 73,206 s | tête-à-queue au 6e tour lancé |
+| 0,145 / 0,10 (bas) | 72,193 à 72,285 s | 70,695 à 70,725 s | 71,169 à 71,227 s |
+| **0,18 / 0,12 (retenu)** | 72,217 à 72,292 s | 70,722 à 70,739 s | 71,207 à 71,231 s |
+| 0,2 / 0,145 (premier essai) | 72,253 à 72,300 s | 70,742 à 70,791 s | 71,235 à 71,328 s |
+
+Températures moyennes de surface au dernier tour du relais, départ à mi-fenêtre, dans l'ordre avant gauche, avant droit, arrière gauche, arrière droit :
+
+| Réglage | Primaire (fenêtre 65 à 100 °C) | Alternative (60 à 94 °C) |
+|---|---|---|
+| Avant | 124 / 103 / 162 / 144 | perdu |
+| Retenu | 75 / 68 / 91 / 85 | 77 / 70 / 94 / 88 |
+
+Comparaison au journal rF2 : gomme alternative, pneus à la température de l'air, 28 °C supposés (le journal ne donne pas l'air ; ses carcasses partent de 31 °C), `--lat .90 --brk .72 --blanket 0 --air 28`. Carcasse en fin de tour :
+
+| Tour | rF2 | Retenu | Avant |
+|---|---|---|---|
+| 1 | 39 / 38 / 42 / 41 | 40 / 39 / 41 / 41 | 51 / 48 / 56 / 53 |
+| 2 | 50 / 47 / 56 / 53 | 51 / 48 / 55 / 53 | 75 / 67 / 87 / 79 |
+| 3 | 59 / 54 / 67 / 63 | 59 / 55 / 65 / 62 | 93 / 82 / 111 / 100 |
+| 4 | 67 / 59 / 75 / 69 | 65 / 60 / 74 / 69 | 106 / 92 / 129 / 116 |
+| 5 | 73 / 64 / 81 / 75 | 69 / 64 / 80 / 75 | 115 / 100 / 144 / 129 |
+| 6 | 77 / 68 / 85 / 79 | 73 / 67 / 85 / 79 | 122 / 105 / 155 / 139 |
+
+La surface arrière reste plus chaude que dans rF2 : 86 / 81 contre 72 / 70 °C au tour 6. Elle vient du glissement, pas de l'hystérésis.
+
+**À froid (air 20 °C, sans couvertures).** La voiture chauffe lentement :
+
+| Allure, gomme primaire | Avant gauche / droit au 11e tour | Arrière gauche / droit à 65 °C |
+|---|---|---|
+| Course prudente, 74,3 s (`--lat .85 --brk .65`) | 62 / 55 °C, sous la fenêtre | tours 5 et 6 |
+| Calme, 80,3 s (`--lat .72 --brk .45`) | 50 / 43 °C, sous la fenêtre | tour 10 ; jamais (61 °C) |
+
+La perte d'adhérence associée est de 0,7 à 5 % à l'avant (`coldGripFloor` 0,9), d'où un sous-virage. Avant, l'arrière dépassait 100 °C au 4e tour à l'allure prudente. Piste non appliquée : ramener `heatCapacityJPerC` de 23 000 / 29 200 à 16 400 / 20 900, puisque son doublement compensait l'excès de chaleur. À l'allure prudente, l'arrière gauche atteint alors 65 °C au 4e tour au lieu du 5e, à équilibre et temps au tour inchangés ; l'avant reste sous 65 °C.
+
+**Pluie.** Long Beach, intensité 20, tours de 102 s, pilote à la limite réduit à la moitié de son enveloppe, outil jetable non versionné. Les charges baissent et l'hystérésis baisse avec leur carré : à 0,18 / 0,12, la gomme pluie tombait à 34 / 32 / 38 / 36 °C, sous sa fenêtre de 40 à 75 °C. Elle a donc ses propres valeurs, 0,30 / 0,20, au même bilan. Régime établi : 41 / 39 / 47 / 45 °C, au bas de la fenêtre (57 / 52 / 68 / 62 avant). À 39 °C, la perte d'adhérence est de 0,5 %.
 
 ### 8.5 Rejouer
 
@@ -220,7 +260,7 @@ Corrections proposées, non appliquées, chacune avec son effet mesuré sur les 
 
 Un fichier ne vaut que pour son couloir : `--kerb`, `--gap` et `--inset` doivent être ceux de l'affinage.
 
-L'enveloppe est gardée dans `artifacts/ia-rythme-reel/cache-v2` sous un nom qui porte la révision de la sonde (`LimitRevisions.Probe`). Une enveloppe d'une sonde plus ancienne fausse les temps de 0,5 s sur la Cup : `--cache <nom>` force un cache neuf. `--package <vehicle.json>` essaie une variante de manifeste, `--profile` et `--corridor` écrivent le profil et le couloir en CSV, `--tires` détaille l'énergie reçue par chaque pneu.
+L'enveloppe est gardée dans `artifacts/ia-rythme-reel/cache-v2` sous un nom qui porte la révision de la sonde (`LimitRevisions.Probe`). Une enveloppe d'une sonde plus ancienne fausse les temps de 0,5 s sur la Cup : `--cache <nom>` force un cache neuf. `--package <vehicle.json>` essaie une variante de manifeste, `--profile` et `--corridor` écrivent le profil et le couloir en CSV, `--tires` détaille l'énergie reçue par chaque pneu et sa température de surface et de carcasse, `--blanket 0` part pneus froids, `--air` règle l'air.
 
 ### 8.6 Coût et intégration
 

@@ -5,6 +5,7 @@ using System.Text.Json;
 using RacingGame.AI;
 using RacingGame.AI.Limit;
 using RacingGame.Harness;
+using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -69,7 +70,7 @@ internal static class LimitLabTool
         DrivableCorridor searched = corridor;
         corridor = new(stage, new CorridorOptions { EdgeMarginMeters = TrackLimitsExtensions.CarHalfWidthMeters(in specs) + F("--room", 0f), KeepPinches = true, KeepEdges = true, MaxStepMeters = F("--step", .08f), MaxCurbHeightMeters = F("--kerb", .05f), ObstacleGapMeters = F("--gap", .3f) });
         LimitTuning tuning = AiPaceLabTool.Option(args, "--tuning") is { } saved ? ReadTuning(saved) : LimitTuning.Of(line.Offsets);
-        LapRunOptions conditions = new() { OpponentModel = true, TireStart = AiPaceLabTool.Option(args, "--blanket") is null ? TireStartConditions.Optimal(in specs, 20f) : new TireStartConditions(20f, F("--blanket", 80f), F("--blanket", 80f)), FailureOffLineMeters = F("--fail", 6f), MaxSimulatedSeconds = 300f };
+        LapRunOptions conditions = new() { OpponentModel = true, TireStart = AiPaceLabTool.Option(args, "--blanket") is null ? TireStartConditions.Optimal(in specs, F("--air", 20f)) : new TireStartConditions(F("--air", 20f), F("--blanket", 80f), F("--blanket", 80f)), FailureOffLineMeters = F("--fail", 6f), MaxSimulatedSeconds = 300f };
         if (AiPaceLabTool.Option(args, "--refine") is { } output)
         {
             LimitRefiner refiner = new(stage, in specs, corridor, envelope, use, gains, new LimitRefineOptions
@@ -97,8 +98,17 @@ internal static class LimitLabTool
         StintRun run = LapSimulation.RunStint(stage, in specs, driver, 1, (int)F("--check", F("--laps", 2f)), conditions with { StepObserver = watch.See });
         string text = FormattableString.Invariant($"{configured} {stageId} {kind} lat {use.Lateral:F3} brk {use.Brake:F2} trl {use.Trail:F2} drv {use.Drive:F2} {AiPaceLabTool.Option(args, "--gains")} | profil {control.ProfileSeconds:F2} | tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} | {(run.Lost ? $"PERDU {run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "ok")} | écart max {run.MaxOffLineMeters:F2} m | murs {string.Join(",", watch.Contacts.Skip(1))}{watch.Walls} | talonnages {string.Join(",", watch.Scrapes.Skip(1))} | sorties jeu {string.Join(",", watch.Offences.Skip(1))} | g max {watch.MaxG:F1} | hors Curbs {watch.CurbsLaps}");
         if (AiPaceLabTool.Option(args, "--trace") is { } trace) File.WriteAllText(trace, watch.Trace.ToString());
-        if (args.Contains("--tires")) text += "\n  pneus en fin de tour :" + watch.Tires;
+        if (args.Contains("--tires")) text += "\n  pneus en fin de tour :" + watch.Tires + Carcasses(stage, in specs, conditions, tuning.CreateControl(in specs, corridor, envelope, use, gains), line, (int)F("--laps", 2f), F("--wheel", 16f));
         return args.Contains("--zones") ? text + "\n" + watch.Zones() : text;
+    }
+
+    /// <summary>Température de carcasse des quatre roues à la fin de chaque tour : le même relais, rejoué (le pas publié ne la porte pas).</summary>
+    private static string Carcasses(StageSetup stage, in VehicleSpecs specs, LapRunOptions conditions, LimitControl control, RacingLine line, int laps, float wheel)
+    {
+        StringBuilder text = new("carcasse en fin de tour :");
+        AiDriver driver = new(in specs, line, new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = wheel };
+        LapSimulation.Run(stage, in specs, driver, laps, conditions with { MaxSimulatedSeconds = conditions.MaxSimulatedSeconds * (laps + 1), LoopCompleted = (_, s) => text.Append(FormattableString.Invariant($" {s.TireBulkTemperatureC.X:F0}/{s.TireBulkTemperatureC.Y:F0}/{s.TireBulkTemperatureC.Z:F0}/{s.TireBulkTemperatureC.W:F0}")) });
+        return text.ToString();
     }
 
     private static LimitGains Gains(string? text)
@@ -234,8 +244,9 @@ internal static class LimitLabTool
         {
             if (driver.LoopsCompleted > _lap)
             {
-                if (step.Vehicle.Presentation.TireTemperatureC is Vector4 c && step.Vehicle.Presentation.TireWear01 is Vector4 w) Tires.Append(FormattableString.Invariant($" {(step.Vehicle.Presentation.Dashboard.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.FuelKg, out float kg) ? kg : 0f):F0} kg {c.X:F0}/{c.Y:F0}/{c.Z:F0}/{c.W:F0} usure {w.X:F2}/{w.Z:F2} frein x{control.BrakeGain:F2} confiance {Least(control.Confidence.Trust):F2}-{Mean(control.Confidence.Trust):F2} ; hybride {step.Telemetry?.HybridEnergyKj ?? 0f:F0} kJ ; glissement {_slip.X / 1000:F0}/{_slip.Y / 1000:F0}/{_slip.Z / 1000:F0}/{_slip.W / 1000:F0} kJ, hystérésis {_flex.X / 1000:F0}/{_flex.Y / 1000:F0}/{_flex.Z / 1000:F0}/{_flex.W / 1000:F0} kJ, roulement {_roll.X / 1000:F0}/{_roll.Y / 1000:F0}/{_roll.Z / 1000:F0}/{_roll.W / 1000:F0} kJ\n   "));
-                _slip = _flex = _roll = default;
+                if (step.Vehicle.Presentation.TireTemperatureC is Vector4 c && step.Vehicle.Presentation.TireWear01 is Vector4 w) Tires.Append(FormattableString.Invariant($" {(step.Vehicle.Presentation.Dashboard.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.FuelKg, out float kg) ? kg : 0f):F0} kg {c.X:F0}/{c.Y:F0}/{c.Z:F0}/{c.W:F0} (moyenne {_mean.X / _span:F0}/{_mean.Y / _span:F0}/{_mean.Z / _span:F0}/{_mean.W / _span:F0}, maximum {_peak.X:F0}/{_peak.Y:F0}/{_peak.Z:F0}/{_peak.W:F0}) usure {w.X:F2}/{w.Z:F2} frein x{control.BrakeGain:F2} confiance {Least(control.Confidence.Trust):F2}-{Mean(control.Confidence.Trust):F2} ; hybride {step.Telemetry?.HybridEnergyKj ?? 0f:F0} kJ ; glissement {_slip.X / 1000:F0}/{_slip.Y / 1000:F0}/{_slip.Z / 1000:F0}/{_slip.W / 1000:F0} kJ, hystérésis {_flex.X / 1000:F0}/{_flex.Y / 1000:F0}/{_flex.Z / 1000:F0}/{_flex.W / 1000:F0} kJ dont verticale {_radial.X / 1000:F0}/{_radial.Y / 1000:F0}/{_radial.Z / 1000:F0}/{_radial.W / 1000:F0} kJ, roulement {_roll.X / 1000:F0}/{_roll.Y / 1000:F0}/{_roll.Z / 1000:F0}/{_roll.W / 1000:F0} kJ\n   "));
+                _slip = _flex = _radial = _roll = _mean = _peak = default;
+                _span = 0f;
                 _lap = driver.LoopsCompleted; Contacts.Add(0); Offences.Add(0); Scrapes.Add(0);
                 if (_beyond && _lap > 1) CurbsLaps++;
                 _beyond = false;
@@ -249,6 +260,11 @@ internal static class LimitLabTool
             int off = Off(t.FrontLeft) + Off(t.FrontRight) + Off(t.RearLeft) + Off(t.RearRight);
             double now = step.SimulationTimeSeconds;
             Heat(in t, step.Vehicle.State.LinearVelocityMps.Length(), (float)(now - _prev));
+            if (step.Vehicle.Presentation.TireTemperatureC is Vector4 surface)
+            {
+                _mean += surface * (float)(now - _prev); _span += (float)(now - _prev);
+                _peak = Vector4.Max(_peak, surface);
+            }
             if (off == 4) { if (_offSince < 0) _offSince = now; }
             else { if (_offSince >= 0 && now - _offSince >= .2) Offences[^1]++; _offSince = -1; }
             if (_lap == traceLap) _time[control.Station] += now - _prev;
@@ -272,16 +288,25 @@ internal static class LimitLabTool
             Trace.Append(FormattableString.Invariant($"{now:F2};{control.Station * control.Path.StepMeters:F0};{driver.NodeIndex};{speed * 3.6f:F1};{control.TargetSpeedMps * 3.6f:F1};{control.LeftOfLineMeters:F2};{beta * 57.3f:F1};{control.CourseErrorRad * 57.3f:F1};{control.YawErrorRadPerSec:F2};{step.SteeringWheelAngleRad / specs.SteeringRatio * 57.3f:F1};{control.ThrottleCommand:F2};{control.BrakeCommand:F2};{step.Vehicle.State.Gear};{_ay / 9.81f:F2};{_ax / 9.81f:F2};{control.FrontSlipRad * 57.3f:F1};{control.RearSlipRad * 57.3f:F1};{control.LockSlip:F3};{control.SpinSlip:F3};{t.FrontLeft.TireSaturation:F2};{t.FrontRight.TireSaturation:F2};{t.RearLeft.TireSaturation:F2};{t.RearRight.TireSaturation:F2};{off};{control.Path.Curvature[control.Station]:F4};{(control.FrontLimited ? 1 : 0)};{Kerb(t.FrontLeft)}{Kerb(t.FrontRight)}{Kerb(t.RearLeft)}{Kerb(t.RearRight)};{t.ChassisContactCount};{step.Vehicle.State.PositionMeters.Z:F3};{control.BrakeGain:F2}\n"));
         }
         private double _prev;
-        private Vector4 _slip, _flex, _roll;
-        /// <summary>Énergie reçue par chaque pneu depuis le début du tour : travail de glissement, hystérésis verticale du modèle thermique et travail de la résistance au roulement.</summary>
+        private Vector4 _slip, _flex, _radial, _roll, _mean, _peak;
+        private float _span;
+        /// <summary>Énergie reçue par chaque pneu depuis le début du tour : travail de glissement, hystérésis du modèle thermique (totale, puis sa part verticale ; raideurs de
+        /// carcasse à la pression nominale) et travail de la résistance au roulement de la gomme montée. Les deux derniers décrivent la même perte.</summary>
         private void Heat(in PhysicsTelemetry t, float speed, float dt)
         {
             if (dt is <= 0f or > .1f) return;
             Vector4 Each(Func<WheelTelemetry, bool, float> power, in PhysicsTelemetry m) => dt * new Vector4(power(m.FrontLeft, true), power(m.FrontRight, true), power(m.RearLeft, false), power(m.RearRight, false));
             _slip += Each((w, _) => speed * (MathF.Abs(w.LongitudinalForceNewtons * w.LongitudinalSlipRatio) + MathF.Abs(w.LateralForceNewtons * MathF.Sin(w.SlipAngleRadians))), in t);
-            _roll += Each((w, _) => speed * specs.TireRollingResistance * w.NormalLoadNewtons, in t);
-            _flex += Each((w, front) => specs.GetTireModel(front) is { Thermal: { } heat } tire
-                ? heat.HysteresisLossFraction * speed / (2f * specs.ContactPatchHalfLengthMeters) * w.NormalLoadNewtons * w.NormalLoadNewtons / (2f * tire.CarcassStiffnessNPerM) : 0f, in t);
+            _roll += Each((w, f) => speed * specs.GetSurfaceProfile(SurfaceType.TarmacDry, f).RollingResistance * w.NormalLoadNewtons, in t);
+            _flex += Each((w, front) => Hysteresis(front, w.NormalLoadNewtons, w.LongitudinalForceNewtons, w.LateralForceNewtons), in t);
+            _radial += Each((w, front) => Hysteresis(front, w.NormalLoadNewtons, 0f, 0f), in t);
+            float Hysteresis(bool front, float load, float fx, float fy)
+            {
+                if (specs.GetTireModel(front) is not { Thermal: { } heat } tire) return 0f;
+                PhysicsModelAxleSpecs? axle = front ? specs.PhysicsModel?.Front : specs.PhysicsModel?.Rear;
+                return TireThermalModel.HysteresisPowerW(heat.HysteresisLossFraction, speed, 2f * specs.ContactPatchHalfLengthMeters, load, fx, fy,
+                    tire.CarcassStiffnessNPerM, axle?.CarcassLongitudinalStiffnessNPerM ?? 0f, axle?.CarcassLateralStiffnessNPerM ?? 0f);
+            }
         }
         /// <summary>Tours lancés dont le centre passe de plus de 0,25 m le couloir de la règle <see cref="TrackLimits.Curbs"/>.</summary>
         public int CurbsLaps;

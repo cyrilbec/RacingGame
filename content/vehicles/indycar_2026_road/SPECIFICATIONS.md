@@ -220,3 +220,5 @@ Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour
 ## Chauffe des pneus
 
 `heatCapacityJPerC` ×2 par rapport à l'origine (avant 11 500 → 23 000 J/°C, arrière 14 600 → 29 200) : les pneus montent en température environ deux fois plus lentement, à température d'équilibre inchangée. Empreintes `solver-m1.json` régénérées pour `PhysicsModelRevision` 18. Réglage non mesuré en jeu ni sur un tour de référence de l'IndyCar.
+
+`hysteresisLossFraction` (22 décembre 2026) : avant 0,6 → 0,18, arrière 0,4 → 0,12, et 0,30 / 0,20 pour la gomme pluie. Les anciennes valeurs créaient environ quatre fois l'énergie de la résistance au roulement et menaient l'arrière gauche à 145 °C en 10 tours de Long Beach. Bilan et mesures : [tire-model.md](../../../docs/tire-model.md#écart-de-température-avantarrière) et [ia-rythme-reel.md](../../../docs/mesures/ia-rythme-reel.md), § 8.4. Le doublement de `heatCapacityJPerC` ci-dessus compensait en partie cet excès : il rend maintenant la mise en température lente.

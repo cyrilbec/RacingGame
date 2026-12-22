@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "mercedes_amg_gt3",
   "sourceHash": "28844e8df0cea6fe899e9cfda40731dfdbb97e577032359d5e5c79d7d8877657",
-  "modelSignature": "m18|opp=550|mercedes_amg_gt3:1",
+  "modelSignature": "m19|opp=550|mercedes_amg_gt3:1",
   "learned": true,
   "limits": "Curbs",
   "nodeCount": 631,
@@ -1394,5 +1394,7 @@
     87.3263261831002,
     87.4827346892481,
     87.37098033668218
-  ]
+  ],
+  "limit": null,
+  "limitVerdict": null
 }

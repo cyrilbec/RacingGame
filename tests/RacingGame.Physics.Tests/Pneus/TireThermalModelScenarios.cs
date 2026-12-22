@@ -1,4 +1,8 @@
+using RacingGame.Harness;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Tests.Support;
 
 namespace RacingGame.Physics.Tests;
 
@@ -25,6 +29,41 @@ internal static class TireThermalModelScenarios
         float power = TireThermalModel.HysteresisPowerW(.25f, 40f, .2f, 4000f, 1000f, 3000f, 250000f, 400000f, 200000f);
         Console.WriteLine($"  hystérésis de référence {power:F3} W");
         Require(MathF.Abs(power - 2787.5f) <= .01f, $"hystérésis de référence 2787,5 W attendue, obtenu {power:F3} W");
+    }
+
+    /// <summary>L'hystérésis et la résistance au roulement décrivent la même perte : à la charge moyenne d'un tour (pondérée par l'énergie, mesurée à Long Beach),
+    /// la première ne dépasse pas la seconde. Les 5 % couvrent la part du glissement (15 %) que le modèle ne donne pas au pneu (docs/tire-model.md).</summary>
+    public static void IndyCarHysteresisBalance()
+    {
+        VehicleConfiguration car = HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest("indycar_2026_road"));
+        foreach ((string compound, SurfaceType road, float frontN, float rearN) in new[]
+            { ("slick", SurfaceType.TarmacDry, 3450f, 5700f), ("alternate", SurfaceType.TarmacDry, 3450f, 5700f), ("wet", SurfaceType.TarmacWet, 3000f, 5100f) })
+        {
+            VehicleSpecs specs = car.ToVehicleSpecs(tireCompound: compound);
+            foreach (bool front in new[] { true, false })
+            {
+                TireModelSettings tire = specs.GetTireModel(front);
+                float load = front ? frontN : rearN, rolling = specs.GetSurfaceProfile(road, front).RollingResistance;
+                float hysteresis = TireThermalModel.HysteresisPowerW(tire.Thermal!.Value.HysteresisLossFraction, 1f, 2f * specs.ContactPatchHalfLengthMeters,
+                    load, 0f, 0f, tire.CarcassStiffnessNPerM, 0f, 0f) / load;
+                Console.WriteLine($"  {compound} {(front ? "AV" : "AR")} : hystérésis {hysteresis:F4} N/N, roulement {rolling:F4}");
+                Require(hysteresis <= 1.05f * rolling, $"{compound} {(front ? "AV" : "AR")} : l'hystérésis ({hysteresis:F4}) crée plus de chaleur que le roulement n'en dissipe ({rolling:F4})");
+            }
+        }
+    }
+
+    /// <summary><c>frontModelOverrides</c> et <c>rearModelOverrides</c> : un essieu chacun, et <c>thermal</c> champ par champ.</summary>
+    public static void CompoundAxleOverrides()
+    {
+        VehicleConfiguration car = HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest("indycar_2026_road"));
+        VehicleSpecs slick = car.ToVehicleSpecs(), wet = car.ToVehicleSpecs(tireCompound: "wet");
+        foreach (bool front in new[] { true, false })
+        {
+            TireModelSettings dry = slick.GetTireModel(front), rain = wet.GetTireModel(front);
+            float expected = front ? .3f : .2f;
+            Require(rain.Thermal == dry.Thermal!.Value with { HysteresisLossFraction = expected },
+                $"pneu pluie {(front ? "AV" : "AR")} : seule la fraction d'hystérésis change ({rain.Thermal!.Value.HysteresisLossFraction}, attendu {expected})");
+        }
     }
 
     public static void ThreeNodeStep()
