@@ -156,6 +156,9 @@ public sealed class VibreursParBandeTests
         LateralSlidingGripFraction = .7f, SlidingVelocityScaleMps = 4f
     };
 
+    /// <summary>Glissement partiel : à 4° cette brosse glisse entièrement et son moment d'auto-alignement est nul, il n'y a alors rien à comparer.</summary>
+    private const float PartialSlipDegrees = 1f;
+
     private static PhysicsModelAxleSpecs Axle() => new()
     {
         BrushStiffnessLongitudinalNPerM2 = 6.3e6f, BrushStiffnessLateralNPerM2 = 9.3e6f,
@@ -186,7 +189,7 @@ public sealed class VibreursParBandeTests
     [Fact(DisplayName = "vibreurs : des parts égales entre bandes redonnent la brosse sans hauteur de sol (à l'arrondi près)")]
     public void Brush_UniformShares_MatchThePlainBands()
     {
-        TangentResult plain = Brush(0, 4f, null), uniform = Brush(0, 4f, [.2f, .2f, .2f, .2f, .2f]);
+        TangentResult plain = Brush(0, PartialSlipDegrees, null), uniform = Brush(0, PartialSlipDegrees, [.2f, .2f, .2f, .2f, .2f]);
         Assert.True(MathF.Abs(uniform.ForceY / plain.ForceY - 1f) < .005f, $"Fy {uniform.ForceY:F1} pour {plain.ForceY:F1} N");
         Assert.True(MathF.Abs(uniform.AligningMoment / plain.AligningMoment - 1f) < .01f, $"Mz {uniform.AligningMoment:F2} pour {plain.AligningMoment:F2} N·m");
     }
@@ -195,7 +198,8 @@ public sealed class VibreursParBandeTests
     public void Brush_OneSidedLoad_ChangesTheMomentAndMirrors()
     {
         float[] left = [.6f, .4f, 0f, 0f, 0f], right = [0f, 0f, 0f, .4f, .6f];
-        TangentResult plain = Brush(0, 4f, null), onLeft = Brush(0, 4f, left), mirrored = Brush(1, -4f, right);
+        TangentResult plain = Brush(0, PartialSlipDegrees, null), onLeft = Brush(0, PartialSlipDegrees, left), mirrored = Brush(1, -PartialSlipDegrees, right);
+        Assert.True(MathF.Abs(plain.AligningMoment) > 5f && MathF.Abs(onLeft.AligningMoment) > 5f, $"le pneu doit garder un moment : {plain.AligningMoment:F2} et {onLeft.AligningMoment:F2} N·m");
         Assert.True(float.IsFinite(onLeft.ForceY) && float.IsFinite(onLeft.AligningMoment));
         Assert.True(MathF.Abs(onLeft.AligningMoment - plain.AligningMoment) > .01f * MathF.Abs(plain.AligningMoment), "la charge d'un seul côté doit changer le moment");
         Assert.True(MathF.Abs(mirrored.ForceY / onLeft.ForceY + 1f) < .01f, $"Fy miroir {mirrored.ForceY:F1} pour {onLeft.ForceY:F1} N");

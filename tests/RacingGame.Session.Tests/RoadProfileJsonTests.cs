@@ -36,8 +36,11 @@ public sealed class RoadProfileJsonTests
         Assert.Equal("ribbons", definition.Patches[0].Placement);
         Assert.Null(definition.Patches[1].Placement);
         RoadProfileField field = new(definition);
+        // La plaque s'ajoute aux ondes du fichier : on compare au même relief sans plaques.
+        RoadProfileField waves = new(definition with { Patches = null });
         field.TrySample(121.5f, -.2f, 0f, 0f, out float h, out _);
-        Assert.Equal(-.0025f, h, 4);
+        waves.TrySample(121.5f, -.2f, 0f, 0f, out float ground, out _);
+        Assert.Equal(-.0025f, h - ground, 5);
     }
 
     [Fact(DisplayName = "relief de chaussée : les road_profile.json livrés se chargent, patches et variation compris")]

@@ -6,4 +6,4 @@ Modèle : Sonnet, thinking low
 - Seuils : surcoût moyen ≤ +0,5 ms GPU par rapport à ×1 à la même heure ; pire image ≤ +4 ms au moment d'un pas ; aucun `AVERT` de cadence physique ni FFB.
 - Dépassement : allonger le pas (0,1° ou 4 s) dans `SkyStepper` et le contrat, remesurer une fois ; toujours au-delà : le signaler.
 - Scénarios : `RG_ONLY=ciel : horloge de séance` si le pas change.
-- Critère de sortie : section « Mesures du plan 90 » dans `docs/plans/etudes/heure-nuit-saisons-sondes.md`.
+- Critère de sortie : section « Mesures du plan 90 » dans `docs/plans/archives/heure-nuit-saisons-sondes.md`.

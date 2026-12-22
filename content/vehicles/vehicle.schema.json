@@ -2671,7 +2671,17 @@
                       "evacuationMm": { "type": "number", "minimum": 0, "description": "Water depth the grooves clear at full tread (mm, at most treadDepthMm); 0 for a slick. Scales down with the wear." },
                       "modelOverrides": {
                         "type": "object",
-                        "description": "Fields of frontModel/rearModel replaced for both axles (e.g. optimalMinC, optimalMaxC, hotGripLoss, wearRate, heatCapacityJPerC); every other field keeps its value.",
+                        "description": "Fields of frontModel/rearModel replaced for both axles (e.g. optimalMinC, optimalMaxC, hotGripLoss, wearRate, heatCapacityJPerC); every other field keeps its value, those of thermal included.",
+                        "minProperties": 1
+                      },
+                      "frontModelOverrides": {
+                        "type": "object",
+                        "description": "As modelOverrides, for the front axle only; applied after it.",
+                        "minProperties": 1
+                      },
+                      "rearModelOverrides": {
+                        "type": "object",
+                        "description": "As modelOverrides, for the rear axle only; applied after it.",
                         "minProperties": 1
                       },
                       "squeal": {

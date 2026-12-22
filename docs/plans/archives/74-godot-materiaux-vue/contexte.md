@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026) et règle de l'utilisateur : Godot et Unreal passent par la même interface (vue `RacingGame.Host`). Le plan 69 a publié dans la description de scène le classement par nom (familles, sol, herbe, feuillage) et laissé dans Godot, par arbitrage, les clés de `materials_look.json` « propres au rendu » (`opaque`, `road`, `hiddenNodes`, `flagNodes`, `familiesMinQuality`, `streaks`, `underpassCasters`, `lights`). Le plan 73 les a écartées de son périmètre (classe X de son inventaire). Ce plan les reprend : c'est le dernier endroit où Godot décide seul d'un classement de contenu.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026) et règle de l'utilisateur : Godot et Unreal passent par la même interface (vue `RacingGame.Host`). Le plan 69 a publié dans la description de scène le classement par nom (familles, sol, herbe, feuillage) et laissé dans Godot, par arbitrage, les clés de `materials_look.json` « propres au rendu » (`opaque`, `road`, `hiddenNodes`, `flagNodes`, `familiesMinQuality`, `streaks`, `underpassCasters`, `lights`). Le plan 73 les a écartées de son périmètre (classe X de son inventaire). Ce plan les reprend : c'est le dernier endroit où Godot décide seul d'un classement de contenu.
 
 ## Fiche de cadrage
 

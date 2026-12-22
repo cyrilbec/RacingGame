@@ -86,7 +86,7 @@ public sealed partial class CarWorld
         VehicleState state = _opponentResults[i].State;
         DriverObservation observation = DriverObservation.FromState(
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
-            source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
+            source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z, _opponentResults[i].WheelSpeedsRadPerSec);
         DriverInputs command = source.GetCommand(in carStep, in observation);
         _lastCommands[i] = command;
         if (_opponentStepSources[i] is { } lightSource)

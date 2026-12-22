@@ -14,7 +14,7 @@ internal static class SceneryLevels
     [
         HostRenderSetting.VegetationDistance, HostRenderSetting.GrassDensity, HostRenderSetting.GodotSceneryDetail,
         HostRenderSetting.GodotSceneryDistance, HostRenderSetting.TracksideScatter, HostRenderSetting.TracksideDistance,
-        HostRenderSetting.TracksideShadows,
+        HostRenderSetting.TracksideShadows, HostRenderSetting.TracksideFarLimit,
     ];
 
     public static bool Drives(HostRenderSetting setting) => Settings.Contains(setting);
@@ -33,6 +33,7 @@ internal static class SceneryLevels
             HostRenderSetting.TracksideScatter => minimal ? 0 : 50,
             HostRenderSetting.TracksideDistance => minimal ? 30 : 60,
             HostRenderSetting.TracksideShadows => minimal ? 0 : 1,
+            HostRenderSetting.TracksideFarLimit => minimal ? 150 : 250,
             _ => HostRenderSettingValues.Auto,
         };
     }

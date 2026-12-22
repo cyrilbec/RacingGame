@@ -10,4 +10,4 @@ Contrats à lire : [contrat-eclairage-circuits.md](contrat-eclairage-circuits.md
 - MegaLights : activé seulement s'il fait tenir le budget Unreal que la configuration désactivée ne tient pas ; sinon laissé désactivé.
 - Dépassement : abaisser le défaut du rang 43 ou le plafond de sources de circuit (constantes du contrat), puis remesurer une fois ; toujours au-delà : le signaler, sans élargir le budget. Valeurs tenues : les écrire « mesurées » dans `contrat-eclairage-circuits.md` et `contrat-vue-nuit.md`.
 - Scénarios : aucun ; banc headless obligatoire (prompt 14 et prompt 07 touchent `RacingGame.Physics`, `RacingGame.Session`, `RacingGame.Host`).
-- Critère de sortie : tableau des mesures dans `docs/plans/etudes/heure-nuit-saisons-sondes.md`, section « Mesures du plan 89 » (avec la colonne MegaLights) ; défauts et plafonds finals dans les contrats.
+- Critère de sortie : tableau des mesures dans `docs/plans/archives/heure-nuit-saisons-sondes.md`, section « Mesures du plan 89 » (avec la colonne MegaLights) ; défauts et plafonds finals dans les contrats.

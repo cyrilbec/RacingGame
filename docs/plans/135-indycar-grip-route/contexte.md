@@ -1,6 +1,6 @@
 # Chantier « IndyCar 2026, grip et route » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Périmètre et pré-mortem : [cadrage](../etudes/cadrage-indycar-grip-route.md).
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Périmètre et pré-mortem : [cadrage](../archives/cadrage-indycar-grip-route.md).
 
 ## Faits établis (2026-12-20)
 

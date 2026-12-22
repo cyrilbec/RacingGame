@@ -23,6 +23,10 @@ public sealed record OptimalLapOptions
         return o.TireStart is null ? o with { TireStart = TireStartConditions.Optimal(in specs, 20f) } : o;
     }
 
+    /// <summary>Share of the measured braking capability the drivers of the search ask for, in (0, 1]. One (default) is the historical profile, at the limit of the
+    /// brakes: on a circuit with heavy braking zones the front axle then has no grip left to steer and the car leaves its line. Below one it keeps some.</summary>
+    public float BrakeFraction { get; init; } = 1f;
+
     /// <summary>Pace of the regular lap that serves as reference and fallback: a centred line at this fraction of the cornering limit.</summary>
     public float RegularPace { get; init; } = .85f;
     /// <summary>Pace at which the learning starts, in (0, 1]: the per-node coefficients multiply it. By default the regular pace.</summary>
@@ -127,7 +131,7 @@ public sealed class OptimalLapResult
 
     /// <summary>A driver on the retained line and speeds. Run it through <see cref="LapSimulation.Run"/> with <see cref="WarmupLaps"/> to get the same lap.</summary>
     public AiDriver CreateDriver(StageSetup stage, in VehicleSpecs specs) =>
-        new(in specs, new RacingLine(CreateCorridor(stage), LineOffsets), Capability, Pace, SpeedScale);
+        new(in specs, new RacingLine(CreateCorridor(stage), LineOffsets), Capability, Pace, SpeedScale, brakeFraction: Options.BrakeFraction);
 
     /// <summary>Drives the retained lap again; the result is the same as <see cref="Lap"/>. <paramref name="wrap"/> lets a recorder sit between the session and the driver.</summary>
     public LapRun Replay(StageSetup stage, in VehicleSpecs specs, Func<AiDriver, IDriverCommandSource>? wrap = null)
@@ -325,7 +329,7 @@ public static class OptimalLapSearch
             {
                 VehicleSpecs specs = _specs;
                 RacingLine line = new(_corridor, plans[i].Offsets);
-                AiDriver driver = new(in specs, line, _capability, plans[i].Pace, plans[i].Scale);
+                AiDriver driver = new(in specs, line, _capability, plans[i].Pace, plans[i].Scale, brakeFraction: _options.BrakeFraction);
                 runs[i] = LapSimulation.Run(_stage, in specs, driver, _warmup, _runOptions);
             });
             _evaluations += plans.Length;

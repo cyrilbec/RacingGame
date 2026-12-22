@@ -148,6 +148,9 @@ internal static class RenderQualitySettings
     internal static float TracksideDistanceScale =>
         RenderSettingsApply.Effective(HostRenderSetting.TracksideDistance, [0, 0, 0, 0]) is var meters && meters > 0 ? meters / SceneConstants.TracksideFarLodMeters : 1f;
 
+    /// <summary>Limite d'affichage (m) du bord de piste hors pied de mur (<see cref="HostRenderSetting.TracksideFarLimit"/>, décidée par l'hôte) ; 0 sans limite.</summary>
+    internal static float TracksideFarLimit => Math.Max(0, RenderSettingsApply.Published(HostRenderSetting.TracksideFarLimit));
+
     /// <summary>Ombres du bord de piste (<see cref="HostRenderSetting.TracksideShadows"/>) : 0 coupées, 1 palier de détail proche seulement, 2 toutes (Auto).</summary>
     internal static int TracksideShadows => Math.Clamp(RenderSettingsApply.Effective(HostRenderSetting.TracksideShadows, [2, 2, 2, 2]), 0, 2);
 

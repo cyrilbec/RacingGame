@@ -8,7 +8,7 @@ namespace RacingGame.Client.Godot.Track;
 /// <summary>
 /// Objets de bord de piste (pneus, glissières, poteaux) : lit trackside.json et dressing.json et pose les instances en
 /// <see cref="MultiMeshInstance3D"/> par (objet, cellule de 25 m, niveau). Le niveau est choisi par la plage de visibilité
-/// (LOD0 de 0 à 30 m, LOD1 de 30 à 90 m, LOD2 au-delà, sans ombre). La teinte de chaque instance multiplie l'albédo.
+/// (LOD0 de 0 à 30 m, LOD1 de 30 à 90 m, LOD2 au-delà jusqu'à la limite TracksideFarLimit, sans ombre). La teinte de chaque instance multiplie l'albédo.
 /// </summary>
 internal sealed partial class TracksideField : Node3D
 {
@@ -93,6 +93,7 @@ internal sealed partial class TracksideField : Node3D
         float keep = RenderQualitySettings.TracksideScatterFraction;
         _distanceScale = RenderQualitySettings.TracksideDistanceScale;
         _shadows = RenderQualitySettings.TracksideShadows;
+        _farLimit = RenderQualitySettings.TracksideFarLimit;
         for (int index = 0; index < instances.Count; index++)
         {
             TracksideInfo item = instances[index];
@@ -141,7 +142,7 @@ internal sealed partial class TracksideField : Node3D
                 {
                     Name = $"{asset}_{cx}_{cz}_{LevelNames[level]}", Multimesh = multimesh, Position = origin,
                     VisibilityRangeBegin = level == 0 ? 0f : level == 1 ? lod0End : lod1End,
-                    VisibilityRangeEnd = level == 0 ? lod0End : level == 1 ? lod1End : 0f,
+                    VisibilityRangeEnd = level == 0 ? lod0End : level == 1 ? lod1End : FarEnd(lod1End),
                     VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
                     CastShadow = !small && Casts(level, 1) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                 });
@@ -236,7 +237,7 @@ internal sealed partial class TracksideField : Node3D
             AddChild(new MultiMeshInstance3D
             {
                 Name = $"{StackAsset}_{cx}_{cz}", Multimesh = columns, Position = origin,
-                VisibilityRangeBegin = PileLod1End * scale, VisibilityRangeEnd = 0f,
+                VisibilityRangeBegin = PileLod1End * scale, VisibilityRangeEnd = FarEnd(PileLod1End * scale),
                 VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
                 CastShadow = Casts(2, 2) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
             });
@@ -286,6 +287,12 @@ internal sealed partial class TracksideField : Node3D
 
     /// <summary>Ombres du bord de piste (<see cref="RenderQualitySettings.TracksideShadows"/>), lues à la pose : 0 coupées, 1 palier proche seul, 2 toutes.</summary>
     private int _shadows = 2;
+
+    /// <summary>Limite d'affichage du bord de piste (<see cref="RenderQualitySettings.TracksideFarLimit"/>, m), lue à la pose ; 0 sans limite.</summary>
+    private float _farLimit;
+
+    /// <summary>Fin du dernier palier : la limite, jamais en deçà de son début (le palier reste alors visible sur 1 m) ; 0 (sans fin) sans limite.</summary>
+    private float FarEnd(float begin) => _farLimit > 0f ? MathF.Max(_farLimit, begin + 1f) : 0f;
 
     /// <summary>
     /// Le palier <paramref name="level"/> porte-t-il une ombre ? <paramref name="lastShadowLevel"/> : dernier palier ombré en « Toutes »

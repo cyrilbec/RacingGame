@@ -1,0 +1,217 @@
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+
+namespace RacingGame.AI.Limit;
+
+/// <summary>How <see cref="LimitRefiner"/> searches.</summary>
+public sealed record LimitRefineOptions
+{
+    /// <summary>Distance between the control points of the three learnt functions, in metres.</summary>
+    public float ZoneMeters { get; init; } = 60f;
+    public int Generations { get; init; } = 40;
+    public int Population { get; init; } = 15;
+    public int Elites { get; init; } = 5;
+    /// <summary>Laps driven per candidate, the first one from the grid (not counted).</summary>
+    public int Laps { get; init; } = 3;
+    /// <summary>Grip cold tyres tend to (<see cref="ColdTirePlateau"/>) in runs that start them cold.</summary>
+    public float TirePlateau { get; init; } = 1f;
+    /// <summary>Spread of the first draws: line (m), cornering speed and braking (ratios). It shrinks to <see cref="FinalSpread"/> of itself.</summary>
+    public float LineSpreadMeters { get; init; } = .2f;
+    public float SpeedSpread { get; init; } = .015f;
+    public float BrakeSpread { get; init; } = .06f;
+    public float FinalSpread { get; init; } = .3f;
+    /// <summary>Share of the move towards the elites taken at each generation.</summary>
+    public float Rate { get; init; } = .7f;
+    /// <summary>Extent of the effect of a control point, in metres before and after it: the time and the faults of that stretch judge its draws.</summary>
+    public float BeforeMeters { get; init; } = 150f;
+    public float AfterMeters { get; init; } = 300f;
+    /// <summary>Gap to the best candidate past which the centre goes back towards it, in seconds.</summary>
+    public double StrayedSeconds { get; init; } = .6;
+    public ulong Seed { get; init; } = 1;
+    public int Threads { get; init; } = Environment.ProcessorCount - 1;
+    public LapRunOptions Run { get; init; } = new();
+}
+
+/// <summary>State of the search after a generation.</summary>
+public readonly record struct LimitRefineProgress(int Generation, double MeanSeconds, double BestSeconds, int Lost, LimitTuning Mean, LimitTuning Best);
+
+/// <summary>
+/// What a search needs to go on from a generation: the centre of the draws, the best point and its score, the best tuning, and the number of the next generation.
+/// Read after each generation, given back to <see cref="LimitRefiner.Run"/> to resume: the draws depend on the seed and the generation only, so the result is the same as in one go.
+/// </summary>
+public sealed record LimitRefineState(int Generation, float[] Mean, float[] BestPoint, double BestScore, LimitTuning Best);
+
+/// <summary>
+/// Learns a course in the real simulation, offline: line, cornering speed and braking are drawn around the current ones at every control point at
+/// once, several laps are driven in parallel, and each control point moves towards the draws that made its own stretch of road fastest without a
+/// fault. One lap thus judges every corner. Deterministic: seeded draws, results independent of the thread count.
+/// </summary>
+public sealed class LimitRefiner
+{
+    private const int Kinds = 3;
+    /// <summary>Lap time over the one of the profile past which a car that no longer moves forward is given up.</summary>
+    private const float LostPace = 1.6f;
+    private readonly StageSetup _stage;
+    private readonly VehicleSpecs _specs;
+    private readonly DrivableCorridor _corridor;
+    private readonly LimitEnvelope _envelope;
+    private readonly LimitUse _use;
+    private readonly LimitGains? _gains;
+    private readonly LimitRefineOptions _options;
+    private readonly Func<LimitControl, AiDriver> _driver;
+    private readonly int _zones;
+
+    private sealed record Outcome(double[] Cost, bool[] Known, double Score, bool Lost);
+
+    public LimitRefiner(StageSetup stage, in VehicleSpecs specs, DrivableCorridor corridor, LimitEnvelope envelope, LimitUse use, LimitGains? gains, LimitRefineOptions options, Func<LimitControl, AiDriver> driver)
+    {
+        (_stage, _specs, _corridor, _envelope, _use, _gains, _options, _driver) = (stage, specs, corridor, envelope, use, gains, options, driver);
+        _zones = Math.Max(8, (int)MathF.Round(corridor.LengthMeters / options.ZoneMeters));
+    }
+
+    /// <summary>Number of control points of the learnt functions: the size of <see cref="LimitRefineState.Mean"/>.</summary>
+    public int StateLength => Kinds * _zones;
+
+    /// <param name="resume">State read after a generation of an earlier run on the same start and options: the search goes on from it.</param>
+    /// <param name="checkpoint">Called with the state after each generation.</param>
+    public LimitTuning Run(LimitTuning start, Action<LimitRefineProgress>? report = null, LimitRefineState? resume = null, Action<LimitRefineState>? checkpoint = null)
+    {
+        int population = _options.Population;
+        float[] mean = new float[Kinds * _zones];
+        LimitTuning best = start, current = start;
+        float[] bestPoint = (float[])mean.Clone();
+        double bestScore = double.PositiveInfinity;
+        int first = 0;
+        if (resume is not null)
+        {
+            if (resume.Mean.Length != mean.Length || resume.BestPoint.Length != mean.Length) throw new ArgumentException("The state does not fit this search.", nameof(resume));
+            (first, best, bestScore) = (resume.Generation, resume.Best, resume.BestScore);
+            resume.Mean.CopyTo(mean, 0);
+            resume.BestPoint.CopyTo(bestPoint, 0);
+            current = best;
+        }
+        for (int generation = first; generation < _options.Generations; generation++)
+        {
+            float progress = generation / MathF.Max(1f, _options.Generations - 1), shrink = MathF.Pow(_options.FinalSpread, progress);
+            float[][] draws = new float[population][];
+            LimitTuning[] candidates = new LimitTuning[population];
+            for (int c = 0; c < population; c++)
+            {
+                // The first candidate is the centre itself: it says where the search stands.
+                AiRandom random = AiRandom.For(_options.Seed, c, (ulong)generation + 1);
+                float[] draw = new float[mean.Length];
+                for (int j = 0; j < draw.Length; j++) draw[j] = c == 0 ? 0f : random.NextNormalClamped() * shrink * Spread(j / _zones);
+                draws[c] = draw;
+                candidates[c] = Apply(start, [.. mean.Zip(draw, (m, d) => m + d)]);
+            }
+            current = candidates[0];
+            Outcome[] outcomes = new Outcome[population];
+            Parallel.For(0, population, new ParallelOptions { MaxDegreeOfParallelism = _options.Threads }, c => outcomes[c] = Evaluate(candidates[c]));
+            for (int c = 0; c < population; c++)
+                if (!outcomes[c].Lost && outcomes[c].Score < bestScore)
+                {
+                    (bestScore, best) = (outcomes[c].Score, candidates[c]);
+                    for (int j = 0; j < mean.Length; j++) bestPoint[j] = mean[j] + draws[c][j];
+                }
+            // A centre that drifted over the edge comes back halfway to the best lap driven.
+            bool astray = outcomes[0].Lost || outcomes[0].Score > bestScore + _options.StrayedSeconds;
+            Move(mean, draws, outcomes);
+            if (astray) for (int j = 0; j < mean.Length; j++) mean[j] = .5f * (mean[j] + bestPoint[j]);
+            report?.Invoke(new LimitRefineProgress(generation, outcomes[0].Lost ? double.NaN : outcomes[0].Score, bestScore, outcomes.Count(o => o.Lost), current, best));
+            checkpoint?.Invoke(new LimitRefineState(generation + 1, (float[])mean.Clone(), (float[])bestPoint.Clone(), bestScore, best));
+        }
+        return best;
+    }
+
+    private float Spread(int kind) => kind switch { 0 => _options.LineSpreadMeters, 1 => _options.SpeedSpread, _ => _options.BrakeSpread };
+
+    private void Move(float[] mean, float[][] draws, Outcome[] outcomes)
+    {
+        int population = draws.Length;
+        float spacing = _corridor.LengthMeters / _zones;
+        int before = (int)MathF.Ceiling(_options.BeforeMeters / spacing), after = (int)MathF.Ceiling(_options.AfterMeters / spacing);
+        double[] cost = new double[population];
+        int[] order = new int[population];
+        for (int z = 0; z < _zones; z++)
+        {
+            int known = 0;
+            for (int c = 0; c < population; c++)
+            {
+                double sum = 0;
+                bool complete = true;
+                for (int k = -before; k <= after; k++)
+                {
+                    int at = ((z + k) % _zones + _zones) % _zones;
+                    sum += outcomes[c].Cost[at];
+                    complete &= outcomes[c].Known[at];
+                }
+                if (!complete) continue;
+                cost[c] = sum;
+                order[known++] = c;
+            }
+            int elites = Math.Min(_options.Elites, known / 2);
+            if (elites == 0) continue;
+            Array.Sort(order, 0, known, Comparer<int>.Create((a, b) => cost[a] != cost[b] ? cost[a].CompareTo(cost[b]) : a.CompareTo(b)));
+            float total = 0f;
+            for (int e = 0; e < elites; e++) total += MathF.Log(elites + .5f) - MathF.Log(e + 1f);
+            for (int kind = 0; kind < Kinds; kind++)
+            {
+                int j = kind * _zones + z;
+                float move = 0f;
+                for (int e = 0; e < elites; e++) move += (MathF.Log(elites + .5f) - MathF.Log(e + 1f)) / total * draws[order[e]][j];
+                mean[j] += _options.Rate * move;
+            }
+        }
+    }
+
+    /// <summary>The start plus the learnt functions, periodic cubic B-splines over the zones.</summary>
+    private LimitTuning Apply(LimitTuning start, float[] p)
+    {
+        int n = _corridor.Count;
+        float[] offsets = new float[n], speed = new float[n], brake = new float[n];
+        Span<float> value = stackalloc float[Kinds];
+        for (int i = 0; i < n; i++)
+        {
+            float u = i * _zones / (float)n;
+            int k = (int)u;
+            float t = u - k, r = 1f - t;
+            ReadOnlySpan<float> w = [r * r * r / 6f, (3 * t * t * t - 6 * t * t + 4) / 6f, (-3 * t * t * t + 3 * t * t + 3 * t + 1) / 6f, t * t * t / 6f];
+            value.Clear();
+            for (int q = 0; q < 4; q++)
+                for (int kind = 0; kind < Kinds; kind++) value[kind] += w[q] * p[kind * _zones + (k - 1 + q + _zones) % _zones];
+            offsets[i] = Math.Clamp(start.OffsetsMeters[i] + value[0], _corridor.LowerOffset(i), _corridor.UpperOffset(i));
+            speed[i] = Math.Clamp(start.SpeedScale[i] + value[1], .8f, 1.25f);
+            brake[i] = Math.Clamp(start.BrakeScale[i] + value[2], .5f, 1.6f);
+        }
+        return new LimitTuning { OffsetsMeters = offsets, SpeedScale = speed, BrakeScale = brake };
+    }
+
+    private Outcome Evaluate(LimitTuning tuning)
+    {
+        LimitControl control = tuning.CreateControl(in _specs, _corridor, _envelope, _use, _gains);
+        // The tyres start as the run says: cold in the conditions of the game, in their window with blankets.
+        control.StartTires(_options.Run.TireStart, _options.TirePlateau);
+        AiDriver driver = _driver(control);
+        LimitLapWatch watch = new(_specs, _stage, control, driver, _zones);
+        StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = watch.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });
+        double[] cost = new double[_zones];
+        bool[] known = new bool[_zones];
+        int lostZone = run.Lost ? watch.Zone : _zones, lostLap = run.Lost ? run.LostAtLap : int.MaxValue;
+        for (int z = 0; z < _zones; z++)
+        {
+            int laps = 0;
+            for (int lap = 1; lap < Math.Min(_options.Laps, watch.Times.Count); lap++)
+            {
+                if (lap > lostLap || (lap == lostLap && z > lostZone)) break;
+                cost[z] += watch.Times[lap][z] + watch.Faults[lap][z];
+                laps++;
+            }
+            known[z] = laps > 0;
+            if (laps > 0) cost[z] /= laps;
+        }
+        if (run.Lost && lostLap > 0) { cost[lostZone] += 10; known[lostZone] = true; for (int k = 1; k < 12 && lostLap == 1; k++) known[(lostZone + k) % _zones] = true; }
+        double score = run.Lost ? double.PositiveInfinity : run.LapSeconds.Average() + watch.Faults.Skip(1).Take(_options.Laps - 1).Sum(f => f.Sum()) / (_options.Laps - 1);
+        return new Outcome(cost, known, score, run.Lost);
+    }
+}

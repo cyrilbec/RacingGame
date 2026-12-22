@@ -256,12 +256,12 @@ public sealed partial class VehicleConfiguration
                 string.Equals(entry.Name, wanted, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown tire compound '{wanted}'; available: {string.Join(", ", list.Select(entry => entry.Name))}.", nameof(name));
         return new(variant.Name!, variant.Compound, variant.Surfaces ?? new(),
-            OverlayModel(Tires.FrontModel, variant.ModelOverrides, "frontModel"),
-            OverlayModel(Tires.RearModel, variant.ModelOverrides, "rearModel"),
+            OverlayModel(OverlayModel(Tires.FrontModel, variant.ModelOverrides, "frontModel"), variant.FrontModelOverrides, "frontModel"),
+            OverlayModel(OverlayModel(Tires.RearModel, variant.ModelOverrides, "rearModel"), variant.RearModelOverrides, "rearModel"),
             variant.EvacuationMm * 0.001f, variant.TreadDepthMm * 0.001f);
     }
 
-    /// <summary>The tire model with the cited fields replaced; every other field keeps its value.</summary>
+    /// <summary>The tire model with the cited fields replaced; every other field keeps its value, those of <c>thermal</c> included.</summary>
     private static TireModelSettings? OverlayModel(TireModelSettings? model, Dictionary<string, JsonElement>? overrides, string block)
     {
         if (overrides is not { Count: > 0 }) return model;
@@ -269,13 +269,20 @@ public sealed partial class VehicleConfiguration
             throw new InvalidDataException($"physics.tires.compounds modelOverrides require physics.tires.{block}.");
         JsonObject node = JsonSerializer.SerializeToNode(baseModel, PhysicsJsonContext.Vehicle.TireModelSettings)!.AsObject();
         node.Remove(nameof(TireModelSettings.IsValid));
+        Overlay(node, overrides.Select(pair => (pair.Key, pair.Value)), "");
+        return node.Deserialize(PhysicsJsonContext.Vehicle.TireModelSettings);
+    }
+
+    private static void Overlay(JsonObject node, IEnumerable<(string Key, JsonElement Value)> overrides, string path)
+    {
         foreach ((string key, JsonElement value) in overrides)
         {
             string? field = node.Select(pair => pair.Key).FirstOrDefault(candidate => string.Equals(candidate, key, StringComparison.OrdinalIgnoreCase));
             if (field is null)
-                throw new InvalidDataException($"physics.tires.compounds modelOverrides.{key} is not a tire model field.");
-            node[field] = JsonNode.Parse(value.GetRawText());
+                throw new InvalidDataException($"physics.tires.compounds modelOverrides.{path}{key} is not a tire model field.");
+            if (path.Length == 0 && field.Equals(nameof(TireModelSettings.Thermal), StringComparison.OrdinalIgnoreCase) && node[field] is JsonObject thermal && value.ValueKind == JsonValueKind.Object)
+                Overlay(thermal, value.EnumerateObject().Select(pair => (pair.Name, pair.Value)), key + ".");
+            else node[field] = JsonNode.Parse(value.GetRawText());
         }
-        return node.Deserialize(PhysicsJsonContext.Vehicle.TireModelSettings);
     }
 }

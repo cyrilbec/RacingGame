@@ -33,10 +33,12 @@ public enum RigTransport { Simulated = 0, Udp = 1 }
 /// <param name="HumanPace">Allure (part de la vitesse limite) du pilote par défaut de l'humain d'indice donné ; défaut : celle des adversaires.</param>
 /// <param name="Rubber">Le circuit a une grille de gomme (refusé sinon), au niveau 0 au départ : toute la gomme relevée a été déposée par les voitures.</param>
 /// <param name="Transport">Réseau simulé (défaut) ou UDP sur 127.0.0.1 : en UDP, le temps simulé est cadencé sur l'horloge murale (<see cref="NetworkRig.PaceSpeed"/>).</param>
+/// <param name="AiDriver">Fabrique des pilotes des IA du banc (indice d'adversaire, de 0 à <c>AiCount - 1</c>) ; nulle : les pilotes d'allure fixe de toujours. Sert à poser la grille d'<c>AiRoster</c> (plan 142, contrat-scenarios.md, C3).</param>
 /// <param name="VerifyLaps">Vérification des tours (plan 140, prompt 07) : le serveur re-simule le replay de chaque client, qui l'envoie après son arrivée ; exige des tours (<paramref name="RaceLaps"/>).</param>
 public sealed record NetworkRigSetup(string? StageId, string VehicleId, int Hz, int AiCount, int HumanCount, NetworkConditions Conditions,
     double[] ClientDriftPpm, Func<int, VehicleSpawn>? HumanSpawn = null, Func<int, IDriverCommandSource>? HumanDriver = null, bool ComposeNetwork = false, int RaceLaps = 0,
-    bool Wet = false, bool Rubber = false, Func<int, float>? HumanPace = null, RigTransport Transport = RigTransport.Simulated, bool VerifyLaps = false);
+    bool Wet = false, bool Rubber = false, Func<int, float>? HumanPace = null, RigTransport Transport = RigTransport.Simulated, bool VerifyLaps = false,
+    Func<int, IDriverCommandSource>? AiDriver = null);
 
 /// <summary>
 /// Banc d'une course en réseau simulé (contrat-transport.md, section 4) : un serveur autonome et des humains en mode distant, chacun sur son
@@ -138,7 +140,7 @@ public sealed class NetworkRig : IDisposable
             TrackWaterState? serverWater = stage.CreateWater();
             if (serverRubber is not null || serverWater is not null) track = new ServerTrack(serverWater, serverRubber, setup.Hz);
         }
-        RaceCompositionContext context = new(rate, stage, track?.Rubber, track?.Water, tires, DamageMode.Off, opponents, _ => NewDriver(), null, 0, RaceLaps: setup.RaceLaps);
+        RaceCompositionContext context = new(rate, stage, track?.Rubber, track?.Water, tires, DamageMode.Off, opponents, setup.AiDriver ?? (_ => NewDriver()), null, 0, RaceLaps: setup.RaceLaps);
         RaceDirector director = LocalRaceComposer.ComposeDirector(context);
         director.SerializeStandings = true;
         _server = new RaceServer(serverLink, LocalRaceComposer.ComposeAi(context, director), director);

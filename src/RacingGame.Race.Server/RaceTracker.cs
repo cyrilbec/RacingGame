@@ -234,22 +234,22 @@ internal sealed class RaceTracker
         else _slowSteps[participant] = 0;
     }
 
-    /// <summary>Drapeaux du joueur (participant 0) : vert, jaune, bleu ; le damier est ajouté par le directeur.</summary>
-    public byte Flags(bool green)
+    /// <summary>Drapeaux du participant : vert, jaune (voiture lente devant, à 300 m au plus), bleu (voiture à plus d'un demi-tour de progression derrière, au plus à max(30 m, sa vitesse)) ; le damier est ajouté par le directeur. Le résultat du participant 0 est celui du joueur.</summary>
+    public byte Flags(int participant, bool green)
     {
-        if (!_active[0] || _finished[0]) return 0;
+        if (!_active[participant] || _finished[participant]) return 0;
         byte flags = green ? (byte)RaceFlags.Green : (byte)0;
-        double me = _station[0];
+        double me = _station[participant];
         int slow = 2 * _hz;
-        for (int j = 1; j < Max; j++)
+        for (int j = 0; j < Max; j++)
         {
-            if (!_active[j] || _finished[j] || _removed[j]) continue;
+            if (j == participant || !_active[j] || _finished[j] || _removed[j]) continue;
             if ((flags & (byte)RaceFlags.Yellow) == 0 && _slowSteps[j] >= slow)
             {
                 double ahead = WrapPos(_station[j] - me);
                 if (ahead > 0 && ahead <= YellowMeters) flags |= (byte)RaceFlags.Yellow;
             }
-            if ((flags & (byte)RaceFlags.Blue) == 0 && _progress[j] - _progress[0] > _length / 2)
+            if ((flags & (byte)RaceFlags.Blue) == 0 && _progress[j] - _progress[participant] > _length / 2)
             {
                 double behind = WrapPos(me - _station[j]);
                 if (behind > 0 && behind <= Math.Max(BlueMinMeters, _speed[j])) flags |= (byte)RaceFlags.Blue;
@@ -258,7 +258,20 @@ internal sealed class RaceTracker
         return flags;
     }
 
-    public bool IsPlayerFinishedAt(long relativeStep) => _finished[0] && _finishStep[0] == relativeStep;
+    public bool IsFinishedAt(int participant, long relativeStep) => _finished[participant] && _finishStep[participant] == relativeStep;
+
+    /// <summary>Place du participant (1 = en tête) selon l'ordre de <see cref="Sort"/> ; 0 s'il n'est pas actif. Sans allocation, sans toucher au classement trié.</summary>
+    public int PositionOf(int participant, bool racing, bool final)
+    {
+        if (!_active[participant]) return 0;
+        int position = 1;
+        for (int j = 0; j < Max; j++)
+        {
+            if (j == participant || !_active[j]) continue;
+            if (Before(j, participant, racing, final) || (j < participant && !Before(participant, j, racing, final))) position++;
+        }
+        return position;
+    }
 
     /// <summary>Trie les participants actifs par insertion dans l'ordre du mode ; égalité : identifiant croissant.</summary>
     public void Sort(bool racing, bool final)

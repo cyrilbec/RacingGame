@@ -1,0 +1,44 @@
+# Contrat — pilote de course (`RacecraftPlanner`)
+
+Repère : la route, décalage **positif à gauche** ; vitesses en m/s le long de la route ; écarts `GapAhead` centre à centre. Types figés dans `src/RacingGame.AI/RacecraftPlanner.cs`, `TacticalPlanner.cs` et `src/RacingGame.Session/Race/RaceView.cs` : on peut ajouter un membre, jamais en renommer un. Les constantes ci-dessous sont des valeurs de départ, à regrouper dans `RacecraftSettings`.
+
+## 1. Règles générales
+
+- Une décision toutes les 0,05 s, après `TacticalPlanner` : `RacecraftPlanner.Decide` appelle `Tactics.Decide` et garde toujours sa protection contre le contact. Le plafond rendu n'est jamais supérieur au plafond de suivi si les deux voitures sont encore en recouvrement latéral.
+- Aucune allocation, aucun hasard non tiré de la graine, aucune lecture hors `RaceView` et arguments. `Reset` rend l'état initial.
+- Le décalage rendu reste dans les bords du couloir (marges de `TacticalSettings`), jamais dans une voiture à côté. La borne `MaxShiftMeters` peut aller à 5 m en attaque.
+- Le plancher : sans voiture à moins de l'horizon et sans drapeau, le plan est `Neutral`.
+- Un état change au plus tôt 0,4 s après le précédent, sauf vers `Alongside`, `Caution` ou `Follow` (sécurité).
+
+## 2. Modes, du plus prioritaire au moins prioritaire
+
+1. **`Rejoin`** : `self.Recovering`, ou `OffLineMeters` > 4 à moins de 60 % de la vitesse de la ligne. La voiture reste de son côté et sous 15 m/s tant qu'une voiture derrière arrive en moins de 3 s (écart / différence de vitesse) sur la trajectoire de retour ; sinon elle revient en douceur.
+2. **`Caution`** (drapeau jaune) : vitesse plafonnée à 80 % de celle de la ligne, pas d'attaque, écart de suivi doublé. Une voiture presque arrêtée reste contournable.
+3. **`Alongside`** : recouvrement en longueur (`TacticalPlanner`, § 2.3). Chacun laisse à l'autre une largeur de voiture plus la marge jusqu'au bord. À l'entrée d'un virage, celui dont l'avant est au moins à la hauteur du milieu de l'autre garde le droit à sa place ; sinon il lève (plafond : vitesse de l'autre − 1 m/s) et se range. La vitesse est plafonnée à celle que permet la ligne décalée : √(a_lat / κ'), avec κ' = κ / (1 − κ·décalage), κ positive à gauche, a_lat déduite de `lineSpeeds` et de κ.
+4. **`Yield`** (drapeau bleu) : en ligne droite seulement (|κ| < 1/400), se décaler du côté opposé au prochain virage et lever à 97 % jusqu'au passage ; en virage, garder la ligne. Jamais de défense.
+5. **`Attack`** : cible = voiture devant à moins de 1,2 s, sans jaune. Conditions : gain estimé au prochain freinage suffisant, soit écart pare-chocs < (v − v_cible)·t_freinage + 6 m (+ 4 m selon l'agressivité), ou la vitesse de la ligne dépasse celle de la cible d'au moins 1,5 % sur 3 s (cible plus lente). `t_freinage` : temps jusqu'au prochain nœud où `lineSpeeds` baisse au taux du freinage. Côté : intérieur du prochain virage si la place y est ; sinon extérieur si l'avantage de vitesse dépasse 3 m/s ; sinon rester dans l'aspiration (`Follow`, décalage nul en ligne droite). L'attaque est abandonnée si elle n'a pas de recouvrement 15 m avant le point de freinage : retour à `Follow`, délai de 3 s avant une nouvelle attaque (6 s à agressivité 0).
+6. **`Defend`** : voiture derrière à moins de 0,6 s et plus rapide, avant un freinage. **Un seul** changement de ligne par ligne droite, vers l'intérieur, de 40 % de l'espace au plus, interdit si une voiture est déjà en recouvrement ou à moins de 8 m avec une vitesse supérieure de 3 m/s ; retour vers la ligne en laissant une largeur. Probabilité de défendre croissante avec l'agressivité (seuil : agressivité ≥ 0,3).
+7. **`Follow`** : plan tactique tel quel.
+
+## 3. Air perturbé
+
+`AirGripShare` = 1 − 0,06 · clamp(1 − g/25, 0, 1) · clamp((v − 30)/40, 0, 1) derrière une voiture alignée (|dl| < 1,5 m), 1 ailleurs. Il ne fait que réduire l'adhérence sur laquelle le pilote compte en virage ; la physique du sillage reste celle d'`AeroWakeField`.
+
+## 4. Départ
+
+- `StartGateDriver` : après le feu, temps de réaction par emplacement, tiré de la graine : 0,18 à 0,45 s, plus court avec le niveau. Il est nul par défaut (paramètre), et fourni par la composition des IA seulement.
+- Pendant les 6 premières secondes de course ou tant que v < 25 m/s : garder son couloir de départ (décalage latéral constant à la vue du départ), revenir à la ligne à 1 m/s au plus, suivi prioritaire. Aucune attaque avant la sortie du premier virage.
+
+## 5. Branchement dans `AiDriver`
+
+- `PlanPeriodSeconds` = 0,05 ; `ShiftRateMps` = 2,5 (contrat du plan 142, § 4). Avec `Racecraft`, c'est lui qui est appelé, sinon `Tactics`.
+- Pilote à la limite : `limit.Impose(décalage lissé, plafond)` ; `AirGripShare` multiplie l'adhérence comptée (`TrackGrip`). Pilote historique : contrat du plan 142.
+- `LateralShiftMeters`, `SpeedCapMps` et `RaceMode` publient ce qui est appliqué. Sans `Tactics` ou sans vue : chemin inchangé au bit près.
+
+## 6. Drapeaux et vue
+
+`RaceTracker` calcule les drapeaux pour chaque participant ; le résultat du participant 0 ne change pas. Le serveur pose `RaceViewRace` (drapeaux, distance, position, arrivée) avant chaque construction de vue.
+
+## 7. Scénarios (seuils « à fixer » par la mesure)
+
+R1 dépassement d'une voiture à 95 % du rythme en moins de 3 tours, sans contact ; R2 deux voitures de même rythme côte à côte à travers un virage, sans contact ; R3 défense : au plus un changement de ligne par ligne droite ; R4 drapeau bleu : le retardataire cède en moins d'un tour ; R5 jaune : aucun dépassement dans la zone ; R6 départ de 16 voitures, premier virage sans carambolage ; R7 retour en piste sans contact ; R8 même graine, même course.
