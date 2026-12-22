@@ -253,7 +253,7 @@ Valeurs de la Porsche 911 GT3 R (992), mesurées par les scénarios headless (`T
 
 Limites assumées : le shader ne recalcule pas les normales : l’ombrage de la bande aplatie garde celles du pneu rond. Il ne reproduit que l’albédo, la rugosité, le métal, la normal map et `uv1` du `StandardMaterial3D` d’origine ; l’émission, la texture de métal et les couleurs de sommet sont ignorées, donc un pneu qui en dépend n’est pas adapté. Le composant est attaché après le `Reparent` de `BuildWheel` (`VehicleView`), quand les nœuds sont à leur place de repos.
 
-Essais en jeu restants (non couverts par les scénarios) : vue extérieure à Imola en virage rapide (flanc extérieur avant écrasé et décalé, sans scintillement quand la roue tourne) ; vibreurs (écrasement bref, pneu qui ne traverse pas le vibreur) ; arrêt (légère assise, pas d’enfoncement de la bande dans la route, sinon comparer la hauteur du moyeu visuel à `R − δ`) ; ombres et rétroviseurs (pas d’artefact) ; gains (`lateralGain` 2 à 3 si l’effet est trop discret, puis retour à la valeur retenue).
+Essais en jeu restants (non couverts par les scénarios) : vue extérieure en virage rapide (flanc extérieur avant écrasé et décalé, sans scintillement quand la roue tourne) ; vibreurs (écrasement bref, pneu qui ne traverse pas le vibreur) ; arrêt (légère assise, pas d’enfoncement de la bande dans la route, sinon comparer la hauteur du moyeu visuel à `R − δ`) ; ombres et rétroviseurs (pas d’artefact) ; gains (`lateralGain` 2 à 3 si l’effet est trop discret, puis retour à la valeur retenue).
 
 ## Plats
 
