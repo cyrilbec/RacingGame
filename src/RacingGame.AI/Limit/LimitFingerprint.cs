@@ -55,6 +55,13 @@ public static class LimitFingerprint
         return Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
     }
 
+    /// <summary>Empreinte du texte JSON des données de l'enveloppe (<see cref="LimitEnvelopeFile"/>), celle que <see cref="LimitLine.EnvelopeHash"/> garde.</summary>
+    public static string Envelope(LimitEnvelopeData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(LimitEnvelopeFile.SerializeData(data)))).ToLowerInvariant();
+    }
+
     private static void WriteNode(Utf8JsonWriter writer, JsonElement root, string name)
     {
         if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out JsonElement node)) node.WriteTo(writer);

@@ -83,7 +83,7 @@ public sealed record LimitLine
         if (!string.Equals(line.EnvelopeHash, envelopeHash, StringComparison.Ordinal)) return LimitStatus.StaleEnvelope;
         float mass = specs.MassKg;
         if (!string.Equals(line.Compound, specs.TireCompoundName, StringComparison.Ordinal)
-            || !(mass >= .97f * line.MassKg && mass <= 1.01f * line.MassKg))
+            || !(mass >= .98f * line.MassKg && mass <= 1.01f * line.MassKg))
             return LimitStatus.OtherConfiguration;
         return LimitStatus.Usable;
     }

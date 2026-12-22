@@ -42,6 +42,10 @@ if (args.Contains(LimitLabTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
     return AiLinesTool.Run(args);
 
+// --ai-envelopes : enveloppes de contenu du pilote à la limite (plan 143, prompt 02).
+if (args.Contains(AiEnvelopesTool.Flag, StringComparer.Ordinal))
+    return AiEnvelopesTool.Run(args);
+
 // --ai-rhythm-diagnostic : relevés autour de la perte de contrôle de l'IA (plan 141, prompt 01).
 if (args.Contains(AiRhythmDiagnosticTool.Flag, StringComparer.Ordinal))
     return AiRhythmDiagnosticTool.Run(args);

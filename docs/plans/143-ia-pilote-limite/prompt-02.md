@@ -13,6 +13,6 @@ Contrats à lire : [contrat-fichiers.md](contrat-fichiers.md) (§ 2 à 4).
   - **révision** : `ProbeRevision` différente dans le contenu, puis dans le cache : mesure refaite, un avertissement qui nomme la révision, cache réécrit avec la révision courante ;
   - gomme, masse hors de la plage, fichier tronqué : même repli, aucune exception.
 - Le cache de `LimitLabTool` porte aussi la révision de la sonde dans son nom de fichier.
-- Mesures à rapporter : durée de chaque enveloppe, avec tous les cœurs puis avec 4 fils ; pour la Cup et l'IndyCar, écart de `LateralMps2` et `BrakeMps2` entre 97 % et 101 % de la masse. Plus de 2 % d'écart médian : `Bloqué (échec : plage de masse)` avec les chiffres.
+- Mesures à rapporter : durée de chaque enveloppe, avec tous les cœurs puis avec 4 fils ; pour la Cup et l'IndyCar (gomme par défaut), écart signé de l'enveloppe à 100 % par rapport à la voiture à la borne basse puis à 101 % de la masse, pour `LateralMps2` et `BrakeMps2` (positif = l'enveloppe promet plus) : médiane, p90, maximum. Critère : médiane de l'écart absolu de 2 % au plus à chaque borne ; sinon resserrer la borne au plus large centième qui le tient, sans descendre sous 0,98 ; sinon `Bloqué (échec : plage de masse)`.
 - Scénarios d'itération : `./tools/test.ps1 -Palier unit -Only LimitEnvelope` ; `-Palier architecture`.
 - Critère de sortie : tests passés, 9 enveloppes écrites et relues, durées dans le compte rendu.

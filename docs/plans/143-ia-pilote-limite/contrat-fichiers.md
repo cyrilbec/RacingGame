@@ -62,7 +62,8 @@ public sealed record LimitEnvelopeRecord
 
 - Contenu : `content/vehicles/<véhicule>/ai/<gomme>.envelope.json`, une par gomme du véhicule, avec le carburant et le pilote par défaut.
 - Cache : `<cache>/envelopes/<véhicule>/<gomme>-<masse arrondie à 10 kg>.envelope.json`.
-- Utilisable si : schéma, révision de la sonde, empreinte physique, signature et gomme égaux, et `0,97 × MassKg ≤ masse de la voiture ≤ 1,01 × MassKg`. La borne basse couvre le carburant brûlé dans un relais prouvé : 26 kg sur 1 262 kg pour la Cup, soit 2 %.
+- Utilisable si : schéma, révision de la sonde, empreinte physique, signature et gomme égaux, et `0,98 × MassKg ≤ masse de la voiture ≤ 1,01 × MassKg`. La borne basse couvre le carburant brûlé dans un relais prouvé (26 kg sur 1 262 kg pour la Cup, soit 2 %).
+- **Critère de la plage** : à chaque borne, médiane de l'écart absolu de l'enveloppe livrée (100 %) à la voiture mesurée de 2 % au plus, sur `LateralMps2` et `BrakeMps2`. Mesuré, médiane de l'écart absolu : à 0,97, Cup freinage 2,17 % (dépassé, d'où 0,98), latéral 1,07 % ; IndyCar 1,14 % et 0,78 % ; à 0,98, Cup freinage 1,33 %, latéral 0,82 % ; à 1,01, Cup 0,88 % et 0,50 %, IndyCar 0,36 % et 0,26 %. Surestimation p90 : Cup latéral 2,9 % à 0,98 et 1,1 % à 1,01, freinage 1,9 % à 1,01 ; IndyCar au plus 0,7 %.
 
 ## 3. Empreintes (`src/RacingGame.AI/Limit/LimitFingerprint.cs`)
 

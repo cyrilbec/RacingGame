@@ -19,7 +19,7 @@ public sealed class LimitRevisionTests
 
     private static readonly Dictionary<string, string[]> Sources = new()
     {
-        ["Probe"] = ["RacingGame.AI/Limit/LimitEnvelope.cs", "RacingGame.AI/Limit/SlipRegulator.cs", "RacingGame.AI/Limit/GearSelector.cs"],
+        ["Probe"] = ["RacingGame.Race.Server/LimitEnvelopeProbe.cs", "RacingGame.AI/Limit/LimitEnvelope.cs", "RacingGame.AI/Limit/SlipRegulator.cs", "RacingGame.AI/Limit/GearSelector.cs"],
         ["Optimizer"] = ["RacingGame.AI/Limit/LimitLineOptimizer.cs", "RacingGame.AI/Limit/LimitPath.cs", "RacingGame.AI/Limit/LimitProfile.cs", "RacingGame.AI/DrivableCorridor.cs"],
         ["Pilot"] =
         [
