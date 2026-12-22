@@ -106,10 +106,10 @@ public sealed partial class VehicleSimulator
         normal = _track!.TryQuery(in hub, out TrackSurfaceSample nearHub) ? NormalizedUp(nearHub.Normal) : Vector3.UnitZ;
         support = GetTireSupport(axis, normal, wheel);
         Vector3 probe = hub + support.Arm;
-        if (!patch.IsEmpty) _wheelKerbCoverage[wheel] = 0f;
+        if (!patch.IsEmpty) { _wheelKerbCoverage[wheel] = 0f; _wheelRoadProfileCoverage[wheel] = 0f; }
         if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, wheel < 2, out TrackSurfaceSample surface))
             return 0f;
-        if (!patch.IsEmpty) { _wheelRoad[wheel] = _sampledRoad; _wheelKerbCoverage[wheel] = _sampledKerbCoverage; }
+        if (!patch.IsEmpty) { _wheelRoad[wheel] = _sampledRoad; _wheelKerbCoverage[wheel] = _sampledKerbCoverage; _wheelRoadProfileCoverage[wheel] = _sampledRoadProfileCoverage; }
 
         Vector3 surfaceNormal = NormalizedUp(surface.Normal);
         if (normal != surfaceNormal)

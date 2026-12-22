@@ -99,13 +99,25 @@ public sealed class StagePackage
             catch (InvalidDataException ex) { throw new InvalidDataException($"slabs.json: {ex.Message}", ex); }
         }
 
+        RoadProfileField? roadProfile = null;
+        RoadProfileDefinition? roadProfileDefinition = null;
+        try { roadProfileDefinition = ReadJson(open, "road_profile.json", SessionJsonContext.Stage.RoadProfileDefinition); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or KeyNotFoundException) { }
+        if (roadProfileDefinition is not null)
+        {
+            if (roadProfileDefinition.SchemaVersion != 1 || roadProfileDefinition.Sections is null)
+                throw new InvalidDataException("road_profile.json: version de schéma 1 et tronçons requis.");
+            try { roadProfile = new RoadProfileField(roadProfileDefinition, road.IsLoop ? road.Length : 0f); }
+            catch (InvalidDataException ex) { throw new InvalidDataException($"road_profile.json: {ex.Message}", ex); }
+        }
+
         TireBarrierManifest.Result trackside = tracksidePhysics ? TireBarrierManifest.Load(open, obstacles, tireBarriers) : new(obstacles, [], [], []);
         foreach (string diagnostic in trackside.Diagnostics) Console.Error.WriteLine(diagnostic);
         using Stream stream = open(Terrain);
         ImportedTrack track;
         try
         {
-            track = ImportedTrack.Read(stream, road, props, trackside.Obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth, slabJoints);
+            track = ImportedTrack.Read(stream, road, props, trackside.Obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth, slabJoints, roadProfile);
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
         {

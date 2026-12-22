@@ -9,12 +9,29 @@ public sealed partial class VehicleSimulator
     private SlabJointField? _slabJoints;
     private readonly float[] _wheelKerbCoverage = new float[4];
     private float _sampledKerbCoverage;
+    private RoadProfileField? _roadProfile;
+    private readonly float[] _wheelRoadProfileCoverage = new float[4];
+    private float _sampledRoadProfileCoverage;
 
     /// <summary>Profils de relief ajoutés par la piste sous le centre du contact : dents de vibreur, puis joints de dalles.</summary>
     private void ApplySurfaceProfiles(Vector3 center, Vector3 wheelForward, float halfLength, float halfWidth, ref TrackSurfaceSample surface)
     {
         ApplyKerbTeeth(center, wheelForward, halfLength, halfWidth, ref surface);
         ApplySlabJoints(center, wheelForward, halfLength, halfWidth, ref surface);
+        ApplyRoadProfile(halfLength, halfWidth, ref surface);
+    }
+
+    /// <summary>Ajoute le relief fin de chaussée (<c>road_profile.json</c>) à la hauteur : il complète les longueurs d'onde que le maillage ne contient pas,
+    /// filtré par l'empreinte. Les dents de vibreur le remplacent. La couverture mémorisée retire d'autant la rugosité générique (<see cref="RoadProfileHeight"/>).
+    /// Hauteur seule : la pente d'une onde de quelques millimètres ne touche pas la normale. Sans fichier ou sans axe de route, aucun effet.</summary>
+    private void ApplyRoadProfile(float halfLength, float halfWidth, ref TrackSurfaceSample surface)
+    {
+        _sampledRoadProfileCoverage = 0f;
+        if (_roadProfile is null || _road is null) return;
+        if (!_roadProfile.TrySample(_sampledRoad.Station, _sampledRoad.Offset, halfLength, halfWidth, out float height, out float coverage)) return;
+        float keep = 1f - _sampledKerbCoverage;
+        surface.HeightMeters += height * keep;
+        _sampledRoadProfileCoverage = coverage * keep;
     }
 
     /// <summary>Ajoute les dents de vibreur sous le centre du contact : hauteur, normale inclinée par la pente, couverture mémorisée.</summary>

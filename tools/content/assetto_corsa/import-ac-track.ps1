@@ -152,7 +152,7 @@ Invoke-Etape 'import' {
     # Les fichiers écrits à la main ou suivis par git que l'import ne refait pas sont mis de côté puis remis.
     $script:kept = Join-Path $outDir 'conserves'
     if ($Force -and -not $Contact -and (Test-Path -LiteralPath $stageDir)) {
-        $keep = @(Get-ChildItem -LiteralPath $stageDir -Recurse -File | Where-Object { $_.Name -eq 'materials_look.json' -or $_.Name -eq 'vegetation.json' -or $_.Name -eq 'kerbs.json' -or $_.Name -eq 'trackside.json' -or $_.Extension -eq '.import' })
+        $keep = @(Get-ChildItem -LiteralPath $stageDir -Recurse -File | Where-Object { $_.Name -eq 'materials_look.json' -or $_.Name -eq 'vegetation.json' -or $_.Name -eq 'kerbs.json' -or $_.Name -eq 'road_profile.json' -or $_.Name -eq 'trackside.json' -or $_.Extension -eq '.import' })
         if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Recurse -Force }
         foreach ($file in $keep) {
             $target = Join-Path $kept $file.FullName.Substring($stageDir.Length + 1)

@@ -113,7 +113,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _tirePatchFollowsSlope = trackQuery is ITireContactPolicy { TirePatchFollowsSlope: true };
         _kerbTeeth = (trackQuery as ITrackKerbTeeth)?.KerbTeeth;
         _slabJoints = (trackQuery as ITrackSlabJoints)?.SlabJoints;
+        _roadProfile = (trackQuery as ITrackRoadProfile)?.RoadProfile;
         Array.Clear(_wheelKerbCoverage);
+        Array.Clear(_wheelRoadProfileCoverage);
     }
 
     public void SetDriverInputs(in DriverInputs inputs)
