@@ -25,6 +25,9 @@ public sealed record CorridorOptions
     /// <summary>Largest rise or fall of the surface between two readings of the scan (0.25 m apart), in metres: past it (a pavement drawn in the material
     /// of the road) the corridor ends there. Infinite by default: only the material and the obstacles count.</summary>
     public float MaxStepMeters { get; init; } = float.PositiveInfinity;
+    /// <summary>Largest height of a kerb over the road it borders (its cross slope extended), in metres: a higher one throws the car in the air and
+    /// bounds the corridor. Infinite by default.</summary>
+    public float MaxCurbHeightMeters { get; init; } = float.PositiveInfinity;
 }
 
 /// <summary>
@@ -84,11 +87,13 @@ public sealed class DrivableCorridor
             _upper[i] = Reach(stage.Terrain, frame, +1, options) - options.EdgeMarginMeters;
             _bank[i] = Bank(stage.Terrain, frame);
         }
-        float[]? rawLower = options.KeepPinches ? new float[Count] : null, rawUpper = options.KeepPinches ? new float[Count] : null;
+        // A kerb tip can lie between two nodes: its scan is four times finer than the nodes.
+        int fine = options.KeepEdges ? 4 : 1;
+        float[]? rawLower = options.KeepPinches ? new float[Count * fine] : null, rawUpper = options.KeepPinches ? new float[Count * fine] : null;
         if (rawLower is not null && rawUpper is not null)
-            for (int i = 0; i < Count; i++)
+            for (int i = 0; i < rawLower.Length; i++)
             {
-                RoadFrame frame = road.At(FirstStation + i * SpacingMeters);
+                RoadFrame frame = road.At(FirstStation + MathF.Min(i * SpacingMeters / fine, span));
                 rawLower[i] = -Reach(stage.Terrain, frame, -1, options, obstaclesOnly: !options.KeepEdges) + options.EdgeMarginMeters;
                 rawUpper[i] = Reach(stage.Terrain, frame, +1, options, obstaclesOnly: !options.KeepEdges) - options.EdgeMarginMeters;
             }
@@ -96,10 +101,12 @@ public sealed class DrivableCorridor
         Smooth(_upper);
         if (rawLower is not null && rawUpper is not null)
             for (int i = 0; i < Count; i++)
-                for (int k = -1; k <= 1; k++)
+                for (int k = -fine; k <= fine; k++)
                 {
-                    _lower[i] = MathF.Max(_lower[i], rawLower[Index(i + k)]);
-                    _upper[i] = MathF.Min(_upper[i], rawUpper[Index(i + k)]);
+                    int at = i * fine + k, last = Count * fine - 1;
+                    at = IsLoop ? (at + Count * fine) % (Count * fine) : Math.Clamp(at, 0, last);
+                    _lower[i] = MathF.Max(_lower[i], rawLower[at]);
+                    _upper[i] = MathF.Min(_upper[i], rawUpper[at]);
                 }
         for (int i = 0; i < Count; i++)
         {
@@ -156,7 +163,7 @@ public sealed class DrivableCorridor
     // Lateral reach over drivable surface, level with the axis and clear of obstacles, scanned every 0.25 m.
     private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, CorridorOptions options, bool obstaclesOnly = false)
     {
-        float reach = 0, height = float.NaN;
+        float reach = 0, height = float.NaN, edge = float.NaN, slope = 0f, edgeAt = 0f, inner = float.NaN;
         for (float d = .25f; d <= options.MaxHalfWidthMeters; d += .25f)
         {
             Vector2 point = frame.XY + side * d * frame.Right;
@@ -166,6 +173,13 @@ public sealed class DrivableCorridor
                 MathF.Abs(sample.HeightMeters - height) > options.MaxStepMeters)
                 break;
             height = sample.HeightMeters;
+            if (sample.MaterialId != SurfaceMaterialId.Curb)
+            {
+                // Cross slope of the road over its last metre.
+                if (d % 1f == 0f) (slope, inner) = (float.IsNaN(inner) ? 0f : height - inner, height);
+                (edge, edgeAt) = (height, d);
+            }
+            else if (MathF.Abs(height - (edge + slope * (d - edgeAt))) > options.MaxCurbHeightMeters) break;
             reach = d;
         }
         return reach;

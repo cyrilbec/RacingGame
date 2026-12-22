@@ -59,13 +59,14 @@ internal static class LimitLabTool
         bool strict = args.Contains("--strict");
         DrivableCorridor corridor = new(stage, new CorridorOptions
         {
-            EdgeMarginMeters = margin, KeepPinches = true, KeepEdges = true, MaxStepMeters = F("--step", .06f), DrivableMaterials = strict ? [SurfaceMaterialId.Asphalt] : [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb],
+            EdgeMarginMeters = margin, KeepPinches = true, KeepEdges = true, MaxStepMeters = F("--step", .08f), MaxCurbHeightMeters = F("--kerb", .05f), DrivableMaterials = strict ? [SurfaceMaterialId.Asphalt] : [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb],
         });
         string kind = AiPaceLabTool.Option(args, "--line") ?? "opt";
-        string key = FormattableString.Invariant($"{configured}-{stageId}-{margin:F2}{(strict ? "s" : "")}-{F("--yac", 2e-6f):E1}");
+        string key = FormattableString.Invariant($"{configured}-{stageId}-{margin:F2}{(strict ? "s" : "k" + F("--kerb", .05f).ToString(CultureInfo.InvariantCulture))}-{F("--yac", 2e-6f):E1}");
         RacingLine line = kind == "centre" ? RacingLine.Constant(corridor, 0f) : File.Exists(kind) ? new RacingLine(corridor, ReadFloats(kind)) : Optimized(Path.Combine(cache, key + ".line"), corridor, envelope, F("--yac", 2e-6f));
         LimitGains gains = Gains(AiPaceLabTool.Option(args, "--gains"));
-        corridor = new(stage, new CorridorOptions { EdgeMarginMeters = TrackLimitsExtensions.CarHalfWidthMeters(in specs) + F("--room", 0f), KeepPinches = true, KeepEdges = true, MaxStepMeters = F("--step", .06f) });
+        DrivableCorridor searched = corridor;
+        corridor = new(stage, new CorridorOptions { EdgeMarginMeters = TrackLimitsExtensions.CarHalfWidthMeters(in specs) + F("--room", 0f), KeepPinches = true, KeepEdges = true, MaxStepMeters = F("--step", .08f), MaxCurbHeightMeters = F("--kerb", .05f) });
         LimitTuning tuning = AiPaceLabTool.Option(args, "--tuning") is { } saved ? ReadTuning(saved) : LimitTuning.Of(line.Offsets);
         LapRunOptions conditions = new() { OpponentModel = true, TireStart = AiPaceLabTool.Option(args, "--blanket") is null ? TireStartConditions.Optimal(in specs, 20f) : new TireStartConditions(20f, F("--blanket", 80f), F("--blanket", 80f)), FailureOffLineMeters = F("--fail", 6f), MaxSimulatedSeconds = 300f };
         if (AiPaceLabTool.Option(args, "--refine") is { } output)
@@ -83,7 +84,7 @@ internal static class LimitLabTool
                 WriteTuning(output + ".centre", p.Mean);
             });
         }
-        if (AiPaceLabTool.Option(args, "--ground") is { } nodes) return Ground(stage, corridor, tuning, nodes);
+        if (AiPaceLabTool.Option(args, "--ground") is { } nodes) return Ground(stage, corridor, searched, tuning, nodes);
         LimitControl control = tuning.CreateControl(in specs, corridor, envelope, use, gains);
         line = new RacingLine(corridor, tuning.OffsetsMeters);
         AiDriver driver = new(in specs, line, new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = F("--wheel", 16f) };
@@ -129,14 +130,14 @@ internal static class LimitLabTool
     }
 
     /// <summary>Coupes en travers du relief (hauteur sous l'axe, en cm, tous les 0,5 m) et matériaux, pour comprendre un choc de caisse.</summary>
-    private static string Ground(StageSetup stage, DrivableCorridor corridor, LimitTuning tuning, string range)
+    private static string Ground(StageSetup stage, DrivableCorridor corridor, DrivableCorridor narrow, LimitTuning tuning, string range)
     {
         int[] ends = [.. range.Split('-').Select(int.Parse)];
         StringBuilder s = new();
-        foreach (float step in new[] { .06f, .08f, .1f, .13f })
+        foreach (float step in new[] { .03f, .05f, .07f, .1f })
         {
-            DrivableCorridor free = new(stage, new CorridorOptions { KeepPinches = true }), bounded = new(stage, new CorridorOptions { KeepPinches = true, MaxStepMeters = step });
-            s.Append(FormattableString.Invariant($"marche {step:F2} :"));
+            DrivableCorridor free = new(stage, new CorridorOptions { KeepPinches = true }), bounded = new(stage, new CorridorOptions { KeepPinches = true, MaxStepMeters = .08f, MaxCurbHeightMeters = step });
+            s.Append(FormattableString.Invariant($"vibreur {step:F2} :"));
             for (int i = 0; i < free.Count; i++)
                 if (bounded.LowerOffset(i) - free.LowerOffset(i) > .5f || free.UpperOffset(i) - bounded.UpperOffset(i) > .5f)
                     s.Append(FormattableString.Invariant($" {i}({bounded.LowerOffset(i) - free.LowerOffset(i):F1};{free.UpperOffset(i) - bounded.UpperOffset(i):F1})"));
@@ -147,7 +148,7 @@ internal static class LimitLabTool
             int n = (int)node;
             Vector2 centre = Vector2.Lerp(corridor.Centre(n), corridor.Centre(n + 1), node - n), right = corridor.Right(n);
             float offset = float.Lerp(tuning.OffsetsMeters[corridor.Index(n)], tuning.OffsetsMeters[corridor.Index(n + 1)], node - n);
-            s.Append(FormattableString.Invariant($"{node:F1} ligne {offset,5:F1} [{corridor.LowerOffset(n):F1} {corridor.UpperOffset(n):F1}] :"));
+            s.Append(FormattableString.Invariant($"{node:F1} ligne {offset,5:F1} [{corridor.LowerOffset(n):F1} {corridor.UpperOffset(n):F1}] ligne [{narrow.LowerOffset(n):F1} {narrow.UpperOffset(n):F1}] :"));
             for (float o = -3f; o <= 3f; o += .5f)
                 s.Append(stage.Terrain.TryQuery(new Vector3(centre + (offset + o) * right, 5f), out TrackSurfaceSample hit) ? FormattableString.Invariant($" {hit.HeightMeters * 100:F0}{hit.MaterialId.ToString()[0]}") : " -");
             s.Append('\n');
