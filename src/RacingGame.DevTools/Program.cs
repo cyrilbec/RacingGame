@@ -53,6 +53,10 @@ if (args.FirstOrDefault() == "--ffb-replay")
 if (args.Contains("--rf2-replay", StringComparer.Ordinal))
     return Rf2JournalReplay.Run(args);
 
+// --envelope-study : étude de l'enveloppe mesurée d'une voiture (diagnostic, docs/mesures/indycar-enveloppe.md).
+if (args.Contains(EnvelopeStudyTool.Flag, StringComparer.Ordinal))
+    return EnvelopeStudyTool.Run(args);
+
 if (!DevToolsOptions.TryParse(args, out DevToolsOptions options))
 {
     Console.Error.WriteLine(DevToolsOptions.Usage);
