@@ -222,7 +222,7 @@
       "tractionControl": { "targetSlipRatio": 0.11, "cutRatePerSecond": 8, "recoveryRatePerSecond": 4, "minimumTorqueFraction": 0.2 }
     },
     "cockpit": {
-      "steeringWeight": 0.42,
+      "steeringWeight": 0.49,
       "abs": { "levels": 12, "defaultLevel": 8, "slipScaleAtLowest": 1.8, "slipScaleAtHighest": 0.6, "rateScaleAtLowest": 0.5, "rateScaleAtHighest": 1.5 },
       "tractionControl": { "levels": 12, "defaultLevel": 6, "slipScaleAtLowest": 1.8, "slipScaleAtHighest": 0.6, "rateScaleAtLowest": 0.5, "rateScaleAtHighest": 1.5 },
       "brakeBias": { "minimumOffsetPercent": -6, "maximumOffsetPercent": 6, "stepPercent": 0.5 },
@@ -402,11 +402,11 @@
         "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 },
         "kinematics": {
           "type": "doubleWishbone",
-          "upperInner": [[1.2974, 0.33, 0.4789], [1.0975, 0.33, 0.4729]], "upperOuter": [1.1974, 0.7296, 0.51],
-          "lowerInner": [[1.4173, 0.3, 0.1725], [1.0975, 0.3, 0.1629]], "lowerOuter": [1.2574, 0.7804, 0.15],
-          "tieRodInner": [1.137, 0.3312, 0.1828], "tieRodOuter": [1.137, 0.751, 0.17],
+          "upperInner": [[1.3084, 0.33, 0.4789], [1.1085, 0.33, 0.4729]], "upperOuter": [1.2084, 0.7296, 0.51],
+          "lowerInner": [[1.4283, 0.3, 0.1725], [1.1085, 0.3, 0.1629]], "lowerOuter": [1.2684, 0.7804, 0.15],
+          "tieRodInner": [1.1480, 0.3312, 0.1828], "tieRodOuter": [1.1480, 0.751, 0.17],
           "wheelCenter": [1.2535, 0.8135, 0.3475], "wheelAxis": [-0.00105, 0.9992, 0.04],
-          "springInner": [1.2574, 0.5363, 0.6053], "springOuter": [1.2574, 0.6363, 0.1553], "antiRollOuter": [1.2574, 0.7083, 0.1527],
+          "springInner": [1.2684, 0.5363, 0.6053], "springOuter": [1.2684, 0.6363, 0.1553], "antiRollOuter": [1.2684, 0.7083, 0.1527],
           "rackTravelPerSteeringRadian": 0.00870, "rackTravelLimitMeters": 0.049
         }
       },

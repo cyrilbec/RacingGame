@@ -396,8 +396,11 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
             _trace = trace;
             _dt = dt;
             _hz = hz;
-            _processor = new(SettingsOverride ?? new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz),
-                specs.Steering?.System);
+            // Poids de la voiture comme dans le jeu (cockpit.steeringWeight du manifeste, sinon le gain nominal du profil) : sans lui le
+            // mélange mesuré garderait le gain 0,19 d'avant l'assistance et la chasse mécanique réduite, et non le couple reçu par le joueur.
+            RacingGame.ForceFeedback.ForceFeedbackSettings baseSettings = new(GainRampSeconds: 0f);
+            if (specs.Cockpit?.SteeringWeight is { } weight) baseSettings = baseSettings with { NominalGain = weight };
+            _processor = new(SettingsOverride ?? baseSettings, 100, new SimulationRate(hz), specs.Steering?.System);
             Reset(scenario);
         }
 
