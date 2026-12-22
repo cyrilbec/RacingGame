@@ -51,14 +51,11 @@ public sealed record LimitGains
 public sealed class LimitControl
 {
     private const float G = DriverCapability.Gravity;
-    /// <summary>Shares of the planned braking the profile is also computed for: what is left of it when the brakes fade.</summary>
-    private static readonly float[] WeakBrakes = [.85f, .7f, .55f, .4f];
     private readonly VehicleSpecs _specs;
     private readonly LimitPath _path;
     private readonly LimitEnvelope _envelope;
-    private readonly float[] _speed;
-    private readonly float[][] _weak = new float[WeakBrakes.Length][];
-    private readonly float[] _boost;
+    private readonly LimitCourse _course;
+    private readonly float _driveCeiling;
     private readonly float _pedalNeeded;
     private readonly LimitGains _gains;
     private readonly float _halfFront, _halfRear, _frontRadius, _rearRadius;
@@ -70,20 +67,25 @@ public sealed class LimitControl
     private bool _hasSpeed;
     private SlipRegulator _throttleRegulator, _brakeRegulator;
 
+    /// <summary>Driver of a line with its own profiles (one grip row, no allocation later): what the line search and the tools use.</summary>
     public LimitControl(in VehicleSpecs specs, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, LimitGains? gains = null, ReadOnlySpan<float> brakeScale = default)
+        : this(in specs, Build(in specs, path, envelope, use, scale, gains ?? new LimitGains(), brakeScale), gains)
     {
-        if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
-            throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
+    }
+
+    /// <summary>Driver of a course whose profiles are shared with the other drivers of the same line.</summary>
+    public LimitControl(in VehicleSpecs specs, LimitCourse course, LimitGains? gains = null)
+    {
+        Check(in specs);
         _specs = specs;
-        _path = path;
-        _envelope = envelope;
+        _course = course;
+        _path = course.Path;
+        _envelope = course.Envelope;
         _gains = gains ?? new LimitGains();
-        Use = use;
-        _speed = LimitProfile.Compute(path, envelope, use, scale, brakeScale);
-        _boost = HybridPlan.Boost(path, envelope, use, _speed, in specs, _gains.HybridKilojoules);
-        LimitProfile.Fill(_speed, path, envelope, use, scale, brakeScale, _boost);
-        for (int i = 0; i < _weak.Length; i++)
-            _weak[i] = LimitProfile.Compute(path, envelope, use with { Brake = use.Brake * WeakBrakes[i], Trail = use.Trail * WeakBrakes[i] }, scale, brakeScale, _boost);
+        Use = course.Use;
+        LimitUse use = course.Use;
+        LimitEnvelope envelope = _envelope;
+        foreach (float drive in envelope.Data.DriveMps2) _driveCeiling = MathF.Max(_driveCeiling, drive);
         for (float v = 15f; v < envelope.MaxSpeedMps; v += 5f)
         {
             envelope.LongitudinalRange(v, 0f, out float braking, out _);
@@ -91,17 +93,35 @@ public sealed class LimitControl
         }
         (_halfFront, _halfRear) = (specs.FrontTrackMeters / 2f, specs.RearTrackMeters / 2f);
         (_frontRadius, _rearRadius) = (specs.FrontWheelRadiusMeters * envelope.Data.FrontRollingRatio, specs.WheelRadiusMeters * envelope.Data.RearRollingRatio);
-        Confidence = new(_speed, _gains.Caution, _gains.CautionShared, _gains.CautionReturn);
+        Confidence = new(course.Speeds(0, 0), _gains.Caution, _gains.CautionShared, _gains.CautionReturn);
         _frontDriven = specs.Drivetrain != Drivetrain.Rwd;
         _rearDriven = specs.Drivetrain != Drivetrain.Fwd;
         Reset();
     }
 
+    private static void Check(in VehicleSpecs specs)
+    {
+        if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
+            throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
+    }
+
+    private static LimitCourse Build(in VehicleSpecs specs, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale, LimitGains gains, ReadOnlySpan<float> brakeScale)
+    {
+        Check(in specs);
+        float[] boost = HybridPlan.Boost(path, envelope, use, LimitProfile.Compute(path, envelope, use, scale, brakeScale), in specs, gains.HybridKilojoules);
+        return new LimitCourse(path, envelope, use, scale, brakeScale, allGrips: false, boost);
+    }
+
     public LimitUse Use { get; }
     public LimitPath Path => _path;
     /// <summary>Speed profile, station by station, in m/s.</summary>
-    public ReadOnlySpan<float> SpeedProfile => _speed;
-    public float ProfileSeconds => LimitProfile.LapSeconds(_speed, _path.StepMeters);
+    public ReadOnlySpan<float> SpeedProfile => _course.Speeds(0, 0);
+    public LimitCourse Course => _course;
+    /// <summary>Share of the grip the driver takes (ρ, from 0 to 1): level, personality, error. It only lowers the speed aimed at. One: the profile as measured.</summary>
+    public float DriverShare { get; set; } = 1f;
+    /// <summary>Share of the grip the track gives (μ, from 0 to 1): water, cold tyres. It lowers the speed aimed at and changes the command (similarity of the tyre). One: the envelope as measured.</summary>
+    public float TrackGrip { get; set; } = 1f;
+    public float ProfileSeconds => LimitProfile.LapSeconds(_course.Speeds(0, 0), _path.StepMeters);
     public int Station => _station;
     /// <summary>Distance to the left of the line at the last command, in metres.</summary>
     public float LeftOfLineMeters { get; private set; }
@@ -153,12 +173,9 @@ public sealed class LimitControl
         float ahead = s + v * _gains.SteerLeadSeconds / step, reading = s + v * _gains.SpeedLeadSeconds / step;
         float curvature = Read(_path.Curvature, ahead), here = Read(_path.Curvature, s);
         // The braking points move back when the full pedal no longer gives the planned braking.
-        float brakes = Math.Clamp(.95f / (BrakeGain * MathF.Max(_pedalNeeded, .1f)), WeakBrakes[^1], 1f);
-        int row = 0;
-        while (row < WeakBrakes.Length - 1 && brakes < WeakBrakes[row]) row++;
-        float[] strong = row == 0 ? _speed : _weak[row - 1];
-        float upper = row == 0 ? 1f : WeakBrakes[row - 1], mix = (upper - brakes) / (upper - WeakBrakes[row]);
-        float target = float.Lerp(Read(strong, reading), Read(_weak[row], reading), mix), after = float.Lerp(Read(strong, reading + 1f), Read(_weak[row], reading + 1f), mix);
+        float brakes = Math.Clamp(.95f / (BrakeGain * MathF.Max(_pedalNeeded, .1f)), LimitCourse.BrakeRows[^1], 1f);
+        float mu = Math.Clamp(TrackGrip, MinGrip, 1f), grip = DriverShare >= 1f && mu >= 1f ? 1f : Math.Clamp(DriverShare, MinGrip, 1f) * mu;
+        float target = _course.ReadSpeed(reading, grip, brakes), after = _course.ReadSpeed(reading + 1f, grip, brakes);
         float planned = (after * after - target * target) / (2f * step);
         // Into a corner and through it; out of it the grip left decides, not the profile.
         if (planned < .3f) target *= Confidence.At(_station);
@@ -170,7 +187,7 @@ public sealed class LimitControl
         float wanted = planned + _gains.Speed * (target - speed) + G * Read(_path.Grade, reading);
 
         // Steering: steady state of the car at this load, then the look-ahead error on the direction of travel.
-        _envelope.SteadyState(speed, Math.Clamp(planned, -30f, 30f), demand, out float extra, out float steadySlip);
+        Steady(_envelope, mu, speed, Math.Clamp(planned, -30f, 30f), demand, out float extra, out float steadySlip);
         float course = MathF.IEEERemainder(yaw + steadySlip - pathYaw, MathF.Tau) + MathF.Atan(e / (_gains.LookAheadMeters + _gains.LookAheadSeconds * speed));
         float yawError = body.YawRateRadPerSec - speed * here;
         // The front axle washes out: only less speed brings the car back to its line.
@@ -182,8 +199,9 @@ public sealed class LimitControl
 
         // Slip angles of the axles against those of the steady limit at this speed: past them, more steering or more pedal only slides.
         float turn = body.YawRateRadPerSec / v;
-        _envelope.SteadyState(speed, 0f, 100f, out float limitExtra, out float limitSlip);
-        float limitCurvature = MathF.Min(_envelope.LateralLimit(speed, 0f) / (v * v), .12f);
+        Steady(_envelope, mu, speed, 0f, 100f, out float limitExtra, out float limitSlip);
+        float lateralLimit = LateralLimit(_envelope, mu, speed, 0f);
+        float limitCurvature = MathF.Min(lateralLimit / (v * v), .12f);
         float frontOffset = _specs.FrontAxleOffsetMeters, rearOffset = -_specs.RearAxleOffsetMeters;
         float frontLimit = MathF.Max(limitExtra - limitSlip + rearOffset * limitCurvature, .03f) * _gains.SlipMargin + _gains.SlipMarginRad;
         float rearLimit = MathF.Max(rearOffset * limitCurvature - limitSlip, .03f) * _gains.SlipMargin + _gains.SlipMarginRad;
@@ -197,7 +215,7 @@ public sealed class LimitControl
             steer = held;
         }
         FrontSlipRad = steer - frontFlow;
-        bool loaded = load > .6f * _envelope.LateralLimit(speed, 0f), sliding = FrontLimited || MathF.Abs(RearSlipRad) > rearLimit || outside > _gains.WideMeters;
+        bool loaded = load > .6f * lateralLimit, sliding = FrontLimited || MathF.Abs(RearSlipRad) > rearLimit || outside > _gains.WideMeters;
         _sliding += ((loaded && sliding ? 1f : 0f) - _sliding) * MathF.Min(1f, dt / .25f);
         Confidence.Learn(_station, _sliding > .6f, dt * (1f + _gains.WideLesson * washing));
         float lockAngle = _specs.EffectiveMaximumRoadWheelAngleRadians;
@@ -207,29 +225,29 @@ public sealed class LimitControl
         float slowing = _hasSpeed ? (speed - _lastSpeed) / dt + G * Read(_path.Grade, s) : 0f;
         _acceleration += (slowing - _acceleration) * MathF.Min(1f, dt / .1f);
         (_lastSpeed, _hasSpeed) = (speed, true);
-        Pedals(dt, speed, wanted, load, body.YawRateRadPerSec, beta, steer, rearLimit, in observation);
+        Pedals(dt, speed, wanted, load, body.YawRateRadPerSec, beta, steer, rearLimit, mu, lateralLimit, in observation);
         int gear = _gears.Update(dt, speed, observation.EngineRpm, _rearRadius, in _specs);
         float wheel = steer * _specs.SteeringRatio;
         _wheel = maxWheelRate > 0f ? Math.Clamp(wheel, _wheel - maxWheelRate * dt, _wheel + maxWheelRate * dt) : wheel;
-        return new DriverInputs { RequestedGear = gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake, HybridDeploy = _boost[_station] > 0f && _throttle > .95f };
+        return new DriverInputs { RequestedGear = gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake, HybridDeploy = _course.Boost[_station] > 0f && _throttle > .95f };
     }
 
-    private void Pedals(float dt, float speed, float wanted, float load, float yawRate, float beta, float steer, float rearLimit, in DriverObservation observation)
+    private void Pedals(float dt, float speed, float wanted, float load, float yawRate, float beta, float steer, float rearLimit, float mu, float lateralLimit, in DriverObservation observation)
     {
         float used = MathF.Max(load, _lateral);
-        _envelope.LongitudinalRange(speed, used, out _, out float drive);
+        Range(mu, speed, used, out _, out float drive);
         // Too fast into a corner, the brakes leave the front axle the grip the line asks for: a car that cannot turn does not come back.
-        _envelope.LongitudinalRange(speed, MathF.Min(load, _gains.TrailShare * _envelope.LateralLimit(speed, 0f)), out float braking, out _);
+        Range(mu, speed, MathF.Min(load, _gains.TrailShare * lateralLimit), out float braking, out _);
         wanted = MathF.Max(wanted, braking);
         if (wanted > 0f) wanted = MathF.Min(wanted, MathF.Max(drive * _gains.DriveUse, .3f));
         float pedal = _envelope.Pedal(speed, wanted);
         // Planned at the very limit of the car: a pedal past the measured one leaves the slip regulation to decide.
         // So does a fast bend that leaves the car all of its drive: there the engine is the limit, not the grip.
         float full = _envelope.DriveLimit(speed) - .1f;
-        if (wanted >= full && (used < .5f * _envelope.LateralLimit(speed, 0f) || drive >= full)) pedal = 1f;
-        float share = Math.Clamp(used / MathF.Max(_envelope.LateralLimit(speed, 0f), 1f), 0f, .95f);
+        if (wanted >= full && (used < .5f * lateralLimit || drive >= full)) pedal = 1f;
+        float share = Math.Clamp(used / MathF.Max(lateralLimit, 1f), 0f, .95f);
         Slips(speed, yawRate, beta, steer, share, in observation);
-        float target = SlipRegulator.Target(_gains.SlipTarget, share);
+        float target = SlipRegulator.Target(_gains.SlipTarget, share) * mu;
         // A tail past its best slip angle has no grip to give to the pedals.
         float tail = speed > 8f ? Math.Clamp(1f - (MathF.Abs(RearSlipRad) - rearLimit) / .05f, 0f, 1f) : 1f;
         float throttle = _throttleRegulator.Limit(dt, MathF.Max(pedal, 0f), SpinSlip, target) * tail;
@@ -243,6 +261,31 @@ public sealed class LimitControl
         _throttle = Math.Clamp(throttle, _throttle - 10f * dt, _throttle + 8f * dt);
         _brake = Math.Clamp(brake, _brake - 12f * dt, _brake + 12f * dt);
     }
+
+    /// <summary>Lowest share of the grip read: below it the profile and the command are no longer meaningful.</summary>
+    private const float MinGrip = .05f;
+
+    /// <summary>Steady state of the car on a track that gives the share <paramref name="mu"/> of the grip: the tyre gives the same angles for the loads divided by it, and forces multiplied by it.</summary>
+    internal static void Steady(LimitEnvelope envelope, float mu, float speed, float longitudinal, float lateral, out float extraSteerRad, out float sideslipRad)
+    {
+        if (mu >= 1f) { envelope.SteadyState(speed, longitudinal, lateral, out extraSteerRad, out sideslipRad); return; }
+        envelope.SteadyState(speed, longitudinal / mu, lateral / mu, out extraSteerRad, out sideslipRad);
+        (extraSteerRad, sideslipRad) = (mu * extraSteerRad, mu * sideslipRad);
+    }
+
+    internal static float LateralLimit(LimitEnvelope envelope, float mu, float speed, float longitudinal) =>
+        mu >= 1f ? envelope.LateralLimit(speed, longitudinal) : mu * envelope.LateralLimit(speed, longitudinal / mu);
+
+    /// <summary>Longitudinal range at a lateral acceleration on a track of grip <paramref name="mu"/>: the brakes follow the tyres, the throttle is also held by the power, which the grip does not take away.</summary>
+    internal static void Range(LimitEnvelope envelope, float driveCeiling, float mu, float speed, float lateral, out float braking, out float drive)
+    {
+        if (mu >= 1f) { envelope.LongitudinalRange(speed, lateral, out braking, out drive); return; }
+        envelope.LongitudinalRange(speed, lateral / mu, out float b, out float d);
+        braking = mu * b;
+        drive = MathF.Min(d, mu * driveCeiling);
+    }
+
+    private void Range(float mu, float speed, float lateral, out float braking, out float drive) => Range(_envelope, _driveCeiling, mu, speed, lateral, out braking, out drive);
 
     /// <summary>Largest braking and drive slip ratios of the wheels, from their rotation speeds; zero without them.</summary>
     private void Slips(float speed, float yawRate, float beta, float steer, float share, in DriverObservation observation)

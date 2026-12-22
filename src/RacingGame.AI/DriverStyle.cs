@@ -14,11 +14,13 @@ public sealed class DriverStyle(DriverPersonality personality, int level, ulong 
     public void Reset() => _random = AiRandom.For(seed, slot, 1);
 
     /// <summary>Facteur de rythme du tour qui commence.</summary>
-    public float NextLapFactor(bool wet)
+    public float NextLapFactor(bool wet) => AiLevel.PaceFactorFor(NextLapGap(wet), sensitivity);
+
+    /// <summary>Écart de temps du tour qui commence, en fraction du tour : niveau, personnalité et bruit tiré, jamais négatif.</summary>
+    public float NextLapGap(bool wet)
     {
         float noise = Personality.LapSigma * _random.NextNormalClamped();
-        float gap = Math.Max(0f, AiLevel.GapOf(Level) + Personality.PaceOffset + (wet ? Personality.WetOffset : 0f) + noise);
-        return AiLevel.PaceFactorFor(gap, sensitivity);
+        return Math.Max(0f, AiLevel.GapOf(Level) + Personality.PaceOffset + (wet ? Personality.WetOffset : 0f) + noise);
     }
 
     public bool NextMistake() => _random.NextFloat01() < Personality.MistakeRate;
