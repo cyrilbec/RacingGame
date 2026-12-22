@@ -47,16 +47,19 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 02 : plage de masse utilisable 0,98 à 1,01 (freinage de la Cup à 0,97 : 2,17 % d'écart médian).
 - Prompt 03 : `LimitCourse` (7 rangées d'adhérence × 5 de freins, 30 à 43 ms à Sebring), `LimitProfile` avec `grip`, `LimitLevel` (`ShareForGap`, `WithError`, `Approach`), `DriverStyle.NextLapGap`.
 - Prompt 03 : `LimitControl.DriverShare` (ρ) et `TrackGrip` (μ), à 1 par défaut et non branchés ; relais inchangés au millième, Cup 121,956 / 122,516 s, IndyCar 73,260 / 74,347 s.
+- Prompt 04 : `--ai-limit` relançable (état par couple dans `artifacts/ia-limite`, reprise à la génération, `--import`, `--report <fichier.md>`), `LimitFixtures` dans `Harness`, tests longs dans `Reference.Tests/Ia/LimitLongTests.cs`.
+- Prompt 04, conditions du jeu (pneus froids, 10 tours valides) : Cup à Sebring 120,784 / 123,008 s, IndyCar à Long Beach 72,373 / 73,908 s.
+- Fusion IndyCar faite (910e244c) : réglages `.tune` avec l'hybride (245 kJ par tour). Décision en attente de l'utilisateur, à prendre avant le prompt 08 : chauffe des pneus de l'IndyCar (`hysteresisLossFraction`), qui périmerait ses données.
 
 ## Prompts
 
 - [Prompt 01 — Ligne version 2, empreintes et révisions](prompt-01.md) — Fait
 - [Prompt 02 — Enveloppes livrées, mesurées ou mises en cache](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Profils partagés et parts d'adhérence](prompt-03.md) — Fait — dépend de 01
-- [Prompt 04 — Outil de génération relançable, tests longs déplacés](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 04 — Outil de génération relançable, tests longs déplacés](prompt-04.md) — Fait — dépend de 02, 03
 - [Prompt 05 — Hors de la ligne : départ, décalage, tête-à-queue, mur](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Dans le jeu : trois crans, niveau et style](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Pluie et banc à 31 IA](prompt-07.md) — À faire — dépend de 06 — essai en jeu
-- [Prompt 08 — Génération des 16 couples](prompt-08.md) — À faire — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis)
+- [Prompt 08 — Génération des 16 couples](prompt-08.md) — À faire — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis), et de la décision sur la chauffe des pneus de l'IndyCar
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
