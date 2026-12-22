@@ -448,6 +448,7 @@ public sealed partial class GameHost : IGameSession
             StoppedCleanly = loop.Stop(TimeSpan.FromSeconds(StopTimeoutSeconds));
             if (!StoppedCleanly) Report(HostLogLevel.Error, "The vehicle simulation did not stop within two seconds.");
             ReportFailure();
+            ReportLatency(loop);
         }
         if (StoppedCleanly) FlushRecorder();
         WaitForPendingWrite();

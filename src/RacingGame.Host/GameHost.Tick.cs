@@ -16,6 +16,9 @@ namespace RacingGame.Host;
 public sealed partial class GameHost
 {
     private int? _engagedGear;
+    // Ressenti de la vue (volant virtuel, regard vers le virage, horizon, suivi de tête) et extrapolation : réglages de view-feel.json.
+    private readonly Presentation.ViewFeelDriver _viewFeel = new();
+    private Action<string>? _viewFeelWarn;
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
     /// <summary>Oiseaux (plan 64) : null sans circuit à oiseaux ou densité <c>None</c>.</summary>
@@ -135,6 +138,8 @@ public sealed partial class GameHost
         _replayDirector?.Present(newest, loop.RequestedAttempt);
         // The presentation clock follows the simulation clock, so slow motion and fast forward stay smooth.
         double presentationDelta = delta * (_replayDirector?.TimeScale ?? 1d);
+        _viewFeel.Sync(_controls, _viewFeelWarn ??= message => Report(HostLogLevel.Warning, message));
+        _interpolator.ExtrapolationEnabled = _viewFeel.Settings.Extrapolation && _replayFile is null && _replayDirector is null;
         if (!_interpolator.TrySample(loop.RequestedAttempt, newest, presentationDelta, out InterpolatedPresentation presentation))
             return;
         Presented = presentation;
@@ -143,6 +148,7 @@ public sealed partial class GameHost
             _camera.ResetPresentation();
             _bodyMotion.Reset();
             _cameraMotion.Reset();
+            _viewFeel.ResetAttempt();
             foreach (IResettableFeature feature in _resettable) feature.Reset();
         }
 
@@ -155,7 +161,9 @@ public sealed partial class GameHost
 
         PublishedStep published = presentation.Latest;
         InputHudState commands = ReadCommands(in published);
-        FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
+        float wheelLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
+        FrameInputs inputs = new FrameInputs(SteeringWheelRadians: _viewFeel.DisplayedWheel(_controls, published.SteeringWheelAngleRad, wheelLockRad,
+                delta, _replayFile is not null || _replayDirector is not null),
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
             BodyMotion: _bodyMotion,
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
@@ -171,7 +179,7 @@ public sealed partial class GameHost
         view.BodyAnchors = _bodyAnchorsView;
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
-        view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
+        view.SteeringLockRad = wheelLockRad;
         FillControlsPresentation(ref view);
         FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
             _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds, pose);
@@ -188,6 +196,7 @@ public sealed partial class GameHost
                 ticks[i] = System.Diagnostics.Stopwatch.GetTimestamp() - start;
                 FeatureProbe?.After(feature, in view);
             }
+            RecordImageLatency(in published);
             return;
         }
         foreach (IHostFeature feature in _features)
@@ -196,6 +205,14 @@ public sealed partial class GameHost
             feature.Publish(in context, ref view);
             FeatureProbe?.After(feature, in view);
         }
+        RecordImageLatency(in published);
+    }
+
+    /// <summary>Latence volant → image construite : âge de la lecture du volant qui a produit le dernier pas publié, à la fin de l'image. Pas de mesure en pause ni en rejeu.</summary>
+    private void RecordImageLatency(in PublishedStep published)
+    {
+        if (_loop is not { IsPaused: false } loop || _replayFile is not null) return;
+        loop.Latency.RecordImageBuilt(published.Attempt, published.Tick, loop.Clock.GetTimestamp());
     }
 
     private CameraPose UpdateCamera(in VehicleState state, in InterpolatedPresentation presentation, double delta)
@@ -219,6 +236,7 @@ public sealed partial class GameHost
             Vector3 shift = com == default ? Vector3.Zero : _specs.CenterOfMassFromAxleMidpointMeters - com;
             anchors = new CameraAnchors(body.Hood + shift, anchors.Interior, body.Rear + shift);
         }
+        _viewFeel.Apply(_camera, _controls, delta, in state, latestStep.SteeringWheelAngleRad, in _specs);
         CameraFrame cameraFrame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps, anchors.Hood, anchors.Interior, anchors.Rear);
         CameraPose pose = _camera.Update(in cameraFrame, in _freeInput, delta);
         _lastCameraPose = pose;

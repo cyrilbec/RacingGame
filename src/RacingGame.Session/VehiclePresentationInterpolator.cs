@@ -23,6 +23,27 @@ public sealed class VehiclePresentationInterpolator
     private PublishedStep _current;
     private double _renderClock;
     private float _blend = 1f;
+    private double _extrapolationBlockedUntil;
+    private float _extrapolatedSeconds;
+
+    /// <summary>Plus longue extrapolation, en secondes (8 ms) ; elle ne dépasse jamais non plus l'intervalle d'image.</summary>
+    public const double MaxExtrapolationSeconds = 0.008;
+
+    /// <summary>Accélération linéaire d'un pas à l'autre, en m/s², au-delà de laquelle (environ 15 g) on voit un choc : l'extrapolation est coupée.</summary>
+    public const double ShockAccelerationMps2 = 150d;
+
+    /// <summary>Durée de la coupure de l'extrapolation après un choc ou un reset, en secondes.</summary>
+    public const double ExtrapolationCutSeconds = 0.25;
+
+    /// <summary>
+    /// Extrapolation courte à vitesse et rotation constantes quand l'horloge de présentation a rattrapé le dernier pas : l'image
+    /// montre la voiture jusqu'à <see cref="MaxExtrapolationSeconds"/> (et un intervalle d'image) après ce pas. Désactivée par défaut ;
+    /// coupée <see cref="ExtrapolationCutSeconds"/> après un choc ou un reset. Sans effet sur la physique.
+    /// </summary>
+    public bool ExtrapolationEnabled { get; set; }
+
+    /// <summary>Durée extrapolée de la dernière image échantillonnée, en secondes (0 sans extrapolation).</summary>
+    public float ExtrapolatedSeconds => _extrapolatedSeconds;
 
     /// <summary>Step before the latest one: the lower bound of the interpolation of the last successful <see cref="TrySample"/>.</summary>
     public ref readonly PublishedStep Previous => ref _previous;
@@ -47,12 +68,14 @@ public sealed class VehiclePresentationInterpolator
             {
                 _previous = _current = step;
                 _renderClock = step.SimulationTimeSeconds;
+                _extrapolationBlockedUntil = step.SimulationTimeSeconds + ExtrapolationCutSeconds;
                 attemptChanged = true;
             }
             else if (step.Attempt == _current.Attempt && step.Tick > _current.Tick)
             {
                 _previous = _current;
                 _current = step;
+                DetectShock();
             }
         }
 
@@ -63,14 +86,41 @@ public sealed class VehiclePresentationInterpolator
         }
 
         double currentTime = _current.SimulationTimeSeconds, before = _renderClock;
-        _renderClock = Math.Clamp(_renderClock + Math.Clamp(delta, 0, 0.1), currentTime - 2 * _rate.StepSeconds, currentTime);
+        double frame = Math.Clamp(delta, 0, 0.1);
+        double ahead = ExtrapolationEnabled && currentTime >= _extrapolationBlockedUntil ? Math.Min(MaxExtrapolationSeconds, frame) : 0d;
+        _renderClock = Math.Clamp(_renderClock + frame, currentTime - 2 * _rate.StepSeconds, currentTime + ahead);
         _advancedSeconds = attemptChanged ? 0d : Math.Max(0d, _renderClock - before);
         double previousTime = _previous.SimulationTimeSeconds;
         double span = currentTime - previousTime;
         float blend = span > 0 ? (float)Math.Clamp((_renderClock - previousTime) / span, 0, 1) : 1f;
         _blend = blend;
-        presentation = new(Interpolate(_previous.Vehicle, _current.Vehicle, blend), _current, attemptChanged);
+        VehicleFrame vehicle = Interpolate(_previous.Vehicle, _current.Vehicle, blend);
+        float over = (float)Math.Max(0d, _renderClock - currentTime);
+        _extrapolatedSeconds = over;
+        if (over > 0f) vehicle = Extrapolate(in vehicle, over);
+        presentation = new(vehicle, _current, attemptChanged);
         return true;
+    }
+
+    /// <summary>Un saut d'accélération linéaire entre les deux derniers pas (choc, saut de réinitialisation) coupe l'extrapolation un moment.</summary>
+    private void DetectShock()
+    {
+        double span = _current.SimulationTimeSeconds - _previous.SimulationTimeSeconds;
+        if (span <= 0d) return;
+        double acceleration = (_current.Vehicle.State.LinearVelocityMps - _previous.Vehicle.State.LinearVelocityMps).Length() / span;
+        if (acceleration > ShockAccelerationMps2)
+            _extrapolationBlockedUntil = _current.SimulationTimeSeconds + ExtrapolationCutSeconds;
+    }
+
+    /// <summary>Avance la position à vitesse constante et l'orientation à vitesse angulaire constante (repère monde) ; le reste de l'image est inchangé.</summary>
+    private static VehicleFrame Extrapolate(in VehicleFrame frame, float seconds)
+    {
+        VehicleState state = frame.State;
+        Quaternion orientation = state.Orientation;
+        float rate = state.AngularVelocityRadPerSec.Length();
+        if (rate > 1e-6f)
+            orientation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(state.AngularVelocityRadPerSec / rate, rate * seconds) * orientation);
+        return frame with { State = state with { PositionMeters = state.PositionMeters + state.LinearVelocityMps * seconds, Orientation = orientation } };
     }
 
     private static VehicleFrame Interpolate(in VehicleFrame a, in VehicleFrame b, float t)

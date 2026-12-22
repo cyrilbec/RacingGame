@@ -135,7 +135,7 @@ public sealed class DrivingCommandMapper
                         or ControlActionKind.FfbSettings or ControlActionKind.SuspensionHub or ControlActionKind.FovIncrease or ControlActionKind.FovDecrease
                         or ControlActionKind.SeatForward or ControlActionKind.SeatBackward or ControlActionKind.SeatUp
                         or ControlActionKind.SeatDown or ControlActionKind.SeatPitchUp or ControlActionKind.SeatPitchDown
-                        or ControlActionKind.SeatReset
+                        or ControlActionKind.SeatReset or ControlActionKind.HeadTrackRecenter
                         or ControlActionKind.AbsIncrease or ControlActionKind.AbsDecrease or ControlActionKind.TcIncrease
                         or ControlActionKind.TcDecrease or ControlActionKind.BrakeBiasForward or ControlActionKind.BrakeBiasRearward
                         or ControlActionKind.EngineMapNext or ControlActionKind.EngineMapPrevious
