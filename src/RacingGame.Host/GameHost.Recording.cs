@@ -147,7 +147,7 @@ public sealed partial class GameHost
             VehicleId = _vehicleId, StageId = _stageId, VehicleConfigSha256 = _vehicleSha, StageConfigSha256 = _stageSha,
             PhysicsHz = composed.Session.Rate.FrequencyHz, Origin = ReplayOrigin.Player, Damage = _recordedDamage,
             PhysicsModelSignature = PhysicsModelSignatureOfGrid(), LiveryId = Info.Vehicle.Visual.LiveryId,
-        }.With(in _conditions).WithSetup(PlayerSetup(_options, null));
+        }.With(in _conditions).WithSetup(PlayerSetupReader.Setup(_options, null));
         VehicleSpawn spawn = composed.Spawn;
         List<HybridParticipant>? participants = hybridAttempt is { IsEmpty: false } ? HybridParticipants() : null;
         HybridTrackFootprint footprint = composed.Session.TrackFootprint;

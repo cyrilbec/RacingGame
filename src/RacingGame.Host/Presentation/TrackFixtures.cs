@@ -1,35 +1,29 @@
 using RacingGame.Frontend;
 using RacingGame.Frontend.Weather;
-using RacingGame.Host.Presentation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Session.Hosting;
 
-namespace RacingGame.Host;
+namespace RacingGame.Host.Presentation;
 
-// Fixtures de l'état de piste (gomme, eau) lues par les scènes de vérification des clients.
-public sealed partial class GameHost
+/// <summary>Fixtures de l'état de piste (gomme, eau) lues par les scènes de vérification des clients ; <see cref="GameHost"/> y délègue.</summary>
+internal static class TrackFixtures
 {
     /// <summary>
     /// Fixture de la scène tests/godot/verify_rubber_overlay.gd : peint la grille de gomme (gomme, billes, débris par décalage latéral en m),
     /// publie l'instantané et rend la texture repliée telle que la reçoit le client. Null sans état de gomme.
     /// </summary>
-    public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset) =>
-        PaintRubberFixture(offset => { (float r, float m, float d) = byLateralOffset(offset); return new RubberSample(r, m, d); });
-
-    /// <inheritdoc cref="IGameSession.PaintRubberFixture"/>
-    public RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset)
+    public static RubberFixture? PaintRubber(ComposedSession composed, RubberByLateralOffset byLateralOffset)
     {
-        if (Composed.Rubber is not { } state) return null;
+        if (composed.Rubber is not { } state) return null;
         RubberGrid grid = state.Grid;
         for (int s = 0; s < grid.StationCells; s++)
             for (int l = 0; l < grid.LateralCells; l++)
             {
                 float offset = -grid.HalfWidthMeters + 2 * grid.HalfWidthMeters * l / (grid.LateralCells - 1);
                 int i = s * grid.LateralCells + l;
-                {
                 RubberSample sample = byLateralOffset(offset);
                 (grid.Rubber[i], grid.Marbles[i], grid.Debris[i]) = (sample.Rubber, sample.Marbles, sample.Debris);
-            }
             }
         state.RefreshDebrisPresence();
         state.PublishIfDue(0);
@@ -38,13 +32,14 @@ public sealed partial class GameHost
         return new RubberFixture(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, width, height, pixels, snapshot.Version,
             snapshot.Debris8.Any(value => value > 0));
     }
+
     /// <summary>
     /// Fixture de la scène tests/godot/verify_wet_track.gd : publie l'instantané d'eau à t = 0 et rend ses mesures et la texture repliée telle que la
     /// reçoit le client. Null sans état d'eau (piste sèche).
     /// </summary>
-    public WaterFixture? PublishWaterFixture()
+    public static WaterFixture? PublishWater(ComposedSession composed)
     {
-        if (Composed.Water is not { } state) return null;
+        if (composed.Water is not { } state) return null;
         state.PublishIfDue(0);
         if (state.Latest is not { } snapshot) return null;
         byte[] pixels = HostTextureFolding.FoldWater(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, out int width, out int height);
