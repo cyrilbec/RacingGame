@@ -44,8 +44,11 @@ internal sealed class PhysicsModelState(int revision)
     /// <summary>Masque des éléments glissants, un entier par roue.</summary>
     public readonly int[] BrushSlidingMask = new int[4];
 
+    /// <summary>Ceinture du pneu (anneau rigide) : écrite à la fin du bloc, après toutes les autres sections.</summary>
+    public readonly TireBeltState Belt = new();
+
     /// <summary>Octets écrits par <see cref="Save"/> : fixes une fois la voiture composée.</summary>
-    public int SizeBytes => BlockSizeBytes;
+    public int SizeBytes => BlockSizeBytes + TireBeltState.SizeBytes;
 
     /// <summary>Taille du bloc, écrit en fin d'instantané.</summary>
     public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride + 4 * DiscreteBrushModel.MaxElements * 2) * sizeof(float) + 4 * sizeof(int) + sizeof(double) + sizeof(int);
@@ -63,6 +66,7 @@ internal sealed class PhysicsModelState(int revision)
         Array.Clear(TireAccumulated);
         Array.Clear(BrushDeflectionMeters);
         Array.Clear(BrushSlidingMask);
+        Belt.Reset();
         MountComplianceSaturationMask = 0;
         SubRateSeconds = 0d;
         SubRatePhase = 0;
@@ -77,6 +81,7 @@ internal sealed class PhysicsModelState(int revision)
         w.WriteArray(TireMassTemperatureC); w.WriteArray(TireRimTemperatureC); w.WriteArray(TireAccumulated);
         w.WriteArray(BrushDeflectionMeters); w.WriteArray(BrushSlidingMask);
         w.Write(SubRateSeconds); w.Write(SubRatePhase);
+        Belt.Save(ref w);
     }
 
     public void Load(ref StateReader r)
@@ -87,6 +92,7 @@ internal sealed class PhysicsModelState(int revision)
         r.ReadArray(TireMassTemperatureC); r.ReadArray(TireRimTemperatureC); r.ReadArray(TireAccumulated);
         r.ReadArray(BrushDeflectionMeters); r.ReadArray(BrushSlidingMask);
         SubRateSeconds = r.ReadDouble(); SubRatePhase = r.ReadInt32();
+        Belt.Load(ref r);
     }
 
     /// <summary>Refuse, avant toute écriture, un bloc qui n'est pas celui du mode nouveau de cette révision.</summary>
