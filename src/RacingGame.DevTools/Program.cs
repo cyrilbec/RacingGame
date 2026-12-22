@@ -26,6 +26,10 @@ if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
     return AiRhythmReportTool.Run(args);
 
+// --ai-pace-lab : tour de l'IA ventilé par zone contre le QSS (chantier IA, rythme réel).
+if (args.Contains(AiPaceLabTool.Flag, StringComparer.Ordinal))
+    return AiPaceLabTool.Run(args);
+
 // --ai-lines : lignes apprises du contenu (plan 141, prompt 02).
 if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
     return AiLinesTool.Run(args);

@@ -50,6 +50,9 @@ public sealed partial class LapDriver
 
     public float QuasiSteadySeconds { get; }
     public float[] QuasiSteadySpeeds { get; }
+    /// <summary>Signed offset of the minimum-curvature line from the road axis at every node, in metres (positive to the right).</summary>
+    public float[] LineOffsets => [.. Enumerable.Range(0, _count).Select(i => Vector2.Dot(_line[i] - _centre[i], _normal[i]))];
+    public float NodeSpacing => _spacing;
 
     public LapDriver(StageSetup stage, VehicleSpecs specs, CalibrationEnvelope.Envelope envelope)
     {

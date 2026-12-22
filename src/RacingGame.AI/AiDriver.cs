@@ -10,7 +10,7 @@ namespace RacingGame.AI;
 /// <see cref="IDriverCommandSource"/> like a wheel or a replay, so the session drives any vehicle with it, in a test or
 /// in the game. It reads only the <see cref="DriverObservation"/> (pose, speed, yaw rate): no solver internals.
 /// </summary>
-public sealed class AiDriver : IDriverCommandSource
+public sealed partial class AiDriver : IDriverCommandSource
 {
     private const float Gravity = DriverCapability.Gravity;
     private readonly VehicleSpecs _specs;
@@ -27,6 +27,9 @@ public sealed class AiDriver : IDriverCommandSource
     private WetGripField? _wetGrip;
     private float _wetClock = WetGripField.RefreshSeconds;
     private readonly float _brakeFraction;
+    private float _lateralIntegral, _understeerFactor = 1f, _understeerGradient, _lastSteer;
+    private bool _hasSteer;
+    private bool _understeerActive;
 
     /// <param name="brakeFraction">Share of the measured braking capability the speed profile asks for, in (0, 1] (see
     /// <see cref="SpeedProfile.Compute(RacingLine, DriverCapability, float, IReadOnlyList{float}?, float)"/>). One (default) leaves the profile as it always was.</param>
@@ -56,6 +59,15 @@ public sealed class AiDriver : IDriverCommandSource
         Pace = pace;
         SpeedScale = speedScale is null ? null : [.. speedScale];
     }
+
+    /// <summary>Optional refinements of the controller (see <see cref="AiDriverTuning"/>); null: the historical driver, to the bit.</summary>
+    public AiDriverTuning? Tuning { get; init; }
+    /// <summary>Factor on the target speed set by the understeer lift (one without tuning).</summary>
+    public float UndersteerFactor => _understeerFactor;
+    /// <summary>The steering was held back by the slip guard at the last command.</summary>
+    public bool SlipGuardActive => _understeerActive;
+    /// <summary>Estimated slip angle of the front axle at the last command, in radians (signed, positive when it pushes the car to the left); zero without tuning.</summary>
+    public float FrontSlipRad { get; private set; }
 
     /// <summary>Fastest the commanded steering-wheel angle may change, in rad/s (the angle at the wheel, not at the road wheels);
     /// zero removes the limit. A hand turns a wheel at about 4 rad/s; the default is looser so the driver keeps up with a
@@ -103,6 +115,9 @@ public sealed class AiDriver : IDriverCommandSource
     public float YawErrorRadPerSec { get; private set; }
     /// <summary>Target speed read ahead of the vehicle at the last command, in m/s.</summary>
     public float TargetSpeedMps { get; private set; }
+    /// <summary>Throttle and brake pedals of the last command, in [0, 1] (diagnostic tools).</summary>
+    public float ThrottleCommand => _throttle;
+    public float BrakeCommand => _brake;
     /// <summary>True while the driver restarts a stalled engine or backs out of a spot it cannot leave forward.</summary>
     public bool IsRecovering => _recovering;
     public IReadOnlyList<float> TargetSpeeds => _target;
@@ -124,6 +139,12 @@ public sealed class AiDriver : IDriverCommandSource
         _hasWheel = false;
         _stuckSeconds = _recoverySeconds = 0;
         _recovering = false;
+        _lateralIntegral = 0f;
+        _understeerGradient = Tuning?.UndersteerRadPerMps2 ?? 0f;
+        _hasSteer = false;
+        _understeerFactor = 1f;
+        _understeerActive = false;
+        FrontSlipRad = 0f;
         LoopsCompleted = 0;
         _wetClock = WetGripField.RefreshSeconds;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
@@ -238,7 +259,8 @@ public sealed class AiDriver : IDriverCommandSource
 
         // Line tracking with a short preview: curvature feed-forward, heading and lateral-offset feedback, and yaw
         // damping. A far pure-pursuit target reacts too slowly for a car rotating on the brakes.
-        float pathCurvature = Interpolate(_line.Curvature, s + 1f + speed * .12f / corridor.SpacingMeters);
+        AiDriverTuning? tune = Tuning;
+        float pathCurvature = Interpolate(_line.Curvature, s + 1f + speed * (tune?.CurvaturePreviewSeconds ?? .12f) / corridor.SpacingMeters);
         float desiredYaw = MathF.Atan2(along.Y, along.X) + MathF.Atan(lateralError / (8f + .3f * speed));
         float headingError = MathF.IEEERemainder(desiredYaw - MathF.Atan2(heading.Y, heading.X), MathF.Tau);
         float steer = MathF.Atan(_specs.WheelbaseMeters * pathCurvature) + .8f * headingError;
@@ -247,11 +269,17 @@ public sealed class AiDriver : IDriverCommandSource
         // bumps put on it, which would shake the wheel at every surface irregularity.
         _filteredYawError = _hasWheel ? _filteredYawError + (yawError - _filteredYawError) * (dt / (YawDampingFilterSeconds + dt)) : yawError;
         steer -= .2f * _filteredYawError;
+        if (tune is not null) steer = TuneSteering(tune, dt, body, speed, pathCurvature, lateralError, headingError);
         HeadingErrorRad = headingError;
         YawErrorRadPerSec = yawError;
 
-        float preview = s + 1f + speed * .1f / corridor.SpacingMeters;
+        float preview = s + 1f + speed * (tune?.SpeedPreviewSeconds ?? .1f) / corridor.SpacingMeters;
         float targetSpeed = Interpolate(_target, preview), nextSpeed = Interpolate(_target, preview + 1f);
+        if (tune is not null && tune.UndersteerLiftPerSecond > 0f)
+        {
+            targetSpeed *= _understeerFactor;
+            nextSpeed *= _understeerFactor;
+        }
         if (_style is not null)
         {
             // A mistake is drawn once, on entering a braking zone, and holds until its end: the target read there is too high.
@@ -283,13 +311,17 @@ public sealed class AiDriver : IDriverCommandSource
         {
             wantedBrake = Math.Clamp(MathF.Max(0, -required) / _capability.Deceleration(speed) + .2f * -error, 0f, 1f);
             // The profile already accounts for the friction ellipse; only back off when the car rotates too fast.
-            if (MathF.Abs(yawError) > .15f) wantedBrake *= .6f;
+            if (tune is null ? MathF.Abs(yawError) > .15f : MathF.Abs(yawError) > tune.YawBrakeThreshold) wantedBrake *= tune?.YawBrakeCut ?? .6f;
+            if (tune is { TrailBraking: true })
+                wantedBrake *= MathF.Pow(available, tune.TrailBrakingExponent);
         }
         else
         {
             wantedThrottle = Math.Clamp(MathF.Max(0, required) / _capability.Acceleration(speed) + .25f * error + .15f, 0f, 1f);
-            wantedThrottle = MathF.Min(wantedThrottle, MathF.Max(.15f, available));
-            if (MathF.Abs(yawError) > .12f) wantedThrottle *= .5f;
+            if (tune is not { ThrottleEllipse: false }) wantedThrottle = MathF.Min(wantedThrottle, MathF.Max(.15f, available));
+            if (tune is null ? MathF.Abs(yawError) > .12f : MathF.Abs(yawError) > tune.YawThrottleThreshold) wantedThrottle *= tune?.YawThrottleCut ?? .5f;
+            if (tune is { WheelspinTolerance: > 0f }) wantedThrottle = LimitWheelspin(tune, wantedThrottle, observation);
+            if (tune is { RearSlipLimitDegrees: > 0f } && speed > 8f) wantedThrottle = LimitRearSlip(tune, wantedThrottle, body);
         }
         _throttle = Approach(_throttle, wantedThrottle, (wantedThrottle > _throttle ? 4f : 8f) * dt);
         _brake = Approach(_brake, wantedBrake, 10f * dt);
