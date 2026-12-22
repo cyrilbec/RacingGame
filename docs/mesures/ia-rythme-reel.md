@@ -2,6 +2,8 @@
 
 Outil : `dotnet run --project src/RacingGame.DevTools -c Release -- --ai-pace-lab <fichier.md> [options]` (`AiPaceLabTool`). Tour de l'IA sur une ligne et des réglages donnés, ventilé par zone contre le tour quasi-statique (QSS) du pilote de référence `LapDriver` (`--lap`, `LAP_QSS_ONLY=1`) et contre le profil de vitesse de la ligne de l'IA. Modèle des adversaires (brosse à 10 éléments, 550 Hz), pneus à 20 °C avec couvertures à mi-fenêtre, 1 tour d'échauffement, 3 tours lancés, couloir `TrackLimits.Curbs` avec étranglements gardés (`--pinches`). Les sorties brutes sont sous `artifacts/ia-rythme-reel/` (hors suivi git).
 
+**État : le pilote à la limite (§ 8) remplace le prototype. Les § 2 à 6 gardent le diagnostic et les essais du prototype, dont les options ont été retirées du code.**
+
 ## 1. Références et circuits
 
 | Couple | Pole réelle | QSS (`LapDriver`) | IA actuelle (contenu) | Écart IA / pole |
@@ -101,7 +103,7 @@ Une ligne plus rapide au QSS (2 à 3 %) ne se roule pas : le pilote la perd à d
 
 `OptimalLapSearch` avec `OptimalLapOptions.Tuning` (départ à p = 1,0, ligne centrée, limites `Free`, 25 itérations, 10 itérations utiles) : Cup 132,04 → 131,34 s sur le tour de recherche (échelle moyenne 1,032) puis 131,34 ; 131,59 ; 131,55 et perte au nœud 100 au tour 4. IndyCar : le tour régulier n'est pas valide (limites ou pertes), la recherche s'arrête sans gain. L'apprentissage par nœud n'apporte donc que 0,5 % une fois le pilote corrigé : la perte est dans la conduite, plus dans les coefficients.
 
-## 5. Prototype : pilote avec sous-virage et garde de dérapage arrière
+## 5. Prototype (retiré) : pilote avec sous-virage et garde de dérapage arrière
 
 Options facultatives (`AiDriver.Tuning = new AiDriverTuning { ... }`, `OptimalLapOptions.Tuning` ; sans elles le pilote est identique au bit : le tour de la ligne apprise donne 151,69 ; 151,21 ; 151,15 s à Sebring et 86,14 ; 86,34 ; 86,42 s à Long Beach avant et après le changement). Ligne centrée, b = 0,85, 10 tours lancés après 1 tour d'échauffement, modèle des adversaires.
 
@@ -120,7 +122,7 @@ Lecture des écarts restants (Cup, 133 s ; référence QSS 120,09 s ; pole 121,6
 
 IndyCar (82,8 s ; QSS 68,02 s ; pole 66,19 s) : ligne centrée 6,3 s au-dessus du QSS (9,2 %) ; la conduite perd 8,5 s sur le QSS de sa ligne (74,29 s, 11 %), presque toute à la sortie des virages lents et aux épingles. Les zones perdent chacune 0,5 à 1,4 s, sauf l'épingle 2 (895 m) : +2,8 s. Le tour de l'IndyCar contient à chaque tour un choc de 25 g au nœud 181-183 (sortie de l'épingle 2 : la voiture arrive 7 km/h trop vite, passe à 38 km/h au lieu de 63 km/h contre le mur extérieur) ; le tour tient quand même, il perd 3 s.
 
-## 6. Recommandation, dans l'ordre (niveau 100 à 1 % de la pole)
+## 6. Recommandation du prototype (remplacée par le § 8)
 
 1. **Intégrer le braquage de sous-virage appris en ligne et la garde de dérapage arrière dans `AiDriver` par défaut** (au lieu d'options), puis ré-apprendre les lignes du contenu avec le pilote réglé. Gain mesuré : -12 % (Cup) et -4 % (IndyCar). À faire avec des essais de non-régression sur tous les couples et un contrôle de cadence (le calcul ajoute un produit par pas).
 2. **Rendre le pilote robuste aux vibreurs et aux épingles** avant d'ouvrir le rythme : les pertes restantes sont à des nœuds fixes (Cup 92-100, 233, 249, 848 ; IndyCar 172-183, 506-545), et le choc à l'épingle 2 de Long Beach est répété à chaque tour. Pistes : écarter la ligne des vibreurs (marge de ligne près des matériaux `Curb`, surtout sur les épingles), un freinage dégressif réel à l'entrée des épingles (mesuré neutre sur la Cup, à tester sur l'IndyCar), une consigne de vitesse réduite quand l'écart à la ligne dépasse 1 m (levée au sous-virage, mesurée sans gain seule).
@@ -133,6 +135,81 @@ Estimation (non mesurée) : les points 1 à 4 amènent la Cup à environ 4 % de 
 
 ## 7. Fichiers
 
-- `src/RacingGame.AI/AiDriverTuning.cs`, `AiDriver.Tuning.cs`, `AiDriver.cs` (propriétés `Tuning`, `ThrottleCommand`, `BrakeCommand`, `UndersteerFactor`, `SlipGuardActive`, `FrontSlipRad`), `OptimalLapSearch.cs` (`OptimalLapOptions.Tuning`).
-- `src/RacingGame.DevTools/AiPaceLabTool.cs`, `Program.cs` (`--ai-pace-lab`), `src/RacingGame.Harness/LapDriver.cs` (`LineOffsets`, `NodeSpacing`).
-- Sorties brutes : `artifacts/ia-rythme-reel/` (journaux `batch*.log`, `tune-*.log`, `out/*.md|csv`, hors suivi git).
+- Pilote : `src/RacingGame.AI/Limit/`, `AiDriver.Limit.cs` ; mesure de l'enveloppe : `src/RacingGame.Harness/LimitEnvelopeProbe.cs` ; bancs : `--limit-lab`, `--limit-probe` (`src/RacingGame.DevTools`) ; tests : `tests/RacingGame.AI.Tests/Limite`.
+- Réglages affinés : `docs/mesures/ia-pilote-limite/*.tune`, à rejouer avec `--tuning`.
+- Banc du pilote historique : `--ai-pace-lab` (`AiPaceLabTool.cs`). Sorties brutes : `artifacts/ia-rythme-reel/` (hors suivi git).
+
+## 8. Pilote à la limite
+
+Mesures du 2026-12-22, au banc `--limit-lab` : simulation réelle, modèle des adversaires (550 Hz), commandes `DriverInputs` seules, piste sèche, 20 °C, départ lancé après un tour, pneus à mi-fenêtre. Un tour est valide sans contact avec un mur et sans sortie selon la règle du jeu (quatre roues hors piste pendant 0,2 s). La colonne `Curbs` compte les tours dont le centre passe de plus de 0,25 m le couloir de la règle `Curbs`, plus sévère.
+
+### 8.1 Résultats
+
+| Couple | Configuration | Tours lancés valides | Meilleur | Moyenne | Écart à la pole (meilleur ; moyenne) | Hors `Curbs` | Avant |
+|---|---|---|---|---|---|---|---|
+| Cup, Sebring | course (40 kg) | 10 sur 10 | 122,505 s | 122,881 s | +0,69 % ; +1,00 % | 0 | 151,2 s |
+| Cup, Sebring | qualification (12 kg) | 3 sur 3 | 121,916 s | 122,309 s | +0,20 % ; +0,53 % | 0 | - |
+| IndyCar, Long Beach | course (gomme primaire, 28 kg) | 10 sur 10 | 73,315 s | 74,340 s | +10,8 % ; +12,3 % | 0 | 86,1 s |
+| IndyCar, Long Beach | qualification (gomme alternative, 10 kg) | 3 sur 3 | 71,458 s | 72,658 s | +8,0 % ; +9,8 % | 0 | - |
+| Porsche 992 GT3 R, Road Atlanta | course | 10 sur 10 | 82,180 s | 82,462 s | pas de pole de référence | 0 | 89,1 s |
+| Mercedes-AMG GT3, Road Atlanta | course | 10 sur 10 | 81,556 s | 81,907 s | pas de pole de référence | 2 | - |
+
+- Aucun contact sur ces six relais. Accélération horizontale maximale : 3,1 à 3,3 g.
+- La qualification ne compte que 3 tours : le carburant n'en permet pas 10. Le premier tour lancé est le meilleur, les pneus chauffent ensuite.
+- IndyCar : contre les 66,8 à 67,6 s du tour quasi statique en qualification, le meilleur tour est à +5,7 à +7,0 %.
+- L'enveloppe est mesurée avec la gomme et le carburant du relais, pneus à mi-fenêtre.
+- « Avant » : pilote historique et ligne du contenu, 3 tours.
+- Les réglages de `LimitUse` (`--lat`, `--brk`, `--trl`) et du couloir diffèrent par couple (§ 8.5). Le pilote et ses gains sont communs, sauf la cible de glissement de l'IndyCar en course (0,06 au lieu de 0,08).
+
+### 8.2 Hypothèses
+
+| Hypothèse | Mesure (Cup, qualification, sans affinage : 123,73 et 123,84 s, écart à la ligne 1,18 m) | Verdict |
+|---|---|---|
+| Correction sur la direction de déplacement, avec la dérive établie | sans elle : 124,15 et 124,48 s, écart 4,32 m ; IndyCar perdue, 11 contacts | confirmée |
+| Anticipation non linéaire du volant | sans elle : 123,82 et 123,88 s | presque sans effet une fois le retour réglé fort |
+| Enveloppe combinée mesurée au lieu d'une ellipse | ellipse : 125,87 et 125,91 s ; IndyCar +0,5 s | confirmée, effet le plus fort |
+| Ligne optimisée au temps, puis affinée dans la simulation | affinage : Cup 123,8 à 121,9 s ; IndyCar 72,6 à 71,5 s | confirmée |
+
+Le relais long a demandé un point de plus, absent des hypothèses. Les freins chauds demandent jusqu'à deux fois la pédale prévue : elle sature et la voiture arrive trop vite. Reculer le point de freinage selon cette mesure fait passer la Cup de 2 tours avant tête-à-queue à 10 tours valides. La confiance par virage (`CornerConfidence`) baisse la vitesse là où la voiture glisse ; une fois le freinage corrigé, elle ne change presque rien sur la Cup.
+
+### 8.3 Pièges de la piste
+
+- Long Beach, épingle 2 : un trottoir de 25 à 36 cm est décrit comme de l'asphalte. Le couloir de production y passe : c'est la cause du choc de 25 g par tour et du plafond à 0,85 de l'ancien pilote. `MaxStepMeters` l'écarte.
+- Vibreurs de 10 à 17 cm : ils font décoller l'IndyCar. `KeepEdges` et `MaxCurbHeightMeters` les écartent.
+- Le tour quasi statique de 66,8 à 67,6 s passe par-dessus ce trottoir : il est optimiste. Sur le couloir sans trottoir, le profil à 100 % de l'enveloppe donne 68,5 s.
+- Road Atlanta, virage 1 : le creux était crédité de toute sa charge et les deux GT3 sortaient au premier tour. Le profil n'en compte plus que la moitié.
+
+### 8.4 Ce qui limite encore
+
+- Cup : le pilote est à 1 % de la pole. Au-delà, ce sont les freins et les pneus chauds (avant gauche à 123 °C).
+- IndyCar, voiture : les pneus arrière montent à 125 °C en 4 tours et 140 °C en 10 tours, soit 1,7 s perdue sur le relais. Pousser davantage (`--lat` 1,0, glissement plus haut) finit en tête-à-queue avant le quatrième tour.
+- IndyCar, piste et pilote : le trottoir coûte 1,75 s au profil. Des rebonds de roue en sortie de virage (1200, 1600 et 1900 m) coûtent environ 0,2 s chacun.
+- Objectif de 1 % non atteint sur l'IndyCar. Le profil de l'enveloppe sur le couloir sans trottoir (68,5 s) est déjà à +3,5 % de la pole : le pilote seul ne peut pas combler l'écart.
+
+### 8.5 Rejouer
+
+`dotnet run --project src/RacingGame.DevTools -c Release -- --limit-lab <options>`, réglages dans `docs/mesures/ia-pilote-limite/` :
+
+| Relais | Options |
+|---|---|
+| Cup, course | `--gap .4 --kerb .1 --inset .1 --lat .97 --brk .65 --trl .7 --laps 10 --tuning …/porsche_992_gt3_cup-sebring.tune` |
+| Cup, qualification | `--fuel 12 --gap .4 --kerb .1 --inset .1 --lat .99 --brk .7 --trl .7 --laps 3 --tuning …/porsche_992_gt3_cup-sebring.tune` |
+| IndyCar, course | `--vehicle indycar_2026_road --stage long_beach --kerb .05 --inset .1 --lat .92 --brk .72 --gains st=.06 --laps 10 --tuning …/indycar_2026_road-long_beach-course.tune` |
+| IndyCar, qualification | `--vehicle indycar_2026_road --stage long_beach --compound alternate --fuel 10 --kerb .05 --inset .1 --lat .97 --brk .72 --laps 3 --tuning …/indycar_2026_road-long_beach-qualification.tune` |
+| GT3 R | `--vehicle 2024_porsche_992_gt3_r --stage road_atlanta --kerb .07 --inset .1 --lat .95 --brk .7 --trl .6 --laps 10 --tuning …/2024_porsche_992_gt3_r-road_atlanta.tune` |
+| AMG GT3 | `--vehicle mercedes_amg_gt3 --stage road_atlanta --kerb .07 --inset .1 --lat .92 --brk .7 --trl .6 --laps 10 --tuning …/mercedes_amg_gt3-road_atlanta.tune` |
+
+Un fichier ne vaut que pour son couloir : `--kerb`, `--gap` et `--inset` doivent être ceux de l'affinage.
+
+### 8.6 Coût et intégration
+
+Coût : 0,73 µs par pas, sans allocation, soit environ 1,2 % d'un cœur pour 31 IA à 550 Hz. Sans `AiDriver.Limit`, le pilote historique rend les mêmes temps qu'avant (151,686 ; 151,213 ; 151,148 s et 86,139 ; 86,343 ; 86,418 s).
+
+Reste à faire pour la production :
+
+1. Étendre le fichier de ligne apprise : ligne, facteurs de vitesse et de freinage, `LimitUse`, options du couloir.
+2. Livrer l'enveloppe par voiture et par configuration (la mesurer prend trop de temps au chargement), puis affiner chaque couple hors ligne.
+3. Brancher `AiRoster` et `AiLineSource`, et prévoir le repli pour les couples sans affinage.
+4. Relier le niveau et `DriverStyle` à `LimitUse`, puis remesurer `LapTimeSensitivity`.
+5. Traiter la pluie et les spéciales en ligne : non gérées par ce pilote.
+6. Vérifier la conduite en trafic, hors ligne idéale et après un contact : non mesurée ici.
