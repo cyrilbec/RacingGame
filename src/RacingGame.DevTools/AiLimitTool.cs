@@ -44,6 +44,8 @@ internal static class AiLimitTool
         if (content is null || !Directory.Exists(Path.Combine(content, "vehicles")) || !Directory.Exists(Path.Combine(content, "stages")))
         { Console.Error.WriteLine($"Dossier content introuvable.\n{Usage}"); return 2; }
         if (Option(args, "--report") is { } report) return Report(content, report);
+        // Sans fichier, l'option serait ignorée et lancerait des heures de génération.
+        if (args.Contains("--report")) { Console.Error.WriteLine($"--report attend un fichier .md.\n{Usage}"); return 2; }
         string work = Option(args, "--work") ?? Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "ia-limite");
         string? only = Option(args, "--stage"), onlyVehicle = Option(args, "--vehicle"), import = Option(args, "--import");
         string stagesDirectory = Path.Combine(content, "stages"), vehiclesDirectory = Path.Combine(content, "vehicles");
