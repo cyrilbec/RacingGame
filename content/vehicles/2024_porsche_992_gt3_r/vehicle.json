@@ -58,6 +58,7 @@
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
+      "mountToeLateralRadPerN": 6e-7, "mountToeLongitudinalRadPerN": 3e-7, "mountCamberLateralRadPerN": 3.5e-7, "mountSetbackLongitudinalMPerN": 1.5e-7,
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
       "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
     },
@@ -72,6 +73,7 @@
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
+      "mountToeLateralRadPerN": -7e-7, "mountCamberLateralRadPerN": 3.5e-7, "mountSetbackLongitudinalMPerN": 1.5e-7,
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
       "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
     },
@@ -383,6 +385,7 @@
       "front": {
         "springRateNPerMeter": 184900, "dampingNsPerMeter": 14500, "antiRollRateNPerMeter": 33900,
         "hydraulicDampers": { "slowCompressionNsPerMeter": 14500, "fastCompressionNsPerMeter": 5800, "reboundNsPerMeter": 20300, "reboundFastNsPerMeter": 9140, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 12000, "bumpStopExponent": 3 },
+        "damperFriction": { "forceN": 80, "preSlidingMeters": 0.0003 },
         "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 },
         "kinematics": {
           "type": "doubleWishbone",
@@ -397,6 +400,7 @@
       "rear": {
         "springRateNPerMeter": 222800, "dampingNsPerMeter": 14100, "antiRollRateNPerMeter": 11300,
         "hydraulicDampers": { "slowCompressionNsPerMeter": 14800, "fastCompressionNsPerMeter": 5920, "reboundNsPerMeter": 20720, "reboundFastNsPerMeter": 9320, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 10000, "bumpStopExponent": 3 },
+        "damperFriction": { "forceN": 70, "preSlidingMeters": 0.0003 },
         "unsprungWheel": { "massKg": 40, "tireRateNPerMeter": 285000, "tireDampingNsPerMeter": 1400 },
         "kinematics": {
           "type": "doubleWishbone",

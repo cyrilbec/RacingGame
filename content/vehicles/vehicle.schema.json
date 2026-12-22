@@ -3927,8 +3927,31 @@
         },
         "heaveSpring": {
           "$ref": "#/$defs/heaveSpring"
+        },
+        "damperFriction": {
+          "$ref": "#/$defs/damperFriction"
         }
       },
+      "additionalProperties": false
+    },
+    "damperFriction": {
+      "type": "object",
+      "description": "Optional dry friction of the dampers and joints of the axle: Dahl law, one state per wheel, integrated exactly. The force rises towards forceN over the pre-sliding displacement and never exceeds it; at rest it holds (no creep, no drift). Force and displacement are at the damper (coil-over) with kinematics, at the wheel without. Public order of magnitude: a few tens to about a hundred newtons per damper (estimate). Absent = no friction, bit-identical result.",
+      "properties": {
+        "forceN": {
+          "type": "number",
+          "description": "Sliding friction force (N, 0 to 5000 excluded).",
+          "exclusiveMinimum": 0,
+          "maximum": 5000
+        },
+        "preSlidingMeters": {
+          "type": "number",
+          "description": "Damper travel over which the force rises to about 63 % of forceN (m, 0.00001 to 0.01).",
+          "minimum": 0.00001,
+          "maximum": 0.01
+        }
+      },
+      "required": ["forceN", "preSlidingMeters"],
       "additionalProperties": false
     },
     "heaveSpring": {
