@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026), solution D retenue. Ce plan bascule le client Unreal sur les vues publiées par le plan 68 et supprime les 25 règles qu'il recopiait de Godot.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026), solution D retenue. Ce plan bascule le client Unreal sur les vues publiées par le plan 68 et supprime les 25 règles qu'il recopiait de Godot.
 
 ## Fiche de cadrage
 

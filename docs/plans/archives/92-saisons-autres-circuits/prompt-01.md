@@ -8,7 +8,7 @@ Contrats à lire : [contrat-contenu-autres.md](contrat-contenu-autres.md).
 - Vérifier :
   1. plan 91 archivé et fusionné dans `main` ; retours de l'essai de Road Atlanta consignés dans son `contexte.md` ;
   2. noms du plan 91 présents : `SeasonView`, `SeasonModel`, `phenology.json`, `bareVariants`, état `bare` de `build-vegetation.ps1`, application dans `Foliage.gdshaderinc` et dans le matériau de feuillage Unreal ;
-  3. `docs/plans/etudes/heure-nuit-saisons-sondes.md`, sonde B : représentation des forêts lointaines à Road Atlanta et Imola ; écrire la formule dans le contrat (point d'injection, masque, pondération) ;
+  3. `docs/plans/archives/heure-nuit-saisons-sondes.md`, sonde B : représentation des forêts lointaines à Road Atlanta et Imola ; écrire la formule dans le contrat (point d'injection, masque, pondération) ;
   4. mesures du plan 91 : marges de mémoire et de chargement pour 10 variantes de plus.
 - Retours d'essai qui changent la conception (palettes refusées, maillage nu à revoir, discrétion jugée insuffisante), ou marge épuisée : `Bloqué (vérification : <liste>)`, à traiter par `/write-plan 92`.
 - Scénarios : aucun.

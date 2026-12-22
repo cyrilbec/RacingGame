@@ -51,7 +51,7 @@ Tout écran de bord est décrit dans `vehicle.json` (`dashboardDisplay`, écran 
 5. Il écrit ces valeurs dans `FrameView.DashScreen.Elements[Slot]`.
 6. Le client (`DashboardScreen` pour Godot) dessine les primitives sans rien formater ni comparer.
 
-Variante écartée, dessin de l'image par l'hôte : [étude](plans/etudes/dashboards-json.md).
+Variante écartée, dessin de l'image par l'hôte : [étude](plans/archives/dashboards-json.md).
 
 **Écran** : `node`, `widthPixels`, `heightPixels`, `uvOrigin`, `uvSize`, `uvTransposed`, `background`, `fontFile` (police TrueType relative au paquet ; police commune `../../fonts/dashboard.ttf`), `colors` (palette nommée ; une couleur est un nom ou `#RRGGBB[AA]`), `pages` (`[{ id, elements }]`), `firstPage`, `layers` (`{ when, hidesPage, elements }`, dessinés après la page ; un calque actif `hidesPage` masque la page et les calques précédents), `notice` (cadre de la notification d'une valeur changée), `values` (expressions nommées, 64 au plus), `animations` (interpolations nommées, 32 au plus).
 

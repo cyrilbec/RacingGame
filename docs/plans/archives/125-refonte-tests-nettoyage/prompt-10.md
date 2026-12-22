@@ -16,7 +16,7 @@ Modèle : Haiku, thinking low
   - `./tools/rg-only-from-diff.ps1 -Check`.
 
   Ni la suite complète ni `verify.ps1` (refus de l'utilisateur du 2026-12-15).
-- **Fiche de cadrage** : `docs/plans/etudes/cadrage-refonte-tests.md` reçoit une ligne « Plan 1 terminé (plan 125) » dans « Découpage en trois plans ».
+- **Fiche de cadrage** : `docs/plans/archives/cadrage-refonte-tests.md` reçoit une ligne « Plan 1 terminé (plan 125) » dans « Découpage en trois plans ».
 - **Archivage** :
   - tous les prompts sont `Fait` ;
   - `git mv docs/plans/125-refonte-tests-nettoyage docs/plans/archives/`, puis correction des liens qui citent le dossier ;

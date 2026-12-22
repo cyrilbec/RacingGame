@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Cadrage, symptôme, critères de réussite et pré-mortem : [cadrage-refonte-tests.md](../etudes/cadrage-refonte-tests.md) (option D, décidée le 2026-12-15). Ce plan est le deuxième des trois que prévoit la fiche. Le premier (plan 125, archivé : [contexte](../archives/125-refonte-tests-nettoyage/contexte.md)) a sorti les outils et le calibrage dans `RacingGame.Harness` et `RacingGame.DevTools`, rangé les scripts Godot dans `tests/godot/`, créé `tools/test.ps1` et gelé l'ancienne suite (`gel.txt`, contrôle « gel »). Le plan 3 (références, bout en bout, banc, suppression de l'ancien projet) s'écrira à son lancement.
+Cadrage, symptôme, critères de réussite et pré-mortem : [cadrage-refonte-tests.md](../cadrage-refonte-tests.md) (option D, décidée le 2026-12-15). Ce plan est le deuxième des trois que prévoit la fiche. Le premier (plan 125, archivé : [contexte](../archives/125-refonte-tests-nettoyage/contexte.md)) a sorti les outils et le calibrage dans `RacingGame.Harness` et `RacingGame.DevTools`, rangé les scripts Godot dans `tests/godot/`, créé `tools/test.ps1` et gelé l'ancienne suite (`gel.txt`, contrôle « gel »). Le plan 3 (références, bout en bout, banc, suppression de l'ancien projet) s'écrira à son lancement.
 
 ## Faits établis (2026-12-16)
 

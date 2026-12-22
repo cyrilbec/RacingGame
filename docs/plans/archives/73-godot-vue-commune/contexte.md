@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026) et décision de l'utilisateur : Godot et Unreal passent par la même interface (`FrameView`, `SessionInfo`, commandes de `RacingGame.Host`). Les plans 68 à 71 ont créé la couche commune ; pour avancer, des champs lus par Unreal seul ont été déclarés par des exceptions transitoires dans `src/RacingGame.Physics.Headless/FrontiereClientScenarios.cs`. Ce plan les résorbe toutes.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026) et décision de l'utilisateur : Godot et Unreal passent par la même interface (`FrameView`, `SessionInfo`, commandes de `RacingGame.Host`). Les plans 68 à 71 ont créé la couche commune ; pour avancer, des champs lus par Unreal seul ont été déclarés par des exceptions transitoires dans `src/RacingGame.Physics.Headless/FrontiereClientScenarios.cs`. Ce plan les résorbe toutes.
 
 ## Règle de l'utilisateur
 

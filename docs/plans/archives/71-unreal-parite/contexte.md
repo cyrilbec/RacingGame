@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026), solution D retenue. Lot « parité Unreal », après les plans 69 (description de scène, API 15) et 70 (Unreal sur les vues de l'hôte).
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026), solution D retenue. Lot « parité Unreal », après les plans 69 (description de scène, API 15) et 70 (Unreal sur les vues de l'hôte).
 
 ## Fiche de cadrage
 

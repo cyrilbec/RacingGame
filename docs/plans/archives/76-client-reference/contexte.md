@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026) et règle de l'utilisateur : Godot et Unreal passent par la même interface (`FrameView`, `HostBuffers`, `SessionInfo`, commandes de `RacingGame.Host`, exportées en C par `RacingGame.Host.Native`). Il veut pouvoir brancher un troisième moteur sans toucher à l'hôte. Les plans 68 à 73 rapprochent les deux clients de la vue ; aucun ne prouve qu'un moteur neuf, qui n'a ni les sources de Godot ni celles d'Unreal, dispose de tout. Ce plan le prouve par un troisième client volontairement minimal.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026) et règle de l'utilisateur : Godot et Unreal passent par la même interface (`FrameView`, `HostBuffers`, `SessionInfo`, commandes de `RacingGame.Host`, exportées en C par `RacingGame.Host.Native`). Il veut pouvoir brancher un troisième moteur sans toucher à l'hôte. Les plans 68 à 73 rapprochent les deux clients de la vue ; aucun ne prouve qu'un moteur neuf, qui n'a ni les sources de Godot ni celles d'Unreal, dispose de tout. Ce plan le prouve par un troisième client volontairement minimal.
 
 ## Fiche de cadrage
 
