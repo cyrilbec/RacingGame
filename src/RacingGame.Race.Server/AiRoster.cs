@@ -30,19 +30,40 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
         // Les pneus partent comme ceux de la partie (conditions du circuit) : le pilote à la limite en tient compte.
         TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
         bool water = stage.CreateWater() is not null;
+        // Avec la perception : la ligne et la vitesse de la ligne du pilote historique, partagées entre les voitures d'un même modèle (immuables).
+        Dictionary<(string Vehicle, string Compound, int Mass), (RacingLine Line, float[] Speeds)> shared = [];
         return index =>
         {
             AiRosterCar car = cars[index];
             VehicleSpecs specs = car.Specs;
             DriverStyle style = new(personality?.Invoke(index) ?? DriverPersonality.Draw(seed, index), level, seed, index);
             // Sous la pluie, le pilote à la limite n'est fabriqué que pour un bloc dont le relais de pluie a été validé (L8) ; sinon le pilote historique.
+            float reaction = Avoidance ? StartGateDriver.DrawReactionSeconds(seed, index, level) : 0f;
             if (lines.ResolveLimit(stage, stageId, car.VehicleId, in specs, car.Configuration) is { } plan && (!water || plan.WetValidated))
-                return plan.CreateDriver(in specs, tires, style);
+                return Avoidance ? plan.CreateDriver(in specs, tires, style, stage.Course.Road, reaction) : plan.CreateDriver(in specs, tires, style);
             LearnedLine line = lines.Resolve(stage, stageId, car.VehicleId, in specs, car.Configuration, out _);
-            return new AiDriver(in specs, line.LineOn(stage, in specs), line.Capability, line.Pace, line.SpeedScale, brakeFraction: SpeedProfile.RobustBrakeFraction)
+            if (!Avoidance)
+                return new AiDriver(in specs, line.LineOn(stage, in specs), line.Capability, line.Pace, line.SpeedScale, brakeFraction: SpeedProfile.RobustBrakeFraction)
+                {
+                    Style = style,
+                    BindsWetGrip = true,
+                };
+            (string, string, int) key = (car.VehicleId, specs.TireCompoundName ?? "slick", (int)MathF.Round(specs.MassKg / 10f));
+            if (!shared.TryGetValue(key, out (RacingLine Line, float[] Speeds) kit))
+            {
+                RacingLine racingLine = line.LineOn(stage, in specs);
+                kit = (racingLine, SpeedProfile.Compute(racingLine, line.Capability, line.Pace, line.SpeedScale, SpeedProfile.RobustBrakeFraction));
+                shared[key] = kit;
+            }
+            float aggression = style.Personality.Aggression;
+            TacticalPlanner tactics = new(stage.Course.Road, kit.Line, aggression);
+            return new AiDriver(in specs, kit.Line, line.Capability, line.Pace, line.SpeedScale, brakeFraction: SpeedProfile.RobustBrakeFraction)
             {
                 Style = style,
                 BindsWetGrip = true,
+                Tactics = tactics,
+                Racecraft = new RacecraftPlanner(stage.Course.Road, kit.Line, kit.Speeds, aggression, tactics),
+                StartReactionSeconds = reaction,
             };
         };
     }
