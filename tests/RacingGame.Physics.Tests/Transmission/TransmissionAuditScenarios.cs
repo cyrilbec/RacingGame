@@ -144,7 +144,8 @@ internal static class TransmissionAuditScenarios
     public static void SteeringAssist(string porscheManifest)
     {
         const double knee = 8, low = .6, high = .2;
-        VehicleSpecs plainSpecs = Load(Edit(porscheManifest, _ => { })).ToVehicleSpecs();
+        // La GT3 R livrée porte désormais une assistance : le témoin sans assistance la retire.
+        VehicleSpecs plainSpecs = Load(Edit(porscheManifest, r => ((JsonObject)r["physics"]!["steering"]!).Remove("assist"))).ToVehicleSpecs();
         VehicleSpecs assistedSpecs = Load(Edit(porscheManifest, r => ((JsonObject)r["physics"]!["steering"]!)["assist"] =
             new JsonObject { ["kneeNm"] = knee, ["lowSlope"] = low, ["highSlope"] = high })).ToVehicleSpecs();
         Require(plainSpecs.Steering!.Value.Assist is null && assistedSpecs.Steering!.Value.Assist is { } a &&

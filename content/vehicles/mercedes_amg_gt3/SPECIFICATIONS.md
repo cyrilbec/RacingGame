@@ -126,7 +126,9 @@ Principe et chasse, pivot, déport, Ackermann (issus de la cinématique) : voir 
 |---|---|---|
 | Rapport de direction (`steeringRatio`) | 13 | estimation |
 | Inertie ramenée au volant (`steering.system.inertiaKgM2`) | 0,02 kg·m² | estimation : valeur de la GT3 R (même rapport de direction 13, même classe de masse), sans source Mercedes |
-| Frottement de crémaillère (`steering.system.frictionNm`) | 0,5 N·m au volant | estimation : valeur de la GT3 R, sans source Mercedes |
+| Frottement de crémaillère (`steering.system.frictionNm`) | 0,07 N·m au volant (avant 0,5) | estimation : valeur de la GT3 R et de la Cup (plan 134), sans source Mercedes ; la zone morte de 0,5 N·m bloquait le volant lâché à 50 km/h (il aurait fallu 0,15 N·m pour passer sous la cible, ci-dessous) et masque les petits signaux ; la chasse de 29 mm diminue encore le rappel ; volant lâché à remesurer |
+| Assistance de direction (`steering.assist`) | `kneeNm` 35, `lowSlope` 0,4, `highSlope` 0 : 29 % de l'effort de crémaillère, 14 N·m maximum au volant | estimation : aucune valeur publiée ; assistance linéaire à saturation, calée pour un couple à 1 g de 18 à 20 N·m (avant 39,6) ; type d'assistance estimé |
+| Poids de la direction (`cockpit.steeringWeight`) | 0,40 | estimation : conserve le couple à la base à 1 g d'avant (0,19 × 39,6 = 7,5 N·m) pour un couple estimé de 18 à 20 N·m ; à remesurer |
 | Amortissement (`steering.system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation : valeur de la GT3 R, retenue pour la stabilité du volant lâché ; `Lache50` 0,091 rad (cible 0,03) : écart conservé, le frottement de crémaillère 0,5 N·m (plage publiée 0,3 à 0,8) bloque le volant dans sa zone morte à 50 km/h, et il faudrait descendre à 0,15 N·m pour passer sous 0,03 (scénario « retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h », boucle fermée) |
 | Butée de crémaillère (`rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts du bloc |
 
@@ -138,7 +140,7 @@ Cinématique de double triangle, repère et convention : voir la section [Suspen
 
 - **Train** : double triangle aux deux essieux (hypothèse non sourcée : la base AMG GT est réputée à doubles triangles AV/AR). À confirmer par la fiche d'homologation ou le manuel du constructeur.
 - **Cotes utilisées** : empattement 2,63 m, voies 1,665 / 1,625 m (estimations de la fiche) ; rayon de roue 0,346 m ; centre de roue à Y 0,8325 m (avant) et 0,8125 m (arrière).
-- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis et biellette de direction aux mêmes cotes que la GT3 R ; course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages donnent : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage statique de −2,8° AV et −2,5° AR et pincement 0,06° sortant AV / 0,12° rentrant AR depuis la campagne « ressenti » (nuls avant), Ackermann d'environ 0,35 (émergent).
+- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis et biellette de direction aux mêmes cotes que la GT3 R ; course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages donnent : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage statique de −2,8° AV et −2,5° AR et pincement 0,06° sortant AV / 0,12° rentrant AR depuis la campagne « ressenti » (nuls avant), Ackermann d'environ 0,35 (émergent). **Chasse mécanique au sol (campagne « ressenti »)** : 48,7 mm avant (axe `upperOuter` (1,2933 ; 0,50) / `lowerOuter` (1,3433 ; 0,145) contre un centre de roue à x 1,315). Les neuf points avant (triangles, biellette, ressort, barre) sont translatés de −0,020 m en X, `wheelCenter` et `wheelAxis` fixes : chasse au sol 28,7 mm, angle de chasse 8,02°, déport, carrossage, longueur de biellette et Ackermann inchangés. Valeur visée : 28 à 30 mm, **estimation**.
 - **Raideurs** (au combiné, rapport de levier appliqué) pour des valeurs à la roue de : ressort 92 / 98 kN/m, barres 22 / 10 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 203,7 / 211,9 kN/m, amortisseur 14,4 / 14,1 kN·s/m, barre 31,0 / 14,1 kN/m. Le scénario « cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 » borne les écarts à la voiture à roue coulissante.
 - Essais restants : voir la GT3 R.
 
@@ -268,7 +270,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 
 - Cibles de `src/RacingGame.Harness/targets/mercedes_amg_gt3.json` : 58 cibles, 6 bloquantes (`sourced`), 52 `estimate` (dont M1, D1-D10, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L1-L12 : aucune cible du banc de limite n'est `validated`).
 - L10 (angle de volant à 2·α_pic, [10-60] °) : 147 °, hors bande, cible contestée (même cause que la GT3 R) ; aucune source ne corrige la bande.
-- F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
+- F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] avant la campagne « ressenti » ; depuis chasse au sol 29 mm et assistance (estimation 18 à 20 N·m), non remesuré.
 - Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
 - Masse : 850 kg de châssis (1319 kg en ordre de course) d'après la BoP « moins de 1285 kg » ; la source donne un maximum.
 - Tour lancé du pilote à Imola : 2:28,552, soit 49,2 % au-dessus du QSS (M1 dans la bande) ; écart du pilote, pas de la voiture. T10 non mesurable, A1-A4 sans cible.
