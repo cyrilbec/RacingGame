@@ -38,7 +38,7 @@ internal sealed class QuietConsole : IDisposable
 }
 
 /// <summary>Contenu fréquentiel d'un signal échantillonné à 1 000 Hz : transformée de Fourier radix 2 fenêtrée (Hann), puissance par bande par Parseval.</summary>
-internal static class FeelSpectrum
+public static class FeelSpectrum
 {
     /// <summary>Valeur efficace (même unité que le signal) du contenu dans chaque bande <c>[edges[i], edges[i+1])</c> en Hz ; la moyenne est retirée, la longueur doit être une puissance de 2.</summary>
     public static float[] BandRms(ReadOnlySpan<float> signal, int sampleRate, ReadOnlySpan<float> edges)

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Bandes du rapport de ressenti (--feel-report) qui n'existent pas dans targets/<véhicule>.json. Toutes sont des estimations : aucune n'a de source publique vérifiée. Les bandes larges sont provisoires : à resserrer après le premier relevé et, pour l'IndyCar, contre les journaux rFactor 2 enregistrés par l'utilisateur. L9, L10 et F1 viennent de targets/<véhicule>.json (groupes limit et ffb), jamais d'ici.",
+ "note": "Bandes du rapport de ressenti (--feel-report) qui n'existent pas dans targets/<véhicule>.json. Toutes sont des estimations : aucune n'a de source publique vérifiée. Les bandes larges sont provisoires : à resserrer après le premier relevé et, pour l'IndyCar, contre les journaux rFactor 2 enregistrés par l'utilisateur. L9, L10 et F1 viennent de targets/<véhicule>.json (groupes limit et ffb), jamais d'ici. Deuxième vague : les lignes en _P sont le couple reçu par le joueur (couple de colonne × poids de direction du manifeste) ; sans entrée ici, leur bande est celle de la ligne physique × ce poids.",
  "bands": [
   {
    "id": "R98",
@@ -85,9 +85,9 @@
   {
    "id": "KERB_NM",
    "min": 0.1,
-   "max": 12,
+   "max": 44,
    "confidence": "estimate",
-   "source": "est. : bande large provisoire ; un vibreur de 7 cm doit être senti nettement, sans dépasser le plafond de la base (12 N·m de référence).",
+   "source": "est. : bande large provisoire ; un vibreur de 7 cm doit être senti nettement. Le plafond de 12 N·m est celui de la base APRÈS le poids de direction (reçu = poids × couple de colonne) : au poids le plus faible des manifestes (0,27) il autorise 44 N·m de couple de colonne ; le plafond reçu est jugé par KERB_NM_P. Révisé : l'ancien maximum de 12 N·m confondait couple de colonne et couple reçu.",
    "note": "Arête de 7 cm sur 40 cm, roue avant gauche, 20 m/s, embrayage débrayé ; même profil que le scénario de vibreur de FfbReferenceScenarios."
   },
   {
@@ -161,6 +161,318 @@
    "confidence": "estimate",
    "source": "est. : une voiture saine finit le slalom sans tête-à-queue.",
    "note": "1 = rattrapée : cap jamais à plus de 60° de l'axe, écart latéral final sous 2,5 m et dérive arrière finale sous 3°. 0 = non rattrapée."
+  },
+  {
+   "id": "WARM_T60",
+   "min": 30,
+   "max": 110,
+   "confidence": "estimate",
+   "source": "est. : un slick sans couverture à 20 °C d'air gagne plusieurs dizaines de degrés en une minute de virage tenu sans dépasser le haut de la fenêtre (65 à 100 °C aux manifestes) ; aucune source publique.",
+   "note": "Température moyenne des deux pneus avant sur le cercle de 24 m de WARM_T, après 60 s."
+  },
+  {
+   "id": "WARM_T120",
+   "min": 40,
+   "max": 115,
+   "confidence": "estimate",
+   "source": "est. : même raisonnement que WARM_T60, deux minutes de virage tenu ; aucune source publique.",
+   "note": "Même définition à 120 s."
+  },
+  {
+   "id": "WARM_T240",
+   "min": 50,
+   "max": 120,
+   "confidence": "estimate",
+   "source": "est. : même raisonnement, quatre minutes : près du haut de la fenêtre, sans emballement thermique ; aucune source publique.",
+   "note": "Même définition à 240 s."
+  },
+  {
+   "id": "REAR_PULL_50",
+   "min": 5,
+   "max": 44,
+   "confidence": "estimate",
+   "source": "est. : seuil du scénario RearBreakawayCue (1 N·m reçu à 50 ms au poids par défaut 0,19, soit 5,3 N·m de colonne), repère du dépôt et non une source ; maximum : plafond de la base (12 N·m) / plus petit poids de direction (0,27).",
+   "note": "Plus grande valeur du couple de colonne tiré vers le contre-braquage dans les 50 ms qui suivent +1° de dérive arrière (cercle de 20 m, 9 m/s, pleins gaz) ; moyenne des virages à gauche et à droite."
+  },
+  {
+   "id": "REAR_PULL_300",
+   "min": 10,
+   "max": 44,
+   "confidence": "estimate",
+   "source": "est. : seuil du scénario SpontaneousCounterSteer (10 N·m de colonne à 300 ms), repère du dépôt et non une source ; maximum : plafond de la base / 0,27.",
+   "note": "Même définition sur les 300 ms qui suivent +1° de dérive arrière."
+  },
+  {
+   "id": "REAR_PULL_R50",
+   "min": 0.15,
+   "max": 2.5,
+   "confidence": "estimate",
+   "source": "est. : le rappel doit se lire au-dessus du couple de virage tenu sans l'écraser : sous 15 % du couple à 1 g il est noyé dans le virage, au-delà de 2,5 fois il masque la route ; aucune source.",
+   "note": "Rappel à 50 ms divisé par la valeur absolue du couple à 1 g (F1, banc de limite)."
+  },
+  {
+   "id": "REAR_PULL_R300",
+   "min": 0.3,
+   "max": 3,
+   "confidence": "estimate",
+   "source": "est. : même raisonnement qu'à 50 ms, avec plus de temps pour que le rappel s'établisse ; aucune source.",
+   "note": "Rappel à 300 ms divisé par la valeur absolue du couple à 1 g (F1)."
+  },
+  {
+   "id": "LIMIT_PROG_F",
+   "min": 0.5,
+   "max": 6,
+   "confidence": "estimate",
+   "source": "est. : forme publique des courbes d'effort latéral d'un slick (Pacejka, Milliken) : l'effort décroît après le pic de quelques pour cent par degré ; ni source de course ni mesure.",
+   "note": "Perte d'effort latéral de l'essieu avant après son pic, en % du pic par degré de dérive, 20 m/s, volant tourné à 0,8 rad/s ; mesurée sur +4° (ou le plus loin atteint, au moins 1,5°)."
+  },
+  {
+   "id": "LIMIT_PROG_R",
+   "min": 0.5,
+   "max": 6,
+   "confidence": "estimate",
+   "source": "est. : même forme publique que LIMIT_PROG_F ; l'arrière est mesuré sous poussée (adhérence combinée), ordre de grandeur seulement ; aucune source de course.",
+   "note": "Perte d'effort latéral de l'essieu arrière après son pic, en % du pic par degré de dérive arrière : cercle de 20 m à 9 m/s, volant figé, pleins gaz 2,5 s."
+  },
+  {
+   "id": "LIMIT_RECOV",
+   "min": 0.05,
+   "max": 1,
+   "confidence": "estimate",
+   "source": "est. : relaxation du pneu (0,2 à 0,5 m à 20 m/s, soit 10 à 25 ms) et mouvement de caisse (quelques dixièmes de seconde) : l'effort se stabilise en moins d'une seconde ; aucune source.",
+   "note": "Après la glissade, le volant revient en 0,15 s à 60 % de son angle au pic : temps pour que l'effort latéral avant rentre à 5 % du pic de sa valeur finale (2,5 s plus tard) et y reste."
+  },
+  {
+   "id": "ABS_NM",
+   "min": 0.2,
+   "max": 8,
+   "confidence": "estimate",
+   "source": "est. : le cycle d'ABS doit se sentir au volant (plus de 0,2 N·m de colonne) sans le secouer (moins de 8 N·m, soit environ 2 N·m reçus au poids de 0,27) ; aucune source.",
+   "note": "Amplitude crête (√2 × valeur efficace, 2-60 Hz) du couple de colonne sur 1 024 pas à partir de 0,3 s de freinage à fond, 40 m/s sur un cercle de 200 m, ABS du manifeste."
+  },
+  {
+   "id": "ABS_HZ",
+   "min": 4,
+   "max": 20,
+   "confidence": "estimate",
+   "source": "est. : cycles d'ABS de course de l'ordre de 5 à 15 Hz (ordre de grandeur courant, non vérifié ici) : la raie dominante du couple peut en être un harmonique ou un sous-multiple ; aucune source.",
+   "note": "Fréquence de la raie dominante (3-40 Hz) du même couple."
+  },
+  {
+   "id": "LOCK_CUE",
+   "min": 0,
+   "max": 200,
+   "confidence": "estimate",
+   "source": "est. : le couple doit baisser nettement au plus tard autour du temps de réaction humain (0,15 à 0,2 s) après le début du blocage, pas avant lui ; aucune source.",
+   "note": "Du glissement longitudinal avant de 0,3 à la première valeur absolue du couple sous 75 % de son maximum depuis le début du freinage (virage de 150 m à 35 m/s, sans ABS) ; négatif si la baisse précède le blocage."
+  },
+  {
+   "id": "ROAD_SMOOTH_0",
+   "min": 0,
+   "max": 3,
+   "confidence": "estimate",
+   "source": "est. : la chaussée plate ne doit produire que la rugosité propre à la voiture, sans bruit de couple fort ; ordre de grandeur sans source.",
+   "note": "Valeur efficace du couple de colonne dans 0-10 Hz, 50 m/s, volant à 0, embrayage débrayé, 4 096 pas après 3 s, route plate avec la rugosité de la voiture."
+  },
+  {
+   "id": "ROAD_NM_0",
+   "min": 0,
+   "max": 5,
+   "confidence": "estimate",
+   "source": "est. : le relief fin doit se sentir sans devenir un bruit : quelques centièmes de N·m au moins, quelques N·m au plus ; aucune source.",
+   "note": "Même mesure dans 0-10 Hz sur un relief de chaussée de classe B estimée (RoadProfileField, 0,4/1,2/2/4,2 mm RMS par bande de longueur d'onde, voir docs/PHYSICS.md)."
+  },
+  {
+   "id": "ROAD_SMOOTH_10",
+   "min": 0,
+   "max": 1.5,
+   "confidence": "estimate",
+   "source": "est. : la chaussée plate ne doit produire que la rugosité propre à la voiture, sans bruit de couple fort ; ordre de grandeur sans source.",
+   "note": "Valeur efficace du couple de colonne dans 10-30 Hz, 50 m/s, volant à 0, embrayage débrayé, 4 096 pas après 3 s, route plate avec la rugosité de la voiture."
+  },
+  {
+   "id": "ROAD_NM_10",
+   "min": 0.01,
+   "max": 3,
+   "confidence": "estimate",
+   "source": "est. : le relief fin doit se sentir sans devenir un bruit : quelques centièmes de N·m au moins, quelques N·m au plus ; aucune source.",
+   "note": "Même mesure dans 10-30 Hz sur un relief de chaussée de classe B estimée (RoadProfileField, 0,4/1,2/2/4,2 mm RMS par bande de longueur d'onde, voir docs/PHYSICS.md)."
+  },
+  {
+   "id": "ROAD_SMOOTH_30",
+   "min": 0,
+   "max": 1,
+   "confidence": "estimate",
+   "source": "est. : la chaussée plate ne doit produire que la rugosité propre à la voiture, sans bruit de couple fort ; ordre de grandeur sans source.",
+   "note": "Valeur efficace du couple de colonne dans 30-60 Hz, 50 m/s, volant à 0, embrayage débrayé, 4 096 pas après 3 s, route plate avec la rugosité de la voiture."
+  },
+  {
+   "id": "ROAD_NM_30",
+   "min": 0,
+   "max": 2,
+   "confidence": "estimate",
+   "source": "est. : le relief fin doit se sentir sans devenir un bruit : quelques centièmes de N·m au moins, quelques N·m au plus ; aucune source.",
+   "note": "Même mesure dans 30-60 Hz sur un relief de chaussée de classe B estimée (RoadProfileField, 0,4/1,2/2/4,2 mm RMS par bande de longueur d'onde, voir docs/PHYSICS.md)."
+  },
+  {
+   "id": "ROAD_SMOOTH_60",
+   "min": 0,
+   "max": 0.5,
+   "confidence": "estimate",
+   "source": "est. : la chaussée plate ne doit produire que la rugosité propre à la voiture, sans bruit de couple fort ; ordre de grandeur sans source.",
+   "note": "Valeur efficace du couple de colonne dans 60-120 Hz, 50 m/s, volant à 0, embrayage débrayé, 4 096 pas après 3 s, route plate avec la rugosité de la voiture."
+  },
+  {
+   "id": "ROAD_NM_60",
+   "min": 0,
+   "max": 1,
+   "confidence": "estimate",
+   "source": "est. : le relief fin doit se sentir sans devenir un bruit : quelques centièmes de N·m au moins, quelques N·m au plus ; aucune source.",
+   "note": "Même mesure dans 60-120 Hz sur un relief de chaussée de classe B estimée (RoadProfileField, 0,4/1,2/2/4,2 mm RMS par bande de longueur d'onde, voir docs/PHYSICS.md)."
+  },
+  {
+   "id": "ROAD_ZERO",
+   "min": 0,
+   "max": 0.05,
+   "confidence": "estimate",
+   "source": "est. : à volant et route parfaitement lisses le couple ne doit porter aucun bruit : sous 0,05 N·m de colonne (environ 0,01 N·m reçu), bien en dessous de ce qu'une base perçoit ; aucune source.",
+   "note": "Valeur efficace du couple de colonne (0,5-120 Hz) à 50 m/s, route plate sans rugosité synthétique, volant à 0, 4 096 pas."
+  },
+  {
+   "id": "CAMBER_KERB_NM",
+   "min": 0.05,
+   "max": 44,
+   "confidence": "estimate",
+   "source": "est. : mêmes principes que KERB_NM (plafond de la base / plus petit poids de direction) ; aucune source.",
+   "note": "Vibreur de 5 cm sur 30 m, 0,3 m de large, dont le bord extérieur passe par le centre de la roue avant gauche (sa moitié intérieure roule dessus), 20 m/s ; pic de l'écart de couple avec la plate, carrossage du manifeste."
+  },
+  {
+   "id": "CAMBER_KERB_FY",
+   "min": 100,
+   "max": 8000,
+   "confidence": "estimate",
+   "source": "est. : plus qu'une bosse de 10 mm, moins que le poids d'une roue chargée ; aucune source.",
+   "note": "Pic de l'écart d'effort latéral de la roue avant gauche avec la route plate, même passage, carrossage du manifeste."
+  },
+  {
+   "id": "CAMBER_KERB_DNM",
+   "min": -10,
+   "max": 10,
+   "confidence": "estimate",
+   "source": "est. : un carrossage de 2 à 4° change la forme de l'impact, pas son ordre de grandeur : l'écart des pics reste petit devant le plafond de la base ; aucune source.",
+   "note": "Pic de couple roue inclinée moins pic roue droite (réglage de garage camberFrontDeg et camberRearDeg à 0)."
+  },
+  {
+   "id": "CAMBER_KERB_DFY",
+   "min": -1500,
+   "max": 1500,
+   "confidence": "estimate",
+   "source": "est. : même raisonnement que CAMBER_KERB_DNM, en effort latéral ; aucune source.",
+   "note": "Pic d'effort latéral roue inclinée moins pic roue droite."
+  },
+  {
+   "id": "PARK_NM",
+   "min": 0,
+   "max": 0.05,
+   "confidence": "estimate",
+   "source": "est. : un volant à l'arrêt ne doit pas vibrer : moins de 0,05 N·m de colonne ; aucune source.",
+   "note": "Écart type du couple de colonne autour de sa tendance linéaire, 3 s après 3 s de mise en place, freins serrés, débrayé, volant à 0."
+  },
+  {
+   "id": "PARK_DRIFT",
+   "min": 0,
+   "max": 0.02,
+   "confidence": "estimate",
+   "source": "est. : une voiture freinée ne bouge pas : moins de 2 cm en 3 s ; aucune source.",
+   "note": "Déplacement de la voiture pendant les 3 s de mesure."
+  },
+  {
+   "id": "PARK2_NM",
+   "min": 0,
+   "max": 0.1,
+   "confidence": "estimate",
+   "source": "est. : à 2 km/h le couple peut varier avec le frottement des pneus mais ne doit pas vibrer : moins de 0,1 N·m ; aucune source.",
+   "note": "Même écart type à 2 km/h (rapport 1, gaz de maintien), volant à 0."
+  },
+  {
+   "id": "PARK2_DRIFT",
+   "min": 0,
+   "max": 0.05,
+   "confidence": "estimate",
+   "source": "est. : à volant droit la voiture roule droit : moins de 5 cm de dérive latérale en 3 s (1,7 m parcourus) ; aucune source.",
+   "note": "Déplacement latéral pendant les 3 s de mesure à 2 km/h."
+  },
+  {
+   "id": "CATCH_PWR",
+   "min": 1,
+   "max": 1,
+   "confidence": "estimate",
+   "source": "est. : un pilote à temps de réaction humain (0,15 s) doit pouvoir rattraper une dérive provoquée par l'accélération en virage ; aucune source.",
+   "note": "1 = rattrapée : sur les 4 s qui suivent le braquage, dérive arrière sous 3° sur la dernière demi-seconde et cap jamais à plus de 90° de la tangente. Le pilote modèle agit 0,15 s après 6° de dérive arrière avec le régulateur de cercle appliqué à l'état retardé de 0,15 s."
+  },
+  {
+   "id": "CATCH_PWR_MAX",
+   "min": 6,
+   "max": 25,
+   "confidence": "estimate",
+   "source": "est. : la dérive est provoquée jusqu'à 6° au moins ; au-delà de 25° la voiture est perdue (ordre de grandeur) ; aucune source.",
+   "note": "Plus grande dérive arrière jusqu'à la fin de l'essai ; sous 6° l'essai n'a pas provoqué de dérive (voir la note)."
+  },
+  {
+   "id": "CATCH_PWR_T",
+   "min": 0.2,
+   "max": 2.5,
+   "confidence": "estimate",
+   "source": "est. : un retour sous 2° plus court que 0,2 s est impossible avec 0,15 s de réaction ; plus long que 2,5 s, la voiture s'est perdue ; aucune source.",
+   "note": "De l'instant où la dérive arrière atteint 6° à la première entrée sous 2° qui dure 0,3 s ; borné à 4,15 s (non atteint)."
+  },
+  {
+   "id": "CATCH_PWR_OVR",
+   "min": 0,
+   "max": 8,
+   "confidence": "estimate",
+   "source": "est. : un coup de raquette de plus de 8° de dérive de sens opposé après le retour est un rattrapage raté ; aucune source.",
+   "note": "Plus grande dérive arrière de sens opposé après le retour sous 2° (la voiture part de l'autre côté)."
+  },
+  {
+   "id": "CATCH_LIFT",
+   "min": 1,
+   "max": 1,
+   "confidence": "estimate",
+   "source": "est. : un pilote à temps de réaction humain (0,15 s) doit pouvoir rattraper une dérive provoquée par le lever de pied ; aucune source.",
+   "note": "1 = rattrapée : sur les 4 s qui suivent le braquage, dérive arrière sous 3° sur la dernière demi-seconde et cap jamais à plus de 90° de la tangente. Le pilote modèle agit 0,15 s après 6° de dérive arrière avec le régulateur de cercle appliqué à l'état retardé de 0,15 s."
+  },
+  {
+   "id": "CATCH_LIFT_MAX",
+   "min": 6,
+   "max": 25,
+   "confidence": "estimate",
+   "source": "est. : la dérive est provoquée jusqu'à 6° au moins ; au-delà de 25° la voiture est perdue (ordre de grandeur) ; aucune source.",
+   "note": "Plus grande dérive arrière jusqu'à la fin de l'essai ; sous 6° l'essai n'a pas provoqué de dérive (voir la note)."
+  },
+  {
+   "id": "CATCH_LIFT_T",
+   "min": 0.2,
+   "max": 2.5,
+   "confidence": "estimate",
+   "source": "est. : un retour sous 2° plus court que 0,2 s est impossible avec 0,15 s de réaction ; plus long que 2,5 s, la voiture s'est perdue ; aucune source.",
+   "note": "De l'instant où la dérive arrière atteint 6° à la première entrée sous 2° qui dure 0,3 s ; borné à 4,15 s (non atteint)."
+  },
+  {
+   "id": "CATCH_LIFT_OVR",
+   "min": 0,
+   "max": 8,
+   "confidence": "estimate",
+   "source": "est. : un coup de raquette de plus de 8° de dérive de sens opposé après le retour est un rattrapage raté ; aucune source.",
+   "note": "Plus grande dérive arrière de sens opposé après le retour sous 2° (la voiture part de l'autre côté)."
+  },
+  {
+   "id": "KERB_NM_P",
+   "min": 0.03,
+   "max": 12,
+   "confidence": "estimate",
+   "source": "est. : plafond de la base (12 N·m de référence, après le poids de direction) : un vibreur de 7 cm doit être senti (plus de 0,03 N·m reçus) sans dépasser ce plafond ; aucune source.",
+   "note": "Couple reçu par le joueur (poids de direction × couple de colonne) au passage du vibreur de KERB_NM."
   }
  ]
 }

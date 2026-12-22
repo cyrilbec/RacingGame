@@ -75,4 +75,75 @@ public sealed class FeelReportTests
         Assert.Contains("OK → NON MESURÉ", table);
         Assert.Equal(after.AllRows.Count(row => row.Verdict is FeelReport.Out or FeelReport.Missing), after.Failing);
     }
+
+    [Fact(DisplayName = "ressenti : une borne atteinte donne NON ATTEINT, jamais OK, et compte comme échec")]
+    public void Bound_reached_is_not_ok()
+    {
+        const string vehicle = "2024_porsche_992_gt3_r";
+        FeelReport.VehicleResult built = FeelReport.Build(vehicle, new Dictionary<string, FeelMeasure>
+        {
+            ["WARM_T"] = new(240f, "borne", NotReached: true), ["WARM_T60"] = new(60f), ["SLOPE"] = new(0.4f)
+        });
+        Assert.Equal(FeelReport.NotReached, built.Rows.First(row => row.Id == "WARM_T").Verdict);
+        Assert.Equal(FeelReport.Ok, built.Rows.First(row => row.Id == "SLOPE").Verdict);
+        Assert.Equal(1, new FeelReport.Result([built]).AllRows.Count(row => row.Verdict == FeelReport.NotReached));
+        Assert.True(new FeelReport.Result([built]).Failing >= 1);
+        string json = FeelReport.ToJson(new FeelReport.Result([built]));
+        Assert.Equal(FeelReport.NotReached, FeelReport.FromJson(json).Vehicles[0].Rows.First(row => row.Id == "WARM_T").Verdict);
+    }
+
+    [Fact(DisplayName = "ressenti : le couple reçu par le joueur a pour bande la bande physique × le poids de direction")]
+    public void Player_band_scales_with_gain()
+    {
+        const string vehicle = "2024_porsche_992_gt3_r";
+        IReadOnlyDictionary<string, FeelReport.Band> bands = FeelReport.BandsFor(vehicle, .4f);
+        foreach (FeelReport.Item item in FeelReport.Catalog.Where(item => item.PlayerOf.Length > 0 && item.Id != "KERB_NM_P"))
+        {
+            Assert.Equal(bands[item.PlayerOf].Min * .4f, bands[item.Id].Min, 5);
+            Assert.Equal(bands[item.PlayerOf].Max * .4f, bands[item.Id].Max, 5);
+            Assert.Equal("estimate", bands[item.Id].Confidence);
+        }
+        Assert.Equal(12f, bands["KERB_NM_P"].Max);
+    }
+
+    [Fact(DisplayName = "ressenti : --only filtre par préfixe et un relevé ancien sans les mesures nouvelles se compare")]
+    public void Only_filter_and_compare_with_an_old_report()
+    {
+        const string vehicle = "2024_porsche_992_gt3_r";
+        string[] only = ["rear_pull", "ABS"];
+        Assert.True(FeelReport.Matches(only, "REAR_PULL_50_P"));
+        Assert.True(FeelReport.Matches(only, "ABS_HZ"));
+        Assert.False(FeelReport.Matches(only, "R98"));
+        Assert.True(FeelReport.Matches(null, "R98"));
+        FeelReport.Result oldReport = new([FeelReport.Build(vehicle, new Dictionary<string, FeelMeasure> { ["R98"] = new(80f) }, null, ["R98"])]);
+        FeelReport.Result current = new([FeelReport.Build(vehicle, new Dictionary<string, FeelMeasure> { ["R98"] = new(85f), ["REAR_PULL_50"] = new(12f), ["REAR_PULL_50_P"] = new(5f) }, .42f, ["R98", "REAR_PULL"])]);
+        Assert.Equal(new[] { "R98", "REAR_PULL_50", "REAR_PULL_50_P", "REAR_PULL_300", "REAR_PULL_300_P", "REAR_PULL_R50", "REAR_PULL_R300" }, current.Vehicles[0].Rows.Select(row => row.Id));
+        string table = FeelReport.MarkdownCompare(FeelReport.FromJson(FeelReport.ToJson(oldReport)), current);
+        Assert.Contains("| R98 |", table);
+        Assert.Contains("- → OK", table);
+    }
+
+    [Fact(DisplayName = "ressenti : la ligne ~ du coût du pas reste hors tableau, hors JSON et hors comparaison")]
+    public void Machine_lines_stay_out_of_table_json_and_compare()
+    {
+        const string vehicle = "2024_porsche_992_gt3_r";
+        FeelReport.VehicleResult built = FeelReport.Build(vehicle, new Dictionary<string, FeelMeasure> { ["R98"] = new(80f) }, null, ["R98"]) with { MachineLines = ["STEP_US : 50 µs"] };
+        FeelReport.Result result = new([built]);
+        Assert.Contains("~ STEP_US : 50 µs", FeelReport.Markdown(result));
+        Assert.DoesNotContain("STEP_US", FeelReport.ToJson(result));
+        Assert.DoesNotContain("STEP_US", FeelReport.MarkdownCompare(result, result));
+    }
+
+    [Fact(DisplayName = "ressenti : le spectre retrouve la bande d'une sinusoïde et rejette les autres")]
+    public void Spectrum_finds_the_band_of_a_sine()
+    {
+        float[] signal = new float[4096];
+        for (int i = 0; i < signal.Length; i++) signal[i] = 2f * MathF.Sin(MathF.Tau * 20f * i / 1000f);
+        float[] bands = FeelSpectrum.BandRms(signal, 1000, [0f, 10f, 30f, 60f, 120f]);
+        Assert.InRange(bands[1], 1.35f, 1.45f);
+        Assert.InRange(bands[0], 0f, .05f);
+        Assert.InRange(bands[2], 0f, .05f);
+        (float hertz, _) = FeelSpectrum.Dominant(signal, 1000, 3f, 40f);
+        Assert.InRange(hertz, 19.5f, 20.5f);
+    }
 }

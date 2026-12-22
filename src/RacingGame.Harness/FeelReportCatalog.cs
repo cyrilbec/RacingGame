@@ -12,6 +12,7 @@ public static partial class FeelReport
 
     private static IEnumerable<Item> Wave2Items()
     {
+        yield return new Item("KERB_NM_P", "vibreur 7 cm à 20 m/s : pic de couple (couple reçu par le joueur)", "N·m", PlayerOf: "KERB_NM");
         foreach (Item item in Pair("REAR_PULL_50", "rappel vers le contre-braquage 50 ms après +1° de dérive arrière", "N·m")) yield return item;
         foreach (Item item in Pair("REAR_PULL_300", "rappel vers le contre-braquage 300 ms après +1° de dérive arrière", "N·m")) yield return item;
         yield return new Item("REAR_PULL_R50", "rappel à 50 ms / couple à 1 g (F1)", "-");

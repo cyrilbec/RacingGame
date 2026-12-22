@@ -58,10 +58,11 @@ public sealed partial class FfbPhysicsScenarios
             map["BUMP_DFZ"] = new FeelMeasure(load);
             map["BUMP_DAMP"] = new FeelMeasure(damping, bounded ? "borné à la fenêtre de 4 s" : "");
         });
-        Run(["KERB_NM", "KERB_DFZ", "KERB_DAMP"], () =>
+        Run(["KERB_NM", "KERB_NM_P", "KERB_DFZ", "KERB_DAMP"], () =>
         {
             (float peak, float load, float damping, bool bounded) = ReliefFeel("feel_vibreur", [(-.25f, 0f), (0f, 0f), (.045f, .07f), (.4f, .07f), (.85f, 0f)]);
             map["KERB_NM"] = new FeelMeasure(peak);
+            map["KERB_NM_P"] = new FeelMeasure(peak * FeelReport.PlayerGain(vehicle));
             map["KERB_DFZ"] = new FeelMeasure(load);
             map["KERB_DAMP"] = new FeelMeasure(damping, bounded ? "borné à la fenêtre de 4 s" : "");
         });
