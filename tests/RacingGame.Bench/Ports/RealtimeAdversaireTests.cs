@@ -72,4 +72,13 @@ public sealed class RealtimeAdversaireTests
     [InlineData(2000)]
     public void AdversairesPipeline_CoutParLot(int hz) => Banc.Run(() => PipelineBench.Run(
         HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, hz));
+
+    [Theory(DisplayName = "adversaires : 31 IA avec perception et course contre sans (course de 3 tours après le départ, µs par lot, p99, part d'un cœur, 0 octet)")]
+    [InlineData(1000)]
+    [InlineData(2000)]
+    public void AdversairesVue_CoutParLot(int hz) => Banc.Run(() => VueGrilleBench.Run(
+        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest("porsche_992_gt3_cup")), TestVehicles.Specs("porsche_992_gt3_cup"), SebringFixture.Stage.Value, hz));
+
+    [Fact(DisplayName = "vue de course : construction et planificateurs de 31 IA sur 100 000 cycles (0 octet)")]
+    public void RaceViewBench_Cycle() => Banc.Run(() => RaceViewBench.Run(SebringFixture.Stage.Value));
 }
