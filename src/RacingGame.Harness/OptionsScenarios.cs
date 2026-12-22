@@ -41,6 +41,10 @@ public static partial class OptionsScenarios
         "view.mirror.left.yaw", "view.mirror.left.pitch", "view.mirror.right.yaw", "view.mirror.right.pitch",
         "view.mirror.center.yaw", "view.mirror.center.pitch", "view.mirror.left.custom", "view.mirror.right.custom",
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
+        // Ressenti de la vue (OptionCatalog.BuildViewFeel) : volant virtuel, extrapolation, regard, horizon, écran, suivi de tête.
+        "view.liveWheel", "view.extrapolation", "view.lookAhead", "view.horizon",
+        "view.screen.count", "view.screen.diagonal", "view.screen.aspect", "view.screen.distance", "view.screen.fov", "view.screen.sideAngle", "view.computeFov",
+        "view.head.enabled", "view.head.port", "view.head.allInterfaces", "view.head.invertYaw", "view.head.invertPitch", "view.head.invertRoll", "view.head.recenter",
         "render.quality", "render.display",
         .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
         // Le niveau du décor ouvre la liste des réglages fins (OptionCatalog.BuildRender).
