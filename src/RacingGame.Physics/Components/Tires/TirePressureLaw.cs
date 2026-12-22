@@ -16,6 +16,17 @@ internal static class TirePressureLaw
     /// <summary><c>nominal (1 + p_cf3 dp)</c>.</summary>
     internal static double CarcassStiffness(double nominal, double dp, double pcf3) => nominal * Math.Max(FlatFloor, 1d + pcf3 * dp);
 
-    /// <summary><c>max(0, 1 + p_p3 dp + p_p4 dp²)</c>.</summary>
-    internal static double GripFactor(double dp, double pp3, double pp4) => Math.Max(0d, 1d + pp3 * dp + pp4 * dp * dp);
+    /// <summary>
+    /// Plancher du facteur d'adhérence : <b>estimation</b>, pas une mesure. La loi quadratique <c>1 + p_p3 dp + p_p4 dp²</c> de MF-Tyre 6.1 n'est
+    /// identifiée que pour des pressions proches du nominal (de l'ordre de ±30 %) ; avec les termes des GT3 (0,06 et -1,0) elle s'annule en
+    /// latéral à <c>dp = -0,94</c> et vaut exactement 0 (puis négatif) à pression relative 0, hors de son domaine. Un pneu à plat n'a pas
+    /// une adhérence nulle : la carcasse s'écrase, le flanc et le talon de gomme se posent sur la route, l'empreinte s'élargit et frotte
+    /// encore, très au-dessous du pneu gonflé. On retient 0,15, valeur de la loi longitudinale des GT3 à <c>dp = -1</c> (1 - 0,05 - 0,8), qui
+    /// est donc la seule valeur hors domaine déjà admise par les fiches ; le même plancher s'applique aux deux axes. Sans effet tant que la loi
+    /// vaut plus de 0,15 (résultats inchangés au bit près pour toute pression ordinaire).
+    /// </summary>
+    internal const double FlatGripFloor = .15d;
+
+    /// <summary><c>max(<see cref="FlatGripFloor"/>, 1 + p_p3 dp + p_p4 dp²)</c> ; la loi n'est valable que près du nominal, le plancher est une estimation.</summary>
+    internal static double GripFactor(double dp, double pp3, double pp4) => Math.Max(FlatGripFloor, 1d + pp3 * dp + pp4 * dp * dp);
 }

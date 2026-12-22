@@ -72,7 +72,9 @@ public sealed partial class VehicleSimulator
             TireModelSettings settings = _specs.GetTireModel(wheel < 2);
             if (settings.Thermal is not { } thermal) continue;
             Span<float> acc = TireAccumulator.Of(model.TireAccumulated, wheel);
-            _tireSpatial.IntegrateLayers(wheel, _tireAirC, _tireRoadC, in settings, in thermal, model.TireMassTemperatureC, model.TireRimTemperatureC, acc);
+            Span<float> laneJoules = model.HasLaneSlipHeating ? model.TireLaneSlipJoules.AsSpan(3 * wheel, 3) : default;
+            _tireSpatial.IntegrateLayers(wheel, _tireAirC, _tireRoadC, in settings, in thermal, model.TireMassTemperatureC, model.TireRimTemperatureC, acc, laneJoules);
+            laneJoules.Clear();
             _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), _tireAirC - 5f, 180f);
             TireAccumulator.DrainFlatSpot(acc, _tireFlatSpot, wheel, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(wheel < 2), in settings,
                 2f * _specs.ContactPatchHalfLengthMeters * settings.WidthMeters);

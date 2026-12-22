@@ -34,9 +34,17 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     /// <summary>Crée les états du modèle physique à la composition (une fois par révision).</summary>
     private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
-        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+        // Empreinte en largeur : seule la brosse pleine résolution du joueur porte des bandes ; un adversaire (BrushElements réduit) garde une ligne.
+        bool bands = _brushElements >= Contracts.PhysicsModelRevision.ElementCount;
+        int ribs = bands ? Math.Max(model.Front.ContactPatch?.Ribs ?? 1, model.Rear.ContactPatch?.Ribs ?? 1) : 1;
+        bool laneHeating = ribs > 1;
+        if (_modelState.Revision != model.Revision || _modelState.BrushRibs != ribs || _modelState.HasLaneSlipHeating != laneHeating)
+        {
+            _modelState = new PhysicsModelState(model.Revision, ribs, laneHeating);
+            _modelState.Reset();
+        }
         _discreteBrush = new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters,
-            _modelState.BrushSlidingMask, _brushElements);
+            _modelState.BrushSlidingMask, _brushElements, ribs, bands);
     }
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>

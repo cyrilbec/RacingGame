@@ -91,7 +91,8 @@ internal static class PhysicsModelParser
         foreach (string removed in RemovedAxleKeys)
             if (Find(axle, removed, out _))
                 throw new InvalidDataException($"{path}.{removed} est retirée : la source unique est physics.suspension.{name}.unsprungWheel.");
-        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key), PhysicsModelBeltParser.Key];
+        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key),
+            PhysicsModelContactPatchParser.PatchKey, PhysicsModelContactPatchParser.FrictionKey, PhysicsModelBeltParser.Key];
         RejectKeys(axle, path, known);
         foreach (Parameter parameter in AxleParameters)
             if (parameter.Required && (!Find(axle, parameter.Key, out JsonElement present) || present.ValueKind == JsonValueKind.Null))
@@ -149,7 +150,9 @@ internal static class PhysicsModelParser
             PressureGripLongitudinalQuadratic = values.GetValueOrDefault("pressureGripLongitudinalQuadratic"),
             PressureGripLateralLinear = values.GetValueOrDefault("pressureGripLateralLinear"),
             PressureGripLateralQuadratic = values.GetValueOrDefault("pressureGripLateralQuadratic"),
-            Belt = PhysicsModelBeltParser.Parse(axle, path)
+            Belt = PhysicsModelBeltParser.Parse(axle, path),
+            ContactPatch = PhysicsModelContactPatchParser.ParsePatch(axle, path),
+            LocalFriction = PhysicsModelContactPatchParser.ParseFriction(axle, path)
         };
     }
 

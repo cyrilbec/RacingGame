@@ -143,6 +143,33 @@ public static class SnapshotScenarios
         "DiscreteBrushModel._oldX",
         "DiscreteBrushModel._oldY",
         "DiscreteBrushModel._sliding",
+        // Empreinte en largeur (DiscreteBrushModel.Bands.cs) : tampons par bande et par élément actif, intégralement réécrits (rangs 0 à count - 1)
+        // avant toute lecture à chaque StepBands ; l'état réel (déflexions, masques par bande) est dans PhysicsModelState, sauvé. Idem la température
+        // de contact des trois bandes thermiques, relue de l'état thermique (sauvé) avant chaque pas.
+        "VehicleSimulator._laneContactTemperatures",
+        "DiscreteBrushModel._bandY",
+        "DiscreteBrushModel._bandHalf",
+        "DiscreteBrushModel._bandShare",
+        "DiscreteBrushModel._bandSens",
+        "DiscreteBrushModel._bandPower",
+        "DiscreteBrushModel._aKx",
+        "DiscreteBrushModel._aKy",
+        "DiscreteBrushModel._aKxm",
+        "DiscreteBrushModel._aKym",
+        "DiscreteBrushModel._aTau",
+        "DiscreteBrushModel._aCx",
+        "DiscreteBrushModel._aCy",
+        "DiscreteBrushModel._aLimit",
+        "DiscreteBrushModel._aRatio",
+        "DiscreteBrushModel._aInvRatio",
+        "DiscreteBrushModel._aLoad",
+        "DiscreteBrushModel._aMx",
+        "DiscreteBrushModel._aMy",
+        "DiscreteBrushModel._aPvx",
+        "DiscreteBrushModel._aPvy",
+        "DiscreteBrushModel._aBand",
+        "DiscreteBrushModel._aIndex",
+        "DiscreteBrushModel._aSliding",
     ];
 
     private static void Require(bool condition, string message)

@@ -317,7 +317,7 @@ public static class BrosseDiscretiseeScenarios
         }
         Require(Close(TirePressureLaw.GripFactor(0d, .3, -.5), 1d, 1e-9, 0d) && Close(TirePressureLaw.GripFactor(.1, -.5, 0d), .95, 1e-9, 0d) &&
             Close(TirePressureLaw.GripFactor(.2, .3, -.5), 1.04, 1e-9, 0d), "GripFactor : 1 + p3 dp + p4 dp² hors valeurs attendues");
-        Require(TirePressureLaw.GripFactor(1d, -2d, 0d) == 0d, "GripFactor doit être borné à 0");
+        Require(TirePressureLaw.GripFactor(1d, -2d, 0d) == TirePressureLaw.FlatGripFloor, "GripFactor doit être borné au plancher d'estimation FlatGripFloor");
     }
 
     /// <summary>Deux Porsche 992 GT3 R en brosse discrétisée à 1,45 et 1,95 bar : le couple de colonne moyen varie de -25 % à -3 %.</summary>

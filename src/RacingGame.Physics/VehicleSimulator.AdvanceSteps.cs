@@ -255,7 +255,7 @@ public sealed partial class VehicleSimulator
         forces = ComputeTireForces(wheel, patch, normalLoad, forward, left,
             Vector3.Dot(pointVelocity, forward), Vector3.Dot(pointVelocity, left), radius,
             geometry.TreadTwistDelta * Vector3.Dot(geometry.PivotAxis, contact.Normal), dt,
-            GetInwardCamber(wheel, axis, contact.Normal));
+            GetInwardCamber(wheel, axis, contact.Normal), Vector3.Dot(_angularVelocity, contact.Normal));
         _rollingMoment[wheel] = forces.RollingCoefficient * normalLoad * contact.TreadWeight * radius;
         forces = forces with
         {

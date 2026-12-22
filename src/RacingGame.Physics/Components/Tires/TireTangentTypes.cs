@@ -3,9 +3,10 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Physics.Components.Tires;
 
-/// <summary>Résultat de l'étape 4 d'une roue en mode nouveau : efforts de contact, moment d'auto-alignement et raideurs de carcasse publiées. <c>RollingCoefficient</c> : Crr pondéré des surfaces revêtues (sans unité), appliqué par le solveur en moment sur la roue.</summary>
+/// <summary>Résultat de l'étape 4 d'une roue en mode nouveau : efforts de contact, moment d'auto-alignement et raideurs de carcasse publiées. <c>RollingCoefficient</c> : Crr pondéré des surfaces revêtues (sans unité), appliqué par le solveur en moment sur la roue. <c>LaneShare0..2</c> : part de la puissance de glissement de chaque bande thermique (0 à 1, somme 1, ou 0 si l'empreinte n'est pas en bandes ou si rien ne glisse).</summary>
 internal readonly record struct TangentResult(float ForceX, float ForceY, float AligningMoment, float TwistMoment, float PneumaticTrail,
-    float Saturation, float LimitX, float LimitY, float LongitudinalCarcass, float LateralCarcass, float RollingCoefficient = 0f);
+    float Saturation, float LimitX, float LimitY, float LongitudinalCarcass, float LateralCarcass, float RollingCoefficient = 0f,
+    float LaneShare0 = 0f, float LaneShare1 = 0f, float LaneShare2 = 0f);
 
 /// <summary>Une surface du contact, déjà évaluée par le solveur : poids, profil, échelle de grip (charge, aquaplanage) et chaussée.</summary>
 internal struct TireSurfaceContact
@@ -19,7 +20,8 @@ internal struct TireSurfaceContact
 /// <summary>Entrées d'une roue pour <see cref="DiscreteBrushModel.Step"/> : surfaces évaluées et grandeurs du début du pas.</summary>
 internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> surfaces, float normalLoad, float longitudinalSpeed,
     float lateralSpeed, float treadSpeed, float slipVelocity, float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt,
-    float wheelRadius, float tireRateNPerMeter, bool hasSteering, float pressureRatio = 0f)
+    float wheelRadius, float tireRateNPerMeter, bool hasSteering, float pressureRatio = 0f, float widthMeters = 0f, float patchYawRate = 0f,
+    ReadOnlySpan<float> laneTemperaturesC = default, TireModelSettings tire = default)
 {
     public readonly ReadOnlySpan<TireSurfaceContact> Surfaces = surfaces;
     public readonly float NormalLoad = normalLoad, LongitudinalSpeed = longitudinalSpeed, LateralSpeed = lateralSpeed, TreadSpeed = treadSpeed,
@@ -28,4 +30,12 @@ internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> s
     public readonly bool HasSteering = hasSteering;
     /// <summary>Pression relative <c>dp = (p - p0) / p0</c>.</summary>
     public readonly float PressureRatio = pressureRatio;
+    /// <summary>Largeur du pneu (m) : étendue des bandes ; 0 = 0,30 m.</summary>
+    public readonly float WidthMeters = widthMeters;
+    /// <summary>Vitesse de rotation de l'empreinte autour de sa normale (rad/s, lacet de la caisse projeté sur la normale du sol, + vers la gauche).</summary>
+    public readonly float PatchYawRate = patchYawRate;
+    /// <summary>Température de surface de contact de chaque bande thermique (°C), trois valeurs du côté +Y au côté -Y ; vide = inconnue.</summary>
+    public readonly ReadOnlySpan<float> LaneTemperaturesC = laneTemperaturesC;
+    /// <summary>Réglages du pneu de l'essieu (fenêtre de température, pertes à froid et à chaud) pour l'adhérence locale.</summary>
+    public readonly TireModelSettings Tire = tire;
 }

@@ -3863,7 +3863,34 @@
             "longitudinal": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Longitudinal transmissibility.", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } },
             "lateral": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Lateral transmissibility.", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } },
             "yaw": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Yaw transmissibility (aligning moment toward the steering pivots).", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } }
-          } }
+          } },
+        "contactPatch": {
+          "type": "object",
+          "description": "Contact patch across the tire width (optional; absent or ribs 1 without localFriction = the single-line brush, bit for bit). The brush line becomes ribs side-by-side bands; their load and half-length follow the camber relative to the ground and the pressure profile, and each band gets its own spin slip (patch yaw rate and camber spin). The brush runs for the player only: opponents keep one line. The empirical camber thrust, camber moment and mu loss are not counted twice: see docs/tire-model.md. Values are estimates.",
+          "properties": {
+            "ribs": { "type": "integer", "minimum": 1, "maximum": 7, "description": "Number of bands, odd (1, 3, 5 or 7); the central band lies on the wheel mid-plane. Default 1." },
+            "pressureCrownPerDp": { "type": "number", "minimum": -3, "maximum": 3, "description": "Pressure profile gain k: band load x (1 + k dp (1 - 3 eta^2) / 2), eta in [-1, 1] across the width (crown loaded when over-inflated, shoulders when under-inflated). Default 0.5 (estimate)." },
+            "bandLoadSensitivity": { "type": "number", "minimum": 0, "maximum": 0.5, "description": "Per-band load sensitivity exponent n: band grip x (ribs x share)^-n. Makes the camber grip loss emerge from the uneven load; the empirical camberCurvaturePerRad2 is reduced by n (1 - n) / 2 Var(y) / compression^2. Default 0.15 (estimate)." },
+            "camberThrustEmergentShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of camberThrustPerRad that the bands already produce through the camber spin (the empirical term is multiplied by 1 - share). Default 0." },
+            "camberMomentEmergentShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of the empirical camber aligning moment already produced by the bands (multiplied by 1 - share). Default 0." },
+            "spinSlipScale": { "type": "number", "minimum": 0, "maximum": 2, "description": "Scale of the spin slip due to the patch yaw rate. 1 = full physics, 0 = none. Default 1." },
+            "camberSpinScale": { "type": "number", "minimum": 0, "maximum": 2, "description": "Scale of the own rotation of the leaning tire (spin = Omega sin gamma). 1 = pure brush (camber thrust about 10 times camberThrustPerRad on the GT3s); about 0.1 keeps the empirical level. Default 1 (estimate)." }
+          },
+          "additionalProperties": false
+        },
+        "localFriction": {
+          "type": "object",
+          "description": "Local friction (optional): mu of each brush element depends on its local sliding speed and on its contact temperature (band surface temperature + flash heating accumulated along the patch). Replaces the common sliding drop g(v) and the global temperature grip factor (never counted twice). Master curve shifted by temperature (WLF): the optimal temperature rises with the sliding speed. Player only. Estimates.",
+          "properties": {
+            "wlfC1": { "type": "number", "minimum": 1, "maximum": 30, "description": "WLF constant C1 (published universal value 8.86, referenced to Tg + 50 K)." },
+            "wlfC2Kelvin": { "type": "number", "minimum": 20, "maximum": 300, "description": "WLF constant C2 (K, published universal value 101.6)." },
+            "referenceSlipSpeedMps": { "type": "number", "minimum": 0.05, "maximum": 10, "description": "Local sliding speed below which the tire temperature window is unchanged (m/s). Above it the optimal temperature rises by C2 L / (C1 - L), L = log10(v / v0). Default 2 (estimate)." },
+            "maxShiftKelvin": { "type": "number", "minimum": 0, "maximum": 60, "description": "Largest shift of the temperature window (K), numerical bound. Default 25 (estimate)." },
+            "flashScale": { "type": "number", "minimum": 0, "maximum": 2, "description": "Scale of the flash heating (1 = semi-infinite diffusion with the rubber effusivity of the emission model; 0 = none). Default 1." },
+            "maxFlashKelvin": { "type": "number", "minimum": 0, "maximum": 300, "description": "Cap of the flash heating (K), numerical guard. Default 120." }
+          },
+          "additionalProperties": false
+        }
       },
       "required": ["brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
       "additionalProperties": false
