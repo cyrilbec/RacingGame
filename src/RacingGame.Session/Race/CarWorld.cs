@@ -89,6 +89,7 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
         _opponentStepSources[_opponentCount] = solver as IVehicleStepSource;
         _opponentSources[_opponentCount] = driver;
         if (_trackWater is not null) driver.BindTrackState(_trackWater);
+        if (_raceView is not null) driver.BindRaceView(_raceView, _firstViewId + _opponentCount);
         _opponentSpawns[_opponentCount] = spawn;
         ScheduleIfNewMode(solver, _opponentCount);
         _opponentCount++;
@@ -109,6 +110,28 @@ public sealed partial class CarWorld(SimulationRate rate, ITrackQuery? assistTra
         _trackRubber = rubber;
         for (int i = 0; i < _opponentCount; i++) _opponentSources[i].BindTrackState(water);
         RefreshClusterGeometry();
+    }
+
+    private RaceView? _raceView;
+    private int _firstViewId = 1;
+
+    /// <summary>True when a driver reads the view of the race (<see cref="IDriverCommandSource.UsesRaceView"/>): the server then builds it.</summary>
+    public bool WantsRaceView
+    {
+        get
+        {
+            for (int i = 0; i < _opponentCount; i++)
+                if (_opponentSources[i].UsesRaceView) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Hands the view of the race to the drivers, the car <c>i</c> being the participant <paramref name="firstParticipantId"/> + <c>i</c>; a driver added later receives it at its addition.</summary>
+    public void UseRaceView(RaceView? view, int firstParticipantId = 1)
+    {
+        _raceView = view;
+        _firstViewId = firstParticipantId;
+        for (int i = 0; i < _opponentCount; i++) _opponentSources[i].BindRaceView(view, firstParticipantId + i);
     }
 
     /// <summary>Wake of each car, owned by the session (index 0 is the player): set once, when the first car is added.</summary>
