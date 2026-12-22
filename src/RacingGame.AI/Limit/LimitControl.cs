@@ -160,7 +160,8 @@ public sealed partial class LimitControl
     {
         _shift = shiftLeftMeters;
         // A cap is a limit, not a target: the car aims a little under it so that it is under it when it arrives, not just reaching it.
-        _cap = speedCapMps - CapMarginMps;
+        // Never under zero: a car stopped behind another one aims at a standstill, not at a negative speed.
+        _cap = MathF.Max(0f, speedCapMps - CapMarginMps);
     }
 
     /// <summary>Tells the driver how the tyres start: the grip it reads is lowered over the first <see cref="ColdTireMeters"/> when one axle starts under its window

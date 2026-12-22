@@ -141,6 +141,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         Limit?.Reset();
         _wetClock = WetGripField.RefreshSeconds;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
+        if (Tactics is not null) ClearPlan();
         if (_style is not null) StartStyle();
     }
 
@@ -237,7 +238,13 @@ public sealed partial class AiDriver : IDriverCommandSource
             if (_index == 0 && corridor.IsLoop) LoopsCompleted++;
         }
         if (_style is not null && LoopsCompleted != loopsBefore) ApplyLapFactor();
-        if (Limit is not null) return LimitCommand(dt, in body, in observation, speed);
+        _planActive = _view is not null && Tactics is not null;
+        if (_planActive) PlanStep(dt, point, speed);
+        if (Limit is not null)
+        {
+            if (_planActive) Limit.Impose(_shift, SpeedCapMps);
+            return LimitCommand(dt, in body, in observation, speed);
+        }
 
         Vector3 forward = Vector3.Transform(Vector3.UnitX, body.Orientation);
         Vector2 heading = Vector2.Normalize(new(forward.X, forward.Y));
@@ -253,6 +260,8 @@ public sealed partial class AiDriver : IDriverCommandSource
         Vector2 onLine = Vector2.Lerp(line[corridor.Index(node)], line[corridor.Index(node + 1)], fraction);
         float lateralError = Vector2.Dot(onLine - point, left);
         OffLineMeters = -lateralError;
+        // The line of the plan is the line shifted to the left: the error to correct is against it, the distance reported stays against the line.
+        if (_planActive) lateralError += _shift;
 
         // Line tracking with a short preview: curvature feed-forward, heading and lateral-offset feedback, and yaw
         // damping. A far pure-pursuit target reacts too slowly for a car rotating on the brakes.
@@ -284,6 +293,11 @@ public sealed partial class AiDriver : IDriverCommandSource
                 targetSpeed *= 1f + DriverStyle.MistakeOvershoot;
                 nextSpeed *= 1f + DriverStyle.MistakeOvershoot;
             }
+        }
+        if (_planActive)
+        {
+            targetSpeed = MathF.Min(targetSpeed, SpeedCapMps);
+            nextSpeed = MathF.Min(nextSpeed, SpeedCapMps);
         }
         if (UpdateRecovery(dt, observation.ForwardSpeedMps, speed, targetSpeed, headingError, observation.EngineRpm, out DriverInputs recovery))
         {
