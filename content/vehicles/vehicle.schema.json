@@ -598,7 +598,7 @@
             },
             "assist": {
               "type": "object",
-              "description": "Power-assist curve seen from the torsion bar: T_column = T_bar + A(T_bar), A odd and piecewise linear; the wheel feels T_bar. Absent = unassisted (T_bar = T_column). No shipped vehicle sets it: no measured assistance curve is available.",
+              "description": "Power-assist curve seen from the torsion bar: T_column = T_bar + A(T_bar), A odd and piecewise linear; the wheel feels T_bar. Absent = unassisted (T_bar = T_column). Saturating linear assist (hydraulic or electric): highSlope 0, assist share s = lowSlope / (1 + lowSlope) of the rack effort, maximum assist lowSlope x kneeNm (N.m at the steering wheel). Depends on no state indicator, only on the effort itself. Set on the 992 GT3 R and the AMG GT3 (estimates).",
               "properties": {
                 "kneeNm": { "type": "number", "description": "Torsion-bar torque of the slope change (N.m, 0 to 100).", "minimum": 0, "maximum": 100 },
                 "lowSlope": { "type": "number", "description": "Assist per unit of bar torque up to the knee (dimensionless, 0 to 20).", "minimum": 0, "maximum": 20 },

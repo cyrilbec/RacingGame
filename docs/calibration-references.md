@@ -81,7 +81,7 @@ Valeur finale : 0,28 mm (défaut de `TrackWaterSettings`, [0,15 ; 2] mm autoris�
 
 - L10 (angle de volant à 2·α_pic, [10-60] °, `estimate`) : 134 / 147 / 156 ° (GT3 R / AMG / Cup), hors bande, contestée : aucune source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; rapport 14,2:1 au centre à 11,2:1 de la GT3 routière 992, hors voiture de course), bande inchangée.
 - L9 (couple à a_y max / couple maximal, `estimate`) : GT3 R 0,932 contre [0,40-0,90]. AMG et Cup dans la bande.
-- F1 (couple de colonne à 1 g, `estimate`) : GT3 R 37,8 et AMG 39,6 N·m contre [5-25] ; Cup dans la bande. Aucune assistance de direction dans le manifeste ni le solveur.
+- F1 (couple de colonne à 1 g, `estimate`) : GT3 R 37,8 et AMG 39,6 N·m contre [5-25] avant la campagne « ressenti » ; Cup 19,9 N·m, dans la bande. Depuis, chasse mécanique au sol ramenée à 29 mm, assistance linéaire à saturation (GT3 R, AMG) et frottement de crémaillère 0,07 N·m : estimation 15 à 18 N·m (GT3 R), 18 à 20 N·m (AMG), 13,5 à 15 N·m (Cup), **non remesurée** (voir [force-feedback.md](force-feedback.md#chasse-mécanique-assistance-et-poids)). L9 et R98 de même : à remesurer.
 - Tour lancé du pilote à 46-55 % du QSS : écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
 - Pression MF-Tyre 6.1 (plan 123) : `p_fz1` 0,7, `p_cfx3` = `p_cfy3` 0,5, termes de μ à 0, sur les quatre voitures : `estimation`, sans source chiffrée ; à recaler au banc de pression.
 - T10 (vitesse mini Variante Bassa) : non mesurable avec le profil actuel (pas de minimum de vitesse à Bassa).
