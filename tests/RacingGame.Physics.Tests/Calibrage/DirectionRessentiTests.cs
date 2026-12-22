@@ -28,11 +28,13 @@ public sealed class DirectionRessentiTests
         Assert.True(plain == 30 && none == 0, "sans assistance, T_barre = T_colonne");
     }
 
-    [Theory(DisplayName = "direction : chasse mécanique au sol de 28 à 30 mm, assistance et poids livrés")]
-    [InlineData("2024_porsche_992_gt3_r", true)]
-    [InlineData("mercedes_amg_gt3", true)]
-    [InlineData("porsche_992_gt3_cup", false)]
-    public void ShippedFrontGeometryAndAssist(string id, bool assisted)
+    // GT3 R : chasse de 40 mm (avant 29 mm, voir docs/force-feedback.md, « Rappel de l'arrière ») : à poids égal le rappel de l'arrière gagne
+    // 24 % de plus qu'à 29 mm ; AMG et Cup restent à 28 à 30 mm.
+    [Theory(DisplayName = "direction : chasse mécanique au sol, assistance et poids livrés")]
+    [InlineData("2024_porsche_992_gt3_r", true, 39f, 41f)]
+    [InlineData("mercedes_amg_gt3", true, 28f, 30f)]
+    [InlineData("porsche_992_gt3_cup", false, 28f, 30f)]
+    public void ShippedFrontGeometryAndAssist(string id, bool assisted, float minTrailMm, float maxTrailMm)
     {
         JsonNode root = JsonNode.Parse(File.ReadAllText(TestPaths.VehicleManifest(id)))!;
         JsonNode kinematics = root["physics"]!["suspension"]!["front"]!["kinematics"]!;
@@ -41,7 +43,7 @@ public sealed class DirectionRessentiTests
         float[] wheel = kinematics["wheelCenter"]!.AsArray().Select(v => (float)v!).ToArray();
         float groundX = lower[0] + (0f - lower[2]) / (upper[2] - lower[2]) * (upper[0] - lower[0]);
         float trailMm = (groundX - wheel[0]) * 1000f;
-        Assert.InRange(trailMm, 28f, 30f);
+        Assert.InRange(trailMm, minTrailMm, maxTrailMm);
 
         VehicleSpecs specs = VehicleConfigLoader.LoadPackage(TestPaths.VehicleManifest(id)).Physics.ToVehicleSpecs();
         SteeringAssistSpecs? assist = specs.Steering!.Value.Assist;
