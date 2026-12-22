@@ -71,6 +71,7 @@
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
+      "mountToeLateralRadPerN": 1.05e-6, "mountToeLongitudinalRadPerN": 5e-7, "mountCamberLateralRadPerN": 5.5e-7, "mountSetbackLongitudinalMPerN": 2.5e-7,
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
       "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
       "belt": { "massShare": 0.12, "inertiaShare": 0.35,
@@ -89,6 +90,7 @@
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
+      "mountToeLateralRadPerN": -1.2e-6, "mountCamberLateralRadPerN": 5.5e-7, "mountSetbackLongitudinalMPerN": 2.5e-7,
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
       "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
       "belt": { "massShare": 0.12, "inertiaShare": 0.35,
@@ -99,6 +101,7 @@
     "suspension": { "producer": "tables" }
   },
   "physics": {
+    "chassis": { "torsion": { "stiffnessNmPerDegree": 32000, "dampingNmsPerDegree": 14, "frontInertiaShare": 0.45 } },
     "drivetrain": "rwd",
     "massComponents": [
       {
@@ -1564,6 +1567,7 @@
         "dampingNsPerMeter": 14881.3,
         "antiRollRateNPerMeter": 35000.0,
         "hydraulicDampers": { "slowCompressionNsPerMeter": 15630, "fastCompressionNsPerMeter": 6250, "reboundNsPerMeter": 21880, "reboundFastNsPerMeter": 9850, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 12000, "bumpStopExponent": 3 },
+        "damperFriction": { "forceN": 90, "preSlidingMeters": 0.0003 },
         "unsprungWheel": {
           "massKg": 45.0,
           "tireRateNPerMeter": 246000.0,
@@ -1649,6 +1653,7 @@
         "dampingNsPerMeter": 14592.6,
         "antiRollRateNPerMeter": 12500.0,
         "hydraulicDampers": { "slowCompressionNsPerMeter": 15320, "fastCompressionNsPerMeter": 6130, "reboundNsPerMeter": 21450, "reboundFastNsPerMeter": 9650, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 9500, "bumpStopExponent": 3 },
+        "damperFriction": { "forceN": 80, "preSlidingMeters": 0.0003 },
         "unsprungWheel": {
           "massKg": 56.0,
           "tireRateNPerMeter": 255000.0,

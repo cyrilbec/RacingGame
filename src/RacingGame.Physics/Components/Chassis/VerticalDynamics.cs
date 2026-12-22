@@ -1,3 +1,5 @@
+using RacingGame.Physics.Contracts;
+
 namespace RacingGame.Physics.Components.Chassis;
 
 /// <summary>
@@ -46,6 +48,37 @@ internal static class VerticalDynamics
     /// </summary>
     public static double ImplicitSpeedChange(double mass, double force, double speed, double damping, double stiffness, double dt) =>
         dt * (force - dt * stiffness * speed) / (mass + dt * damping + dt * dt * stiffness);
+
+    /// <summary>
+    /// Même pas pour un amortisseur à quatre pentes (loi continue, croissante, linéaire par morceaux), résolu exactement : la vitesse de
+    /// fin de pas <c>u</c> vérifie <c>A (u − q̇) + dt F(u) = dt (g − dt k q̇)</c> avec <c>A = m + dt c + dt² k</c>, <c>c</c> l'amortissement
+    /// hors amortisseur (pneu, troisième ressort) et <c>g</c> l'effort SANS amortisseur. Le segment de la loi qui contient <c>u</c> est
+    /// cherché depuis celui du début du pas, vers la solution (au plus quatre essais, sans itération). <paramref name="ratio"/> est le
+    /// rapport de levier : la vitesse de l'amortisseur est <c>ratio·q̇</c> et l'effort ramené à la course <c>ratio·F(ratio·q̇)</c>.
+    /// <paramref name="damperForce"/> est l'effort d'amortisseur de fin de pas ramené à la course : celui que la roue reçoit réellement
+    /// et que la caisse doit recevoir en retour (impulsions égales et opposées). Retourne <c>Δq̇</c>.
+    /// </summary>
+    public static double ImplicitKneeSpeedChange(in HydraulicDamperSpecs damper, double ratio, double mass, double forceWithoutDamper,
+        double speed, double damping, double stiffness, double dt, out double damperForce)
+    {
+        double a = mass + dt * damping + dt * dt * stiffness;
+        double numerator = dt * (forceWithoutDamper - dt * stiffness * speed) + a * speed;
+        double damperSpeed = ratio * speed;
+        int index = damperSpeed < -damper.KneeSpeedMetersPerSecond ? 0 : damperSpeed < 0d ? 1 : damperSpeed < damper.KneeSpeedMetersPerSecond ? 2 : 3;
+        double u = speed, slope = 0d, offset = 0d;
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            damper.KneeSegment(index, out float lower, out float upper, out float s, out float o);
+            slope = s; offset = o;
+            u = (numerator - dt * ratio * offset) / (a + dt * ratio * ratio * slope);
+            double end = ratio * u;
+            if (end < lower && index > 0) index--;
+            else if (end > upper && index < 3) index++;
+            else break;
+        }
+        damperForce = ratio * (offset + slope * ratio * u);
+        return u - speed;
+    }
 
     /// <summary>
     /// Pas d'un train lié : deux coordonnées de même masse <paramref name="mass"/>, amortissement diagonal <paramref name="damping"/>

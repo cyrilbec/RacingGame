@@ -195,6 +195,21 @@ public readonly record struct HydraulicDamperSpecs(
 
     internal bool HasKnee => KneeSpeedMetersPerSecond > 0f && ReboundFastNsPerMeter > 0f;
 
+    /// <summary>Straight segment <paramref name="index"/> (0 to 3, by increasing speed) of the four-slope law: on
+    /// <c>[lower, upper]</c> (m/s) the force is <c>offset + slope·speed</c> (N). The law is continuous and increasing, so the
+    /// segments join; the implicit step solves the segment that holds the end-of-step speed.</summary>
+    internal void KneeSegment(int index, out float lower, out float upper, out float slope, out float offset)
+    {
+        float knee = KneeSpeedMetersPerSecond;
+        switch (index)
+        {
+            case 0: lower = float.NegativeInfinity; upper = -knee; slope = ReboundFastNsPerMeter; offset = -(ReboundNsPerMeter - ReboundFastNsPerMeter) * knee; break;
+            case 1: lower = -knee; upper = 0f; slope = ReboundNsPerMeter; offset = 0f; break;
+            case 2: lower = 0f; upper = knee; slope = SlowCompressionNsPerMeter; offset = 0f; break;
+            default: lower = knee; upper = float.PositiveInfinity; slope = FastCompressionNsPerMeter; offset = (SlowCompressionNsPerMeter - FastCompressionNsPerMeter) * knee; break;
+        }
+    }
+
     /// <summary>Damper force for a compression speed (N, positive in compression), four-slope law.</summary>
     internal float KneeForce(float compressionRate)
     {
@@ -239,6 +254,60 @@ internal readonly record struct HeaveSpringSpecs
         meanTravelMeters > GapMeters ? 0.5 * RateNPerMeter * (double)(meanTravelMeters - GapMeters) * (meanTravelMeters - GapMeters) : 0.0;
 }
 
+/// <summary>
+/// Dry friction of the dampers and joints of an axle (<c>suspension.&lt;axle&gt;.damperFriction</c>), optional: Dahl law with one state per
+/// wheel. The force rises towards <see cref="ForceN"/> over a pre-sliding displacement <see cref="PreSlidingMeters"/> and never exceeds it;
+/// at rest it holds, so there is no creep. Force and displacement are at the damper (at the wheel without kinematics). Internal, outside
+/// the public surface of the manifests.
+/// </summary>
+internal readonly record struct DamperFrictionSpecs
+{
+    /// <summary>Sliding friction force (N, &gt; 0).</summary>
+    public float ForceN { get; init; }
+    /// <summary>Damper travel over which the force rises to about 63 % of <see cref="ForceN"/> (m, &gt; 0).</summary>
+    public float PreSlidingMeters { get; init; }
+
+    internal bool IsValid => float.IsFinite(ForceN) && ForceN > 0f && ForceN <= 5000f &&
+        float.IsFinite(PreSlidingMeters) && PreSlidingMeters >= 1e-5f && PreSlidingMeters <= 0.01f;
+
+    /// <summary>Dahl rate of the force at the damper per metre of damper travel in the direction <paramref name="sign"/> (N/m).</summary>
+    internal float Tangent(float force, float sign) => (ForceN - force * sign) / PreSlidingMeters;
+
+    /// <summary>Exact solution of the Dahl law over a damper displacement <paramref name="displacement"/> (m): the force relaxes towards
+    /// ±<see cref="ForceN"/> with the length <see cref="PreSlidingMeters"/>. Passive and bounded for any step.</summary>
+    internal float Advance(float force, float displacement)
+    {
+        if (displacement == 0f) return force;
+        float target = displacement > 0f ? ForceN : -ForceN;
+        return target + (force - target) * MathF.Exp(-MathF.Abs(displacement) / PreSlidingMeters);
+    }
+}
+
+/// <summary>
+/// Torsion of the chassis (<c>physics.chassis.torsion</c>), optional: a relative roll degree of freedom between the front and the rear of
+/// the body (see <c>VehicleSimulator.Torsion.cs</c>). Absent = infinitely stiff body, bit-identical result. Internal, outside the public
+/// surface of the manifests.
+/// </summary>
+internal readonly record struct ChassisTorsionSpecs
+{
+    /// <summary>Torsional stiffness between the front and the rear of the body (N·m per degree of relative roll, &gt; 0).</summary>
+    public float StiffnessNmPerDegree { get; init; }
+    /// <summary>Torsional damping (N·m·s per degree per second of relative roll, &gt;= 0).</summary>
+    public float DampingNmsPerDegree { get; init; }
+    /// <summary>Share of the roll inertia of the body carried by its front half (0.05 to 0.95); 0 = 0.5.</summary>
+    public float FrontInertiaShare { get; init; }
+
+    private const float DegreesPerRadian = 57.29578f;
+
+    internal float FrontShare => FrontInertiaShare > 0f ? FrontInertiaShare : 0.5f;
+    internal float StiffnessNmPerRadian => StiffnessNmPerDegree * DegreesPerRadian;
+    internal float DampingNmsPerRadian => DampingNmsPerDegree * DegreesPerRadian;
+
+    internal bool IsValid => float.IsFinite(StiffnessNmPerDegree) && StiffnessNmPerDegree >= 1000f && StiffnessNmPerDegree <= 1_000_000f &&
+        float.IsFinite(DampingNmsPerDegree) && DampingNmsPerDegree >= 0f && DampingNmsPerDegree <= 20_000f &&
+        float.IsFinite(FrontInertiaShare) && (FrontInertiaShare == 0f || FrontInertiaShare is >= 0.05f and <= 0.95f);
+}
+
 /// <summary>Spring, damper and anti-roll bar settings shared by the two wheels on one axle.</summary>
 public readonly record struct AxleSuspensionSpecs(
     float TravelMeters, float SpringRateNPerMeter, float DampingNsPerMeter,
@@ -248,11 +317,14 @@ public readonly record struct AxleSuspensionSpecs(
     /// loader refuses it elsewhere). Internal: outside the public surface of the manifests.</summary>
     internal HeaveSpringSpecs? HeaveSpring { get; init; }
 
+    /// <summary>Dry friction of the dampers (Dahl, one state per wheel); null = none, bit-identical to a manifest without the key.</summary>
+    internal DamperFrictionSpecs? DamperFriction { get; init; }
+
     internal bool IsValid => float.IsFinite(TravelMeters) && TravelMeters > 0f &&
         float.IsFinite(SpringRateNPerMeter) && SpringRateNPerMeter > 0f &&
         float.IsFinite(DampingNsPerMeter) && DampingNsPerMeter >= 0f &&
         float.IsFinite(AntiRollRateNPerMeter) && AntiRollRateNPerMeter >= 0f &&
-        (HeaveSpring is not { } heave || heave.IsValid);
+        (HeaveSpring is not { } heave || heave.IsValid) && (DamperFriction is not { } friction || friction.IsValid);
 
     public float EstimateStaticCompressionMeters(float wheelLoadNewtons)
     {
@@ -287,6 +359,11 @@ public readonly record struct AxleSuspensionSpecs(
         const float step = 1e-4f;
         return (GetSpringForce(compression + step) - GetSpringForce(compression)) / step;
     }
+
+    /// <summary>The four-slope law is active (all slopes positive, knee set): the wheel step then solves the damper exactly instead of
+    /// taking the secant coefficient of the start of the step.</summary>
+    internal bool UsesKneeLaw => HydraulicDampers.SlowCompressionNsPerMeter > 0f && HydraulicDampers.FastCompressionNsPerMeter > 0f &&
+        HydraulicDampers.ReboundNsPerMeter > 0f && HydraulicDampers.HasKnee;
 
     internal float GetDamperCoefficient(float compressionRate)
     {

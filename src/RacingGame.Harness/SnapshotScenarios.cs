@@ -128,6 +128,12 @@ public static class SnapshotScenarios
         "TireBeltModel._modes",
         "TireBeltModel._contactLongitudinal",
         "TireBeltModel._rotationTangent",
+        // Vitesse de compression de chaque roue au début du pas : tampon réécrit à chaque Advance (après SampleWheel, avant toute lecture
+        // par l'effort du troisième ressort) ; aucune lecture ne précède l'écriture, donc rien à sauver.
+        "VehicleSimulator._wheelCompressionSpeeds",
+        // Moment de roulis des efforts de chaque essieu (torsion du châssis) : remis à zéro au début de chaque pas, écrit par les roues, lu une fois en
+        // fin de pas ; aucune lecture ne précède l'écriture. L'état de la torsion (angle, vitesse) est dans PhysicsModelState.SoftnessState, sauvé.
+        "VehicleSimulator._axleRollMoment",
         "DiscreteBrushModel._weight",
         "DiscreteBrushModel._load",
         "DiscreteBrushModel._tau",

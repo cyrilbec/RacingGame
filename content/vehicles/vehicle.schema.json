@@ -1234,6 +1234,41 @@
           "description": "Rear brake torque override (N.m, > 0).",
           "exclusiveMinimum": 0
         },
+        "chassis": {
+          "type": "object",
+          "description": "Body of the car, beyond the rigid mass breakdown. Only the torsion for now.",
+          "properties": {
+            "torsion": {
+              "type": "object",
+              "description": "Torsion of the chassis: one relative roll degree of freedom between the front and the rear of the body, seen by the suspensions (heights and travel speeds of the front and rear anchors). Internal to the body: momentum and angular momentum are conserved. Absent = infinitely stiff body, bit-identical result. In steady state the lateral load transfer is shared by the three springs in series (front axle, body, rear axle). Public order of magnitude of a GT3 with roll cage: 25 000 to 50 000 N.m per degree (estimate).",
+              "properties": {
+                "stiffnessNmPerDegree": {
+                  "type": "number",
+                  "description": "Torsional stiffness (N.m per degree of relative roll, 1000 to 1000000).",
+                  "minimum": 1000,
+                  "maximum": 1000000
+                },
+                "dampingNmsPerDegree": {
+                  "type": "number",
+                  "description": "Torsional damping (N.m.s per degree per second of relative roll, 0 to 20000); structural damping of a few percent of critical.",
+                  "minimum": 0,
+                  "maximum": 20000,
+                  "default": 0
+                },
+                "frontInertiaShare": {
+                  "type": "number",
+                  "description": "Share of the roll inertia of the body carried by its front half (0.05 to 0.95); absent or 0 = 0.5.",
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "default": 0.5
+                }
+              },
+              "required": ["stiffnessNmPerDegree"],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
         "brakes": {
           "type": "object",
           "description": "Brake models; absent = historical friction and temperature.",
@@ -3937,8 +3972,31 @@
         },
         "heaveSpring": {
           "$ref": "#/$defs/heaveSpring"
+        },
+        "damperFriction": {
+          "$ref": "#/$defs/damperFriction"
         }
       },
+      "additionalProperties": false
+    },
+    "damperFriction": {
+      "type": "object",
+      "description": "Optional dry friction of the dampers and joints of the axle: Dahl law, one state per wheel, integrated exactly. The force rises towards forceN over the pre-sliding displacement and never exceeds it; at rest it holds (no creep, no drift). Force and displacement are at the damper (coil-over) with kinematics, at the wheel without. Public order of magnitude: a few tens to about a hundred newtons per damper (estimate). Absent = no friction, bit-identical result.",
+      "properties": {
+        "forceN": {
+          "type": "number",
+          "description": "Sliding friction force (N, 0 to 5000 excluded).",
+          "exclusiveMinimum": 0,
+          "maximum": 5000
+        },
+        "preSlidingMeters": {
+          "type": "number",
+          "description": "Damper travel over which the force rises to about 63 % of forceN (m, 0.00001 to 0.01).",
+          "minimum": 0.00001,
+          "maximum": 0.01
+        }
+      },
+      "required": ["forceN", "preSlidingMeters"],
       "additionalProperties": false
     },
     "heaveSpring": {

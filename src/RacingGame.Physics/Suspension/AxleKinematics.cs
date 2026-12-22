@@ -142,13 +142,15 @@ internal sealed class AxleKinematics
     }
 
     /// <summary>Tangent stiffness and damping along the wheel travel at the pose (mode nouveau, intégration implicite de la roue) : the
-    /// spring and its bump stop, the bar on this wheel's link, and the damper, all reduced by the lever ratios.</summary>
-    public void TravelTangent(in KinematicPose pose, float travelSpeed, float meanCompressionMeters, out float stiffness, out float damping)
+    /// spring and its bump stop, the bar on this wheel's link, and the damper, all reduced by the lever ratios. <paramref name="withoutDamper"/>
+    /// leaves the coil-over damper out (the four-slope law is then solved exactly by the wheel step).</summary>
+    public void TravelTangent(in KinematicPose pose, float travelSpeed, float meanCompressionMeters, out float stiffness, out float damping,
+        bool withoutDamper = false)
     {
         float ratio = pose.SpringRatio;
         stiffness = ratio * ratio * CoilOver.GetSpringTangent(DroopLengthMeters - pose.SpringLengthMeters) +
             CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * pose.AntiRollRatio + (Linked?.TorsionTangent ?? 0f);
-        damping = CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
+        damping = withoutDamper ? 0f : CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
         if (CoilOver.HeaveSpring is { } heave)
         {
             stiffness += heave.WheelStiffness(meanCompressionMeters);

@@ -44,6 +44,10 @@ internal sealed class PhysicsModelState(int revision)
     /// <summary>Masque des éléments glissants, un entier par roue.</summary>
     public readonly int[] BrushSlidingMask = new int[4];
 
+    /// <summary>Souplesses (chantier « souplesses ») : frottement sec des amortisseurs (effort de Dahl à l'amortisseur, N, une valeur par roue) puis
+    /// torsion de châssis (angle relatif avant/arrière en rad, vitesse en rad/s). Zéro sans les clés.</summary>
+    public readonly float[] SoftnessState = new float[SoftnessStateCount];
+    public const int SoftnessStateCount = 4 + 2;
     /// <summary>Ceinture du pneu (anneau rigide) : écrite à la fin du bloc, après toutes les autres sections.</summary>
     public readonly TireBeltState Belt = new();
 
@@ -51,7 +55,7 @@ internal sealed class PhysicsModelState(int revision)
     public int SizeBytes => BlockSizeBytes + TireBeltState.SizeBytes;
 
     /// <summary>Taille du bloc, écrit en fin d'instantané.</summary>
-    public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride + 4 * DiscreteBrushModel.MaxElements * 2) * sizeof(float) + 4 * sizeof(int) + sizeof(double) + sizeof(int);
+    public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride + 4 * DiscreteBrushModel.MaxElements * 2) * sizeof(float) + 4 * sizeof(int) + sizeof(double) + sizeof(int) + SoftnessStateCount * sizeof(float);
 
     /// <summary>Valeur initiale de chaque état. L'équilibre statique (essai E4) de <c>q</c> est posé par le prompt 03 : 0 d'ici là.</summary>
     public void Reset()
@@ -66,6 +70,7 @@ internal sealed class PhysicsModelState(int revision)
         Array.Clear(TireAccumulated);
         Array.Clear(BrushDeflectionMeters);
         Array.Clear(BrushSlidingMask);
+        Array.Clear(SoftnessState);
         Belt.Reset();
         MountComplianceSaturationMask = 0;
         SubRateSeconds = 0d;
@@ -81,6 +86,7 @@ internal sealed class PhysicsModelState(int revision)
         w.WriteArray(TireMassTemperatureC); w.WriteArray(TireRimTemperatureC); w.WriteArray(TireAccumulated);
         w.WriteArray(BrushDeflectionMeters); w.WriteArray(BrushSlidingMask);
         w.Write(SubRateSeconds); w.Write(SubRatePhase);
+        w.WriteArray(SoftnessState);
         Belt.Save(ref w);
     }
 
@@ -92,6 +98,7 @@ internal sealed class PhysicsModelState(int revision)
         r.ReadArray(TireMassTemperatureC); r.ReadArray(TireRimTemperatureC); r.ReadArray(TireAccumulated);
         r.ReadArray(BrushDeflectionMeters); r.ReadArray(BrushSlidingMask);
         SubRateSeconds = r.ReadDouble(); SubRatePhase = r.ReadInt32();
+        r.ReadArray(SoftnessState);
         Belt.Load(ref r);
     }
 
