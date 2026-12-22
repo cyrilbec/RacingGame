@@ -91,6 +91,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _wheelAxialSpeeds[wheel] = Vector3.Dot(VelocityAtOffset(Vector3.Transform(_localWheelOffsets[wheel], _orientation)), up);
         }
         ConfigureKinematics();
+        _torsion = specs.ChassisTorsion;
         ConfigureSteering();
         ResetSteering();
         int maximumGear = specs.ForwardGearRatios!.Length;

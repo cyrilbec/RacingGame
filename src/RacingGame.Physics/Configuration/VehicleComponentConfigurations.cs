@@ -124,6 +124,12 @@ public readonly record struct AutomaticGearShift(float LightUpshiftKph, float Fu
     internal float UpshiftKph(float throttle) => LightUpshiftKph + (FullUpshiftKph - LightUpshiftKph) * throttle;
     internal float DownshiftKph(float throttle) => CoastDownshiftKph + (FullDownshiftKph - CoastDownshiftKph) * throttle;
 }
+/// <summary><c>physics.chassis</c>: the torsion of the body for now (<c>torsion</c>: <c>stiffnessNmPerDegree</c>, <c>dampingNmsPerDegree</c>, <c>frontInertiaShare</c>).</summary>
+internal sealed class ChassisConfiguration
+{
+    public ChassisTorsionSpecs? Torsion { get; set; }
+}
+
 public sealed class SuspensionConfiguration
 {
     [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }

@@ -55,6 +55,7 @@ public sealed partial class VehicleSimulator
         for (int wheel = 0; wheel < wheels.Length; wheel++) _wheelCompressionSpeeds[wheel] = wheels[wheel].CompressionSpeed;
         _bodyResponse = BuildBodyResponse();
 
+        BeginTorsionStep();
         for (int wheel = 0; wheel < wheels.Length; wheel++)
         {
             resistanceTorques[wheel] = StepWheel(wheel, in wheels[wheel], patches.Slice(wheel * SurfaceCount, SurfaceCount),
@@ -227,8 +228,10 @@ public sealed partial class VehicleSimulator
         };
         float resistanceTorque = forces.Longitudinal * radius;
         externalForce += groundForce;
+        Vector3 momentBefore = totalMoment;
         TransferWheelForces(wheel, in contact, up, groundForce, contactOffset, suspensionForce, dt, ref totalForce, ref totalMoment, tireMoment);
         totalMoment += tireMoment;
+        if (_torsion is not null) AccumulateAxleRoll(wheel, totalMoment - momentBefore);
         return resistanceTorque;
     }
 
@@ -336,6 +339,7 @@ public sealed partial class VehicleSimulator
         if (_hasKinematics) { _chassisAcceleration = linearKick / dt; _chassisAngularAcceleration = angularAcceleration; }
         _angularVelocity += angularKick;
         IntegrateSuspensionTravel(wheels, up, inverseOrientation, dt);
+        StepChassisTorsion(dt);
         AdvanceChassis(dt, linearKick, angularKick); StepTireSubRate(dt);
     }
 }

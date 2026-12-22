@@ -84,21 +84,21 @@ public sealed partial class VehicleSimulator
     private WheelContact SampleWheel(int wheel, Vector3 up, Vector3 axis, Vector3 wheelForward, float dt, Span<TireSurface> patch)
     {
         bool front = wheel < 2;
-        Vector3 baseOffset = Vector3.Transform(_localWheelOffsets[wheel], _orientation);
+        Vector3 baseOffset = Vector3.Transform(_torsion is null ? _localWheelOffsets[wheel] : TorsionOffset(wheel, _localWheelOffsets[wheel]), _orientation);
         Vector3 setback = MountSetbackOffset(wheel);
         baseOffset += setback;
         Vector3 hubOffset = baseOffset;
         float compression = _suspensionCompression[wheel];
         UnsprungWheelSpecs? unsprung = _specs.GetUnsprungWheel(front);
         bool guided = _hasKinematics && _kinematicWheels[wheel].Active;
-        if (guided) hubOffset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation) + setback;
+        if (guided) hubOffset = Vector3.Transform(_torsion is null ? _kinematicWheels[wheel].HubLocal : TorsionOffset(wheel, _kinematicWheels[wheel].HubLocal), _orientation) + setback;
         else if (unsprung.HasValue) hubOffset += up * compression;
         Vector3 hub = _position + hubOffset;
         float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);
         // Road roughness is a height profile added to the tyre deflection: it goes through the tyre and the suspension like a bump.
         if (deflection > 0f) deflection += RoadProfileHeight(wheel, patch, hub);
         deflection = MathF.Max(0f, deflection - _sinkageMeters[wheel]);
-        Vector3 hubVelocity = VelocityAtOffset(hubOffset);
+        Vector3 hubVelocity = FrameVelocityAt(wheel, hubOffset);
         if (unsprung is not { } settings)
         {
             float nextCompression = Math.Clamp(deflection, 0f, _specs.GetSuspension(front).TravelMeters);
@@ -340,7 +340,7 @@ public sealed partial class VehicleSimulator
             Vector3 offset = wheels[wheel].HubOffset;
             float compression = _suspensionCompression[wheel];
             float travel = _specs.GetSuspension(wheel < 2).TravelMeters;
-            float speed = _wheelAxialSpeeds[wheel] - Vector3.Dot(VelocityAtOffset(offset), up);
+            float speed = _wheelAxialSpeeds[wheel] - Vector3.Dot(FrameVelocityAt(wheel, offset), up);
             float bounded = Math.Clamp(speed, -compression / dt, (travel - compression) / dt);
             if (speed != bounded)
             {
@@ -373,8 +373,8 @@ public sealed partial class VehicleSimulator
         float lengthLeft = guideLeft.Length(), lengthRight = guideRight.Length();
         Vector3 directionLeft = guideLeft / lengthLeft, directionRight = guideRight / lengthRight;
         Vector3 offsetLeft = wheels[pair].HubOffset, offsetRight = wheels[right].HubOffset;
-        float speedLeft = (_wheelAxialSpeeds[pair] - Vector3.Dot(VelocityAtOffset(offsetLeft), guideLeft)) / (lengthLeft * lengthLeft);
-        float speedRight = (_wheelAxialSpeeds[right] - Vector3.Dot(VelocityAtOffset(offsetRight), guideRight)) / (lengthRight * lengthRight);
+        float speedLeft = (_wheelAxialSpeeds[pair] - Vector3.Dot(FrameVelocityAt(pair, offsetLeft), guideLeft)) / (lengthLeft * lengthLeft);
+        float speedRight = (_wheelAxialSpeeds[right] - Vector3.Dot(FrameVelocityAt(right, offsetRight), guideRight)) / (lengthRight * lengthRight);
         float closing = twistSign * (speedLeft - speedRight);
         if (!(closing > 0f)) return;
         (float inverseWheelMass, float inverseCoupling) = axle.Specs.Kind == LinkedAxleKind.Rigid

@@ -137,6 +137,8 @@ public sealed partial class VehicleConfiguration
     public float? RearBrakeTorqueNm { get; init; }
     /// <summary>Plan 112 <c>physics.brakes</c> block (thermal model of the discs); internal, outside the public fingerprint.</summary>
     [JsonInclude] internal BrakesConfiguration? Brakes { get; init; }
+    /// <summary><c>physics.chassis</c> block (torsion of the body); internal, outside the public fingerprint.</summary>
+    [JsonInclude] internal ChassisConfiguration? Chassis { get; init; }
     /// <summary>Tank capacity from <c>physics.fuel.capacityKg</c>; 0 without a fuel block.</summary>
     public float FuelCapacityKg => Fuel?.CapacityKg ?? 0f;
     public PitLimiterSpecs? PitLimiter { get; init; }

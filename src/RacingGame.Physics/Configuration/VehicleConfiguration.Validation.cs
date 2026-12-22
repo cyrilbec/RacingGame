@@ -93,6 +93,13 @@ public sealed partial class VehicleConfiguration
         }
     }
 
+    /// <summary>Torsion of the chassis (<c>chassis.torsion</c>): stiffness, damping and inertia share in range.</summary>
+    private void ValidateChassisTorsion()
+    {
+        if (Chassis?.Torsion is { IsValid: false })
+            throw new InvalidDataException("physics.chassis.torsion requires stiffnessNmPerDegree in [1000, 1000000], dampingNmsPerDegree in [0, 20000] and frontInertiaShare 0 or in [0.05, 0.95] (all finite).");
+    }
+
     /// <summary>Dry friction of the dampers (<c>damperFriction</c>): force and pre-sliding displacement in range.</summary>
     private void ValidateDamperFriction()
     {
@@ -174,6 +181,7 @@ public sealed partial class VehicleConfiguration
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         ValidateHeaveSprings();
         ValidateDamperFriction();
+        ValidateChassisTorsion();
         if (!ToVehicleSpecs().IsValid)
             throw new InvalidDataException("Vehicle configuration has invalid dimensions, mass properties or solver settings.");
         ValidateSuspensionKinematics();

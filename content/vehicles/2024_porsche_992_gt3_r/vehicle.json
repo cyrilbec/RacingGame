@@ -80,6 +80,7 @@
     "suspension": { "producer": "tables" }
   },
   "physics": {
+    "chassis": { "torsion": { "stiffnessNmPerDegree": 38000, "dampingNmsPerDegree": 16, "frontInertiaShare": 0.45 } },
     "drivetrain": "rwd",
     "massComponents": [
       { "name": "chassis", "massKg": 1160, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1500] },

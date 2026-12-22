@@ -283,6 +283,31 @@ internal readonly record struct DamperFrictionSpecs
     }
 }
 
+/// <summary>
+/// Torsion of the chassis (<c>physics.chassis.torsion</c>), optional: a relative roll degree of freedom between the front and the rear of
+/// the body (see <c>VehicleSimulator.Torsion.cs</c>). Absent = infinitely stiff body, bit-identical result. Internal, outside the public
+/// surface of the manifests.
+/// </summary>
+internal readonly record struct ChassisTorsionSpecs
+{
+    /// <summary>Torsional stiffness between the front and the rear of the body (N·m per degree of relative roll, &gt; 0).</summary>
+    public float StiffnessNmPerDegree { get; init; }
+    /// <summary>Torsional damping (N·m·s per degree per second of relative roll, &gt;= 0).</summary>
+    public float DampingNmsPerDegree { get; init; }
+    /// <summary>Share of the roll inertia of the body carried by its front half (0.05 to 0.95); 0 = 0.5.</summary>
+    public float FrontInertiaShare { get; init; }
+
+    private const float DegreesPerRadian = 57.29578f;
+
+    internal float FrontShare => FrontInertiaShare > 0f ? FrontInertiaShare : 0.5f;
+    internal float StiffnessNmPerRadian => StiffnessNmPerDegree * DegreesPerRadian;
+    internal float DampingNmsPerRadian => DampingNmsPerDegree * DegreesPerRadian;
+
+    internal bool IsValid => float.IsFinite(StiffnessNmPerDegree) && StiffnessNmPerDegree >= 1000f && StiffnessNmPerDegree <= 1_000_000f &&
+        float.IsFinite(DampingNmsPerDegree) && DampingNmsPerDegree >= 0f && DampingNmsPerDegree <= 20_000f &&
+        float.IsFinite(FrontInertiaShare) && (FrontInertiaShare == 0f || FrontInertiaShare is >= 0.05f and <= 0.95f);
+}
+
 /// <summary>Spring, damper and anti-roll bar settings shared by the two wheels on one axle.</summary>
 public readonly record struct AxleSuspensionSpecs(
     float TravelMeters, float SpringRateNPerMeter, float DampingNsPerMeter,
