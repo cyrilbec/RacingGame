@@ -22,7 +22,14 @@ public static class LearnedLineFile
     public static void Save(string path, LearnedLine line)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        File.WriteAllText(path, Serialize(line));
+        // Écrit à côté puis renommé : un lecteur (le jeu et le serveur dédié partagent le cache) ne voit jamais un fichier à moitié écrit, et deux écrivains ne se marchent pas dessus.
+        string temporary = path + "." + Environment.ProcessId + "." + Environment.CurrentManagedThreadId + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, Serialize(line));
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
     }
 
     /// <summary>Le texte exact écrit par <see cref="Save"/> (flottants en aller-retour exact).</summary>

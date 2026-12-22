@@ -194,4 +194,47 @@ public sealed class LimitLineTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Fact(DisplayName = "ligne v2 : LimitLine.Check refuse une cible de glissement, une énergie hybride ou un tour validé que le pilote ne sait pas lire")]
+    public void Check_RejectsGainsOutOfRange()
+    {
+        StageSetup stage = SyntheticStage.Oval();
+        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
+        DrivableCorridor drive = new(stage, Drive.ToOptions(in specs));
+        LimitLine line = Build(drive, in specs);
+        LimitStatus Verdict(LimitLine l) => LimitLine.Check(l, drive, in specs, "p", "s", "e");
+
+        Assert.Equal(LimitStatus.Usable, Verdict(line with { HybridKilojoules = 245f, SlipTarget = .06f }));
+        foreach (float slip in new[] { float.NaN, 0f, -.08f, 1.5f, float.PositiveInfinity })
+            Assert.Equal(LimitStatus.BadSchema, Verdict(line with { SlipTarget = slip }));
+        foreach (float kilojoules in new[] { float.NaN, -1f, float.PositiveInfinity })
+            Assert.Equal(LimitStatus.BadSchema, Verdict(line with { HybridKilojoules = kilojoules }));
+        foreach (double seconds in new[] { double.NaN, 0d, -3d, double.PositiveInfinity })
+            Assert.Equal(LimitStatus.BadSchema, Verdict(line with { ValidationLapSeconds = [28.4, seconds] }));
+        Assert.Equal(LimitStatus.Usable, Verdict(line with { ValidationLapSeconds = [] }));
+    }
+
+    [Fact(DisplayName = "ligne v2 : l'écriture remplace le fichier d'un coup, un lecteur qui l'a ouvert garde l'ancien contenu et aucun fichier temporaire ne reste")]
+    public void Save_ReplacesTheFileInOneMove()
+    {
+        StageSetup stage = SyntheticStage.Oval();
+        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
+        DrivableCorridor drive = new(stage, Drive.ToOptions(in specs));
+        LearnedLine first = Learned(Build(drive, in specs), drive.Count, in specs), second = first with { StageId = "autre" };
+        string directory = Path.Combine(Path.GetTempPath(), "rg-atomic-" + Environment.ProcessId.ToString());
+        string path = Path.Combine(directory, "ai", "v.line.json");
+        try
+        {
+            LearnedLineFile.Save(path, first);
+            using (FileStream reader = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                LearnedLineFile.Save(path, second);
+                using StreamReader text = new(reader);
+                Assert.Equal(LearnedLineFile.Serialize(first), text.ReadToEnd());
+            }
+            Assert.Equal("autre", LearnedLineFile.Load(path).StageId);
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!, "*.tmp"));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
 }

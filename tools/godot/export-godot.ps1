@@ -54,6 +54,12 @@ foreach ($s in Get-ChildItem -LiteralPath (Join-Path $content 'stages') -Directo
     if (Test-Path -LiteralPath (Join-Path $s.FullName 'stage.json')) { $missing += @("stages/$($s.Name)/stage.json") | Where-Object { -not (Test-Path -LiteralPath (Join-Path $destContent "stages\$($s.Name)\stage.json")) } }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $destContent 'surfaces\surfaces.json'))) { $missing += 'surfaces/surfaces.json' }
+# Pilote a la limite des IA : lignes des circuits (stages/<id>/ai/*.line.json) et enveloppes des vehicules (vehicles/<id>/ai/*.envelope.json), trouvees par
+# AiLineSource et LimitEnvelopeSource dans <exe>/content (HostPaths.ResolveContentRoot). Sans elles le jeu recalcule (minutes) ou garde le pilote historique.
+foreach ($f in Get-ChildItem -LiteralPath $content -Recurse -File -Filter '*.json' | Where-Object { $_.Directory.Name -eq 'ai' }) {
+    $rel = $f.FullName.Substring($content.Length + 1)
+    if (-not (Test-Path -LiteralPath (Join-Path $destContent $rel))) { $missing += $rel.Replace('\', '/') }
+}
 if ($missing.Count -gt 0) { Write-Error ("Fichiers attendus absents de la sortie : " + ($missing -join ', ')); exit 1 }
 
 Write-Host "Export termine : $exe ($($sources.Count) fichiers de donnees dans $destContent)"

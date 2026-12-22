@@ -72,8 +72,8 @@ public sealed record LimitLine
     };
 
     /// <summary>
-    /// Contrôle le bloc contre le couloir courant et la configuration donnée. Dans l'ordre : schéma, révision, physique ou signature, couloir, enveloppe,
-    /// configuration (gomme, masse). Ne lève jamais d'exception sur un contenu faux.
+    /// Contrôle le bloc contre le couloir courant et la configuration donnée. Dans l'ordre : schéma (tailles, valeurs finies, parts, cible de glissement, énergie
+    /// hybride, tours validés), révision, physique ou signature, couloir, enveloppe, configuration (gomme, masse). Ne lève jamais d'exception sur un contenu faux.
     /// </summary>
     public static LimitStatus Check(LimitLine line, DrivableCorridor drive, in VehicleSpecs specs, string physicsHash, string modelSignature, string envelopeHash)
     {
@@ -81,7 +81,7 @@ public sealed record LimitLine
         ArgumentNullException.ThrowIfNull(drive);
         int count = drive.Count;
         if (!drive.IsLoop || line.OffsetsMeters.Length != count || line.SpeedScale.Length != count || line.BrakeScale.Length != count
-            || !AllFinite(line.OffsetsMeters) || !AllFinite(line.SpeedScale) || !AllFinite(line.BrakeScale) || !UseInRange(line.Use))
+            || !AllFinite(line.OffsetsMeters) || !AllFinite(line.SpeedScale) || !AllFinite(line.BrakeScale) || !UseInRange(line.Use) || !GainsInRange(line))
             return LimitStatus.BadSchema;
         if (line.Revisions != LimitRevisions.Current) return LimitStatus.StaleRevision;
         if (!string.Equals(line.PhysicsHash, physicsHash, StringComparison.Ordinal) || !string.Equals(line.ModelSignature, modelSignature, StringComparison.Ordinal))
@@ -106,4 +106,13 @@ public sealed record LimitLine
         InRange(use.Lateral) && InRange(use.Brake) && InRange(use.Drive) && InRange(use.Trail);
 
     private static bool InRange(float value) => value > 0f && value <= 1f;
+
+    /// <summary>Réglages que le pilote lit tels quels : une cible de glissement hors de ]0, 1], une énergie hybride négative ou non finie et un tour validé nul, négatif ou non fini donnent des commandes ou un niveau faux, sans exception.</summary>
+    private static bool GainsInRange(LimitLine line)
+    {
+        if (!InRange(line.SlipTarget) || !float.IsFinite(line.HybridKilojoules) || line.HybridKilojoules < 0f) return false;
+        foreach (double seconds in line.ValidationLapSeconds)
+            if (!double.IsFinite(seconds) || seconds <= 0d) return false;
+        return true;
+    }
 }
