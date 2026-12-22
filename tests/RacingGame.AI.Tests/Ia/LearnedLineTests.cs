@@ -59,7 +59,7 @@ public sealed class LearnedLineTests
         Assert.Equal(LineStatus.StaleSource, LearnedLineFile.Check(line, stage, in specs, "autre", "s"));
         Assert.Equal(LineStatus.StaleModel, LearnedLineFile.Check(line, stage, in specs, "h", "autre"));
         Assert.Equal(LineStatus.NodeMismatch, LearnedLineFile.Check(line with { NodeCount = line.NodeCount + 1, LineOffsetsMeters = [.. line.LineOffsetsMeters, 0f], SpeedScale = [.. line.SpeedScale, 1f] }, stage, in specs, "h", "s"));
-        Assert.Equal(LineStatus.BadSchema, LearnedLineFile.Check(line with { SchemaVersion = 2 }, stage, in specs, "h", "s"));
+        Assert.Equal(LineStatus.BadSchema, LearnedLineFile.Check(line with { SchemaVersion = LearnedLine.CurrentSchemaVersion + 1 }, stage, in specs, "h", "s"));
     }
 
     [Fact(DisplayName = "ligne apprise : LineOn rend NodeCount nœuds")]

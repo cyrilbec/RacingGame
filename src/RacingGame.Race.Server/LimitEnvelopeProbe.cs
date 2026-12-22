@@ -4,7 +4,7 @@ using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Harness;
+namespace RacingGame.Race.Server;
 
 /// <summary>
 /// Mesure l'enveloppe combinée d'un véhicule (<see cref="LimitEnvelope"/>) sur route plate, comme un banc à inertie : la voiture roule à vitesse constante, une
@@ -24,20 +24,20 @@ public static class LimitEnvelopeProbe
         public string End = "";
     }
 
-    public static LimitEnvelope Measure(VehicleSpecs specs, float slipTarget = .08f, float brakeBiasOffset = 0f, int elements = PhysicsModelRevision.OpponentElementCount)
+    public static LimitEnvelope Measure(VehicleSpecs specs, float slipTarget = .08f, float brakeBiasOffset = 0f, int elements = PhysicsModelRevision.OpponentElementCount, int maxThreads = 0)
     {
         List<(float Time, float Speed)> run = FreeRun(specs, slipTarget, elements);
         float top = run[^1].Speed;
         float[] speeds = [.. Speeds.Where(v => v < top - 6f), top];
         int nv = speeds.Length, nl = LimitEnvelope.Levels.Length, na = LimitEnvelope.LateralStations;
         float[] brake = new float[nv], drive = new float[nv];
-        Parallel.For(0, nv, row =>
+        Parallel.For(0, nv, new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : -1 }, row =>
         {
             brake[row] = -StraightLimit(specs, speeds[row], slipTarget, brakeBiasOffset, elements);
             drive[row] = Around(run, speeds[row]);
         });
         Ramp[] ramps = new Ramp[nv * nl];
-        Parallel.For(0, ramps.Length, i =>
+        Parallel.For(0, ramps.Length, new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : -1 }, i =>
         {
             int row = i / nl;
             float level = LimitEnvelope.Levels[i % nl];
@@ -77,7 +77,7 @@ public static class LimitEnvelopeProbe
         {
             _specs = specs;
             _cockpit = bias == 0f ? default : new CockpitSelection { BrakeBiasOffsetPercent = bias };
-            Sim = new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry), Tires: TireStartConditions.Optimal(in specs, 20f), BrushElements: elements));
+            Sim = new VehicleSimulator(new SimulationSetup(specs, new FlatRoad(), Tires: TireStartConditions.Optimal(in specs, 20f), BrushElements: elements));
             Sim.ResetVehicle(new Vector3(0, 0, specs.CenterOfMassHeightMeters - .03f), Quaternion.Identity);
             float[] ratios = specs.ForwardGearRatios!;
             _gear = ratios.Length;
@@ -249,5 +249,19 @@ public static class LimitEnvelopeProbe
             slip[a] = float.Lerp(b0, b1, u);
         }
         return (steer, slip);
+    }
+
+    /// <summary>Route plate d'asphalte sec, sans eau.</summary>
+    private sealed class FlatRoad : ITrackQuery
+    {
+        public bool TryQuery(in Vector3 point, out TrackSurfaceSample sample)
+        {
+            sample = new TrackSurfaceSample
+            {
+                HeightMeters = 0f, Normal = Vector3.UnitZ, MaterialId = SurfaceMaterialId.Dirt,
+                GripScale = 1f, Surface = SurfaceType.TarmacDry, WaterDepthMeters = 0f
+            };
+            return true;
+        }
     }
 }

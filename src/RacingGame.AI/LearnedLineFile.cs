@@ -32,7 +32,7 @@ public static class LearnedLineFile
     public static LineStatus Check(LearnedLine line, StageSetup stage, in VehicleSpecs specs, string sourceHash, string modelSignature)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (line.SchemaVersion != LearnedLine.CurrentSchemaVersion || line.LineOffsetsMeters.Length != line.NodeCount || line.SpeedScale.Length != line.NodeCount)
+        if (line.SchemaVersion is < 1 or > LearnedLine.CurrentSchemaVersion || line.LineOffsetsMeters.Length != line.NodeCount || line.SpeedScale.Length != line.NodeCount)
             return LineStatus.BadSchema;
         if (!string.Equals(line.SourceHash, sourceHash, StringComparison.Ordinal)) return LineStatus.StaleSource;
         if (!string.Equals(line.ModelSignature, modelSignature, StringComparison.Ordinal)) return LineStatus.StaleModel;
@@ -40,6 +40,7 @@ public static class LearnedLineFile
     }
 }
 
-[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, Converters = [typeof(JsonStringEnumConverter<TrackLimits>)])]
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    Converters = [typeof(JsonStringEnumConverter<TrackLimits>), typeof(JsonStringEnumConverter<RacingGame.AI.Limit.LimitKind>), typeof(JsonStringEnumConverter<RacingGame.AI.Limit.LimitStatus>)])]
 [JsonSerializable(typeof(LearnedLine))]
 internal sealed partial class LearnedLineJsonContext : JsonSerializerContext;

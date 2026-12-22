@@ -8,6 +8,7 @@ using RacingGame.Harness;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Race.Server;
 using RacingGame.Session;
 
 namespace RacingGame.DevTools;
@@ -122,7 +123,7 @@ internal static class LimitLabTool
 
     internal static LimitEnvelope Envelope(string cache, string vehicle, VehicleSpecs specs, float slip, float bias)
     {
-        string path = Path.Combine(cache, FormattableString.Invariant($"{vehicle}-{slip:F3}-{bias:F1}.env"));
+        string path = Path.Combine(cache, FormattableString.Invariant($"{vehicle}-{slip:F3}-{bias:F1}-p{LimitRevisions.Current.Probe}.env"));
         lock (Json)
         {
         if (File.Exists(path)) return new LimitEnvelope(JsonSerializer.Deserialize<LimitEnvelopeData>(File.ReadAllText(path), Json)!);

@@ -1,0 +1,59 @@
+# Chantier « pilote à la limite dans le jeu » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : les IA du jeu et du serveur dédié roulent avec le pilote à la limite sur les 16 couples voiture et circuit du contenu, avec un repli sûr, un niveau de 0 à 100 et la pluie ([contexte](contexte.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 143-ia-pilote-limite
+
+## Règles communes
+
+- Worktree `E:\Projets\RacingGame-slot3`, branche `feature/ia-rythme-reel`. Jamais de `git stash`.
+- Sans `AiDriver.Limit`, la sortie reste identique au bit. Dans le pas : aucune allocation, aucune entrée-sortie, aucun profil recalculé.
+- Un fichier ou un cache périmé, illisible ou d'une autre révision donne un repli et un avertissement, jamais une erreur.
+- Changer la sonde, l'optimiseur ou le pilote : suivre le § 4 de `contrat-fichiers.md` (révision, test de garde, régénération).
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : `-Only` à chaque prompt, paliers entiers à la finalisation.
+
+## Critère de sortie
+
+- Scénarios H1 à H6, L1 à L9 et B1 de `contrat-scenarios.md`.
+- Tableau des 16 couples : temps, écart à l'ancien, cran utilisé. Un couple au cran 1 ou 2 a 10 tours valides, sans mur ni sortie.
+
+## Essai en jeu (non bloquant)
+
+L'utilisateur fait une seule série d'essais après les trois plans d'IA. À prévoir alors :
+
+- Cup à Sebring, sec, 1 IA : niveau 100 proche de la pole réelle, niveaux 80 et 50 plus lents, dans l'ordre.
+- IndyCar à Long Beach, 4 IA : départ arrêté sans tête-à-queue ; une IA poussée dans le mur repart.
+- Cup à Sebring sous la pluie, 4 IA : elles ralentissent et restent en piste. Contacts entre IA attendus avant le plan 142.
+
+## Contrats figés
+
+- [contrat-fichiers.md](contrat-fichiers.md) : ligne version 2, enveloppe, empreintes, révisions du code, statuts.
+- [contrat-parts.md](contrat-parts.md) : `LimitCourse`, parts ρ et μ, niveau, style, pneus froids, pluie.
+- [contrat-hors-ligne.md](contrat-hors-ligne.md) : consignes imposées, retour sur la ligne, états, reculs.
+- [contrat-generation.md](contrat-generation.md) : outils `--ai-envelopes` et `--ai-limit`, étapes, reprise, tableau.
+- [contrat-scenarios.md](contrat-scenarios.md) : scénarios et seuils.
+
+## Acquis
+
+- Prompt 01 : `LearnedLine` version 2 (`Limit`, `LimitVerdict`), `LimitLine.Check`, `LimitFingerprint` (physique, tracé), `LimitRevisions` (1, 1, 1) et test de garde `LimitRevisionTests`.
+- Prompt 01 : restent à ajouter l'empreinte d'enveloppe et `LimitEnvelopeProbe` aux sources de `Probe` (prompt 02), `LimitCourse` aux sources de `Pilot` (prompt 03).
+
+- Prompt 02 : `LimitEnvelopeRecord`, `LimitEnvelopeFile`, `LimitFingerprint.Envelope`, `LimitEnvelopeSource` et `--ai-envelopes` ; 9 enveloppes livrées ; sonde déplacée dans `Race.Server`, tables identiques au bit.
+- Prompt 02 : plage de masse utilisable 0,98 à 1,01 (freinage de la Cup à 0,97 : 2,17 % d'écart médian).
+
+## Prompts
+
+- [Prompt 01 — Ligne version 2, empreintes et révisions](prompt-01.md) — Fait
+- [Prompt 02 — Enveloppes livrées, mesurées ou mises en cache](prompt-02.md) — Fait — dépend de 01
+- [Prompt 03 — Profils partagés et parts d'adhérence](prompt-03.md) — À faire — dépend de 01
+- [Prompt 04 — Outil de génération relançable, tests longs déplacés](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 05 — Hors de la ligne : départ, décalage, tête-à-queue, mur](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Dans le jeu : trois crans, niveau et style](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 07 — Pluie et banc à 31 IA](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Génération des 16 couples](prompt-08.md) — À faire — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis)
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
