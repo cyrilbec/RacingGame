@@ -778,5 +778,33 @@
     "tail": { "anchors": ["BrakeLightLeft", "BrakeLightRight"], "lens": ["EXT_Glass_Emissive_Rear"], "luminanceNits": 300, "brakeLuminanceNits": 1500, "color": [1.0, 0.05, 0.02] },
     "rain": { "anchors": ["RainLight"], "lens": ["EXT_Glass_Emissive_Rear"], "luminanceNits": 2000 },
     "dashboard": { "nightDim": 0.35 }
+  },
+  "setup": {
+    "tirePressureFrontKpa": { "min": 120, "max": 180, "step": 1 },
+    "springFrontNPerMm": { "min": 140, "max": 260, "step": 5 },
+    "heaveSpringFrontNPerMm": { "min": 20, "max": 400, "step": 5 },
+    "antiRollFrontNPerMm": { "min": 15, "max": 60, "step": 1 },
+    "damperSlowCompressionFrontNsPerMeter": { "min": 4250, "max": 24750, "step": 250 },
+    "damperFastCompressionFrontNsPerMeter": { "min": 2250, "max": 14500, "step": 250 },
+    "damperSlowReboundFrontNsPerMeter": { "min": 7250, "max": 34750, "step": 250 },
+    "damperFastReboundFrontNsPerMeter": { "min": 3500, "max": 23250, "step": 250 },
+    "camberFrontDeg": { "min": -6, "max": 0.5, "step": 0.1 },
+    "toeFrontDeg": { "min": -0.5, "max": 0.5, "step": 0.05 },
+    "rideHeightFrontMm": { "min": 55, "max": 90, "step": 1 },
+    "tirePressureRearKpa": { "min": 120, "max": 180, "step": 1 },
+    "springRearNPerMm": { "min": 160, "max": 300, "step": 5 },
+    "heaveSpringRearNPerMm": { "min": 20, "max": 400, "step": 5 },
+    "antiRollRearNPerMm": { "min": 4, "max": 30, "step": 1 },
+    "damperSlowCompressionRearNsPerMeter": { "min": 4250, "max": 24000, "step": 250 },
+    "damperFastCompressionRearNsPerMeter": { "min": 2000, "max": 14000, "step": 250 },
+    "damperSlowReboundRearNsPerMeter": { "min": 7000, "max": 33750, "step": 250 },
+    "damperFastReboundRearNsPerMeter": { "min": 3500, "max": 22500, "step": 250 },
+    "camberRearDeg": { "min": -5, "max": 0.5, "step": 0.1 },
+    "toeRearDeg": { "min": -0.5, "max": 0.5, "step": 0.05 },
+    "rideHeightRearMm": { "min": 85, "max": 130, "step": 1 },
+    "rearWingPercent": { "min": 85, "max": 110, "step": 1 },
+    "diffPreloadNm": { "min": 40, "max": 260, "step": 5 },
+    "brakeBiasFrontPercent": { "min": 52, "max": 72, "step": 0.5 },
+    "finalDriveRatio": { "min": 3.4, "max": 4.6, "step": 0.05 }
   }
 }

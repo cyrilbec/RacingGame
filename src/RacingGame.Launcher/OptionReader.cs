@@ -195,7 +195,9 @@ public sealed class OptionReader : UserControl
                     };
                     Panel.Children.Add(_slider);
                     Panel.Children.Add(_number);
-                    if (d.Unit.Length > 0) Panel.Children.Add(new TextBlock { Text = d.Unit, VerticalAlignment = VerticalAlignment.Center });
+                    // Unité relue à chaque rafraîchissement : le catalogue peut la composer (réglages de garage : origine et écart).
+                    _unit.Text = d.Unit;
+                    if (d.Unit.Length > 0) Panel.Children.Add(_unit);
                     break;
                 case OptionKind.Choice:
                     _combo = new ComboBox { Width = 340 };
@@ -281,8 +283,7 @@ public sealed class OptionReader : UserControl
             else _label.ClearValue(TextBlock.ForegroundProperty);
             Panel.IsEnabled = state.Enabled && !readOnly || Descriptor.Kind == OptionKind.Text;
             if (_toggle is not null) _toggle.IsChecked = state.Value.AsBool;
-            if (_slider is not null) _slider.Value = state.Value.Number;
-            if (_number is not null) _number.Value = (decimal)state.Value.Number;
+            if (_slider is not null || _number is not null) RefreshRange(state.Value.Number);
             if (_combo is not null) RefreshChoices(state);
             if (_date is not null) _date.SelectedDate = DateOnly.FromDayNumber((int)state.Value.Number).ToDateTime(TimeOnly.MinValue);
             if (_text is not null)
@@ -291,8 +292,30 @@ public sealed class OptionReader : UserControl
                 if (!_text.IsFocused || _text.IsReadOnly) _text.Text = state.Value.Choice ?? "";
             }
             if (_time is not null) _time.SelectedTime = TimeSpan.FromMinutes(state.Value.Number);
-            if (_date is not null || _time is not null || _combo is not null)
+            if (_date is not null || _time is not null || _combo is not null || _slider is not null)
                 _unit.Text = _owner._catalog.Descriptors.FirstOrDefault(x => x.Id == Descriptor.Id)?.Unit ?? Descriptor.Unit;
+        }
+
+        /// <summary>Bornes et pas du catalogue (qui peuvent changer avec le véhicule), puis la valeur.</summary>
+        private void RefreshRange(double value)
+        {
+            OptionDescriptor d = _owner._catalog.Descriptors.FirstOrDefault(x => x.Id == Descriptor.Id) ?? Descriptor;
+            if (_slider is not null && (_slider.Minimum != d.Min || _slider.Maximum != d.Max))
+            {
+                if (d.Min > _slider.Maximum) { _slider.Maximum = d.Max; _slider.Minimum = d.Min; }
+                else { _slider.Minimum = d.Min; _slider.Maximum = d.Max; }
+            }
+
+            if (_number is not null && (_number.Minimum != (decimal)d.Min || _number.Maximum != (decimal)d.Max || _number.Increment != (decimal)d.Step))
+            {
+                if ((decimal)d.Min > _number.Maximum) { _number.Maximum = (decimal)d.Max; _number.Minimum = (decimal)d.Min; }
+                else { _number.Minimum = (decimal)d.Min; _number.Maximum = (decimal)d.Max; }
+                _number.Increment = (decimal)d.Step;
+                _number.FormatString = "0." + new string('#', Decimals(d.Step));
+            }
+
+            if (_slider is not null) _slider.Value = value;
+            if (_number is not null) _number.Value = (decimal)value;
         }
 
         private void RefreshChoices(OptionState state)

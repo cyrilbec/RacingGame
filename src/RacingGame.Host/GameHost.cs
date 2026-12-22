@@ -147,7 +147,7 @@ public sealed partial class GameHost : IGameSession
 
         string vehicleDirectory = $"{VehicleCatalog.Root}/{vehicleId}";
         IContentStore store = options.Content.AsContentStore();
-        var (definition, _) = VehicleCatalog.ReadManifest(store, vehicleDirectory + "/vehicle.json");
+        var (definition, _) = ReadPlayerManifest(options, store, vehicleDirectory, replay is not null);
         string? compound = ReplayConditionsCodec.ResolveCompound(definition.Physics, conditions.TireCompound);
         VehicleSpecs specs = definition.Physics.ToVehicleSpecs(options.FuelLoadKg, options.DriverMassKg, compound);
         AudioProfile audio = AudioProfile.FromVehicle(definition.Audio).WithTires(definition.Physics.TireSqueal(compound), specs.MassKg) with

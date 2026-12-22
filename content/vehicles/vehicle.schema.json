@@ -3691,6 +3691,39 @@
       },
       "required": ["revision", "front", "rear"],
       "additionalProperties": false
+    },
+    "setup": {
+      "type": "object",
+      "description": "Optional garage settings: the bounds and step of each setting the car lets the player change (the launcher page Réglages). Bounds are in the unit of the setting (see its description), measured at its origin value read from the physics block; an origin outside the bounds widens them. A setting that is not declared here, or whose physical data the car lacks, is not offered. Absent = no garage settings. The values the player picks are stored in the user folder, never in the manifest.",
+      "properties": {
+        "tirePressureFrontKpa": { "$ref": "#/$defs/setupBounds", "description": "[kPa] Cold gauge pressure (at 20 °C) of the front tyres; origin physics.tires.frontModel.thermal.coldPressureBar (bar x 100). Offered only with a thermal block." },
+        "springFrontNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Spring rate of the front axle; origin physics.suspension.front.springRateNPerMeter (N/m / 1000)." },
+        "heaveSpringFrontNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Third (heave) spring of the front axle; origin physics.suspension.front.heaveSpring.rateNPerMeter (N/m / 1000). Offered only when the car has the block." },
+        "antiRollFrontNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Anti-roll bar of the front axle; origin physics.suspension.front.antiRollRateNPerMeter (N/m / 1000)." },
+        "damperSlowCompressionFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow compression slope of the front dampers; origin physics.suspension.front.hydraulicDampers.slowCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastCompressionFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast compression slope of the front dampers; origin ...hydraulicDampers.fastCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperSlowReboundFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow rebound slope of the front dampers; origin ...hydraulicDampers.reboundNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastReboundFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast rebound slope of the front dampers; origin ...hydraulicDampers.reboundFastNsPerMeter. Offered only with the four-slope law." },
+        "camberFrontDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static camber of the front wheels (negative = top inwards); origin: -asin of the z component of physics.suspension.front.kinematics.wheelAxis, which the setup rebuilds." },
+        "toeFrontDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static toe of the front wheels (positive = toe-in); origin: atan2(x, y) of physics.suspension.front.kinematics.wheelAxis, which the setup rebuilds." },
+        "rideHeightFrontMm": { "$ref": "#/$defs/setupBounds", "description": "[mm] Reference ride height of the aero map at the front axle; origin physics.aerodynamics.frontReferenceHeightMeters. Moves the aerodynamic ride height only, not the suspension geometry nor the centre of gravity." },
+        "tirePressureRearKpa": { "$ref": "#/$defs/setupBounds", "description": "[kPa] Cold gauge pressure (at 20 °C) of the rear tyres; origin physics.tires.rearModel.thermal.coldPressureBar (bar x 100). Offered only with a thermal block." },
+        "springRearNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Spring rate of the rear axle; origin physics.suspension.rear.springRateNPerMeter (N/m / 1000)." },
+        "heaveSpringRearNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Third (heave) spring of the rear axle; origin physics.suspension.rear.heaveSpring.rateNPerMeter (N/m / 1000). Offered only when the car has the block." },
+        "antiRollRearNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Anti-roll bar of the rear axle; origin physics.suspension.rear.antiRollRateNPerMeter (N/m / 1000)." },
+        "damperSlowCompressionRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow compression slope of the rear dampers; origin physics.suspension.rear.hydraulicDampers.slowCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastCompressionRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast compression slope of the rear dampers; origin ...hydraulicDampers.fastCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperSlowReboundRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow rebound slope of the rear dampers; origin ...hydraulicDampers.reboundNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastReboundRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast rebound slope of the rear dampers; origin ...hydraulicDampers.reboundFastNsPerMeter. Offered only with the four-slope law." },
+        "camberRearDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static camber of the rear wheels (negative = top inwards); origin: -asin of the z component of physics.suspension.rear.kinematics.wheelAxis, which the setup rebuilds." },
+        "toeRearDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static toe of the rear wheels (positive = toe-in); origin: atan2(x, y) of physics.suspension.rear.kinematics.wheelAxis, which the setup rebuilds." },
+        "rideHeightRearMm": { "$ref": "#/$defs/setupBounds", "description": "[mm] Reference ride height of the aero map at the rear axle; origin physics.aerodynamics.rearReferenceHeightMeters. Moves the aerodynamic ride height only, not the suspension geometry nor the centre of gravity." },
+        "rearWingPercent": { "$ref": "#/$defs/setupBounds", "description": "[%] Rear downforce of the aero map (physics.aerodynamics.aeroMap.rearDownforceScale x 100); the map drag follows (dragScale, 0.12 per unit of downforce scale, estimate)." },
+        "diffPreloadNm": { "$ref": "#/$defs/setupBounds", "description": "[N·m] Preload of the rear differential: rampLsd.preloadNm when the axle has a ramp limited-slip, else preloadNm." },
+        "brakeBiasFrontPercent": { "$ref": "#/$defs/setupBounds", "description": "[%] Base front share of the brake torque, total torque kept (physics.frontBrakeTorqueNm and rearBrakeTorqueNm); the cockpit bias offsets it." },
+        "finalDriveRatio": { "$ref": "#/$defs/setupBounds", "description": "[ratio] Final drive ratio (physics.gearbox.finalDriveRatio); a higher number is a shorter gearing." }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3702,6 +3735,17 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "setupBounds": {
+      "type": "object",
+      "description": "Bounds and step of one garage setting, in its unit; min below max, step positive and at most max - min.",
+      "properties": {
+        "min": { "type": "number", "description": "Lowest value." },
+        "max": { "type": "number", "description": "Highest value." },
+        "step": { "type": "number", "exclusiveMinimum": 0, "description": "Step of the slider." }
+      },
+      "required": ["min", "max", "step"],
+      "additionalProperties": false
+    },
     "brakeDiscThermal": {
       "type": "object",
       "description": "Thermal model of one brake disc (plan 112, contrat freins).",

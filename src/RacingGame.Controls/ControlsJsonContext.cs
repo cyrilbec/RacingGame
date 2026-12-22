@@ -13,6 +13,7 @@ namespace RacingGame.Controls;
     WriteIndented = true, IgnoreReadOnlyProperties = true)]
 [JsonSerializable(typeof(ProfileLibrary))]
 [JsonSerializable(typeof(VehicleSettingsLibrary))]
+[JsonSerializable(typeof(VehicleSetupLibrary))]
 internal sealed partial class ControlsJsonContext : JsonSerializerContext
 {
     internal static ControlsJsonContext Stores { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)

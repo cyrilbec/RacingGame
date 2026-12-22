@@ -1,7 +1,7 @@
 namespace RacingGame.Launcher;
 
 /// <summary>Texte d'aide affiché sous une option, par identifiant ; les options absentes n'en ont pas.</summary>
-internal static class OptionHelp
+internal static partial class OptionHelp
 {
     private static readonly Dictionary<string, string> Texts = new()
     {
@@ -316,5 +316,5 @@ internal static class OptionHelp
     public static string? Tip(string id) => !Impacts.TryGetValue(id, out var impact) ? null
         : impact.Cost is null ? impact.Effect : $"Coût en performances : {impact.Cost.ToLowerInvariant()}\n{impact.Effect}";
 
-    public static string? For(string id) => Texts.GetValueOrDefault(id);
+    public static string? For(string id) => Texts.GetValueOrDefault(id) ?? SetupTexts.GetValueOrDefault(id);
 }

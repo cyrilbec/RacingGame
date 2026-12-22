@@ -627,6 +627,29 @@ Procédure pas à pas pour un nouvel écran : [docs/dashboards-guide.md](../../d
 
 Le chargement refuse un type, une source, une couleur, un modèle de texte ou une page inconnus, en nommant le chemin JSON ; les deux écrans ensemble ont au plus 160 éléments (calques plus la plus grande page). Écrans migrés : gabarit GT3 des deux Porsche (pages `race1`, `race2`, `qual`, calques carburant bas et limiteur), Bosch de la Mercedes-AMG GT3 (`drive`, `tyres`, `timing`, bandeau ABS/TC/MAP/BB), chrono sept segments des GT3 R et AMG (`timer`), écran de la monoplace (`race`, `tyres`, `timing`). Réglages de la Porsche (nœud `DISPLAY_243`, UV) : [SPECIFICATIONS.md](2024_porsche_992_gt3_r/SPECIFICATIONS.md).
 
+### Réglages du garage (`setup`)
+
+Bloc facultatif **à la racine** du manifeste (frère de `physics`) : il déclare les réglages que le joueur peut changer dans la page **Réglages** du launcher. Une clé par réglage, `{ "min", "max", "step" }` dans l'unité du réglage. Un réglage non déclaré, ou dont la voiture n'a pas la donnée physique (colonne « Donnée d'origine »), n'est pas proposé ; une valeur d'origine hors des bornes les élargit (diagnostic). Aucun code propre à une voiture : la table des réglages est `SetupCatalog` (`RacingGame.Physics.Setup`).
+
+Les valeurs choisies ne sont jamais écrites dans le manifeste : réglages nommés par voiture et par circuit dans `vehicle-setups.json` (dossier utilisateur, écriture atomique, versionné), « Origine » étant la voiture du manifeste, non modifiable. Au lancement d'une partie, l'hôte applique le réglage choisi au bloc `physics` **avant** le calcul des `VehicleSpecs` (`VehicleConfigLoader.LoadPackage(flux, réglage)`), comme l'essence, la masse du pilote et le composé. Réglage vide ou égal à l'origine : résultat identique au bit près. Valeur hors bornes : ramenée à la borne, avec un message du journal. L'IA, un rejeu et une course en ligne gardent toujours le réglage d'origine (le serveur ne reçoit ni empreinte ni description du réglage).
+
+| Identifiant (suffixé par l'unité ; `Front` ou `Rear`) | Unité | Donnée d'origine (dans `physics`) |
+|---|---|---|
+| `tirePressure{Front,Rear}Kpa` | kPa | `tires.{front,rear}Model.thermal.coldPressureBar` (× 100) |
+| `spring{Front,Rear}NPerMm` | N/mm | `suspension.{front,rear}.springRateNPerMeter` (÷ 1000) |
+| `heaveSpring{Front,Rear}NPerMm` | N/mm | `suspension.{front,rear}.heaveSpring.rateNPerMeter` (bloc posé par le chantier d'amortisseurs) |
+| `antiRoll{Front,Rear}NPerMm` | N/mm | `suspension.{front,rear}.antiRollRateNPerMeter` |
+| `damperSlowCompression…`, `damperFastCompression…`, `damperSlowRebound…`, `damperFastRebound…` (`{Front,Rear}NsPerMeter`) | N·s/m | `suspension.{front,rear}.hydraulicDampers.{slowCompression,fastCompression,rebound,reboundFast}NsPerMeter` (l'essieu copie le bloc commun avant d'en changer une pente) |
+| `camber{Front,Rear}Deg` | ° | axe de roue `suspension.{front,rear}.kinematics.wheelAxis` : carrossage = −asin(z), négatif = haut vers l'intérieur |
+| `toe{Front,Rear}Deg` | ° | même axe : pincement = atan2(x, y), positif = convergent ; l'axe est reconstruit à partir du carrossage et du pincement |
+| `rideHeight{Front,Rear}Mm` | mm | `aerodynamics.{front,rear}ReferenceHeightMeters` : décale la hauteur lue par la carte aéro (appui et équilibre) ; la géométrie de suspension et le centre de gravité ne bougent pas, la suspension n'ayant pas de réglage de hauteur |
+| `rearWingPercent` | % | `aerodynamics.aeroMap.rearDownforceScale` (× 100, 100 par défaut) ; `dragScale` suit de 0,12 par unité d'écart (estimation) |
+| `diffPreloadNm` | N·m | `differentials.rear.rampLsd.preloadNm`, sinon `differentials.rear.preloadNm` |
+| `brakeBiasFrontPercent` | % | `frontBrakeTorqueNm` et `rearBrakeTorqueNm` : part avant, couple total conservé ; la répartition en roulant (`physics.cockpit.brakeBias`) s'y ajoute |
+| `finalDriveRatio` | | `gearbox.finalDriveRatio` |
+
+Les plages des quatre voitures sont des **estimations** (voir leur `SPECIFICATIONS.md`), sans source publique vérifiée. Contrôle : `python -I tools/content/validate_vehicle_schema.py` (schéma) ; le chargeur refuse un identifiant inconnu, `min` ≥ `max` ou un `step` nul ou plus grand que la plage.
+
 ### Audio véhicule (optionnel)
 
 Le son d'une voiture vient de deux sources : sa **banque FMOD Studio** (moteur, passages, retours de flamme, crissements, vent) et les **vibrations des roues** des vibreurs (`cabinVibration`). Une voiture sans `bank` n'a pas de son moteur (une ligne dans le journal, aucune erreur), sans `cabinVibration` pas de vibration, et sans bloc `audio` elle est muette. Les champs présents remplacent uniquement leur valeur générique ; un champ absent ou `null` conserve la valeur par défaut, un champ inconnu de `audio` est refusé au chargement (les blocs `cabinVibration` et `wipers` sont lus par leur propre lecteur : `wipers` refuse un champ inconnu, `cabinVibration` l’ignore). Le lecteur rejette les chemins absolus (`:`), les antislashs et les segments vides, `.` ou `..` pour `bank` et `studioMasterBanks`, et les identifiants événement qui ne sont pas des chemins `event:/`.
