@@ -42,6 +42,8 @@ public readonly record struct LimitRefineProgress(int Generation, double MeanSec
 public sealed class LimitRefiner
 {
     private const int Kinds = 3;
+    /// <summary>Lap time over the one of the profile past which a car that no longer moves forward is given up.</summary>
+    private const float LostPace = 1.6f;
     private readonly StageSetup _stage;
     private readonly VehicleSpecs _specs;
     private readonly DrivableCorridor _corridor;
@@ -167,7 +169,7 @@ public sealed class LimitRefiner
         LimitControl control = tuning.CreateControl(in _specs, _corridor, _envelope, _use, _gains);
         AiDriver driver = _driver(control);
         LimitLapWatch watch = new(_specs, _stage, control, driver, _zones);
-        StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = watch.See });
+        StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = watch.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });
         double[] cost = new double[_zones];
         bool[] known = new bool[_zones];
         int lostZone = run.Lost ? watch.Zone : _zones, lostLap = run.Lost ? run.LostAtLap : int.MaxValue;

@@ -30,6 +30,8 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--export-mltp --vehicle <id> --stage <id> [--out dossier]` : export MLTP (`MltpExportTool`).
 - `--calibrate <véhicule>` (`CAL_BALANCE=1`, `CAL_TRAIL=1`) : rapports d'équilibre et de freinage dégressif (`CalibrationScenariosTool`).
 - `--calibrate-real <véhicule> [--group dry|wet|qss] [--wetness-ref-mm x]` : calibrage sur journaux réels (`CalibrationScenariosTool`).
+- `--limit-lab [--vehicle id] [--stage id] [--compound gomme] [--fuel kg] [--lat --brk --trl --drv part] [--kerb m] [--inset m] [--laps n] [--refine sortie [--gen n]] [--tuning fichier] [--check n] [--zones] [--tires] [--trace csv --tracelap n] [--sweep fichier]` : tours et affinage du pilote à la limite, avec contacts, sorties de piste et accélération maximale (`LimitLabTool`).
+- `--limit-probe [--vehicle id] [--bias %]` : enveloppe g-g-v de ce pilote (`LimitProbeTool`).
 - `--limit <véhicule> [--limit-wet composé]` : banc de limite (`LimitBenchScenariosTool`, `HandlingBenchScenariosTool`).
 - `--offtrack-calibration` : tableau hors piste (`SoilScenariosTool`, `OffTrackGripScenariosTool`).
 - `--damage-report [--stage id]` : rapport des dégâts (`DamageScenariosTool`).

@@ -166,6 +166,18 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 - **Pluie** : `AiDriver.BindsWetGrip` lit l'eau sous la ligne ; les IA roulent plus lentement sous la pluie (Sebring, 50 mm/h : ×1,76 sur un tour, sans perte).
 - Mesures : `docs/mesures/ia-rythme-sebring.md`, tests `IaRythmeTests`, `StyleTests`, `LignesApprisesTests`.
 
+## Pilote à la limite
+
+`AiDriver.Limit` (facultatif, nul par défaut : le pilote historique est inchangé) remplace la conduite par `LimitControl`, dossier `Limit/` :
+
+- `LimitEnvelope` : ce que la voiture tient en virage selon la vitesse et l'effort longitudinal (g-g-v), avec l'angle de roue, la dérive et la pédale de chaque point. Mesurée par `LimitEnvelopeProbe` (Harness), dans la configuration roulée (gomme, carburant, pneus à mi-fenêtre).
+- `LimitPath`, `LimitProfile`, `LimitLineOptimizer` : ligne à courbure continue, vitesse quasi statique sur l'enveloppe, recherche de la ligne la plus rapide. `LimitUse` dose l'enveloppe : virage, freinage droit, freinage en virage, gaz.
+- `LimitControl` : volant par anticipation de l'état établi puis correction sur la direction de déplacement, pédales tenues au glissement utile par `SlipRegulator` à partir de `DriverObservation.WheelSpeedsRadPerSec`. Aucune allocation, environ 0,7 µs par pas.
+- `LimitTuning`, `LimitRefiner`, `LimitLapWatch` : ligne, vitesse et freinage appris hors ligne dans la vraie simulation, tronçon par tronçon, murs et limites de piste compris. Déterministe, quel que soit le nombre de fils.
+- `CorridorOptions` : `KeepEdges`, `MaxStepMeters`, `MaxCurbHeightMeters` et `ObstacleGapMeters` écartent la ligne des trottoirs et des vibreurs hauts, qui font décoller la voiture.
+
+Banc : `--limit-lab` et `--limit-probe` de `RacingGame.DevTools`. Mesures : `docs/mesures/ia-rythme-reel.md`. Limites : boucles fermées et piste sèche seulement, sans `DriverStyle` ni niveau.
+
 ## Limites actuelles
 
 - Le pilote suit sa ligne sans voir les autres voitures : pas de dépassement ni d'évitement (perception et évitement au plan 2 du chantier IA).

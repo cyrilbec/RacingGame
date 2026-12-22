@@ -26,6 +26,13 @@ public sealed record LimitGains
     public float SlipTarget { get; init; } = .08f;
     /// <summary>Drive asked over what the envelope leaves at the lateral acceleration in use: the slip regulation finds the rest.</summary>
     public float DriveUse { get; init; } = 1.2f;
+    /// <summary>What the driver takes off its speed in a corner, per second of slide past the limit of an axle or outside the line, the share of it taken off the
+    /// other corners and what it gives back per second without a slide: see <see cref="CornerConfidence"/>.</summary>
+    public float Caution { get; init; } = .015f;
+    public float CautionShared { get; init; } = .05f;
+    public float CautionReturn { get; init; } = .0005f;
+    /// <summary>Distance outside the line past which the car is running wide, in metres.</summary>
+    public float WideMeters { get; init; } = 1.2f;
     /// <summary>Highest share of the lateral limit the brakes make room for when the car enters a corner too fast.</summary>
     public float TrailShare { get; init; } = .9f;
 }
@@ -39,17 +46,21 @@ public sealed record LimitGains
 public sealed class LimitControl
 {
     private const float G = DriverCapability.Gravity;
+    /// <summary>Shares of the planned braking the profile is also computed for: what is left of it when the brakes fade.</summary>
+    private static readonly float[] WeakBrakes = [.85f, .7f, .55f, .4f];
     private readonly VehicleSpecs _specs;
     private readonly LimitPath _path;
     private readonly LimitEnvelope _envelope;
     private readonly float[] _speed;
+    private readonly float[][] _weak = new float[WeakBrakes.Length][];
+    private readonly float _pedalNeeded;
     private readonly LimitGains _gains;
     private readonly float _halfFront, _halfRear, _frontRadius, _rearRadius;
     private readonly bool _frontDriven, _rearDriven;
     private int _station;
     private GearSelector _gears;
     private bool _placed;
-    private float _throttle, _brake, _wheel, _lateral, _acceleration, _lastSpeed, _brakeAsked;
+    private float _throttle, _brake, _wheel, _lateral, _acceleration, _lastSpeed, _brakeAsked, _sliding;
     private bool _hasSpeed;
     private SlipRegulator _throttleRegulator, _brakeRegulator;
 
@@ -63,8 +74,16 @@ public sealed class LimitControl
         _gains = gains ?? new LimitGains();
         Use = use;
         _speed = LimitProfile.Compute(path, envelope, use, scale, brakeScale);
+        for (int i = 0; i < _weak.Length; i++)
+            _weak[i] = LimitProfile.Compute(path, envelope, use with { Brake = use.Brake * WeakBrakes[i], Trail = use.Trail * WeakBrakes[i] }, scale, brakeScale);
+        for (float v = 15f; v < envelope.MaxSpeedMps; v += 5f)
+        {
+            envelope.LongitudinalRange(v, 0f, out float braking, out _);
+            _pedalNeeded = MathF.Max(_pedalNeeded, -envelope.Pedal(v, use.Brake * braking));
+        }
         (_halfFront, _halfRear) = (specs.FrontTrackMeters / 2f, specs.RearTrackMeters / 2f);
         (_frontRadius, _rearRadius) = (specs.FrontWheelRadiusMeters * envelope.Data.FrontRollingRatio, specs.WheelRadiusMeters * envelope.Data.RearRollingRatio);
+        Confidence = new(_speed, _gains.Caution, _gains.CautionShared, _gains.CautionReturn);
         _frontDriven = specs.Drivetrain != Drivetrain.Rwd;
         _rearDriven = specs.Drivetrain != Drivetrain.Fwd;
         Reset();
@@ -90,6 +109,8 @@ public sealed class LimitControl
     public bool FrontLimited { get; private set; }
     /// <summary>Pedal the driver adds to the one of the bench for the same deceleration (one: brakes as measured).</summary>
     public float BrakeGain { get; private set; } = 1f;
+    /// <summary>Factor on the cornering speeds of the profile, one with tyres as measured.</summary>
+    public CornerConfidence Confidence { get; }
     public float ThrottleCommand => _throttle;
     public float BrakeCommand => _brake;
 
@@ -98,9 +119,10 @@ public sealed class LimitControl
         _placed = false;
         _station = 0;
         _gears = GearSelector.First;
-        _throttle = _brake = _wheel = _lateral = _acceleration = _lastSpeed = _brakeAsked = 0f;
+        _throttle = _brake = _wheel = _lateral = _acceleration = _lastSpeed = _brakeAsked = _sliding = 0f;
         _hasSpeed = false;
         BrakeGain = 1f;
+        Confidence.Reset();
         _throttleRegulator = _brakeRegulator = SlipRegulator.Released;
         LeftOfLineMeters = TargetSpeedMps = CourseErrorRad = YawErrorRadPerSec = FrontSlipRad = RearSlipRad = LockSlip = SpinSlip = 0f;
         FrontLimited = false;
@@ -122,8 +144,16 @@ public sealed class LimitControl
         float step = _path.StepMeters;
         float ahead = s + v * _gains.SteerLeadSeconds / step, reading = s + v * _gains.SpeedLeadSeconds / step;
         float curvature = Read(_path.Curvature, ahead), here = Read(_path.Curvature, s);
-        float target = Read(_speed, reading), after = Read(_speed, reading + 1f);
+        // The braking points move back when the full pedal no longer gives the planned braking.
+        float brakes = Math.Clamp(.95f / (BrakeGain * MathF.Max(_pedalNeeded, .1f)), WeakBrakes[^1], 1f);
+        int row = 0;
+        while (row < WeakBrakes.Length - 1 && brakes < WeakBrakes[row]) row++;
+        float[] strong = row == 0 ? _speed : _weak[row - 1];
+        float upper = row == 0 ? 1f : WeakBrakes[row - 1], mix = (upper - brakes) / (upper - WeakBrakes[row]);
+        float target = float.Lerp(Read(strong, reading), Read(_weak[row], reading), mix), after = float.Lerp(Read(strong, reading + 1f), Read(_weak[row], reading + 1f), mix);
         float planned = (after * after - target * target) / (2f * step);
+        // Into a corner and through it; out of it the grip left decides, not the profile.
+        if (planned < .3f) target *= Confidence.At(_station);
         TargetSpeedMps = target;
 
         // Longitudinal demand: the plan and the speed error.
@@ -156,6 +186,9 @@ public sealed class LimitControl
             steer = held;
         }
         FrontSlipRad = steer - frontFlow;
+        bool loaded = load > .6f * _envelope.LateralLimit(speed, 0f), sliding = FrontLimited || MathF.Abs(RearSlipRad) > rearLimit || (here > 0f ? -e : e) > _gains.WideMeters;
+        _sliding += ((loaded && sliding ? 1f : 0f) - _sliding) * MathF.Min(1f, dt / .25f);
+        Confidence.Learn(_station, _sliding > .6f, dt);
         float lockAngle = _specs.EffectiveMaximumRoadWheelAngleRadians;
         steer = Math.Clamp(steer, -lockAngle, lockAngle);
 

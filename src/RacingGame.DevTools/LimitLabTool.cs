@@ -87,6 +87,7 @@ internal static class LimitLabTool
         if (AiPaceLabTool.Option(args, "--ground") is { } nodes) return Ground(stage, corridor, searched, tuning, nodes);
         LimitControl control = tuning.CreateControl(in specs, corridor, envelope, use, gains);
         line = new RacingLine(corridor, tuning.OffsetsMeters);
+        if (AiPaceLabTool.Option(args, "--cost") is not null) return Cost(control, in specs, (int)F("--cost", 1e6f));
         AiDriver driver = new(in specs, line, new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = F("--wheel", 16f) };
         Watch watch = new(specs, stage, control, driver, AiPaceLabTool.Option(args, "--trace") is not null, (int)F("--tracelap", 1f));
         StintRun run = LapSimulation.RunStint(stage, in specs, driver, 1, (int)F("--check", F("--laps", 2f)), conditions with { StepObserver = watch.See });
@@ -107,7 +108,7 @@ internal static class LimitLabTool
             {
                 "c" => g with { Course = v }, "la" => g with { LookAheadMeters = v }, "ls" => g with { LookAheadSeconds = v }, "yd" => g with { YawDamping = v },
                 "sl" => g with { SteerLeadSeconds = v }, "vl" => g with { SpeedLeadSeconds = v }, "kv" => g with { Speed = v }, "sm" => g with { SlipMargin = v },
-                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "du" => g with { DriveUse = v }, "ts" => g with { TrailShare = v },
+                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "du" => g with { DriveUse = v }, "ca" => g with { Caution = v }, "cs" => g with { CautionShared = v }, "cr" => g with { CautionReturn = v }, "wm" => g with { WideMeters = v }, "ts" => g with { TrailShare = v },
                 _ => throw new ArgumentException($"Gain inconnu : {kv[0]}"),
             };
         }
@@ -126,6 +127,23 @@ internal static class LimitLabTool
         File.WriteAllText(path, JsonSerializer.Serialize(measured.Data, Json));
         return measured;
         }
+    }
+
+    /// <summary>Appelle le pilote n fois le long de sa ligne, à chronométrer de l'extérieur (coût par pas).</summary>
+    private static string Cost(LimitControl control, in VehicleSpecs specs, int n)
+    {
+        LimitPath path = control.Path;
+        float sum = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            int s = i / 4 % path.Count;
+            float v = control.SpeedProfile[s];
+            Vector2 t = path.Tangents[s];
+            DriverKinematics body = new(new Vector3(path.Points[s], .5f), new Quaternion(0f, 0f, MathF.Sin(.5f * MathF.Atan2(t.Y, t.X)), MathF.Cos(.5f * MathF.Atan2(t.Y, t.X))), new Vector3(t * v, 0f), v * path.Curvature[s]);
+            DriverObservation seen = new(v, 6000f, v, WheelSpeedsRadPerSec: new Vector4(v / specs.WheelRadiusMeters));
+            sum += control.GetCommand(.002f, in body, in seen, 16f).Throttle;
+        }
+        return FormattableString.Invariant($"{n} pas, gaz moyen {sum / n:F3}");
     }
 
     /// <summary>Coupes en travers du relief (hauteur sous l'axe, en cm, tous les 0,5 m) et matériaux, pour comprendre un choc de caisse.</summary>
@@ -198,7 +216,7 @@ internal static class LimitLabTool
         {
             if (driver.LoopsCompleted > _lap)
             {
-                if (step.Vehicle.Presentation.TireTemperatureC is Vector4 c && step.Vehicle.Presentation.TireWear01 is Vector4 w) Tires.Append(FormattableString.Invariant($" {c.X:F0}/{c.Y:F0}/{c.Z:F0}/{c.W:F0} usure {w.X:F2}/{w.Z:F2} frein x{control.BrakeGain:F2} ;"));
+                if (step.Vehicle.Presentation.TireTemperatureC is Vector4 c && step.Vehicle.Presentation.TireWear01 is Vector4 w) Tires.Append(FormattableString.Invariant($" {(step.Vehicle.Presentation.Dashboard.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.FuelKg, out float kg) ? kg : 0f):F0} kg {c.X:F0}/{c.Y:F0}/{c.Z:F0}/{c.W:F0} usure {w.X:F2}/{w.Z:F2} frein x{control.BrakeGain:F2} confiance {Least(control.Confidence.Trust):F2}-{Mean(control.Confidence.Trust):F2} ;"));
                 _lap = driver.LoopsCompleted; Contacts.Add(0); Offences.Add(0); Scrapes.Add(0);
                 if (_beyond && _lap > 1) CurbsLaps++;
                 _beyond = false;
@@ -253,6 +271,8 @@ internal static class LimitLabTool
                 if (stage.Terrain.TryQueryCollision(state.PositionMeters + Vector3.Transform(sphere.CenterMeters, state.Orientation), sphere.RadiusMeters + .05f, out _)) return true;
             return false;
         }
+        private static float Least(ReadOnlySpan<float> values) { float least = float.PositiveInfinity; foreach (float v in values) least = MathF.Min(least, v); return least; }
+        private static float Mean(ReadOnlySpan<float> values) { float sum = 0f; foreach (float v in values) sum += v; return sum / values.Length; }
         private static int Kerb(in WheelTelemetry w) => w.HasContact && w.SurfaceWeights4To6.Z > .5f ? 1 : 0;
         private static int Off(in WheelTelemetry w) => w.HasContact && (w.Surface is SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt) ? 1 : 0;
 
