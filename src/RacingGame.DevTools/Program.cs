@@ -26,6 +26,10 @@ if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
 if (args.Contains(FeelReportTool.Flag, StringComparer.Ordinal))
     return FeelReportTool.Run(args);
 
+// --fit-public : calage de la voiture sur les données publiques (docs/calibration-references.md, « Calage sur données publiques »).
+if (args.Contains(PublicFitTool.Flag, StringComparer.Ordinal))
+    return PublicFitTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 
