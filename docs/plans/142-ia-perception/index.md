@@ -1,0 +1,48 @@
+# Chantier « IA de course, plan 2 : perception et évitement » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) par une vue de course construite par le serveur, se suivent à distance sûre et s'écartent d'une voiture lente ou à côté, sans se percuter, avec 31 IA dans le budget de cadence ([cadrage](../etudes/cadrage-ia-course.md), [contexte](contexte.md)).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 142-ia-perception
+
+## Règles communes
+
+- Branche `feature/ia-perception`, partie de `feature/ia-course` (plan 141 non fusionné) ; la revue compare à `feature/ia-course`. Fusion : plan 141 d'abord.
+- Sans `Tactics`, aucune vue n'est construite et la sortie reste identique au bit près : `Determinisme`, `CourseConforme`, `HoteReference`, `AiOptimalReplay` et `IaRythme` passent sans régénération.
+- Aucune allocation ni entrée-sortie dans le pas ; la vue n'est écrite que par le thread du serveur, avant `CarWorld.Advance`. Repère unique : la route, décalage positif à gauche.
+- Les scénarios de `contrat-scenarios.md` et leurs seuils, une fois fixés par le prompt 01, sont intouchables : un écart est un `Bloqué (échec : …)`.
+- Validation : à chaque prompt, ses tests avec `-Only`, puis `-Palier unit,architecture`. La course de 5 tours (`CourseSeizeIa`) et les paliers entiers sont réservés à la revue et à la finalisation, en arrière-plan.
+
+## Critère de sortie et essai en jeu
+
+- Scénarios C1 à C5, U1 à U3 et B1 à B3 : voir `contrat-scenarios.md` (seuils fixés par le prompt 01). Banc sans `AVERT` avec 31 IA à 1 000 et 2 000 Hz.
+- **Essai en jeu, évitement**, à Sebring en Porsche 992 GT3 Cup, sur le sec, niveau 80 :
+  - 8 puis 16 IA locales : elles roulent en peloton, se suivent sans se percuter, et il n'y a pas de carambolage au premier virage ;
+  - la voiture du joueur, lente ou arrêtée sur la piste, est contournée ou suivie sans contact ;
+  - le rythme reste proche de celui du plan 141 (pas de ralentissement visible).
+
+## Contrats figés
+
+- [contrat-vue.md](contrat-vue.md) : repère de la route, `RaceView`, `RaceViewBuilder` (humains : âge, extrapolation, incertitude), liaison aux pilotes, création et construction côté serveur.
+- [contrat-planificateur.md](contrat-planificateur.md) : `TacticalPlanner` (algorithme, tables de la ligne, constantes), branchement dans `AiDriver`, cas numériques.
+- [contrat-scenarios.md](contrat-scenarios.md) : mesures, scénarios C1 à C5, U1 à U3, B1 à B3 et seuils fixés par la mesure. Contrats dans leurs fichiers (voir `docs/plans/README.md`).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure de référence : course de 16 IA, contacts et pertes de contrôle](prompt-01.md) — À faire
+- [Prompt 02 — Squelettes et tests de la vue et du planificateur](prompt-02.md) — À faire
+- [Prompt 03 — Vue de course : `RaceView`, `RaceViewBuilder`, liaison aux pilotes](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Les IA perçoivent : `AiDriver.Tactics`, `AiRoster`, vue du serveur](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
+- [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Bancs : 31 IA avec perception](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
