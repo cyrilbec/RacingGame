@@ -27,7 +27,9 @@ public static class LearnedLineFile
         try
         {
             File.WriteAllText(temporary, Serialize(line));
-            File.Move(temporary, path, overwrite: true);
+            // Sous Windows, un déplacement sur un fichier ouvert en lecture est refusé ; un remplacement ne l'est pas si le lecteur partage la suppression.
+            if (File.Exists(path)) File.Replace(temporary, path, null);
+            else File.Move(temporary, path);
         }
         finally { File.Delete(temporary); }
     }

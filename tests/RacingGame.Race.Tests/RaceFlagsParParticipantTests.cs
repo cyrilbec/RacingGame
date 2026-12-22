@@ -40,7 +40,9 @@ public sealed class RaceFlagsParParticipantTests
     {
         (RaceRig rig, long last) = YellowScene();
         rig.Standings.Clear();
-        rig.StepFull(last + 1, (0, 0, 30f, 0f), (1, 200, 30f, 0f), (2, 100, 0f, 0f));
+        // The standings are published at a lower rate than the steps: one second is enough for the next one.
+        for (int k = 1; k <= Hz && rig.Standings.Count == 0; k++) rig.StepFull(last + k, (0, 0, 30f, 0f), (1, 200, 30f, 0f), (2, 100, 0f, 0f));
+        Assert.NotEmpty(rig.Standings);
         Assert.Equal(rig.Standings[^1].Flags, (byte)rig.Director.FlagsOf(0));
     }
 
