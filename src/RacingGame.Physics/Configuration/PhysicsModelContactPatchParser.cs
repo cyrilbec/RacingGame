@@ -11,7 +11,7 @@ internal static class PhysicsModelContactPatchParser
     internal static PhysicsModelContactPatchSpecs? ParsePatch(JsonElement axle, string axlePath)
     {
         if (!Block(axle, PatchKey, axlePath, out JsonElement block, out string path)) return null;
-        Reject(block, path, ["ribs", "pressureCrownPerDp", "bandLoadSensitivity", "camberThrustEmergentShare", "camberMomentEmergentShare", "spinSlipScale"]);
+        Reject(block, path, ["ribs", "pressureCrownPerDp", "bandLoadSensitivity", "camberThrustEmergentShare", "camberMomentEmergentShare", "spinSlipScale", "camberSpinScale"]);
         double ribs = Number(block, "ribs", path, 1, PhysicsModelContactPatchSpecs.MaxRibs, 1);
         if (ribs != Math.Floor(ribs) || ((int)ribs & 1) == 0)
             throw new InvalidDataException($"{path}.ribs = {ribs:R} must be an odd integer from 1 to {PhysicsModelContactPatchSpecs.MaxRibs}.");
@@ -22,19 +22,21 @@ internal static class PhysicsModelContactPatchParser
             BandLoadSensitivity = (float)Number(block, "bandLoadSensitivity", path, 0, .5, .15),
             CamberThrustEmergentShare = (float)Number(block, "camberThrustEmergentShare", path, 0, 1, 0),
             CamberMomentEmergentShare = (float)Number(block, "camberMomentEmergentShare", path, 0, 1, 0),
-            SpinSlipScale = (float)Number(block, "spinSlipScale", path, 0, 2, 1)
+            SpinSlipScale = (float)Number(block, "spinSlipScale", path, 0, 2, 1),
+            CamberSpinScale = (float)Number(block, "camberSpinScale", path, 0, 2, 1)
         };
     }
 
     internal static PhysicsModelLocalFrictionSpecs? ParseFriction(JsonElement axle, string axlePath)
     {
         if (!Block(axle, FrictionKey, axlePath, out JsonElement block, out string path)) return null;
-        Reject(block, path, ["wlfC1", "wlfC2Kelvin", "maxShiftDecades", "flashScale", "maxFlashKelvin"]);
+        Reject(block, path, ["wlfC1", "wlfC2Kelvin", "referenceSlipSpeedMps", "maxShiftKelvin", "flashScale", "maxFlashKelvin"]);
         return new PhysicsModelLocalFrictionSpecs
         {
             WlfC1 = (float)Number(block, "wlfC1", path, 1, 30, 8.86),
             WlfC2Kelvin = (float)Number(block, "wlfC2Kelvin", path, 20, 300, 101.6),
-            MaxShiftDecades = (float)Number(block, "maxShiftDecades", path, 0, 3, 1),
+            ReferenceSlipSpeedMps = (float)Number(block, "referenceSlipSpeedMps", path, .05, 10, 2),
+            MaxShiftKelvin = (float)Number(block, "maxShiftKelvin", path, 0, 60, 25),
             FlashScale = (float)Number(block, "flashScale", path, 0, 2, 1),
             MaxFlashKelvin = (float)Number(block, "maxFlashKelvin", path, 0, 300, 120)
         };

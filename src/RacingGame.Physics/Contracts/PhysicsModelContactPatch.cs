@@ -34,8 +34,16 @@ internal sealed class PhysicsModelContactPatchSpecs
     /// <summary>Même rôle pour le moment de carrossage empirique (<c>camberAligningMomentArmMeters</c>).</summary>
     public float CamberMomentEmergentShare { get; init; }
 
-    /// <summary>Échelle du glissement de pivotement (lacet de l'empreinte et rotation propre due au carrossage) : 1 = physique complète, 0 = aucun (bandes indépendantes du pivotement). 0 à 2.</summary>
+    /// <summary>Échelle du pivotement dû au lacet de l'empreinte (vitesse de lacet de la caisse projetée sur la normale du sol) : 1 = physique complète, 0 = aucun. 0 à 2.</summary>
     public float SpinSlipScale { get; init; } = 1f;
+
+    /// <summary>
+    /// Échelle de la rotation propre du pneu penché (Ω sin γ) : 1 = brosse pure, qui donne une poussée de carrossage d'environ 2,7 à 3,3 Fz par rad
+    /// sur les GT3 (calcul fermé, de l'ordre du dixième de la raideur de dérive, ce que donne la littérature), soit dix fois la valeur empirique
+    /// <c>camberThrustPerRad</c> = 0,3 sur laquelle les voitures sont réglées. Les manifestes la calent à 0,09 à 0,11 pour que la poussée garde le
+    /// niveau empirique (neutralité) ; la monter à 1 donne la physique de la brosse. Estimation. 0 à 2.
+    /// </summary>
+    public float CamberSpinScale { get; init; } = 1f;
 
     internal bool IsMultiBand => Ribs > 1;
 }
@@ -43,18 +51,28 @@ internal sealed class PhysicsModelContactPatchSpecs
 /// <summary>
 /// Adhérence locale d'un essieu (clé <c>physicsModel.&lt;essieu&gt;.localFriction</c>) : le μ de chaque élément dépend de sa vitesse de
 /// glissement locale et de sa température de contact (température de surface de la bande + échauffement éclair accumulé le long de
-/// l'empreinte). Remplace la chute commune <c>g(v)</c> et le facteur <c>TireTemperatureGrip</c> global. Valeurs : voir chaque champ.
+/// l'empreinte) : <c>μ_i = μ · T(T_contact - ΔT_WLF(v)) · g(v_i)</c>, avec <c>g</c> la chute au glissement bornée par κ de l'ancien calcul,
+/// évaluée avec la vitesse locale de l'élément, et <c>T(·)</c> le facteur de température du pneu (fenêtre optimale, pertes à froid et à chaud).
+/// Remplace la chute commune <c>g(v)</c> et le facteur <c>TireTemperatureGrip</c> global. Valeurs : voir chaque champ.
 /// </summary>
 internal sealed class PhysicsModelLocalFrictionSpecs
 {
     /// <summary>Constante <c>C1</c> de la loi WLF (Williams, Landel et Ferry, 1955), valeur « universelle » référée à Tg + 50 K : 8,86.</summary>
     public float WlfC1 { get; init; } = 8.86f;
 
-    /// <summary>Constante <c>C2</c> de la loi WLF (K), valeur « universelle » : 101,6. Référence prise à la température du milieu de la fenêtre optimale (estimation).</summary>
+    /// <summary>Constante <c>C2</c> de la loi WLF (K), valeur « universelle » : 101,6.</summary>
     public float WlfC2Kelvin { get; init; } = 101.6f;
 
-    /// <summary>Décalage maximal de la courbe maîtresse (décades de vitesse) : borne numérique, la loi WLF n'est valable que près de sa référence. Estimation.</summary>
-    public float MaxShiftDecades { get; init; } = 1f;
+    /// <summary>
+    /// Vitesse de glissement locale (m/s) en deçà de laquelle la fenêtre de température est celle du pneu (neutralité) : 2 m/s, ordre de grandeur de la
+    /// vitesse de glissement des éléments arrière à l'angle de pic à 17 m/s. Au-delà, la courbe maîtresse glisse : la température optimale monte de
+    /// <c>ΔT = C2 L / (C1 - L)</c>, <c>L = log10(v / v0)</c> (loi WLF : un décade de vitesse vaut environ 13 K), si bien que la gomme glissant vite
+    /// veut être plus chaude, et que la température de contact entre dans le facteur de température du pneu à <c>T - ΔT</c>. Estimation.
+    /// </summary>
+    public float ReferenceSlipSpeedMps { get; init; } = 2f;
+
+    /// <summary>Décalage maximal de la fenêtre de température (K) : borne numérique, la loi WLF n'est valable que près de sa référence. Estimation.</summary>
+    public float MaxShiftKelvin { get; init; } = 25f;
 
     /// <summary>Échelle de l'échauffement éclair (1 = diffusion semi-infinie, effusivité de la gomme de <c>TireEmissionModel</c>, 0 = pas d'échauffement local). 0 à 2.</summary>
     public float FlashScale { get; init; } = 1f;

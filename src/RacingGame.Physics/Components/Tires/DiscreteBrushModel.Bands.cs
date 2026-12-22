@@ -128,17 +128,18 @@ internal sealed partial class DiscreteBrushModel
         double speedAlong = input.TreadSpeed + sigma * TangentDynamics.DefaultVn, absSpeedAlong = Math.Abs(speedAlong);
         double vsx = slipVelocity, vsy = -(double)input.LateralSpeed;
         double velocityReference = velocityScale / totalWeight, kappaY = sliding / totalWeight, kappaX = slidingX / totalWeight;
-        // Rotation de l'empreinte autour de sa normale : lacet de la caisse + rotation propre du pneu penché (Ω sin γ, + à gauche pour un carrossage rentrant).
-        double spin = (patchSpecs?.SpinSlipScale ?? 1d) * (input.PatchYawRate + (left ? 1d : -1d) * input.TreadSpeed / wheelRadius * Math.Sin(input.InwardCamber));
-        double reference = .5d * (input.Tire.OptimalMinC + input.Tire.OptimalMaxC);
-        double flashGain = 0d, wlfC1 = 0d, wlfC2 = 1d, maxShift = 0d, maxFlash = 0d, meanTemperatureGrip = 1d;
+        // Rotation de l'empreinte autour de sa normale : lacet de la caisse + rotation propre du pneu penché (Ω sin γ, + à gauche pour un carrossage rentrant), chacun à son échelle.
+        double spin = (patchSpecs?.SpinSlipScale ?? 1d) * input.PatchYawRate
+            + (patchSpecs?.CamberSpinScale ?? 1d) * (left ? 1d : -1d) * input.TreadSpeed / wheelRadius * Math.Sin(input.InwardCamber);
+        double flashGain = 0d, wlfC1 = 1d, wlfC2 = 1d, referenceSpeed = 1d, maxShift = 0d, maxFlash = 0d, meanTemperatureGrip = 1d;
         if (local is not null)
         {
             double beta = TireEmissionModel.DefaultRubberEffusivity / (TireEmissionModel.DefaultRubberEffusivity + RoadEffusivity);
             flashGain = local.FlashScale * 2d * beta / (TireEmissionModel.DefaultRubberEffusivity * Math.Sqrt(Math.PI));
             wlfC1 = local.WlfC1;
             wlfC2 = local.WlfC2Kelvin;
-            maxShift = local.MaxShiftDecades;
+            referenceSpeed = local.ReferenceSlipSpeedMps;
+            maxShift = local.MaxShiftKelvin;
             maxFlash = local.MaxFlashKelvin;
             meanTemperatureGrip = 0d;
         }
@@ -173,7 +174,7 @@ internal sealed partial class DiscreteBrushModel
                     _d0Y[i] = Interpolate(_oldY, n, position, sigma);
                 }
             }
-            double bandTemperature = reference, bandGrip = 1d;
+            double bandTemperature = .5d * (input.Tire.OptimalMinC + input.Tire.OptimalMaxC), bandGrip = 1d;
             if (local is not null && input.LaneTemperaturesC.Length >= 3)
             {
                 double lanePosition = Math.Clamp((width / 3d - y) / (width / 3d), 0d, 2d);
@@ -192,21 +193,20 @@ internal sealed partial class DiscreteBrushModel
                 double x = _xi[i] * a, pvx = spin * y, pvy = -spin * x, tau = _tau[i];
                 double offsetX = _d0X[i] + pvx * tau, offsetY = _d0Y[i] + pvy * tau;
                 double localX = vsx + pvx, localY = vsy + pvy, localSpeed = Math.Sqrt(localX * localX + localY * localY);
-                double temperatureGrip = 1d, shiftFactor = 1d;
+                double temperatureGrip = 1d;
                 if (local is not null)
                 {
                     double contactTime = Math.Min((1d - sigma * _xi[i]) * a / absSpeedAlong, MaxContactSeconds);
                     double temperature = bandTemperature + (heat > 0d ? Math.Min(flashGain * heat / Math.Sqrt(Math.Max(contactTime, 1e-4)), maxFlash) : 0d);
-                    temperatureGrip = TireGripMath.TemperatureGrip((float)temperature, input.Tire);
-                    // Courbe maîtresse décalée (WLF) : à chaud, la vitesse réduite est plus faible (la chute avec la vitesse recule), à froid plus forte.
-                    double delta = Math.Max(temperature - reference, -.5d * wlfC2);
-                    shiftFactor = Math.Exp(Ln10 * Math.Clamp(-wlfC1 * delta / (wlfC2 + delta), -maxShift, maxShift));
+                    // Courbe maîtresse décalée (WLF) : glisser vite déplace la fenêtre de température optimale vers le haut de C2 L / (C1 - L), L = log10(v / v0).
+                    double decades = localSpeed > referenceSpeed ? Math.Min(Math.Log(localSpeed / referenceSpeed) / Ln10, .9d * wlfC1) : 0d;
+                    temperatureGrip = TireGripMath.TemperatureGrip((float)(temperature - Math.Min(wlfC2 * decades / (wlfC1 - decades), maxShift)), input.Tire);
                 }
                 double mx = muX * temperatureGrip * sensitivityScale * load, my = muY * temperatureGrip * sensitivityScale * load;
                 double nx = kx * (offsetX + vsx * tau) / mx, ny = ky * (offsetY + vsy * tau) / my;
                 double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
                 double kappa = u > 0d ? kappaY + (kappaX - kappaY) * nx * nx / u2 : kappaY;
-                double limit = kappa + (1d - kappa) * Math.Exp(-localSpeed * shiftFactor / velocityReference);
+                double limit = kappa + (1d - kappa) * Math.Exp(-localSpeed / velocityReference);
                 bool slides = u > limit;
                 if (local is not null && slides) heat += limit * .5d * (mx + my) * localSpeed / (bandWidth * absSpeedAlong);
                 _aKx[count] = kx; _aKy[count] = ky; _aKxm[count] = kx / mx; _aKym[count] = ky / my;
