@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "2024_porsche_992_gt3_r",
   "sourceHash": "49333f0bc0b3f49d2073f924bccb50563bce5d663e30b8c6a8a080c7ac086973",
-  "modelSignature": "m18|opp=550|2024_porsche_992_gt3_r:1",
+  "modelSignature": "m19|opp=550|2024_porsche_992_gt3_r:1",
   "learned": true,
   "limits": "Curbs",
   "nodeCount": 631,
@@ -1394,5 +1394,7 @@
     88.39410850375373,
     88.45330600953781,
     88.29811555545552
-  ]
+  ],
+  "limit": null,
+  "limitVerdict": null
 }

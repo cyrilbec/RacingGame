@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stageId": "road_atlanta",
   "vehicleId": "2024_porsche_992_gt3_r",
   "sourceHash": "83dcf48b29e331b7ab817c7f1bb0d7466ab23ad5ce0f359d1f68bd5311ac96e5",
-  "modelSignature": "m18|opp=550|2024_porsche_992_gt3_r:1",
+  "modelSignature": "m19|opp=550|2024_porsche_992_gt3_r:1",
   "learned": true,
   "limits": "Curbs",
   "nodeCount": 810,
@@ -1752,5 +1752,7 @@
     89.06612989652666,
     88.98561163886154,
     88.9421801125439
-  ]
+  ],
+  "limit": null,
+  "limitVerdict": null
 }

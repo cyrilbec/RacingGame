@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "porsche_992_gt3_cup",
   "sourceHash": "33e36e822b820c7893da2c807472fa848f2c72551c62f1bcea7347abd4373956",
-  "modelSignature": "m18|opp=550|porsche_992_gt3_cup:1",
+  "modelSignature": "m19|opp=550|porsche_992_gt3_cup:1",
   "learned": true,
   "limits": "Curbs",
   "nodeCount": 631,
@@ -1394,5 +1394,7 @@
     89.95322737027158,
     89.92250357480503,
     89.85306552552498
-  ]
+  ],
+  "limit": null,
+  "limitVerdict": null
 }

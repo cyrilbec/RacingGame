@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stageId": "sebring",
   "vehicleId": "2024_porsche_992_gt3_r",
   "sourceHash": "95077bf173d92345da04e30c71a45a1acaa567bfad2f73b0f5385e5ff3ace043",
-  "modelSignature": "m18|opp=550|2024_porsche_992_gt3_r:1",
+  "modelSignature": "m19|opp=550|2024_porsche_992_gt3_r:1",
   "learned": true,
   "limits": "Curbs",
   "nodeCount": 1162,
@@ -2456,5 +2456,7 @@
     133.83753219218028,
     133.3719835480565,
     133.50432251868187
-  ]
+  ],
+  "limit": null,
+  "limitVerdict": null
 }
