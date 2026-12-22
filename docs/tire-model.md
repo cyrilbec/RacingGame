@@ -104,7 +104,18 @@ Le test `lever de pied : virage stabilisé` (`tests/RacingGame.Physics.Tests/Pne
 
 ### Écart de température avant/arrière
 
-L'arrière, chauffé par la traction (glissement longitudinal 3,6 MJ contre 1,5 à 1,9 MJ en latéral sur un essai de Sebring), finissait 40 °C au-dessus de l'avant, qui restait sous sa fenêtre (tour 5 : avant 59/55 °C, arrière 98/96 °C). Réglage par essieu, commun aux quatre voitures : `hysteresisLossFraction` avant à 0,6 (maximum admis) et refroidissement de la surface et de la masse arrière ×1,2 (`surfaceAirWPerC` 10,56, `bulkAirWPerC` 3,3, `roadWPerC` 39,6 sur la Porsche). Même essai : avant 78/68 °C, arrière 89/83 °C au tour 5, pression 2,0 bar, fenêtre atteinte en trois tours. Le contrôle `thermique pneu : chauffe sur Sebring` exige un écart moyen de 25 °C au plus au tour 4.
+L'arrière, chauffé par la traction (glissement longitudinal 3,6 MJ contre 1,5 à 1,9 MJ en latéral sur un essai de Sebring), finissait 40 °C au-dessus de l'avant, qui restait sous sa fenêtre (tour 5 : avant 59/55 °C, arrière 98/96 °C). Réglage par essieu des trois GT : `hysteresisLossFraction` avant à 0,6 (maximum admis), arrière à 0,33. Commun aux quatre voitures : refroidissement de la surface et de la masse arrière ×1,2 (`surfaceAirWPerC` 10,56, `bulkAirWPerC` 3,3, `roadWPerC` 39,6 sur la Porsche). Même essai : avant 78/68 °C, arrière 89/83 °C au tour 5, pression 2,0 bar, fenêtre atteinte en trois tours. Le contrôle `thermique pneu : chauffe sur Sebring` exige un écart moyen de 25 °C au plus au tour 4.
+
+L'IndyCar a ses propres valeurs : 0,18 à l'avant et 0,12 à l'arrière sur le sec, 0,30 et 0,20 en pluie (`frontModelOverrides` et `rearModelOverrides` du composé). Son empreinte est deux fois plus courte que celle des GT, et la puissance varie en 1/L. Avec 0,6 et 0,4, elle recevait quatre fois l'énergie de la résistance au roulement.
+
+Bilan qui fixe ces valeurs :
+
+- L'hystérésis et la résistance au roulement sont la même perte. Le solveur retire `Crr · Fz · r · ω` à la roue ; la carcasse ne peut pas recevoir plus.
+- Les termes Fx² et Fy² comptent dans ce total. Leur énergie vient du travail de glissement `F · v`, déjà donné à 85 % à la bande : les ajouter en plus crée de la chaleur.
+- Bas de la fourchette : hystérésis totale égale au roulement, soit 0,145 et 0,10. Haut : roulement plus les 15 % du glissement que le pneu ne reçoit pas, soit 0,18 et 0,12.
+- Le haut est retenu, par les températures : c'est lui qui suit le journal rFactor 2 ; le bas laisse l'avant trop froid. La position dans la fourchette est donc un ajustement.
+
+Limite du modèle : l'hystérésis croît en Fz², le roulement en Fz. Une fraction calée au rythme de course chauffe trop peu à faible charge, d'où la valeur propre au pneu pluie. Contrôle : `thermique pneu : l'hystérésis de l'IndyCar ne dépasse pas la résistance au roulement`.
 
 ### Adhérence à froid
 
@@ -114,7 +125,7 @@ La loi thermique multiplie μ par `g(T)` sur la température moyenne de la roue 
 
 ### Composés : slick et pneu pluie
 
-`physics.tires.compounds` déclare plusieurs composés par voiture (`default`, `list`) ; le composé est choisi à la création de la simulation (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) et ne change pas en cours de session. Chaque entrée porte son `compound` (caoutchouc par essieu), ses `surfaces` (`tarmacDry`, `tarmacWet`), `treadDepthMm`, `evacuationMm` (hauteur d'eau évacuée par les sculptures à bande pleine, au plus `treadDepthMm`) et `modelOverrides` : seuls les champs cités remplacent ceux de `frontModel` et `rearModel` (les deux essieux). Sans bloc `compounds`, `compound` et `surfaces` forment un composé unique `slick`, identique au bit près ; avec le bloc, ces deux clés de premier niveau sont refusées, comme un nom de composé inconnu. Les specs portent `TireCompoundName`, `EvacuationMeters` et `TreadDepthMeters` ; l'aquaplanage par roue lit `EvacuationMeters`. Une entrée peut aussi porter `squeal`, les seuils de crissement de la gomme ([Crissement des pneus](../src/RacingGame.Audio/README.md#crissement-des-pneus)).
+`physics.tires.compounds` déclare plusieurs composés par voiture (`default`, `list`) ; le composé est choisi à la création de la simulation (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) et ne change pas en cours de session. Chaque entrée porte son `compound` (caoutchouc par essieu), ses `surfaces` (`tarmacDry`, `tarmacWet`), `treadDepthMm`, `evacuationMm` (hauteur d'eau évacuée par les sculptures à bande pleine, au plus `treadDepthMm`) et `modelOverrides` : seuls les champs cités remplacent ceux de `frontModel` et `rearModel` (les deux essieux) ; `frontModelOverrides` et `rearModelOverrides` font de même pour un seul. Sans bloc `compounds`, `compound` et `surfaces` forment un composé unique `slick`, identique au bit près ; avec le bloc, ces deux clés de premier niveau sont refusées, comme un nom de composé inconnu. Les specs portent `TireCompoundName`, `EvacuationMeters` et `TreadDepthMeters` ; l'aquaplanage par roue lit `EvacuationMeters`. Une entrée peut aussi porter `squeal`, les seuils de crissement de la gomme ([Crissement des pneus](../src/RacingGame.Audio/README.md#crissement-des-pneus)).
 
 | Composé | Sec (× slick) | Mouillé (μ latéral) | Fenêtre | Surchauffe, usure | Sculptures |
 |---|---|---|---|---|---|

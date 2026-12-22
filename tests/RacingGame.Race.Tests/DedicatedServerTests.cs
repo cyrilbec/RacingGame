@@ -30,17 +30,22 @@ public sealed class DedicatedServerTests
         Assert.Equal(.5f, config.Rubber);
         Assert.Null(config.Key);
         Assert.Equal(IPAddress.Any, config.Bind);
+        Assert.Equal(80, config.AiLevel);
+        Assert.Equal(1UL, config.AiSeed);
+        Assert.Null(config.AiCache);
     }
 
     [Fact(DisplayName = "server.json : tous les champs, clé en base32 et adresse d'écoute")]
     public void AllFields()
     {
         Assert.True(Parse(Json("\"stage\": \"sebring\", \"laps\": 3, \"ai\": 2, \"hz\": 400, \"port\": 0, \"maxHumans\": 2, \"weather\": \"constant\", \"rubber\": 0, "
-            + "\"key\": \"AAAQEAYEAUDAOCAJBIFQYDIOB4\", \"bind\": \"127.0.0.1\""), out ServerConfig config, out string error), error);
+            + "\"key\": \"AAAQEAYEAUDAOCAJBIFQYDIOB4\", \"bind\": \"127.0.0.1\", \"aiLevel\": 30, \"aiSeed\": 7, \"aiCache\": \"cache/ai\""), out ServerConfig config, out string error), error);
         Assert.Equal((3, 2, 400, 0, 2), (config.Laps, config.Ai, config.Hz, config.Port, config.MaxHumans));
         Assert.Equal(WeatherPreset.Constant, config.Weather);
         Assert.Equal(Enumerable.Range(0, 16).Select(i => (byte)i), config.Key);
         Assert.Equal(IPAddress.Loopback, config.Bind);
+        Assert.Equal((30, 7UL), (config.AiLevel, config.AiSeed));
+        Assert.Equal(Path.GetFullPath("cache/ai", TestPaths.Repository), config.AiCache);
     }
 
     [Theory(DisplayName = "server.json : champ inconnu ou valeur hors bornes refusés avec un message")]
@@ -56,6 +61,8 @@ public sealed class DedicatedServerTests
     [InlineData("\"maxHumans\": 9", "maxHumans")]
     [InlineData("\"weather\": \"neige\"", "weather")]
     [InlineData("\"rubber\": 1.5", "rubber")]
+    [InlineData("\"aiLevel\": 101", "aiLevel")]
+    [InlineData("\"aiSeed\": -1", "aiSeed")]
     [InlineData("\"key\": \"AAAA\"", "key")]
     [InlineData("\"bind\": \"pas une adresse\"", "bind")]
     public void Invalid(string fields, string expected)

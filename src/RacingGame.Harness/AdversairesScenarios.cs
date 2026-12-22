@@ -251,13 +251,15 @@ public static class AdversairesScenarios
 
     /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, à <paramref name="hz"/> (2 000 Hz par défaut) : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
     /// <param name="label">« réparti » : voitures espacées sur le tour ; « peloton » : groupées devant le joueur ; « course » : comme le peloton, en course de 3 tours (directeur, feux, retenue des IA), mesurée après l'extinction des feux.</param>
-    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label, int hz = 2000)
+    /// <param name="limit">Disposition « limite » (B1, plan 143) : les 31 IA sont les pilotes de <see cref="RacingGame.Race.Server.AiRoster"/> du couple (<see cref="IaLimiteScenarios.BenchGrid"/>), répartis comme au « réparti », sur la spéciale telle que donnée (sèche ou mouillée) ; le joueur garde le pilote historique.</param>
+    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label, int hz = 2000, Func<StageSetup, Func<int, IDriverCommandSource>>? limit = null)
     {
         const int warmUp = 400, measured = 2000, opponentCount = 31;
-        StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
+        StageSetup stage = limit is null ? dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null) : dry;
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
         IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, .8f);
+        Func<int, IDriverCommandSource>? grid = limit?.Invoke(stage);
         VehicleSpawn player = stage.GetSpawn(in specs, out _);
         RoadAlignment road = stage.Course.Road;
         float playerStation = road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y)).Station;
@@ -266,13 +268,13 @@ public static class AdversairesScenarios
         OpponentRequest[] opponents = new OpponentRequest[opponentCount];
         for (int i = 0; i < opponentCount; i++)
         {
-            VehicleSpawn spawn = label == "réparti"
+            VehicleSpawn spawn = label is "réparti" or "limite"
                 ? RoadPose(stage, player, 10f + spread * i, i % 2 == 0 ? 2f : -2f)
                 : RoadPose(stage, player, playerStation + 40f + 8f * (i / 2), i % 2 == 0 ? -1.5f : 1.5f);
             opponents[i] = new OpponentRequest(configuration, specs, spawn, null);
         }
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver(), RaceLaps: label == "course" ? 3 : 0));
+            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: grid ?? (_ => NewDriver()), RaceLaps: label == "course" ? 3 : 0));
         PhysicsSession session = composed.Session;
         session.Reset(composed.Spawn);
         // En course, l'échauffement va jusqu'à 1 s après l'extinction des feux (S = 7 s) : les IA roulent pendant la mesure.
@@ -284,7 +286,7 @@ public static class AdversairesScenarios
         for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
         double microseconds = timer.Microseconds / measured;
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        Console.WriteLine($"  ~ CIRCUIT {label} {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+        Console.WriteLine($"  ~ CIRCUIT {label} {hz} Hz{(stage.Weather.IsDry ? ", sec" : ", pluie")} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
         Console.WriteLine($"    CIRCUIT {label} : {bytes} octet(s) sur {measured} lots");
         Console.WriteLine($"  ~ CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
         session.Dispose();

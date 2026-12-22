@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-tests.md). Il retire le code de test mort et sort de l'exécutable de tests les outils et le calibrage (`RacingGame.Harness`, `RacingGame.DevTools`). Il range aussi les scripts Godot dans `tests/godot/`, crée l'entrée unique `tools/test.ps1` et gèle l'ancienne suite.
+Objectif : plan 1 sur 3 de la [refonte des tests](../cadrage-refonte-tests.md). Il retire le code de test mort et sort de l'exécutable de tests les outils et le calibrage (`RacingGame.Harness`, `RacingGame.DevTools`). Il range aussi les scripts Godot dans `tests/godot/`, crée l'entrée unique `tools/test.ps1` et gèle l'ancienne suite.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

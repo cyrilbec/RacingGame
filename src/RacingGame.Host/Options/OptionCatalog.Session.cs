@@ -19,6 +19,7 @@ public sealed partial class OptionCatalog
     private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [], _liveryChoices = [];
     private int _vehicleIndex, _stageIndex, _opponents, _raceLaps, _netLatencyMs, _netLossPercent;
     private bool _ghost = true, _aiPipeline;
+    private int _aiLevel = 80;
     private string _multiplayer = "aucun", _joinCode = "";
     private int _hostPort = DefaultHostPort;
     private double? _fuelLiters, _driverKg;
@@ -139,6 +140,9 @@ public sealed partial class OptionCatalog
         Add(new(new("session.aiPipeline", "session", "Monde des IA en pipeline", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
             () => OptionValue.Of(_aiPipeline), v => { _aiPipeline = v.AsBool; return true; })
         { Visible = () => _opponents > 0 && _multiplayer == "aucun", InRequest = true });
+        Add(new(new("session.aiLevel", "session", "Niveau des IA", OptionKind.Integer, OptionApply.NextStart, 0, 100, 1, ""),
+            () => OptionValue.Of(_aiLevel), v => { _aiLevel = (int)v.Number; return true; })
+        { Visible = () => _opponents > 0 && !Joining, InRequest = true });
         Add(new(new("session.ghost", "session", "Fantôme du meilleur tour", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
             () => OptionValue.Of(_ghost), v => { _ghost = v.AsBool; return true; })
         { Visible = () => _opponents == 0 && _raceLaps == 0 && _multiplayer == "aucun", InRequest = true });
@@ -201,6 +205,7 @@ public sealed partial class OptionCatalog
         NetLatencyMs = _netLatencyMs,
         NetLossPercent = _netLossPercent,
         AiPipeline = _aiPipeline,
+        AiLevel = _aiLevel,
         Ghost = _ghost,
         Multiplayer = Mode,
         JoinCode = Joining ? _joinCode : null,

@@ -21,6 +21,18 @@ public sealed class TireStateTests
         TireThermalModelScenarios.Hysteresis();
     }
 
+    [Fact(DisplayName = "thermique pneu : l'hystérésis de l'IndyCar ne dépasse pas la résistance au roulement")]
+    public void TireThermalModelScenarios_IndyCarHysteresisBalance()
+    {
+        TireThermalModelScenarios.IndyCarHysteresisBalance();
+    }
+
+    [Fact(DisplayName = "composés : surcharge du modèle par essieu, bloc thermal champ par champ")]
+    public void TireThermalModelScenarios_CompoundAxleOverrides()
+    {
+        TireThermalModelScenarios.CompoundAxleOverrides();
+    }
+
     [Fact(DisplayName = "thermique pneu : pas à trois nœuds (cas de référence du contrat)")]
     public void TireThermalModelScenarios_ThreeNodeStep()
     {

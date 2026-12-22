@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-tests.md). Il crée l'outil des courses de référence, les invariants, le déterminisme, la preuve de couverture, les projets bout en bout et banc, puis supprime l'ancienne suite `RacingGame.Physics.Headless` et `rg-only-*`.
+Objectif : plan 3 sur 3 de la [refonte des tests](../cadrage-refonte-tests.md). Il crée l'outil des courses de référence, les invariants, le déterminisme, la preuve de couverture, les projets bout en bout et banc, puis supprime l'ancienne suite `RacingGame.Physics.Headless` et `rg-only-*`.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

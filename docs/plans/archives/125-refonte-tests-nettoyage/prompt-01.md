@@ -5,7 +5,7 @@ Modèle : Sonnet, thinking medium
 Contrats à lire : [contrat-retraits.md](contrat-retraits.md).
 
 - **Objectif** : produire `controles-avant.txt` et `retraits.md` dans le dossier du plan, au format du contrat. Ce prompt ne modifie aucun code.
-- **Point de départ** : la section « Nettoyage » de `docs/plans/etudes/cadrage-refonte-tests.md`. Vérifier chaque candidat, puis compléter la liste :
+- **Point de départ** : la section « Nettoyage » de `docs/plans/archives/cadrage-refonte-tests.md`. Vérifier chaque candidat, puis compléter la liste :
   - types jamais cités hors de leur fichier dans `src/RacingGame.Physics.Headless` (recherche par nom de type sur tout le projet) ;
   - scénarios `*Scenarios` dont aucune méthode publique n'est appelée depuis `Program.cs`, `Registres/` ou un registre délégué (`PhysiqueModeleScenarios.Register`, `ParcCouverture`, `ParcIndyCar`, `ComponentCharacterizationScenarios.Variants`) ;
   - double appel de `FfbPhysicsChecks.Register` dans `Program.cs`. Le premier sert à `--ffb-trace` : classer `garder` si les deux appels sont exclusifs, `doublon` sinon ;

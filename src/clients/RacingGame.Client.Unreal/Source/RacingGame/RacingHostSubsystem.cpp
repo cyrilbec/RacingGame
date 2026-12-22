@@ -699,7 +699,7 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	if (Api.RenderSettingEffective)
 		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_VEGETATION_DISTANCE, (int32)RG_HOST_RENDER_SETTING_GRASS_DENSITY,
 			(int32)RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER, (int32)RG_HOST_RENDER_SETTING_TRACKSIDE_DISTANCE,
-			(int32)RG_HOST_RENDER_SETTING_TRACKSIDE_SHADOWS })
+			(int32)RG_HOST_RENDER_SETTING_TRACKSIDE_SHADOWS, (int32)RG_HOST_RENDER_SETTING_TRACKSIDE_FAR_LIMIT })
 		{
 			const int32 Published = Api.RenderSettingEffective(Host, Setting);
 			if (Published >= 0) RacingRender::SetSetting(Setting, Published);

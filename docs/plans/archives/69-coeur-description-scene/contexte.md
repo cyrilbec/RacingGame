@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026), solution D « hybride », retenue par l'utilisateur. Ce plan est le lot « description de scène statique ». Il tourne en parallèle du plan 68 (état par image). Le plan 71 (parité Unreal) dépend de lui.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026), solution D « hybride », retenue par l'utilisateur. Ce plan est le lot « description de scène statique ». Il tourne en parallèle du plan 68 (état par image). Le plan 71 (parité Unreal) dépend de lui.
 
 ## Fiche de cadrage
 

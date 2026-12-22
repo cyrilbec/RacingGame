@@ -1,7 +1,9 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Race.Protocol;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
+using RacingGame.Session.Race;
 
 namespace RacingGame.Race.Server;
 
@@ -100,7 +102,21 @@ public static class LocalRaceComposer
         }
         ai.World.ConfigureTrack(context.Water, context.Rubber);
         ai.World.ConfigureWorkers(context.Workers);
+        ComposeRaceView(context, ai);
         return ai;
+    }
+
+    // La vue de course n'existe que si un pilote la lit (contrat-vue.md, § 6) : sans elle, le monde des IA est celui d'avant, au bit près.
+    private static void ComposeRaceView(RaceCompositionContext context, AiWorld ai)
+    {
+        if (!ai.World.WantsRaceView) return;
+        RoadAlignment road = context.Stage.Course.Road;
+        RaceView view = new(road.Length, road.IsLoop);
+        int stepsPerBuild = Math.Max(context.Rate.SubStepsPerBatch, context.Rate.FrequencyHz / 100);
+        RaceViewBuilder builder = new(view, road, stepsPerBuild, context.Rate.StepDeltaSeconds);
+        ai.World.UseRaceView(view);
+        for (int i = 0; i < ai.Count; i++) builder.SetExtent(i + 1, in ai.Description(i));
+        ai.ViewBuilder = builder;
     }
 
     /// <summary>Ajoute un adversaire déjà construit (contrôles et bancs) : le serveur local se crée au premier appel, avant le premier <c>Reset</c>.</summary>

@@ -142,7 +142,8 @@ public static class CalibrationEnvelope
     }
 
     /// <summary>Avec <paramref name="water"/> : route plate, hauteur <paramref name="depth"/> imposée après la mise en vitesse ; sans eau, résultat inchangé.</summary>
-    public static Envelope MeasureEnvelope(VehicleSpecs specs, TrackWaterState? water = null, float depth = 0f, TireStartConditions? tires = null)
+    /// <param name="modulatePedals">Étude d'enveloppe : le pilote dose gaz et frein (glissement visé 0,10) même sur sol sec, comme sur l'eau ; faux par défaut, résultat inchangé.</param>
+    public static Envelope MeasureEnvelope(VehicleSpecs specs, TrackWaterState? water = null, float depth = 0f, TireStartConditions? tires = null, bool modulatePedals = false)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         const int bins = 50;
@@ -153,7 +154,7 @@ public static class CalibrationEnvelope
         water?.Fill(depth);
         StraightDriver driver = new(sim, specs);
         // Sur l'eau, une voiture sans antipatinage ni ABS ne peut pas rouler pied à fond : le pilote dose les pédales.
-        bool limitWheelspin = water is not null && specs.TractionControl is null, limitLock = water is not null && specs.Abs is null;
+        bool limitWheelspin = (water is not null || modulatePedals) && specs.TractionControl is null, limitLock = (water is not null || modulatePedals) && specs.Abs is null;
         float previous = 0, t = 0, stable = 0;
         while (t < 120f && stable < 2f)
         {

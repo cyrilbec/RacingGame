@@ -107,6 +107,12 @@ UTF-8, un objet JSON par ligne, champ `type` en tête (`LinkMessages.cs`, contex
 
 Essai en jeu (non lancé) : voir le plan archivé `docs/plans/archives/140-multijoueur-udp/index.md`. Protocole : [ARCHITECTURE.md, « Multijoueur UDP (plan 140) »](../../../docs/ARCHITECTURE.md#multijoueur-udp-plan-140).
 
+### Adversaires IA
+
+- `session.aiLevel` (0 à 100, défaut 80) : niveau des IA, visible si des adversaires sont demandés et hors « Rejoindre ». Vers `HostOptions.AiLevel`.
+- `HostOptions.AiLineCacheDirectory` : dossier du cache des lignes apprises (repli calculé et mis en cache si le couple n'a pas de fichier).
+- Les IA locales passent par `AiRoster` (`GameHost.AiOpponentFactory`) et `AiLineSource`, sans `OpponentCapability`.
+
 ### Options à distance
 
 Le jeu envoie un `state` après `welcome`, après chaque `set` traité, et chaque fois que `GameHost.Options.Revision` change (réglage au volant, touche cockpit) : c'est toujours l'instantané complet, avec les descripteurs. Le launcher applique le dernier reçu.
