@@ -111,7 +111,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 - Plan 134, estimation propre à la Cup. Frottement de direction ramené de 0,50 à 0,07 N·m selon l’estimation du plan 119. Inertie et amortissement conservés. Au banc à 1 000 Hz, angle résiduel à 50 km/h de 0,17567 à 0,026407 rad et à 150 km/h de 0,017184 à 0,0026144 rad. R98 inchangé à 96,088 %. La cible interne de 0,03 rad à 50 km/h est atteinte. Aucun relevé rFactor 2 Cup comparable.
 - Historique du plan 119 : exposant de décroissance de la chasse 2 (avant 3 ; paramètre retiré au plan 123) : calé sur la bande de référence, provisoire, non sourcé (`R98` 82,9 %, `MzRatio` 0,503). `steering.system` reste celui de la GT3 R (estimation) ; `Lache50` 0,185 rad (cible 0,03) : écart conservé, zone morte du frottement de crémaillère 0,5 N·m, couple d'auto-alignement faible à 50 km/h (il faudrait environ 0,07 N·m).
 - Copiés de la GT3 R : `upshift`, `damage`, `pitLimiter`, `engineThermal`, inertie et amortissement de `steering.system`, cockpit hors ABS et TC, durées de passage, frein moteur, niveau de carburant bas (8 L).
-- Pincement (`TOE_OUT`) : pas de clé dans le manifeste, non reporté.
+- Pincement (`TOE_OUT`) : pas de clé dans le manifeste du mod, non reporté ; le pincement statique est désormais porté par l'axe de roue de la cinématique (composante x de `wheelAxis`), voir « Identité de la voiture » ci-dessous.
 
 ## Limites connues
 
@@ -187,7 +187,7 @@ Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique 
 |---|---|---|---|
 | Cylindrée, course | 3,996 L ; course 81,5 mm | S10 | ± 1 mm ; estimation de lecture |
 | Frottements A, C, D, PMEP | A 0,4 bar ; C 0,04 bar/(m/s) ; D 0,0025 bar/(m/s)² ; PMEP 0,6 bar (FMEP ≈ 3,4 bar au rupteur, cohérent avec l'ancien frein moteur de 122 N·m) | S1, S2 ; G2 non exécuté | estimation |
-| Inertie moteur | 0,112 kg·m² inchangée (plage 0,10 à 0,16) | littérature | estimation |
+| Inertie moteur | 0,112 kg·m² inchangée (plage 0,10 à 0,16) ; référence de la famille flat-6 Porsche, voir « Identité de la voiture » | estimation du volant monomasse léger et de l'embrayage trois disques (Stuttcars) | estimation |
 | Rapports, pont, rendement | inchangés (3,154 à 1,071 ; 3,7375 ; 0,94) | S10 | rapports ± 0,5 % ; rendement dans la plage |
 | Couple de frein | inchangé : 2 318 / 1 482 N·m (disques ventilés 380 × 32 mm, étriers 6 et 4 pistons) | S10 | ± 15 % ; calés sur D3 à D5 |
 | Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 8 / 6 kg, surface 0,129 / 0,10 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
@@ -211,3 +211,23 @@ Le réglage livré retrouve le repère interne de 38° à 0,21° près. Les ress
 Au [banc de restitution](../../../docs/force-feedback.md#restitution-physique-aux-poids-de-direction-des-voitures), la Cup à chaud avec un poids de direction de 0,19 se recentre à 0,02773 rad à 50 km/h. À effort égal en jeu, vérifier si le conducteur perçoit la perte d’adhérence avant et la reprise au débraquage, puis comparer à un relevé de 992 Cup. Cet essai reste à faire.
 
 Le calibrage strict de la configuration livrée relève 15 écarts informatifs sur 60 bandes mesurées et aucun écart bloquant. Seize bandes restent sans mesure. Le banc de limite relève 19,87 N·m à 1 g et 23 N·m au pic, un rapport L9 de 0,9046 et une dérive arrière de 2,181° au freinage en virage. Ces repères internes ne remplacent pas une mesure de la Cup dans rFactor 2.
+
+## Identité de la voiture (campagne « ressenti »)
+
+Carrossage et pincement statiques : l'axe de roue (`suspension.*.kinematics.wheelAxis`) porte les deux. Convention vérifiée dans `KinematicPose` : carrossage = −asin(z/|axe|), négatif quand le haut de la roue penche vers l'intérieur (z > 0 pour la roue gauche) ; pincement = atan2(x, y), positif pour un pincement rentrant (x > 0 à gauche, la symétrie droite se déduit du miroir de la pose).
+
+| Réglage | Avant | Arrière | Source |
+|---|---|---|---|
+| Carrossage statique | −4,2° (inchangé, issu du mod) | −3,7° (inchangé) | mod, estimation |
+| Pincement par roue | 0,06° sortant (`x` = −0,00105) | 0,12° rentrant (`x` = +0,0021) | estimation de pratique GT3 : la fiche Stuttcars ne donne aucune valeur numérique (réglages ajustables seulement) |
+
+Effet attendu : à 0,12° de pincement le glissement statique est de 2 mrad par roue, l'effort latéral d'environ 100 à 200 N par roue s'annule d'une roue à l'autre et la traînée induite reste sous 1 N ; le pincement arrière stabilise la voiture en ligne droite et au lever de pied. À contrôler en jeu (stabilité au freinage, direction centrée).
+
+Groupe motopropulseur et freins, état au 22 décembre 2026 :
+
+- Inertie moteur 0,112 kg·m² : elle couvre ce qui tourne côté moteur de l'embrayage (vilebrequin, bielles ramenées, volant moteur, face menante d'embrayage, amortisseur de vibrations, accessoires), l'inertie de l'arbre d'entrée de boîte étant `gearbox.inputInertiaKgM2` (0,055). Ordre de grandeur : vilebrequin et accessoires 0,05, volant monomasse léger de 3 à 4 kg environ 0,03, embrayage trois disques 0,02 à 0,03, soit 0,10 à 0,12. Estimation. La GT3 R, même famille de moteur, est ramenée à 0,125.
+- Freins : disques 380 × 32 mm AV et AR, étriers 6 et 4 pistons ([Stuttcars](https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/)). Les couples 2 318 / 1 482 N·m sont calés sur D3 à D5, non recalculés (pas de diamètre de piston publié). Masses de disque 8 / 6 kg et surfaces 0,129 / 0,10 m² : l'anneau de 380/260 mm donne 0,12 m² de faces, vanes comprises 0,129 est cohérent ; estimation.
+- Température : freinage de 250 à 80 km/h, 1 260 kg, énergie 2,73 MJ, 61 % à l'avant, fraction au disque 0,9 : +195 K sur un disque avant et +166 K sur un disque arrière (calcul sans aide de la traînée ni de l'appui, donc borne haute). Réaliste ; aucune donnée modifiée.
+- Différentiel arrière à rampes : précharge 196 N·m, rampes 78,5° / 82° (blocage 20 % / 14 % du couple). Le manifeste Cup est distinct de la GT3 R (110 N·m, 80° / 84°) ; ordre de grandeur de l'autobloquant mécanique, valeur estimée. Les sensibilités `throttleSensitivity`, `brakeSensitivity` et `steeringSensitivity` ne servent qu'au différentiel central : sans effet sur cette voiture à transmission arrière, **copie assumée**.
+- Boîte : rapports 3,154 à 1,071, pont 3,7375 ; durées de passage à crabots (18 / 32 / 16 / 65 ms) : **copie assumée** de la GT3 R, aucune valeur publiée.
+- Embrayage : capacité 700 N·m (1,5 fois le couple maxi de 457 N·m) ; capacité thermique 850 J/°C, refroidissement 70 s, début de fatigue 145 °C : **copie assumée**.
