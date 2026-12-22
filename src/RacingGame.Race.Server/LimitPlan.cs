@@ -36,7 +36,7 @@ public sealed record LimitPlan(LimitCourse Course, DrivableCorridor Corridor, Li
         PlanLine shared = Shared.GetValue(this, plan => new PlanLine(plan));
         float aggression = style?.Personality.Aggression ?? DriverPersonality.Neutral.Aggression;
         TacticalPlanner tactics = new(road, shared.Line, aggression);
-        RacecraftPlanner racecraft = new(road, shared.Line, shared.NodeSpeeds, aggression, tactics);
+        RacecraftPlanner racecraft = new(shared.Track, aggression, tactics);
         return new AiDriver(in specs, shared.Line, Capability)
         {
             Style = style, BindsWetGrip = true, Limit = control, LimitReferenceSeconds = ReferenceSeconds,
@@ -53,11 +53,11 @@ public sealed record LimitPlan(LimitCourse Course, DrivableCorridor Corridor, Li
         {
             LimitPath path = plan.Course.Path;
             Line = new RacingLine(plan.Corridor, path.NodeOffsets);
-            NodeSpeeds = AtNodes(plan.Course.Speeds(0, 0), path, plan.Corridor.Count);
+            Track = new RacecraftTrack(Line, AtNodes(plan.Course.Speeds(0, 0), path, plan.Corridor.Count));
         }
 
         public RacingLine Line { get; }
-        public float[] NodeSpeeds { get; }
+        public RacecraftTrack Track { get; }
 
         /// <summary>Le profil, lu aux stations, ramené aux nœuds du couloir (les stations croissent avec <see cref="LimitPath.NodeAt"/>).</summary>
         private static float[] AtNodes(ReadOnlySpan<float> speeds, LimitPath path, int nodes)

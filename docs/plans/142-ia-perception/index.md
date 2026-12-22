@@ -32,7 +32,7 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Code des prompts 02 à 05, 07 et 08 écrit et compilé sur `feature/ia-rythme-reel` le 2026-12-22, **jamais exécuté** : vue, `TacticalPlanner`, branchement, scénarios C1 à C5 et bancs. Les prompts restent « À faire » jusqu'à leur validation ; les seuils sont vides dans `IaCourseTests.Thresholds`.
 
 ## Prompts
 

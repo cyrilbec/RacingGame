@@ -26,7 +26,7 @@ public sealed partial class AiDriver
 
     private RaceView? _view;
     private int _viewId;
-    private bool _planActive, _planReady;
+    private bool _planActive, _planReady, _planPlaced;
     private float _planTimer, _planSince, _shift, _targetShift, _targetCap = float.PositiveInfinity, _airGrip = 1f;
 
     public bool UsesRaceView => Tactics is not null;
@@ -62,7 +62,7 @@ public sealed partial class AiDriver
     /// <summary>Plan neutral, the shift and the timer back to their start; what the driver at the limit holds from outside goes with it.</summary>
     private void ClearPlan()
     {
-        _planActive = _planReady = false;
+        _planActive = _planReady = _planPlaced = false;
         _planTimer = PlanTimerOffset(_viewId);
         _planSince = _shift = _targetShift = 0f;
         _targetCap = SpeedCapMps = float.PositiveInfinity;
@@ -92,6 +92,12 @@ public sealed partial class AiDriver
             if (_planTimer > PlanPeriodSeconds) _planTimer = 0f;
             Decide(_view!, point, speed);
             _planSince = 0f;
+            // On the grid the lane of the car is where it already stands: no approach from the line, which would send the whole grid towards it.
+            if (!_planPlaced)
+            {
+                _planPlaced = true;
+                if (speed < 2f) _shift = _targetShift;
+            }
         }
         _shift = Approach(_shift, _targetShift, ShiftRateMps * dt);
         LateralShiftMeters = _shift;
@@ -109,7 +115,7 @@ public sealed partial class AiDriver
         if (Racecraft is { } race)
         {
             bool recovering = _recovering || Limit is { State: not LimitState.Drive };
-            RacecraftSelf self = new(node, speed, LineSpeedAt(node), deceleration, OffShiftedLineMeters, recovering);
+            RacecraftSelf self = new(node, speed, LineSpeedAt(node), deceleration, OffLineMeters, recovering);
             RacecraftPlan plan = race.Decide(view, _viewId, in self, _planSince);
             (_targetShift, _targetCap, _airGrip, RaceMode) = (plan.LateralShiftMeters, plan.SpeedCapMps, plan.AirGripShare, plan.Mode);
             return;

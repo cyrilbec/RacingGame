@@ -31,7 +31,7 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
         TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
         bool water = stage.CreateWater() is not null;
         // Avec la perception : la ligne et la vitesse de la ligne du pilote historique, partagées entre les voitures d'un même modèle (immuables).
-        Dictionary<(string Vehicle, string Compound, int Mass), (RacingLine Line, float[] Speeds)> shared = [];
+        Dictionary<(string Vehicle, string Compound, int Mass), (RacingLine Line, RacecraftTrack Track)> shared = [];
         return index =>
         {
             AiRosterCar car = cars[index];
@@ -49,10 +49,10 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
                     BindsWetGrip = true,
                 };
             (string, string, int) key = (car.VehicleId, specs.TireCompoundName ?? "slick", (int)MathF.Round(specs.MassKg / 10f));
-            if (!shared.TryGetValue(key, out (RacingLine Line, float[] Speeds) kit))
+            if (!shared.TryGetValue(key, out (RacingLine Line, RacecraftTrack Track) kit))
             {
                 RacingLine racingLine = line.LineOn(stage, in specs);
-                kit = (racingLine, SpeedProfile.Compute(racingLine, line.Capability, line.Pace, line.SpeedScale, SpeedProfile.RobustBrakeFraction));
+                kit = (racingLine, new RacecraftTrack(racingLine, SpeedProfile.Compute(racingLine, line.Capability, line.Pace, line.SpeedScale, SpeedProfile.RobustBrakeFraction)));
                 shared[key] = kit;
             }
             float aggression = style.Personality.Aggression;
@@ -62,7 +62,7 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
                 Style = style,
                 BindsWetGrip = true,
                 Tactics = tactics,
-                Racecraft = new RacecraftPlanner(stage.Course.Road, kit.Line, kit.Speeds, aggression, tactics),
+                Racecraft = new RacecraftPlanner(kit.Track, aggression, tactics),
                 StartReactionSeconds = reaction,
             };
         };

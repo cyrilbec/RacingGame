@@ -24,7 +24,8 @@ Objectif : les IA dépassent, défendent, roulent côte à côte, respectent les
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : code écrit, branché et compilé, **jamais exécuté** (tests compris) ; à valider avant de le passer à `Fait`.
+- À vérifier en premier : R1 (le plafond de suivi peut empêcher de doubler sur une ligne droite courte), R2 (place à la corde), R6 (trois de front au premier virage).
 
 ## Prompts
 
