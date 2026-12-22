@@ -29,6 +29,7 @@ public sealed partial class AiDriver : IDriverCommandSource
     private WetGripField? _wetGrip;
     private LimitWet? _limitWet;
     private float _wetClock = WetGripField.RefreshSeconds;
+    private bool _wetStaggered;
     private readonly float _brakeFraction;
 
     /// <param name="brakeFraction">Share of the measured braking capability the speed profile asks for, in (0, 1] (see
@@ -140,6 +141,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         LoopsCompleted = 0;
         Limit?.Reset();
         _wetClock = WetGripField.RefreshSeconds;
+        _wetStaggered = false;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
         if (Tactics is not null) ClearPlan();
         if (_style is not null) StartStyle();
@@ -416,6 +418,12 @@ public sealed partial class AiDriver : IDriverCommandSource
         _wetClock += dt;
         if (_wetClock < WetGripField.RefreshSeconds) return;
         _wetClock = 0f;
+        // In a field, each car reads the water at its own step: 31 readings in the same step would show in the cadence.
+        if (!_wetStaggered && _view is not null && Tactics is not null)
+        {
+            _wetStaggered = true;
+            _wetClock = _viewId % 32 * WetGripField.RefreshSeconds / 32f;
+        }
         if (_limitWet is not null) { _limitWet.Refresh(); return; }
         _wetGrip!.Refresh();
         SpeedProfile.Fill(_target, _line, _capability, Pace * _lapFactor, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap, _brakeFraction);
