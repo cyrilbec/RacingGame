@@ -107,7 +107,7 @@ Options facultatives (`AiDriver.Tuning = new AiDriverTuning { ... }`, `OptimalLa
 
 | Couple | Réglage | Tours (s) | Pertes | Hors limites `Curbs` | Écart à la pole | Écart au QSS de référence | Contre le niveau 100 actuel |
 |---|---|---|---|---|---|---|---|
-| Cup, Sebring | p = 0,95, k = 0,005 | 133,70 ; 133,15 ; 133,04 ; 133,02 ; 133,01 ; 132,99 ; 132,96 ; 132,95 ; 132,93 ; 132,90 (moyenne 133,17) | aucune | 10 tours sur 10 | **+9,5 %** | +10,9 % | -11,9 % (151,2 s) |
+| Cup, Sebring | p = 0,95, k = 0,005 | 133,70 ; 133,15 ; 133,04 ; 133,02 ; 133,01 ; 132,99 ; 132,96 ; 132,95 ; 132,93 ; 132,90 (moyenne 133,07) | aucune | 10 tours sur 10 | **+9,4 %** | +10,8 % | -12,0 % (151,2 s) |
 | Cup, Sebring | p = 0,95, k = 0,005, `RearSlipLimitDegrees` 2°, gain 30 | 134,71 puis 134,39 à 134,13 (moyenne 134,2) | aucune | **0 tour sur 10** (tour valide pour la règle `Curbs`) | +10,3 % | +11,7 % | -11,2 % |
 | Cup, Sebring | p = 1,0, k = 0,005, garde arrière 2°/30, sans ellipse, `WheelspinTolerance` 0,2 | 131,80 ; 131,62 ; 131,74 | perdu au nœud 93 au tour 4 | 3 sur 3 | +8,3 % | +9,7 % | -12,9 % mais non tenu |
 | IndyCar, Long Beach | p = 1,0, b = 0,85, `UndersteerLearnSeconds` 2 s (départ k = 0,004), garde arrière 3°/30, sans ellipse, `WheelspinTolerance` 0,2 | 82,14 ; 82,84 ; 82,80 ; 82,89 ; 82,68 ; 82,88 ; 82,79 ; 82,85 ; 83,11 ; 83,23 (moyenne 82,82) | aucune | 10 sur 10 | **+25,1 %** | +21,8 % | -3,9 % (86,14 s) |
@@ -129,7 +129,7 @@ IndyCar (82,8 s ; QSS 68,02 s ; pole 66,19 s) : ligne centrée 6,3 s au-dessus d
 5. **Ne plus passer par des coefficients par nœud pour monter le rythme** : avec le pilote réglé, 25 itérations apportent 0,5 % (§ 4.5). Garder la recherche pour valider une ligne (tour valide) et caler `LapTimeSensitivity` (0,722 mesuré avec l'ancien pilote) sur le nouveau pilote : la relation niveau - temps au tour doit être remesurée après le point 1.
 6. **Resserrer le QSS de référence de l'IndyCar** : à Long Beach il est 2,7 % plus lent que la pole. Pour tenir 1 % de la pole il faudrait que la voiture simulée batte son QSS de 1,7 %, ce qui indique soit un défaut de l'enveloppe mesurée (adhérence latérale, appui, freinage), soit une ligne QSS de moindre qualité que celle de la pole réelle ; à vérifier avec un journal enregistré (référence rF2 de l'utilisateur) avant d'ajuster le pilote.
 
-Estimation honnête : les points 1 à 4 amènent la Cup à environ 4 % de la pole (133 s -> 127 s environ) et l'IndyCar à 12 % ; la dernière marge demande la régulation de patinage en sortie et la vérification du QSS (points 3 et 6).
+Estimation (non mesurée) : les points 1 à 4 amènent la Cup à environ 4 % de la pole (133 s -> 127 s environ) et l'IndyCar à 12 % ; la dernière marge demande la régulation de patinage en sortie et la vérification du QSS (points 3 et 6).
 
 ## 7. Fichiers
 
