@@ -33,6 +33,33 @@ class RoadSpectrumTest(unittest.TestCase):
         self.assertEqual(rs.coverage(1.0), ["absente", "partielle", "partielle", "contenue"])
         self.assertEqual(rs.coverage(2.66), ["absente", "absente", "partielle", "partielle"])
 
+    def test_plaques_depuis_les_rubans_sans_les_joints(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        lateral = {"stationsMeters": [0.0, 1000.0], "minOffsetMeters": [-6.0, -6.0], "maxOffsetMeters": [6.0, 6.0]}
+        ribbons = {"schemaVersion": 1, "ribbons": [
+            {"kind": "patch", "widthMeters": 1.6, "road": [[100.0, 1.0], [102.0, 1.0], [104.0, 1.0]]},
+            {"kind": "joint", "widthMeters": 0.025, "road": [[200.0, -3.0], [200.0, 3.0]]},
+            {"kind": "manhole", "widthMeters": 0.7, "road": [[300.0, 0.0], [300.8, 0.0]]},
+            {"kind": "patch", "widthMeters": 1.6, "road": [[999.8, 1.0], [1000.4, 1.0]]},  # franchit la fin : écarté
+        ]}
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "ribbons.json").write_text(json.dumps(ribbons), encoding="utf-8")
+            first = rs.ribbon_patches(tmp, 1000.0, lateral, 7, (1.0, 4.0))
+            second = rs.ribbon_patches(tmp, 1000.0, lateral, 7, (1.0, 4.0))
+        self.assertEqual(first, second)  # déterministe
+        self.assertEqual([p["stationMeters"] for p in first], [100.0, 300.0])  # ni joint ni ruban hors piste
+        self.assertTrue(all(p["placement"] == "ribbons" and 1.0 <= abs(p["heightMillimeters"]) <= 4.0 for p in first))
+        self.assertTrue(all(p["lengthMeters"] >= 2 * p["rampMeters"] and p["maxOffsetMeters"] - p["minOffsetMeters"] >= 2 * p["rampMeters"] for p in first))
+
+    def test_plaques_tirees_par_graine_sans_rubans(self):
+        lateral = {"stationsMeters": [0.0, 2000.0], "minOffsetMeters": [-5.0, -5.0], "maxOffsetMeters": [5.0, 5.0]}
+        patches = rs.seeded_patches(2000.0, lateral, 11, (1.0, 4.0))
+        self.assertGreater(len(patches), 5)
+        self.assertTrue(all(p["placement"] == "estimation" for p in patches))
+        self.assertEqual(patches, rs.seeded_patches(2000.0, lateral, 11, (1.0, 4.0)))
+
 
 if __name__ == "__main__":
     unittest.main()

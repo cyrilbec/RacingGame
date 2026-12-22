@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace RacingGame.Physics.Track;
 
 /// <summary>Amplitudes efficaces (m) d'un tronçon de station <c>[FromStationMeters, ToStationMeters)</c>, une par bande de longueur d'onde
@@ -9,10 +7,22 @@ public sealed record RoadProfileSectionDefinition(float FromStationMeters, float
 /// <summary>Bande de chaussée : à chaque station <c>StationsMeters[i]</c>, décalages latéraux (gauche positif) où le relief s'applique.</summary>
 public sealed record RoadProfileLateralDefinition(float[] StationsMeters, float[] MinOffsetMeters, float[] MaxOffsetMeters);
 
+/// <summary>Modulation lente de l'intensité du relief le long de la piste : un nœud tous les <c>WavelengthMeters</c> (20 à 2 000 m), écart-type <c>Depth</c> (0 à 1,2) du
+/// logarithme du multiplicateur de variance. Moyenne des variances conservée sur le tour.</summary>
+public sealed record RoadProfileVariationDefinition(float WavelengthMeters, float Depth);
+
+/// <summary>Raccord ou rapiéçage : plaque de <c>LengthMeters</c> à partir de <c>StationMeters</c>, entre les décalages <c>MinOffsetMeters</c> et <c>MaxOffsetMeters</c> (gauche positif),
+/// de hauteur signée <c>HeightMillimeters</c> (±20 mm), aux bords en marche lissée de <c>RampMeters</c> prise dans la plaque. <c>Placement</c> : « ribbons » (position lue des
+/// rubans du circuit) ou « estimation » (tirée d'une graine) ; la hauteur est toujours une estimation.</summary>
+public sealed record RoadProfilePatchDefinition(float StationMeters, float LengthMeters, float MinOffsetMeters, float MaxOffsetMeters, float HeightMillimeters,
+    float RampMeters, string? Placement = null);
+
 /// <summary>Contenu de <c>road_profile.json</c> (facultatif, voisin de <c>stage.json</c>). <c>Estimation</c> : amplitudes tirées d'une classe ISO 8608,
-/// non mesurées sur la chaussée réelle. Sans <c>Lateral</c>, le relief couvre ±<c>HalfWidthMeters</c> (6 m par défaut) autour de l'axe.</summary>
+/// non mesurées sur la chaussée réelle. Sans <c>Lateral</c>, le relief couvre ±<c>HalfWidthMeters</c> (6 m par défaut) autour de l'axe. <c>Variation</c> et
+/// <c>Patches</c> sont facultatifs : absents, ni modulation d'intensité ni raccord.</summary>
 public sealed record RoadProfileDefinition(int SchemaVersion, bool Estimation, string? Source, int Seed, float? FadeMeters, float? TransitionMeters,
-    float? HalfWidthMeters, RoadProfileLateralDefinition? Lateral, RoadProfileSectionDefinition[] Sections);
+    float? HalfWidthMeters, RoadProfileLateralDefinition? Lateral, RoadProfileSectionDefinition[] Sections,
+    RoadProfileVariationDefinition? Variation = null, RoadProfilePatchDefinition[]? Patches = null);
 
 /// <summary>Piste qui porte un relief fin de chaussée.</summary>
 public interface ITrackRoadProfile
@@ -21,28 +31,22 @@ public interface ITrackRoadProfile
 }
 
 /// <summary>
-/// Relief fin de la chaussée, fonction de la seule position (station, décalage latéral) : somme de deux ondes sinusoïdales par bande de longueur
-/// d'onde, d'amplitude lue par tronçon et fondue entre tronçons. Il complète les longueurs d'onde que le maillage de contact ne contient pas.
-/// <para>Chaque onde se propage dans le repère de la route sous un angle θ propre à sa bande (presque longitudinal aux grandes longueurs d'onde,
-/// presque transversal aux courtes) : les deux traces de roues voient donc le même profil aux grandes longueurs d'onde (cohérence cos(k·d·sin θ)
-/// proche de 1) et des profils presque indépendants aux courtes. Sur une piste fermée les longueurs d'onde sont ajustées pour que le profil se
-/// referme à la ligne d'arrivée. L'empreinte du pneu filtre chaque onde par un passe-bas rationnel qui approche sinc(k·a) sur sa longueur (2a)
-/// et sa largeur (2w). Aucune allocation, aucun état : sûr entre fils et rejeu.</para>
+/// Relief fin de la chaussée, fonction de la seule position (station, décalage latéral) : somme d'ondes sinusoïdales (<see cref="RoadProfileWaves"/> : 8, 7, 6 et
+/// 5 ondes par bande de longueur d'onde, nombres d'onde incommensurables, dérive lente de phase, amplitudes suivant la pente ISO 8608, RMS de bande conservé), d'amplitude lue par tronçon
+/// et fondue entre tronçons, modulée lentement le long de la piste (<see cref="RoadProfileVariation"/>) puis augmentée de raccords et rapiéçages
+/// (<see cref="RoadProfilePatches"/>). Il complète les longueurs d'onde que le maillage de contact ne contient pas.
+/// <para>Chaque onde a un nombre d'onde latéral propre, tiré pour que la cohérence entre deux traces de roues décroisse de façon monotone avec l'écart
+/// (≈ exp(−σ²d²/2), σ par bande) : presque égale aux grandes longueurs d'onde, proche de 0 sans lobe négatif marqué aux courtes. Sur une piste fermée les longueurs
+/// d'onde sont ajustées pour que le profil se referme à la ligne d'arrivée. L'empreinte du pneu filtre chaque onde par un passe-bas rationnel qui approche
+/// sinc(k·a) sur sa longueur (2a) et sa largeur (2w), et chaque plaque par sa moyenne exacte. Aucune allocation, aucun état : sûr entre fils et rejeu.</para>
 /// </summary>
 public sealed class RoadProfileField
 {
-    public const int BandCount = 4;
-    private const int WavesPerBand = 2;
-    private const int WaveCount = BandCount * WavesPerBand;
+    public const int BandCount = RoadProfileWaves.BandCount;
     private const float DefaultFadeMeters = 1f;
     private const float DefaultTransitionMeters = 60f;
     private const float DefaultHalfWidthMeters = 6f;
     private const float MaxAmplitudeMeters = .02f;
-
-    private static readonly float[] BandMinWavelength = [.2f, 1f, 3f, 10f];
-    private static readonly float[] BandMaxWavelength = [1f, 3f, 10f, 30f];
-    private static readonly float[] BandAngleRadians = [1.25f, .9f, .4f, .1f];
-    private static readonly float[] WaveFractions = [.3f, .72f];
 
     private readonly float _fade;
     private readonly float _transition;
@@ -53,11 +57,9 @@ public sealed class RoadProfileField
     private readonly float[] _latStation;
     private readonly float[] _latMin;
     private readonly float[] _latMax;
-    private readonly double[] _alongCyclesPerMeter = new double[WaveCount];
-    private readonly double[] _acrossCyclesPerMeter = new double[WaveCount];
-    private readonly double[] _phaseCycles = new double[WaveCount];
-    private readonly float[] _alongRadiansPerMeter = new float[WaveCount];
-    private readonly float[] _acrossRadiansPerMeter = new float[WaveCount];
+    private readonly RoadProfileWaves _waves;
+    private readonly RoadProfileVariation? _variation;
+    private readonly RoadProfilePatches? _patches;
 
     /// <param name="definition">Contenu de <c>road_profile.json</c>.</param>
     /// <param name="loopLengthMeters">Longueur de la piste si elle est fermée (le profil se referme à la ligne), sinon 0.</param>
@@ -124,29 +126,9 @@ public sealed class RoadProfileField
             _latMax = [half, half];
         }
 
-        // Ondes : longueurs d'onde fixes dans chaque bande, phases tirées de la graine (splitmix), angles ±θ de la bande.
-        ulong state = (ulong)(uint)definition.Seed * 0x9E3779B97F4A7C15UL + 0x1234567UL;
-        for (int b = 0; b < BandCount; b++)
-        {
-            for (int w = 0; w < WavesPerBand; w++)
-            {
-                int index = b * WavesPerBand + w;
-                float lambda = BandMinWavelength[b] * MathF.Pow(BandMaxWavelength[b] / BandMinWavelength[b], WaveFractions[w]);
-                float theta = (w == 0 ? 1f : -1f) * BandAngleRadians[b];
-                double along = Math.Cos(theta) / lambda;
-                if (_length > 0f)
-                {
-                    // Nombre entier de périodes sur la boucle : le profil se referme à la ligne d'arrivée.
-                    double periods = Math.Max(1.0, Math.Round(along * _length));
-                    along = periods / _length;
-                }
-                _alongCyclesPerMeter[index] = along;
-                _acrossCyclesPerMeter[index] = Math.Sin(theta) / lambda;
-                _alongRadiansPerMeter[index] = (float)(2.0 * Math.PI * along);
-                _acrossRadiansPerMeter[index] = (float)(2.0 * Math.PI * _acrossCyclesPerMeter[index]);
-                _phaseCycles[index] = (SplitMix(ref state) >> 11) * (1.0 / (1UL << 53));
-            }
-        }
+        _waves = new RoadProfileWaves(definition.Seed, _length, _to[^1]);
+        if (definition.Variation is { } variation) _variation = new RoadProfileVariation(variation, definition.Seed, _length, _to[^1]);
+        if (definition.Patches is { Length: > 0 } patches) _patches = new RoadProfilePatches(patches, _length, _to[^1]);
     }
 
     public int SectionCount => _from.Length;
@@ -191,6 +173,10 @@ public sealed class RoadProfileField
         }
         mix = Math.Clamp(mix, 0f, .5f);
 
+        int first = 0, second = 0;
+        float variationWeight = 0f;
+        _variation?.Locate(station, out first, out second, out variationWeight);
+
         double s = station;
         double o = offset;
         float height = 0f;
@@ -199,24 +185,12 @@ public sealed class RoadProfileField
             float amplitude = _amplitude[section * BandCount + b];
             if (other >= 0) amplitude += mix * (_amplitude[other * BandCount + b] - amplitude);
             if (amplitude < 1e-7f) continue;
-            for (int w = 0; w < WavesPerBand; w++)
-            {
-                int i = b * WavesPerBand + w;
-                float filter = Footprint(_alongRadiansPerMeter[i] * halfLength) * Footprint(_acrossRadiansPerMeter[i] * halfWidth);
-                double cycles = s * _alongCyclesPerMeter[i] + o * _acrossCyclesPerMeter[i] + _phaseCycles[i];
-                float fraction = (float)(cycles - Math.Floor(cycles));
-                height += amplitude * filter * MathF.Sin(MathF.Tau * fraction);
-            }
+            if (_variation is not null) amplitude *= _variation.Gain(b, first, second, variationWeight);
+            height += amplitude * _waves.BandHeight(b, s, o, halfLength, halfWidth);
         }
+        if (_patches is not null) height += _patches.Sample(station, offset, halfLength, halfWidth);
         heightMeters = weight * height;
         return true;
-    }
-
-    /// <summary>Passe-bas rationnel de l'empreinte, 1/(1 + x²/6 + x⁴/120) avec x = k·demi-taille : même développement que sinc(x) à l'ordre 2.</summary>
-    private static float Footprint(float x)
-    {
-        float x2 = x * x;
-        return 1f / (1f + x2 * (1f / 6f) + x2 * x2 * (1f / 120f));
     }
 
     private int FindSection(float station)
@@ -246,13 +220,5 @@ public sealed class RoadProfileField
     {
         x = Math.Clamp(x, 0f, 1f);
         return x * x * (3f - 2f * x);
-    }
-
-    private static ulong SplitMix(ref ulong state)
-    {
-        ulong z = state += 0x9E3779B97F4A7C15UL;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-        return z ^ (z >> 31);
     }
 }

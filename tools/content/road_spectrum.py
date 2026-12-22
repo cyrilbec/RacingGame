@@ -7,11 +7,18 @@ l'équivalent ISO 8608 et la taille de maille : il dit donc quelles longueurs d'
     python -I tools/content/road_spectrum.py sebring
     python -I tools/content/road_spectrum.py daytona --section-m 1000 --target-g0 32e-6 --emit artifacts/road_profile_daytona.json
 
+`--augment-profile` ajoute au road_profile.json existant, sans toucher aux amplitudes par tronçon, la modulation lente d'intensité (`variation`)
+et les raccords / rapiéçages (`patches`) : positions lues des rubans `patch` et `manhole` de ribbons.json (jamais ses `joint` : slabs.json les porte déjà),
+sinon tirées d'une graine et marquées « estimation » ; hauteurs et modulation sont toujours des estimations. Exemple :
+
+    python -I tools/content/road_spectrum.py sebring --augment-profile
+
 `--target-g0` (G_d(n0 = 0,1 cycle/m) visé, m^3 ; ISO 8608 : A < 32e-6, B < 128e-6, C < 512e-6, D < 2048e-6) calcule, par bande, l'amplitude
 efficace COMPLÉMENTAIRE sqrt(max(0, cible^2 - maillage^2)) : celle que `road_profile.json` doit ajouter. Rien n'est lancé du jeu.
 """
 import argparse
 import json
+import random
 import re
 import struct
 import sys
@@ -305,6 +312,112 @@ def print_report(r):
         print(f"  tronçon {s['fromStation']:.0f}-{s['toStation']:.0f} : RMS mm {rms}  ISO {s['isoClass']}{extra}")
 
 
+# Relief irrégulier : par circuit, (longueur de modulation m, profondeur) et (hauteur minimale, maximale) des plaques en mm. Estimations d'après le caractère
+# connu de la chaussée (Sebring : béton très bosselé ; Long Beach : rue rapiécée ; Daytona et Road Atlanta : asphalte lisse), sans mesure.
+RELIEF_PARAMS = {
+    "sebring": {"variation": (90.0, 0.9), "height_mm": (1.0, 6.0)},
+    "long_beach": {"variation": (60.0, 1.0), "height_mm": (1.5, 7.0)},
+    "daytona": {"variation": (250.0, 0.6), "height_mm": (0.8, 3.5)},
+    "road_atlanta": {"variation": (150.0, 0.7), "height_mm": (1.0, 4.0)},
+}
+DEFAULT_RELIEF_PARAMS = {"variation": (120.0, 0.7), "height_mm": (1.0, 4.0)}
+RIBBON_KINDS = ("patch", "manhole")  # `joint` n'est jamais lu : slabs.json porte déjà les joints de dalles (Sebring)
+MIN_PATCH_M = 0.3
+
+
+def lateral_limits(lateral, station):
+    """Décalages minimal et maximal de la bande de relief à `station` (interpolation linéaire, comme RoadProfileField)."""
+    st = lateral["stationsMeters"]
+    return (float(np.interp(station, st, lateral["minOffsetMeters"])), float(np.interp(station, st, lateral["maxOffsetMeters"])))
+
+
+def patch_height_mm(rng, kind, bounds):
+    """Hauteur signée (mm) d'une plaque : module en u² entre les bornes, plus souvent en creux pour un tampon (70 %)."""
+    magnitude = bounds[0] + (bounds[1] - bounds[0]) * rng.random() ** 2
+    negative = rng.random() < (0.7 if kind == "manhole" else 0.5)
+    return round(-magnitude if negative else magnitude, 1)
+
+
+def make_patch(rng, kind, s0, s1, o0, o1, lateral, bounds, placement, length):
+    """Plaque bornée à la chaussée et à la piste, ou None (trop petite, hors bande, à cheval sur la ligne)."""
+    if s0 < 0.5 or s1 > length - 0.5:
+        return None
+    lo, hi = lateral_limits(lateral, 0.5 * (s0 + s1))
+    o0, o1 = max(o0, lo), min(o1, hi)
+    if s1 - s0 < MIN_PATCH_M or o1 - o0 < MIN_PATCH_M:
+        return None
+    ramp = round(min(0.05 + 0.15 * rng.random(), 0.4 * min(s1 - s0, o1 - o0)), 2)
+    return {"stationMeters": round(s0, 2), "lengthMeters": round(s1 - s0, 2), "minOffsetMeters": round(o0, 2), "maxOffsetMeters": round(o1, 2),
+            "heightMillimeters": patch_height_mm(rng, kind, bounds), "rampMeters": ramp, "placement": placement}
+
+
+def ribbon_patches(stage_dir, length, lateral, seed, bounds):
+    """Plaques d'après les rubans `patch` et `manhole` de ribbons.json (position et emprise réelles du rapiéçage dessiné). Une trace à cheval sur la ligne est écartée."""
+    path = Path(stage_dir) / "ribbons.json"
+    if not path.is_file():
+        return []
+    rng = random.Random(seed * 1000003 + 17)
+    patches = []
+    for ribbon in json.loads(path.read_text(encoding="utf-8"))["ribbons"]:
+        if ribbon["kind"] not in RIBBON_KINDS or not ribbon.get("road"):
+            continue
+        pts = np.array(ribbon["road"], dtype=float)
+        st, off = pts[:, 0], pts[:, 1]
+        if st.max() - st.min() > length / 2:  # trace qui franchit la ligne : on la déplie, puis on l'écarte si elle dépasse
+            st = np.where(st < length / 2, st + length, st)
+        half = 0.5 * float(ribbon["widthMeters"])
+        along, across = st.max() - st.min(), off.max() - off.min()
+        if along >= across:
+            s0, s1, o0, o1 = st.min(), st.max(), off.min() - half, off.max() + half
+        else:
+            s0, s1, o0, o1 = st.min() - half, st.max() + half, off.min(), off.max()
+        patch = make_patch(rng, ribbon["kind"], s0, s1, o0, o1, lateral, bounds, "ribbons", length)
+        if patch:
+            patches.append(patch)
+    return sorted(patches, key=lambda p: p["stationMeters"])
+
+
+def seeded_patches(length, lateral, seed, bounds):
+    """Sans rubans : un rapiéçage tous les 180 m environ et un raccord transversal (pleine largeur, 0,6 à 2 m) tous les 700 m, placés par graine (« estimation »)."""
+    rng = random.Random(seed * 1000003 + 29)
+    patches = []
+    for _ in range(max(1, round(length / 180.0))):
+        s0 = rng.uniform(5.0, length - 12.0)
+        lo, hi = lateral_limits(lateral, s0)
+        width = rng.uniform(1.0, 2.5)
+        centre = rng.uniform(lo + 0.5 * width, hi - 0.5 * width) if hi - lo > width else 0.5 * (lo + hi)
+        patch = make_patch(rng, "patch", s0, s0 + rng.uniform(1.5, 6.0), centre - 0.5 * width, centre + 0.5 * width, lateral, bounds, "estimation", length)
+        if patch:
+            patches.append(patch)
+    for _ in range(max(1, round(length / 700.0))):
+        s0 = rng.uniform(5.0, length - 5.0)
+        lo, hi = lateral_limits(lateral, s0)
+        patch = make_patch(rng, "patch", s0, s0 + rng.uniform(0.6, 2.0), lo, hi, lateral, bounds, "estimation", length)
+        if patch:
+            patches.append(patch)
+    return sorted(patches, key=lambda p: p["stationMeters"])
+
+
+def add_relief(profile, stage_dir, length):
+    """Ajoute `variation` et `patches` à un profil (amplitudes par tronçon inchangées) ; met à jour `source`."""
+    params = RELIEF_PARAMS.get(Path(stage_dir).name, DEFAULT_RELIEF_PARAMS)
+    wavelength, depth = params["variation"]
+    patches = ribbon_patches(stage_dir, length, profile["lateral"], profile["seed"], params["height_mm"])
+    origin = "positions lues dans ribbons.json (rubans patch et manhole, joints exclus : déjà dans slabs.json)"
+    if not patches:
+        patches = seeded_patches(length, profile["lateral"], profile["seed"], params["height_mm"])
+        origin = "positions tirées d'une graine (estimation, aucun ruban de réparation)"
+    profile["variation"] = {"wavelengthMeters": wavelength, "depth": depth}
+    profile["patches"] = patches
+    note = f" ; relief irrégulier : modulation d'intensité et hauteurs des {len(patches)} plaques estimées sans mesure, {origin}"
+    profile["source"] = profile["source"].split(" ; relief irrégulier")[0] + note
+    return profile
+
+
+def route_length(stage_dir):
+    return float(read_route(Path(stage_dir) / "route.json")[0][-1])
+
+
 def profile_json(report, g0_target):
     """road_profile.json : amplitudes efficaces complémentaires par tronçon (mm -> m, arrondies à 0,01 mm)."""
     sections = []
@@ -323,6 +436,7 @@ def profile_json(report, g0_target):
 def compact_json(data):
     """JSON indenté dont les tableaux de nombres tiennent sur une ligne."""
     text = json.dumps(data, indent=2, ensure_ascii=False)
+    text = re.sub(r'\{\s*\n\s+("stationMeters"[^{}]*?)\n\s*\}', lambda m: "{" + re.sub(r"\n\s+", " ", m.group(1)) + "}", text)  # une plaque par ligne
     return re.sub(r"\[\s+(-?[\d.eE+-]+(?:,\s+-?[\d.eE+-]+)*)\s+\]", lambda m: "[" + re.sub(r",\s+", ", ", m.group(1)) + "]", text) + "\n"
 
 
@@ -332,11 +446,19 @@ def main(argv=None):
     p.add_argument("--section-m", type=float, default=0.0, help="longueur des tronçons du détail (0 : un seul)")
     p.add_argument("--target-g0", type=float, default=None, help="G_d(n0) visé en m^3 pour calculer le complément")
     p.add_argument("--emit", help="écrit le rapport JSON")
+    p.add_argument("--augment-profile", action="store_true", help="ajoute variation et patches au road_profile.json existant de la spéciale (amplitudes par tronçon inchangées) ; sans analyse du maillage")
     p.add_argument("--emit-profile", help="écrit un road_profile.json (estimation) d'après le complément ; exige --target-g0 et --section-m")
     args = p.parse_args(argv)
     d = Path(args.stage)
     if not d.is_dir():
         d = ROOT / "content" / "stages" / args.stage
+    if args.augment_profile:
+        target = d / "road_profile.json"
+        profile = json.loads(target.read_text(encoding="utf-8"))
+        add_relief(profile, d, route_length(d))
+        target.write_text(compact_json(profile), encoding="utf-8", newline="\n")
+        print(f"{d.name} : {len(profile['patches'])} plaques, variation {profile['variation']}")
+        return 0
     report = analyse(d, args.section_m, args.target_g0)
     print_report(report)
     if args.emit:
@@ -344,7 +466,7 @@ def main(argv=None):
     if args.emit_profile:
         if not args.target_g0:
             p.error("--emit-profile exige --target-g0")
-        Path(args.emit_profile).write_text(compact_json(profile_json(report, args.target_g0)), encoding="utf-8", newline="\n")
+        Path(args.emit_profile).write_text(compact_json(add_relief(profile_json(report, args.target_g0), d, report["lengthMeters"])), encoding="utf-8", newline="\n")
     return 0
 
 
