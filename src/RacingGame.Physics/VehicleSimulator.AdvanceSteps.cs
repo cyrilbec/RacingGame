@@ -163,14 +163,16 @@ public sealed partial class VehicleSimulator
         TireForces forces = default;
         _footprintLoaded[wheel] = false;
         _rollingMoment[wheel] = 0f;
+        _belt.ClearContact(wheel);
         if (normalLoad > 0f && contact.TreadWeight > 0f)
         {
             StepTireContact(wheel, front, dynamicSuspension, rackWheel, in contact, in geometry, patch, surface, normalLoad, wheelRadius,
                 contactArm, contactOffset, pivotArm, dt, ref radius, ref groundForce, ref forces,
-                ref longitudinalForcePivotMoment, ref lateralForcePivotMoment);
+                ref longitudinalForcePivotMoment, ref lateralForcePivotMoment, ref normalForcePivotMoment);
         }
         else
         {
+            if (_belt.Active(wheel)) _belt.Release(wheel);
             StepSoil(wheel, patch, 0f, 0f, 0f, 0f, dt);
             _tireDeformations[wheel] = default;
             _effectiveSlipAngles[wheel] = 0f;
@@ -225,7 +227,8 @@ public sealed partial class VehicleSimulator
             SurfaceWeights0To3 = new Vector4(patch[0].Weight, patch[1].Weight, patch[2].Weight, patch[3].Weight),
             SurfaceWeights4To6 = new Vector3(patch[4].Weight, patch[5].Weight, patch[6].Weight)
         };
-        float resistanceTorque = forces.Longitudinal * radius;
+        // Avec ceinture, le couple de roue vient de l'effort du contact (côté ceinture), pas de celui reçu par le moyeu.
+        float resistanceTorque = (_belt.RotationActive(wheel) ? _belt.ContactLongitudinal(wheel) : forces.Longitudinal) * radius;
         externalForce += groundForce;
         TransferWheelForces(wheel, in contact, up, groundForce, contactOffset, suspensionForce, dt, ref totalForce, ref totalMoment, tireMoment);
         totalMoment += tireMoment;
@@ -236,7 +239,7 @@ public sealed partial class VehicleSimulator
     private void StepTireContact(int wheel, bool front, bool dynamicSuspension, bool rackWheel, in WheelContact contact, in WheelSteering geometry,
         Span<TireSurface> patch, SurfaceType surface, float normalLoad, float wheelRadius, Vector3 contactArm, Vector3 contactOffset,
         Vector3 pivotArm, float dt, ref float radius, ref Vector3 groundForce, ref TireForces forces,
-        ref float longitudinalForcePivotMoment, ref float lateralForcePivotMoment)
+        ref float longitudinalForcePivotMoment, ref float lateralForcePivotMoment, ref float normalForcePivotMoment)
     {
         Vector3 axis = geometry.Axle;
         Vector3 pointVelocity = dynamicSuspension
@@ -258,8 +261,16 @@ public sealed partial class VehicleSimulator
             GripUtilization = forces.GripUtilization * contact.TreadWeight,
             StaticWeight = forces.StaticWeight * contact.TreadWeight,
             AligningMoment = forces.AligningMoment * contact.TreadWeight,
-            StaticTwistMoment = forces.StaticTwistMoment * contact.TreadWeight
+            StaticTwistMoment = forces.StaticTwistMoment * contact.TreadWeight,
+            BeltTangent = forces.BeltTangent * contact.TreadWeight
         };
+        if (_belt.Active(wheel))
+        {
+            BeltTransmit(wheel, normalLoad, contact.Normal, forward, left, dt, ref forces, ref groundForce, out float beltNormalDelta);
+            Vector3 extraNormal = contact.Normal * beltNormalDelta;
+            normalForcePivotMoment += rackWheel ? RackMoment(wheel, contactArm, extraNormal, Vector3.Zero)
+                : Vector3.Dot(Vector3.Cross(pivotArm, extraNormal), geometry.PivotAxis);
+        }
         Vector2 soilForce = StepSoil(wheel, patch, normalLoad, Vector3.Dot(pointVelocity, forward),
             Vector3.Dot(pointVelocity, left), forces.Slip, dt);
         groundForce += forward * soilForce.X + left * soilForce.Y;
@@ -288,7 +299,7 @@ public sealed partial class VehicleSimulator
         float lateralSpeed = Vector3.Dot(pointVelocity, left);
         float lateralDirection = lateralSpeed * Vector2.Dot(new(left.X, left.Y), new(-routeForward.Y, routeForward.X));
         float longitudinalSpeed = Vector3.Dot(pointVelocity, forward);
-        float slipSpeed = _wheelAngularSpeed[wheel] * EffectiveRollingRadius(radius, wheelRadius) - longitudinalSpeed;
+        float slipSpeed = TreadAngularSpeed(wheel) * EffectiveRollingRadius(radius, wheelRadius) - longitudinalSpeed;
         float power = MathF.Abs(forces.Longitudinal * slipSpeed) + MathF.Abs(forces.Lateral * lateralSpeed);
         if (surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb)
         {

@@ -448,6 +448,7 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 | `SpoolDifferential` | Pont bloqué : égalité des vitesses des deux roues à la fin du pas | `Components/Drivetrain/SpoolDifferential.cs` |
 | `BrakeModel` | Couple de frein et température des quatre disques | `Components/Brakes/BrakeModel.cs` |
 | `DiscreteBrushModel` | Pneu, force tangentielle et moment de chaque roue | `Components/Tires/DiscreteBrushModel.cs` |
+| `TireBeltModel` (`_belt`) | Ceinture du pneu (anneau rigide) : rotation relative ceinture/jante, transmissibilité verticale, longitudinale, latérale et de lacet ; facultatif (`physicsModel.<essieu>.belt`), voir `docs/tire-model.md` | `Components/Tires/TireBeltModel.cs`, `VehicleSimulator.Belt.cs` |
 | `SuspensionForceModel` | Force de suspension (branche classique et guidée) | `Components/Chassis/SuspensionForceModel.cs` |
 | `SteeringModel` | Direction : angle de roue avant et couple de colonne | `Components/Steering/SteeringModel.cs` |
 

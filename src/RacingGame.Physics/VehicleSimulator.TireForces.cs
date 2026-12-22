@@ -29,7 +29,7 @@ public sealed partial class VehicleSimulator
             Math.Clamp(1f - _tireSpatial.MeanWear(wheel) * tireSettings.WearGripLoss,
                 1f - tireSettings.WearGripLoss, 1f);
         // Tread speed uses the effective rolling radius (R - deflection / 3); rollingRadius, the loaded one, stays the lever arm of the longitudinal force.
-        float treadSpeed = _wheelAngularSpeed[wheel] * EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2));
+        float treadSpeed = TreadAngularSpeed(wheel) * EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2));
         float slipVelocity = treadSpeed - longitudinalSpeed;
         float speed = MathF.Abs(longitudinalSpeed);
         bool brakingSlip = longitudinalSpeed * slipVelocity < 0f;
@@ -97,6 +97,11 @@ public sealed partial class VehicleSimulator
         // Lateral carcass stiffness Calpha / sigma_y and longitudinal Ckappa / sigma_x.
         float lateralCarcass = tangent.LateralCarcass;
         float longitudinalCarcass = tangent.LongitudinalCarcass;
+        float beltTangent = 0f;
+        // Ceinture : la brosse porte la carcasse du patch ; la raideur totale (série avec le ressort ceinture/jante) reste celle du manifeste.
+        if (_belt.RotationActive(wheel))
+            longitudinalCarcass = BeltCarcass(wheel, longitudinalCarcass, saturation,
+                EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2)), dt, out beltTangent);
         bool threeNode = tireSettings.Thermal.HasValue;
         float casingFlexHeating = threeNode ? 0f : normalLoad * normalLoad /
             (2f * MathF.Max(1000f, tireSettings.CarcassStiffnessNPerM)) * speed * 0.01f;
@@ -143,6 +148,6 @@ public sealed partial class VehicleSimulator
         float twistMoment = tangentTwist;
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
             pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters,
-            saturation, slideSpeed, tangent.RollingCoefficient);
+            saturation, slideSpeed, tangent.RollingCoefficient, beltTangent);
     }
 }

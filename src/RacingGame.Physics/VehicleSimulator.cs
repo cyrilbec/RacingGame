@@ -74,6 +74,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _chassis = chassis;
         _specs = specs;
         PreparePhysicsModelState(specs.PhysicsModel);
+        ConfigureBelt();
         _powertrain.Gearbox.Configure(in specs);
         _aerodynamics.Configure(in _specs, _chassis.CenterOffset);
         _wheelInertiaKgM2 = specs.WheelInertiaKgM2 ?? DefaultWheelInertiaKgM2;
