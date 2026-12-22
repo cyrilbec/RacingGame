@@ -33,6 +33,8 @@ public sealed class DrivableCorridor
     private readonly float[] _lower;
     private readonly float[] _upper;
     private readonly float[] _grade;
+    private readonly float[] _bank;
+    private readonly float[] _crest;
 
     public bool IsLoop { get; }
     public int Count { get; }
@@ -63,6 +65,8 @@ public sealed class DrivableCorridor
         _lower = new float[Count];
         _upper = new float[Count];
         _grade = new float[Count];
+        _bank = new float[Count];
+        _crest = new float[Count];
         float[] height = new float[Count];
         for (int i = 0; i < Count; i++)
         {
@@ -72,6 +76,7 @@ public sealed class DrivableCorridor
             height[i] = frame.Center.Z;
             _lower[i] = -Reach(stage.Terrain, frame, -1, options) + options.EdgeMarginMeters;
             _upper[i] = Reach(stage.Terrain, frame, +1, options) - options.EdgeMarginMeters;
+            _bank[i] = Bank(stage.Terrain, frame);
         }
         float[]? rawLower = options.KeepPinches ? new float[Count] : null, rawUpper = options.KeepPinches ? new float[Count] : null;
         if (rawLower is not null && rawUpper is not null)
@@ -96,6 +101,10 @@ public sealed class DrivableCorridor
             // Sine of the road grade over a four-node base: climbs cost drive force and help braking.
             int before = Index(i - 2), after = Index(i + 2), separation = IsLoop ? 4 : after - before;
             _grade[i] = separation == 0 ? 0 : (height[after] - height[before]) / (separation * SpacingMeters);
+            // Vertical curvature over an eight-node base: the car is heavier in a dip and lighter over a crest.
+            int back = Index(i - 4), front = Index(i + 4);
+            float half = 4 * SpacingMeters;
+            _crest[i] = IsLoop || front - back == 8 ? (height[front] - 2 * height[i] + height[back]) / (half * half) : 0f;
         }
     }
 
@@ -103,10 +112,16 @@ public sealed class DrivableCorridor
     public int Index(int i) => IsLoop ? ((i % Count) + Count) % Count : Math.Clamp(i, 0, Count - 1);
 
     public Vector2 Centre(int i) => _centre[Index(i)];
+    /// <summary>Unit vector to the right of the road axis at a node.</summary>
+    public Vector2 Right(int i) => _normal[Index(i)];
     public float LowerOffset(int i) => _lower[Index(i)];
     public float UpperOffset(int i) => _upper[Index(i)];
     /// <summary>Sine of the road grade at a node (positive uphill).</summary>
     public float Grade(int i) => _grade[Index(i)];
+    /// <summary>Sine of the cross slope at the axis: positive when the road falls to the left, which helps a left turn.</summary>
+    public float Bank(int i) => _bank[Index(i)];
+    /// <summary>Vertical curvature of the axis (1/m): positive in a dip, negative over a crest.</summary>
+    public float VerticalCurvature(int i) => _crest[Index(i)];
 
     /// <summary>A point of the corridor at a signed lateral offset (positive to the right), clamped to its limits.</summary>
     public Vector2 Point(int i, float offsetMeters)
@@ -121,6 +136,15 @@ public sealed class DrivableCorridor
         Vector2 a = p1 - p0, b = p2 - p1;
         float denominator = a.Length() * b.Length() * (p2 - p0).Length();
         return denominator < 1e-6f ? 0 : 2 * (a.X * b.Y - a.Y * b.X) / denominator;
+    }
+
+    private static float Bank(ImportedTrack terrain, RoadFrame frame)
+    {
+        const float Half = 2.5f;
+        bool right = terrain.TryQuery(new Vector3(frame.XY + Half * frame.Right, frame.Center.Z + .5f), out TrackSurfaceSample r);
+        bool left = terrain.TryQuery(new Vector3(frame.XY - Half * frame.Right, frame.Center.Z + .5f), out TrackSurfaceSample l);
+        float rise = right && left ? r.HeightMeters - l.HeightMeters : 0f;
+        return MathF.Abs(rise) > 2 * Half ? 0f : rise / MathF.Sqrt(rise * rise + 4 * Half * Half);
     }
 
     // Lateral reach over drivable surface, level with the axis and clear of obstacles, scanned every 0.25 m.

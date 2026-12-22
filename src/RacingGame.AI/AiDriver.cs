@@ -116,8 +116,8 @@ public sealed partial class AiDriver : IDriverCommandSource
     /// <summary>Target speed read ahead of the vehicle at the last command, in m/s.</summary>
     public float TargetSpeedMps { get; private set; }
     /// <summary>Throttle and brake pedals of the last command, in [0, 1] (diagnostic tools).</summary>
-    public float ThrottleCommand => _throttle;
-    public float BrakeCommand => _brake;
+    public float ThrottleCommand => Limit?.ThrottleCommand ?? _throttle;
+    public float BrakeCommand => Limit?.BrakeCommand ?? _brake;
     /// <summary>True while the driver restarts a stalled engine or backs out of a spot it cannot leave forward.</summary>
     public bool IsRecovering => _recovering;
     public IReadOnlyList<float> TargetSpeeds => _target;
@@ -146,6 +146,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         _understeerActive = false;
         FrontSlipRad = 0f;
         LoopsCompleted = 0;
+        Limit?.Reset();
         _wetClock = WetGripField.RefreshSeconds;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
         if (_style is not null) StartStyle();
@@ -241,6 +242,8 @@ public sealed partial class AiDriver : IDriverCommandSource
             if (_index == 0 && corridor.IsLoop) LoopsCompleted++;
         }
         if (_style is not null && LoopsCompleted != loopsBefore) ApplyLapFactor();
+
+        if (Limit is not null) return LimitCommand(dt, in body, in observation, speed);
 
         Vector3 forward = Vector3.Transform(Vector3.UnitX, body.Orientation);
         Vector2 heading = Vector2.Normalize(new(forward.X, forward.Y));

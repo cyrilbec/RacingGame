@@ -30,6 +30,14 @@ if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiPaceLabTool.Flag, StringComparer.Ordinal))
     return AiPaceLabTool.Run(args);
 
+// --limit-probe : enveloppe combinée mesurée (chantier IA, rythme réel).
+if (args.Contains(LimitProbeTool.Flag, StringComparer.Ordinal))
+    return LimitProbeTool.Run(args);
+
+// --limit-lab : pilote à la limite, mesures (chantier IA, rythme réel).
+if (args.Contains(LimitLabTool.Flag, StringComparer.Ordinal))
+    return LimitLabTool.Run(args);
+
 // --ai-lines : lignes apprises du contenu (plan 141, prompt 02).
 if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
     return AiLinesTool.Run(args);

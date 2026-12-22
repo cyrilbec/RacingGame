@@ -1,0 +1,199 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using RacingGame.AI;
+using RacingGame.AI.Limit;
+using RacingGame.Harness;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+
+namespace RacingGame.DevTools;
+
+/// <summary><c>--limit-lab</c> : tours du pilote à la limite (<see cref="LimitControl"/>), avec chocs, accélération maximale et règle de limites du jeu.</summary>
+internal static class LimitLabTool
+{
+    public const string Flag = "--limit-lab";
+
+    private static readonly Dictionary<string, Lazy<StageSetup>> Stages = [];
+
+    public static int Run(string[] args)
+    {
+        if (AiPaceLabTool.Option(args, "--sweep") is not { } sweep) { Console.WriteLine(One(args)); return 0; }
+        string[] lines = [.. File.ReadAllLines(sweep).Where(l => l.Trim().Length > 0)];
+        string[] results = new string[lines.Length];
+        string[] common = [.. args.Where(a => a != "--sweep" && a != sweep)];
+        int threads = (int)AiPaceLabTool.Float(args, "--threads", 14f);
+        Parallel.For(0, lines.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+        {
+            try { results[i] = One([.. lines[i].Split(' ', StringSplitOptions.RemoveEmptyEntries), .. common]); }
+            catch (Exception e) { results[i] = lines[i] + " : " + e.Message; }
+        });
+        foreach (string r in results) Console.WriteLine(r);
+        return 0;
+    }
+
+    internal static StageSetup Stage(string content, string id)
+    {
+        Lazy<StageSetup> lazy;
+        lock (Stages)
+            if (!Stages.TryGetValue(id, out lazy!)) Stages[id] = lazy = new(() => HarnessLoader.LoadStage(Path.Combine(content, "stages"), id));
+        return lazy.Value;
+    }
+
+    private static string One(string[] args)
+    {
+        string content = Path.Combine(Directory.GetCurrentDirectory(), "content"), cache = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "ia-rythme-reel", "cache-" + (AiPaceLabTool.Option(args, "--cache") ?? "v2"));
+        Directory.CreateDirectory(cache);
+        string vehicle = AiPaceLabTool.Option(args, "--vehicle") ?? "porsche_992_gt3_cup", stageId = AiPaceLabTool.Option(args, "--stage") ?? "sebring";
+        VehicleSpecs specs = VehicleConfigLoader.LoadPackage(Path.Combine(content, "vehicles", vehicle, "vehicle.json")).Physics.ToVehicleSpecs();
+        StageSetup stage = Stage(content, stageId);
+        float F(string name, float fallback) => AiPaceLabTool.Float(args, name, fallback);
+        LimitUse use = new(F("--lat", .95f), F("--brk", .9f), F("--drv", 1f));
+        LimitEnvelope envelope = Envelope(cache, vehicle, specs, F("--slip", .08f), F("--bias", 0f));
+        float margin = TrackLimitsExtensions.CarHalfWidthMeters(in specs) + F("--inset", .2f);
+        bool strict = args.Contains("--strict");
+        DrivableCorridor corridor = new(stage, new CorridorOptions
+        {
+            EdgeMarginMeters = margin, KeepPinches = true, DrivableMaterials = strict ? [SurfaceMaterialId.Asphalt] : [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb],
+        });
+        string kind = AiPaceLabTool.Option(args, "--line") ?? "opt";
+        string key = FormattableString.Invariant($"{vehicle}-{stageId}-{margin:F2}{(strict ? "s" : "")}-{F("--yac", 2e-6f):E1}");
+        RacingLine line = kind == "centre" ? RacingLine.Constant(corridor, 0f) : File.Exists(kind) ? new RacingLine(corridor, ReadFloats(kind)) : Optimized(Path.Combine(cache, key + ".line"), corridor, envelope, F("--yac", 2e-6f));
+        LimitGains gains = Gains(AiPaceLabTool.Option(args, "--gains"));
+        LimitControl control = new(in specs, new LimitPath(line), envelope, use, default, gains);
+        AiDriver driver = new(in specs, line, new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = F("--wheel", 16f) };
+        Watch watch = new(specs, stage, control, driver, AiPaceLabTool.Option(args, "--trace") is not null, (int)F("--tracelap", 1f));
+        StintRun run = LapSimulation.RunStint(stage, in specs, driver, 1, (int)F("--laps", 2f), new LapRunOptions
+        {
+            OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f), StepObserver = watch.See, FailureOffLineMeters = F("--fail", 6f), MaxSimulatedSeconds = 300f,
+        });
+        string text = FormattableString.Invariant($"{vehicle} {stageId} {kind} lat {use.Lateral:F3} brk {use.Brake:F2} drv {use.Drive:F2} {AiPaceLabTool.Option(args, "--gains")} | profil {control.ProfileSeconds:F2} | tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} | {(run.Lost ? $"PERDU {run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "ok")} | écart max {run.MaxOffLineMeters:F2} m | murs {string.Join(",", watch.Contacts.Skip(1))}{watch.Walls} | talonnages {string.Join(",", watch.Scrapes.Skip(1))} | sorties jeu {string.Join(",", watch.Offences.Skip(1))} | g max {watch.MaxG:F1}");
+        if (AiPaceLabTool.Option(args, "--trace") is { } trace) File.WriteAllText(trace, watch.Trace.ToString());
+        return args.Contains("--zones") ? text + "\n" + watch.Zones() : text;
+    }
+
+    private static LimitGains Gains(string? text)
+    {
+        LimitGains g = new();
+        foreach (string pair in (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] kv = pair.Split('=');
+            float v = float.Parse(kv[1], CultureInfo.InvariantCulture);
+            g = kv[0] switch
+            {
+                "c" => g with { Course = v }, "la" => g with { LookAheadMeters = v }, "ls" => g with { LookAheadSeconds = v }, "yd" => g with { YawDamping = v },
+                "sl" => g with { SteerLeadSeconds = v }, "vl" => g with { SpeedLeadSeconds = v }, "kv" => g with { Speed = v }, "sm" => g with { SlipMargin = v },
+                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "wl" => g with { WideLift = v }, "wf" => g with { WideFreeMeters = v },
+                "ms" => g with { MeasuredSideslip = v }, "du" => g with { DriveUse = v }, "ts" => g with { TrailShare = v },
+                _ => throw new ArgumentException($"Gain inconnu : {kv[0]}"),
+            };
+        }
+        return g;
+    }
+
+    private static readonly JsonSerializerOptions Json = new() { IncludeFields = false };
+
+    internal static LimitEnvelope Envelope(string cache, string vehicle, VehicleSpecs specs, float slip, float bias)
+    {
+        string path = Path.Combine(cache, FormattableString.Invariant($"{vehicle}-{slip:F3}-{bias:F1}.env"));
+        lock (Json)
+        {
+        if (File.Exists(path)) return new LimitEnvelope(JsonSerializer.Deserialize<LimitEnvelopeData>(File.ReadAllText(path), Json)!);
+        LimitEnvelope measured = LimitEnvelopeProbe.Measure(specs, slip, bias);
+        File.WriteAllText(path, JsonSerializer.Serialize(measured.Data, Json));
+        return measured;
+        }
+    }
+
+    internal static float[] ReadFloats(string path) => [.. File.ReadAllText(path).Split(';').Select(v => float.Parse(v, CultureInfo.InvariantCulture))];
+    internal static void WriteFloats(string path, IEnumerable<float> values) => File.WriteAllText(path, string.Join(';', values.Select(v => v.ToString("R", CultureInfo.InvariantCulture))));
+
+    internal static RacingLine Optimized(string path, DrivableCorridor corridor, LimitEnvelope envelope, float yawCost)
+    {
+        lock (Stages)
+        {
+        if (File.Exists(path)) return new RacingLine(corridor, ReadFloats(path));
+        (RacingLine line, float seconds) = LimitLineOptimizer.Optimize(RacingLine.Constant(corridor, 0f), envelope, new LimitLineOptions { InsetMeters = 0f, YawAccelerationCost = yawCost });
+        Console.WriteLine(FormattableString.Invariant($"ligne optimisée : {seconds:F2} s"));
+        WriteFloats(path, line.Offsets);
+        return line;
+        }
+    }
+
+    /// <summary>Relevés d'un relais : chocs, plus forte accélération, sorties selon la règle du jeu (quatre roues hors piste pendant 0,2 s ou plus).</summary>
+    internal sealed class Watch(VehicleSpecs specs, StageSetup stage, LimitControl control, AiDriver driver, bool trace, int traceLap)
+    {
+        public readonly List<int> Contacts = [0], Offences = [0], Scrapes = [0];
+        public readonly StringBuilder Trace = new("t;s;node;v;vt;e;beta;course;yawErr;steer;thr;brk;gear;ay;ax;af;ar;lock;spin;satFL;satFR;satRL;satRR;offs;kappa;flim;kerbs;scrape;z;bg\n");
+        public float MaxG;
+        private Vector3 _last;
+        private double _lastTime, _offSince = -1;
+        private int _n, _lap;
+        private bool _touching, _scraping;
+        public readonly StringBuilder Walls = new();
+        private float _ax, _ay;
+        private readonly double[] _time = new double[control.Path.Count];
+        public void See(PublishedStep step)
+        {
+            if (driver.LoopsCompleted > _lap) { _lap = driver.LoopsCompleted; Contacts.Add(0); Offences.Add(0); Scrapes.Add(0); }
+            if (step.Telemetry is not { } t) return;
+            bool scrape = t.ChassisContactCount > 0, touch = scrape && TouchesWall(step.Vehicle.State);
+            if (touch && !_touching) { Contacts[^1]++; Walls.Append(FormattableString.Invariant($" {driver.LoopsCompleted}:{control.Station * control.Path.StepMeters:F0}m")); }
+            if (scrape && !_scraping) Scrapes[^1]++;
+            (_touching, _scraping) = (touch, scrape);
+            int off = Off(t.FrontLeft) + Off(t.FrontRight) + Off(t.RearLeft) + Off(t.RearRight);
+            double now = step.SimulationTimeSeconds;
+            if (off == 4) { if (_offSince < 0) _offSince = now; }
+            else { if (_offSince >= 0 && now - _offSince >= .2) Offences[^1]++; _offSince = -1; }
+            if (_lap == traceLap) _time[control.Station] += now - _prev;
+            _prev = now;
+            if (++_n % 10 != 0) return;
+            Vector3 v = step.Vehicle.State.LinearVelocityMps;
+            float dt = (float)(now - _lastTime);
+            Vector3 a = (v - _last) / MathF.Max(dt, 1e-4f);
+            if (_lastTime > 1) MaxG = MathF.Max(MaxG, new Vector2(a.X, a.Y).Length() / 9.80665f);
+            (_last, _lastTime) = (v, now);
+            float speed = v.Length();
+            if (speed > 2)
+            {
+                _ax += (Vector3.Dot(a, v) / speed - _ax) * .3f;
+                _ay += ((a.Y * v.X - a.X * v.Y) / speed - _ay) * .3f;
+            }
+            if (!trace || _lap != traceLap || _n % 20 != 0) return;
+            Quaternion q = step.Vehicle.State.Orientation;
+            Vector3 f = Vector3.Transform(Vector3.UnitX, q);
+            float beta = MathF.IEEERemainder(MathF.Atan2(v.Y, v.X) - MathF.Atan2(f.Y, f.X), MathF.Tau);
+            Trace.Append(FormattableString.Invariant($"{now:F2};{control.Station * control.Path.StepMeters:F0};{driver.NodeIndex};{speed * 3.6f:F1};{control.TargetSpeedMps * 3.6f:F1};{control.LeftOfLineMeters:F2};{beta * 57.3f:F1};{control.CourseErrorRad * 57.3f:F1};{control.YawErrorRadPerSec:F2};{step.SteeringWheelAngleRad / specs.SteeringRatio * 57.3f:F1};{control.ThrottleCommand:F2};{control.BrakeCommand:F2};{step.Vehicle.State.Gear};{_ay / 9.81f:F2};{_ax / 9.81f:F2};{control.FrontSlipRad * 57.3f:F1};{control.RearSlipRad * 57.3f:F1};{control.LockSlip:F3};{control.SpinSlip:F3};{t.FrontLeft.TireSaturation:F2};{t.FrontRight.TireSaturation:F2};{t.RearLeft.TireSaturation:F2};{t.RearRight.TireSaturation:F2};{off};{control.Path.Curvature[control.Station]:F4};{(control.FrontLimited ? 1 : 0)};{Kerb(t.FrontLeft)}{Kerb(t.FrontRight)}{Kerb(t.RearLeft)}{Kerb(t.RearRight)};{t.ChassisContactCount};{step.Vehicle.State.PositionMeters.Z:F3};{control.BrakeGain:F2}\n"));
+        }
+        private double _prev;
+
+        /// <summary>Une sphère de la carrosserie touche un obstacle (mur, borne, pneu), pas le sol.</summary>
+        private bool TouchesWall(in VehicleState state)
+        {
+            foreach (ChassisCollisionSphere sphere in specs.ChassisCollisionSpheres ?? [])
+                if (stage.Terrain.TryQueryCollision(state.PositionMeters + Vector3.Transform(sphere.CenterMeters, state.Orientation), sphere.RadiusMeters + .05f, out _)) return true;
+            return false;
+        }
+        private static int Kerb(in WheelTelemetry w) => w.HasContact && w.SurfaceWeights4To6.Z > .5f ? 1 : 0;
+        private static int Off(in WheelTelemetry w) => w.HasContact && (w.Surface is SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt) ? 1 : 0;
+
+        /// <summary>Temps perdu contre le profil, par tranches de 100 m.</summary>
+        public string Zones()
+        {
+            StringBuilder s = new();
+            ReadOnlySpan<float> v = control.SpeedProfile;
+            float step = control.Path.StepMeters;
+            for (int from = 0; from < v.Length; from += 50)
+            {
+                double plan = 0, real = 0;
+                float min = 999;
+                for (int i = from; i < Math.Min(v.Length, from + 50); i++) { plan += step / v[i]; real += _time[i]; min = MathF.Min(min, v[i]); }
+                s.Append(FormattableString.Invariant($"{from * step:F0} m : profil {plan:F2} réel {real:F2} écart {real - plan:+0.00;-0.00} vmin {min * 3.6f:F0}\n"));
+            }
+            return s.ToString();
+        }
+    }
+}

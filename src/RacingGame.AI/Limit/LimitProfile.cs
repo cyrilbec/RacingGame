@@ -1,0 +1,106 @@
+namespace RacingGame.AI.Limit;
+
+/// <summary>Shares of the measured envelope a driver asks for, one being the limit held on the bench.</summary>
+public readonly record struct LimitUse(float Lateral, float Brake, float Drive)
+{
+    public static readonly LimitUse Full = new(1f, 1f, 1f);
+}
+
+/// <summary>
+/// Quasi-steady speed along a closed line over a measured <see cref="LimitEnvelope"/>: cornering limit at each station, braking propagated backwards and
+/// drive forwards, each within what the envelope leaves at the lateral acceleration of the station. Grade, cross slope and vertical curvature
+/// change the demand and the load. Works on any spacing, so that the line search and the driver share it.
+/// </summary>
+public static class LimitProfile
+{
+    private const float G = DriverCapability.Gravity;
+
+    /// <summary>Geometry of a closed line, station by station; <c>Step</c> is the distance to the next station.</summary>
+    public readonly ref struct Course(ReadOnlySpan<float> curvature, ReadOnlySpan<float> step, ReadOnlySpan<float> grade, ReadOnlySpan<float> bank, ReadOnlySpan<float> vertical)
+    {
+        public readonly ReadOnlySpan<float> Curvature = curvature, Step = step, Grade = grade, Bank = bank, Vertical = vertical;
+    }
+
+    public static float[] Compute(LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default)
+    {
+        float[] speed = new float[path.Count];
+        Fill(speed, path, envelope, use, scale);
+        return speed;
+    }
+
+    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering limit of each station (empty: one).</summary>
+    public static void Fill(Span<float> speed, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default)
+    {
+        Span<float> step = stackalloc float[1] { path.StepMeters };
+        Course course = new(path.Curvature, step, path.Grade, path.Bank, path.VerticalCurvature);
+        for (int i = 0; i < speed.Length; i++)
+            speed[i] = CornerSpeed(in course, i, envelope, use.Lateral) * (scale.IsEmpty ? 1f : scale[i]);
+        Propagate(speed, in course, envelope, use);
+    }
+
+    /// <summary>Load on the tyres over the static one, from the vertical curvature of the road.</summary>
+    private static float Load(in Course course, int i, float speed) => Math.Clamp(1f + speed * speed * course.Vertical[i] / G, .4f, 1.8f);
+
+    /// <summary>Lateral acceleration the tyres have to give at a station (absolute value).</summary>
+    public static float LateralDemand(float curvature, float bank, float speed) => MathF.Abs(speed * speed * curvature - G * bank);
+
+    /// <summary>Fastest steady speed at a station: the tyres hold the turn while the car keeps its speed.</summary>
+    public static float CornerSpeed(in Course course, int i, LimitEnvelope envelope, float use)
+    {
+        float k = course.Curvature[i], bank = course.Bank[i], hold = G * course.Grade[i];
+        bool Holds(in Course c, float v)
+        {
+            float load = Load(in c, i, v);
+            return LateralDemand(k, bank, v) <= use * load * envelope.LateralLimit(v, hold / load);
+        }
+        float high = envelope.MaxSpeedMps, low = 4f;
+        if (MathF.Abs(k) < 1e-4f || Holds(in course, high)) return high;
+        for (int n = 0; n < 12; n++)
+        {
+            float mid = .5f * (low + high);
+            if (Holds(in course, mid)) low = mid; else high = mid;
+        }
+        return low;
+    }
+
+    /// <summary>Braking backwards then drive forwards over the closed course, until the speeds stop moving.</summary>
+    public static void Propagate(Span<float> speed, in Course course, LimitEnvelope envelope, LimitUse use)
+    {
+        int count = speed.Length, slowest = 0;
+        for (int i = 1; i < count; i++) if (speed[i] < speed[slowest]) slowest = i;
+        // From the slowest corner one turn is enough: nothing before it can lower its speed.
+        for (int n = count; n > 0; n--)
+        {
+            int next = (slowest + n) % count, i = (slowest + n - 1) % count;
+            if (speed[i] <= speed[next]) continue;
+            float a = Longitudinal(in course, next, speed[next], envelope, use, braking: true);
+            speed[i] = MathF.Min(speed[i], MathF.Sqrt(MathF.Max(1f, speed[next] * speed[next] - 2f * Step(in course, i) * a)));
+        }
+        for (int n = 0; n < count; n++)
+        {
+            int i = (slowest + n) % count, next = (slowest + n + 1) % count;
+            if (speed[next] <= speed[i]) continue;
+            float a = Longitudinal(in course, i, speed[i], envelope, use, braking: false);
+            speed[next] = MathF.Min(speed[next], MathF.Sqrt(MathF.Max(1f, speed[i] * speed[i] + 2f * Step(in course, i) * a)));
+        }
+    }
+
+    private static float Step(in Course course, int i) => course.Step.Length == 1 ? course.Step[0] : course.Step[i];
+
+    /// <summary>Acceleration of the car along the line, in m/s², at the end of the envelope asked for.</summary>
+    private static float Longitudinal(in Course course, int i, float speed, LimitEnvelope envelope, LimitUse use, bool braking)
+    {
+        float load = Load(in course, i, speed);
+        envelope.LongitudinalRange(speed, LateralDemand(course.Curvature[i], course.Bank[i], speed) / (use.Lateral * load), out float brake, out float drive);
+        float a = braking ? MathF.Min(brake * use.Brake * load, 0f) : MathF.Max(drive * use.Drive * MathF.Min(load, 1f), 0f);
+        return a - G * course.Grade[i];
+    }
+
+    /// <summary>Time around the closed course, in seconds.</summary>
+    public static float LapSeconds(ReadOnlySpan<float> speed, float step)
+    {
+        double t = 0;
+        for (int i = 0; i < speed.Length; i++) t += 2f * step / (speed[i] + speed[i + 1 == speed.Length ? 0 : i + 1]);
+        return (float)t;
+    }
+}
