@@ -28,7 +28,7 @@ public sealed partial class FfbPhysicsScenarios
     }
 
     private readonly record struct RampSample(float AlphaDeg, float Align, float Mixed, float FrontForce, float Utilization, float TireMz, float Lever, float MzPivot,
-        float Speed = 0f, float OuterAlphaDeg = 0f, float OuterFy = 0f, float OuterMz = 0f);
+        float Speed = 0f, float OuterAlphaDeg = 0f, float OuterFy = 0f, float OuterMz = 0f, float WheelAngleRad = 0f);
 
     /// <summary>Constant radius with a rising speed until the front tires stay at their limit: one sample per step after the settling time.</summary>
     private List<RampSample> RampToLimit(VehicleSpecs specs, float radius, float speed, string name, float launchTimeoutSeconds = 6f)
@@ -53,7 +53,8 @@ public sealed partial class FfbPhysicsScenarios
                 MathF.Abs(fl.AligningMomentNm + fr.AligningMomentNm),
                 direction * (fl.LateralForcePivotMomentNm + fr.LateralForcePivotMomentNm + fl.NormalForcePivotMomentNm + fr.NormalForcePivotMomentNm),
                 direction * (fl.RollingAligningPivotMomentNm + fr.RollingAligningPivotMomentNm),
-                trial.Speed, MathF.Abs(outer.SlipAngleRadians) * 180f / MathF.PI, MathF.Abs(outer.LateralForceNewtons), MathF.Abs(outer.AligningMomentNm)));
+                trial.Speed, MathF.Abs(outer.SlipAngleRadians) * 180f / MathF.PI, MathF.Abs(outer.LateralForceNewtons), MathF.Abs(outer.AligningMomentNm),
+                MathF.Abs(trial.Command.SteeringWheelAngleRad)));
             if (utilization >= .985f && ++limited >= Hz / 2) break;
         }
         return samples;

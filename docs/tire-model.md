@@ -18,7 +18,7 @@ Source : dimensions et masses des manifestes. Les valeurs chiffrées des section
 
 La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. Elle porte aussi, par essieu (`axles`), le rayon, la charge et la pression nominales, la raideur radiale et les paramètres de la brosse discrétisée (`physicsModel.<essieu>`). `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz de chaque essieu en CSV (`artifacts/tire-sheet/`) et leurs chiffres (Cα, chasse au petit glissement, pics, MzRatio), calculés par l'oracle `tools/pneu/brosse_discretisee.py` en balayage stationnaire, roue seule à la pression nominale ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Une fiche peut porter `axles.<essieu>.lateralGripScale` (1 par défaut) : facteur du grip latéral de cet essieu (la Cup : 1,05 à l'arrière).
 
-Pour la fiche Porsche actuelle (charge nominale avant, 3 100 N, `peakSlipAngleLoadExponent` 0,3), à charge relative 1 puis 2, l’outil donne respectivement une raideur Cα de 2 540,9 et 3 707,4 N/°, un pic de Fy à 8,0° et 9,8°, un pic de Mz à 3,3° et 4,0°.
+Pour la fiche Porsche (charge nominale avant, 3 100 N), à charge relative 1 puis 2, l’outil donnait respectivement une raideur Cα de 2 540,9 et 3 707,4 N/°, un pic de Fy à 8,0° et 9,8°, un pic de Mz à 3,3° et 4,0°. Ces chiffres datent d’avant le retrait de la clé `peakSlipAngleLoadExponent` (plan 123, voir « Angle de saturation et couple de direction ») et n’ont pas été relancés : relancer l’outil pour les confirmer.
 
 ### Paramètres du manifeste
 
@@ -66,7 +66,7 @@ La contamination est suivie par roue et surface d'origine. Elle augmente avec la
 
 ### Angle de saturation et couple de direction
 
-`peakSlipAngleLoadExponent` (formule : [Forces des pneus](../src/RacingGame.Physics/README.md#forces-des-pneus)) vaut 0,3 sur la Porsche 911 GT3 R et sur la Cup (slick et pneu pluie), 0 sur la Mercedes-AMG GT3 : sur les Porsche, l'angle de saturation croît avec la charge et déplace les pics de Fy et de Mz (voir la fiche ci-dessus).
+L'angle de saturation n'a plus de réglage : la clé `peakSlipAngleLoadExponent` est retirée (plan 123). Le chargeur la refuse dans un composé (clé morte) comme dans `physicsModel` (paramètre dérivé, jamais saisi) ; aucun manifeste ne la porte, et le champ `PeakSlipAngleLoadExponent` du profil de surface, que `TireLoadScaling` lit encore (formule : [Forces des pneus](../src/RacingGame.Physics/README.md#forces-des-pneus)), reste à 0 sur les quatre voitures livrées : l'échelle de charge est sans effet. L'angle des pics de Fy et de Mz émerge de la brosse discrétisée, qui les fait dépendre de la charge (commentaires de `AlignmentTorqueAB` et de `RampToLimit`).
 
 Le couple de direction qui en découle est un **couple d’alignement pur** (38 N·m en virage rapide pour la Porsche). L’allègement à la limite et le rappel au décrochage viennent du seul effondrement de la chasse pneumatique (plus aucune composante synthétique : `GripUtilization` reste de la télémétrie). Voir le [guide du retour de force](force-feedback.md#composantes-physiques).
 

@@ -406,6 +406,9 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
 
         public void SetTrack(ITrackQuery track) => _solver.SetTrackQuery(track);
 
+        /// <summary>Lecture lourde du simulateur (températures de pneu) : rapport de ressenti seulement, jamais à chaque pas.</summary>
+        public VehicleRenderSnapshot Snapshot() => _solver.ReadSnapshot();
+
         public void AttachTrace(FfbPhysicsTrace trace, string scenario)
         {
             _trace = trace;

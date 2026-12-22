@@ -22,6 +22,10 @@ if (args.Contains(ReferenceRecordTool.Flag, StringComparer.Ordinal))
 if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
     return DeterminismReportTool.Run(args);
 
+// --feel-report : ressenti des quatre voitures face à des bandes cibles, en un tableau et un JSON (docs/vehicle-calibration.md).
+if (args.Contains(FeelReportTool.Flag, StringComparer.Ordinal))
+    return FeelReportTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 

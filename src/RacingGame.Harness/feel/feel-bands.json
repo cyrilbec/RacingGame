@@ -1,0 +1,166 @@
+{
+ "version": 1,
+ "note": "Bandes du rapport de ressenti (--feel-report) qui n'existent pas dans targets/<véhicule>.json. Toutes sont des estimations : aucune n'a de source publique vérifiée. Les bandes larges sont provisoires : à resserrer après le premier relevé et, pour l'IndyCar, contre les journaux rFactor 2 enregistrés par l'utilisateur. L9, L10 et F1 viennent de targets/<véhicule>.json (groupes limit et ffb), jamais d'ici.",
+ "bands": [
+  {
+   "id": "R98",
+   "min": 75,
+   "max": 99,
+   "confidence": "estimate",
+   "source": "docs/force-feedback.md, « Courbe de référence Mz(α) d'un slick de course » : seuil calculé de la forme publique des courbes (Pacejka, Milliken, Gillespie), pas de fichier de mesure ; confiance moyenne.",
+   "note": "Moins de 75 % : le volant s'allège trop tôt ; plus de 99 % : aucun avertissement avant la limite."
+  },
+  {
+   "id": "LEAD",
+   "min": 2,
+   "max": 45,
+   "confidence": "estimate",
+   "source": "est. : le couple d'alignement culmine avant l'effort latéral (courbe de référence Mz(α), 0,3 à 0,55 de l'angle du pic) ; quelques degrés de dérive de route multipliés par un rapport de direction de 13 à 15 donnent la plage. Bande large, aucune source de course.",
+   "note": "Mesuré sur la rampe de vitesse à rayon constant (R 24 m) : l'angle de volant varie avec le gradient de sous-virage, non seulement avec la dérive."
+  },
+  {
+   "id": "SLOPE",
+   "min": 0.1,
+   "max": 1.0,
+   "confidence": "estimate",
+   "source": "est. : ordre de grandeur déduit de la bande F1 (5 à 25 N·m à 1 g) rapportée à un angle de volant de quelques dizaines de degrés ; aucune source de course.",
+   "note": "Régression du couple de colonne sur l'angle de volant, ±0,1 rad à 0,25 Hz, 20 m/s : inclut le frottement et l'hystérésis de la mécanique de direction."
+  },
+  {
+   "id": "STEP_TQ",
+   "min": 30,
+   "max": 250,
+   "confidence": "estimate",
+   "source": "est. : relaxation latérale de la carcasse (de l'ordre de 0,2 à 0,5 m, soit 7 à 17 ms à 30 m/s) et vitesse de braquage limitée ; aucune source de course.",
+   "note": "Échelon de 0,25 rad de volant à 30 m/s."
+  },
+  {
+   "id": "STEP_YAW",
+   "min": 150,
+   "max": 700,
+   "confidence": "estimate",
+   "source": "est. : constante de temps du lacet d'une voiture de course à 30 m/s, ordre de grandeur de la dynamique du véhicule ; ni source ni mesure de course.",
+   "note": "Échelon de 0,25 rad de volant à 30 m/s."
+  },
+  {
+   "id": "STEP_OVT",
+   "min": 0,
+   "max": 40,
+   "confidence": "estimate",
+   "source": "est. : un dépassement du couple au-delà de 40 % de sa valeur établie masque l'effort de la route ; aucune source.",
+   "note": "Maximum du couple relatif à sa valeur moyenne des 0,5 dernières secondes, sur 3 s."
+  },
+  {
+   "id": "STEP_OVY",
+   "min": 0,
+   "max": 25,
+   "confidence": "estimate",
+   "source": "est. : une voiture de course stable dépasse peu son lacet établi ; aucune source.",
+   "note": "Maximum du lacet relatif à sa valeur moyenne des 0,5 dernières secondes, sur 3 s."
+  },
+  {
+   "id": "BUMP_NM",
+   "min": 0.02,
+   "max": 4,
+   "confidence": "estimate",
+   "source": "est. : bande large provisoire, à resserrer au premier relevé ; la petite bosse doit se sentir (plus de 0,02 N·m, seuil de FfbPhysicsScenarios.SmallRelief) sans claquer le volant.",
+   "note": "Bosse arrondie de 10 mm sur 25 cm, roue avant gauche, 20 m/s, embrayage débrayé ; différence avec le même passage sur route plate."
+  },
+  {
+   "id": "BUMP_DFZ",
+   "min": 100,
+   "max": 3000,
+   "confidence": "estimate",
+   "source": "est. : bande large provisoire ; au plus la raideur du pneu (quelques centaines de kN/m) fois 10 mm, soit quelques milliers de newtons.",
+   "note": "Plus grande variation de charge verticale des roues avant."
+  },
+  {
+   "id": "BUMP_DAMP",
+   "min": 0.1,
+   "max": 1.5,
+   "confidence": "estimate",
+   "source": "est. : mode de caisse vers 2 Hz et rapport d'amortissement de 0,3 à 0,7 donnent 0,2 à 1 s pour passer sous 20 % de l'excursion ; aucune source de course.",
+   "note": "Délai entre le pic d'excursion de la caisse (cote, tangage et roulis à 0,7 m du centre de gravité) et la dernière sortie au-dessus de 20 % de ce pic ; borné à la fenêtre de 4 s."
+  },
+  {
+   "id": "KERB_NM",
+   "min": 0.1,
+   "max": 12,
+   "confidence": "estimate",
+   "source": "est. : bande large provisoire ; un vibreur de 7 cm doit être senti nettement, sans dépasser le plafond de la base (12 N·m de référence).",
+   "note": "Arête de 7 cm sur 40 cm, roue avant gauche, 20 m/s, embrayage débrayé ; même profil que le scénario de vibreur de FfbReferenceScenarios."
+  },
+  {
+   "id": "KERB_DFZ",
+   "min": 300,
+   "max": 6000,
+   "confidence": "estimate",
+   "source": "est. : bande large provisoire ; plus qu'une bosse de 10 mm, moins que le poids de la voiture.",
+   "note": "Plus grande variation de charge verticale des roues avant."
+  },
+  {
+   "id": "KERB_DAMP",
+   "min": 0.1,
+   "max": 2,
+   "confidence": "estimate",
+   "source": "est. : même raisonnement que BUMP_DAMP, fenêtre de 4 s.",
+   "note": "Même définition que BUMP_DAMP."
+  },
+  {
+   "id": "GRIP_COLD",
+   "min": 0.75,
+   "max": 0.92,
+   "confidence": "estimate",
+   "source": "est. : cible de la campagne « ressenti » (un slick à 20 °C perd nettement plus de 5 % de son adhérence de fenêtre) ; le manifeste livré porte coldGripFloor 0,95. Aucune source publique.",
+   "note": "Multiplicateur de température du solveur à 20 °C divisé par celui du milieu de la fenêtre ; essieu avant."
+  },
+  {
+   "id": "GRIP_HOT",
+   "min": 0.8,
+   "max": 0.97,
+   "confidence": "estimate",
+   "source": "est. : un slick 30 °C au-dessus du milieu de sa fenêtre doit avoir perdu de l'adhérence sans s'effondrer ; aucune source publique.",
+   "note": "Multiplicateur à (milieu de la fenêtre + 30 °C) divisé par celui du milieu ; essieu avant. Dépend de la largeur de la fenêtre et de hotGripLoss."
+  },
+  {
+   "id": "PRES_PLUS",
+   "min": -4,
+   "max": -0.5,
+   "confidence": "estimate",
+   "source": "est. : +0,2 bar (environ 3 psi) doit coûter un à quelques pour cent d'adhérence latérale ; aucune source publique.",
+   "note": "Facteur de pression du modèle à brosses (physicsModel.front, termes p_py3 et p_py4) à la pression nominale + 0,2 bar, moins 1, en pour cent."
+  },
+  {
+   "id": "PRES_MINUS",
+   "min": -4,
+   "max": -0.5,
+   "confidence": "estimate",
+   "source": "est. : -0,2 bar doit coûter un à quelques pour cent d'adhérence latérale ; aucune source publique.",
+   "note": "Même définition que PRES_PLUS à la pression nominale - 0,2 bar."
+  },
+  {
+   "id": "WARM_T",
+   "min": 30,
+   "max": 240,
+   "confidence": "estimate",
+   "source": "est. : un slick froid sans couverture doit entrer dans sa fenêtre en un à quatre minutes de conduite appuyée ; aucune source publique.",
+   "note": "Cercle de 24 m à 80 % de la vitesse de saturation avant de la rampe, air à 20 °C, pneus à l'air ; temps pour que la moyenne des deux pneus avant atteigne le bas de leur fenêtre. Borné à 240 s."
+  },
+  {
+   "id": "SLALOM_REAR",
+   "min": 0,
+   "max": 12,
+   "confidence": "estimate",
+   "source": "est. : même ordre que L11 (0 à 8°, validated) et L12 (0 à 15°, estimate) du banc de limite.",
+   "note": "Slalom à 25 m/s : 3 périodes de 80 m, amplitude de 2,5 m sous enveloppe sinusoïdale, suivi de trajectoire par poursuite pure."
+  },
+  {
+   "id": "SLALOM_CAUGHT",
+   "min": 1,
+   "max": 1,
+   "confidence": "estimate",
+   "source": "est. : une voiture saine finit le slalom sans tête-à-queue.",
+   "note": "1 = rattrapée : cap jamais à plus de 60° de l'axe, écart latéral final sous 2,5 m et dérive arrière finale sous 3°. 0 = non rattrapée."
+  }
+ ]
+}
