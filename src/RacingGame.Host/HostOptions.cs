@@ -54,6 +54,10 @@ public sealed record HostOptions
     /// un <see cref="AiDriver"/> par adversaire. Sans elle (et sans <see cref="OpponentDriverFactory"/>), les adversaires restent immobiles.
     /// </summary>
     internal Func<string, VehicleSpecs, DriverCapability>? OpponentCapability { get; init; }
+    /// <summary>Niveau des IA adverses, de 0 à 100 (100 : la limite de la voiture sur ce circuit). Sans effet avec <see cref="OpponentCapability"/> ou <see cref="OpponentDriverFactory"/>.</summary>
+    public int AiLevel { get; init; } = 80;
+    /// <summary>Dossier de cache des lignes de repli des IA ; null : <c>AiLineSource.DefaultCacheDirectory</c>.</summary>
+    public string? AiLineCacheDirectory { get; init; }
     public string? ReplayPath { get; init; }
     /// <summary>
     /// Rejeu à pas fixe (rendu hors ligne) : aucune boucle temps réel ; chaque <see cref="GameHost.Tick"/> avance la simulation de sa durée

@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.Session;
 
@@ -12,6 +13,15 @@ public interface IDriverCommandSource
 
     /// <summary>True (cautious) when <see cref="GetCommand"/> reads the shared rubber or water state: the opponent step then stays serial.</summary>
     bool ReadsSharedTrackState => true;
+
+    /// <summary>Hands the water of the track to the source when the world is configured (or when the source is added after that). Ignored by default.</summary>
+    void BindTrackState(TrackWaterState? water) { }
+
+    /// <summary>True when the source reads the cars around it: the server then builds a <see cref="Race.RaceView"/>.</summary>
+    bool UsesRaceView => false;
+
+    /// <summary>Hands the view of the race and the identifier of the car of this source in it. Ignored by default.</summary>
+    void BindRaceView(Race.RaceView? view, int participantId) { }
 
     /// <summary>Clears decision state before the first step of a new attempt.</summary>
     void Reset() { }

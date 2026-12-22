@@ -17,6 +17,8 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--ffb-benchmark cpu|realtime [--stage id]` : banc du retour de force (`FfbPhysicsBenchmark`, `FfbRealtimeCadenceBenchmark`).
 - `--ffb-replay …` : rejeu FFB (`FfbReplay`).
 - `--ai-diagnose --vehicle <id> --stage <id>` : diagnostic de l'IA sur un circuit.
+- `--ai-lines [--content dossier] [--stage id] [--vehicle id] [--iterations N] [--parallel N]` : cherche puis valide les lignes apprises des couples circuit et véhicule (`AiLinesTool` ; cœur `Harness.AiLineGenerator`). Au moins 17 itérations par couple.
+- `--ai-rhythm-report` : rapport du rythme des IA (`AiRhythmReportTool`). `--ai-rhythm-diagnostic` : diagnostic du rythme et du repli (`AiRhythmDiagnosticTool`). `--ai-race-report` : course entre IA, scénarios C1 à C5 et R1 à R8 ou course choisie ; sans argument, aide (`AiRaceReportTool`).
 - `--lap <véhicule> --stage <id>` : rapport de tour (`LapDriverReport`).
 - `--build-rubber-map --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` : écrit `rubber.bin` et la section `rubber` du `stage.json` (`RubberBaselineTool`).
 - `--build-drainage-map --stage <id>` : écrit `water.bin` et la section `water` (`DrainageMapTool`).
@@ -28,6 +30,8 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--export-mltp --vehicle <id> --stage <id> [--out dossier]` : export MLTP (`MltpExportTool`).
 - `--calibrate <véhicule>` (`CAL_BALANCE=1`, `CAL_TRAIL=1`) : rapports d'équilibre et de freinage dégressif (`CalibrationScenariosTool`).
 - `--calibrate-real <véhicule> [--group dry|wet|qss] [--wetness-ref-mm x]` : calibrage sur journaux réels (`CalibrationScenariosTool`).
+- `--limit-lab [--vehicle id] [--stage id] [--compound gomme] [--fuel kg] [--lat --brk --trl --drv part] [--kerb m] [--inset m] [--laps n] [--refine sortie [--gen n]] [--tuning fichier] [--check n] [--zones] [--tires] [--trace csv --tracelap n] [--sweep fichier]` : tours et affinage du pilote à la limite, avec contacts, sorties de piste et accélération maximale (`LimitLabTool`).
+- `--limit-probe [--vehicle id] [--bias %]` : enveloppe g-g-v de ce pilote (`LimitProbeTool`).
 - `--limit <véhicule> [--limit-wet composé]` : banc de limite (`LimitBenchScenariosTool`, `HandlingBenchScenariosTool`).
 - `--offtrack-calibration` : tableau hors piste (`SoilScenariosTool`, `OffTrackGripScenariosTool`).
 - `--damage-report [--stage id]` : rapport des dégâts (`DamageScenariosTool`).

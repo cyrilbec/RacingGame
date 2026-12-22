@@ -337,12 +337,20 @@ public sealed partial class GameHost
     }
 
     /// <summary>
-    /// Pilotes des adversaires : un <see cref="AiDriver"/> par adversaire (ligne à l'axe du couloir, allure .8, comme le scénario « adversaires : grille IA »),
-    /// créé une fois à la composition. Sans capacité de conduite fournie (<see cref="HostOptions.OpponentCapability"/>), l'adversaire reste immobile.
+    /// Pilotes des adversaires, créés une fois à la composition. Avec <see cref="HostOptions.OpponentCapability"/> (harnais) : un <see cref="AiDriver"/> sur l'axe du couloir,
+    /// allure .8, comme le scénario « adversaires : grille IA ». Sinon : la grille <see cref="AiRoster"/>, sur la ligne apprise du contenu, du cache ou de repli.
     /// </summary>
     private Func<int, IDriverCommandSource> AiOpponentFactory()
     {
-        if (_options.OpponentCapability is not { } capabilityOf || _opponentVehicles.Count == 0) return _ => new ParkedDriver();
+        if (_opponentVehicles.Count == 0) return _ => new ParkedDriver();
+        if (_options.OpponentCapability is not { } capabilityOf)
+        {
+            Action<string> warn = message => Report(HostLogLevel.Warning, message);
+            AiLineSource lines = new(relative => _options.Content.TryGetDiskPath(relative, out string path) ? path : null,
+                _options.AiLineCacheDirectory ?? AiLineSource.DefaultCacheDirectory, warn);
+            AiRosterCar[] cars = [.. _opponentVehicles.Select((vehicle, i) => new AiRosterCar(_options.Opponents[i], vehicle.Specs, vehicle.Definition.Physics))];
+            return new AiRoster(lines, _options.AiLevel).Factory(_stage, _stageId, cars);
+        }
         RacingLine line = RacingLine.Constant(new DrivableCorridor(_stage), 0f);
         Dictionary<string, DriverCapability> capabilities = [];
         return index =>

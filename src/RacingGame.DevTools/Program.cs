@@ -22,12 +22,52 @@ if (args.Contains(ReferenceRecordTool.Flag, StringComparer.Ordinal))
 if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
     return DeterminismReportTool.Run(args);
 
+// --ai-rhythm-report : rythme de l'IA, ligne apprise et pluie à Sebring (plan 141, prompt 01).
+if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
+    return AiRhythmReportTool.Run(args);
+
+// --ai-race-report : course entre IA, scénarios C1 à C5 et R1 à R8 (plans 142 et 144) ; sans --scenario ni --race, affiche l'aide.
+if (args.Contains(AiRaceReportTool.Flag, StringComparer.Ordinal))
+    return AiRaceReportTool.Run(args);
+
+// --ai-pace-lab : tour de l'IA ventilé par zone contre le QSS (chantier IA, rythme réel).
+if (args.Contains(AiPaceLabTool.Flag, StringComparer.Ordinal))
+    return AiPaceLabTool.Run(args);
+
+// --limit-probe : enveloppe combinée mesurée (chantier IA, rythme réel).
+if (args.Contains(LimitProbeTool.Flag, StringComparer.Ordinal))
+    return LimitProbeTool.Run(args);
+
+// --limit-lab : pilote à la limite, mesures (chantier IA, rythme réel).
+if (args.Contains(LimitLabTool.Flag, StringComparer.Ordinal))
+    return LimitLabTool.Run(args);
+
+// --ai-lines : lignes apprises du contenu (plan 141, prompt 02).
+if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
+    return AiLinesTool.Run(args);
+
+// --ai-limit : bloc « pilote à la limite » des lignes du contenu, relançable (plan 143, prompt 04).
+if (args.Contains(AiLimitTool.Flag, StringComparer.Ordinal))
+    return AiLimitTool.Run(args);
+
+// --ai-envelopes : enveloppes de contenu du pilote à la limite (plan 143, prompt 02).
+if (args.Contains(AiEnvelopesTool.Flag, StringComparer.Ordinal))
+    return AiEnvelopesTool.Run(args);
+
+// --ai-rhythm-diagnostic : relevés autour de la perte de contrôle de l'IA (plan 141, prompt 01).
+if (args.Contains(AiRhythmDiagnosticTool.Flag, StringComparer.Ordinal))
+    return AiRhythmDiagnosticTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 
 // --rf2-replay : rejoue un tour du journal rFactor 2 avec une voiture du jeu (comparaison du couple au volant).
 if (args.Contains("--rf2-replay", StringComparer.Ordinal))
     return Rf2JournalReplay.Run(args);
+
+// --envelope-study : étude de l'enveloppe mesurée d'une voiture (diagnostic, docs/mesures/indycar-enveloppe.md).
+if (args.Contains(EnvelopeStudyTool.Flag, StringComparer.Ordinal))
+    return EnvelopeStudyTool.Run(args);
 
 if (!DevToolsOptions.TryParse(args, out DevToolsOptions options))
 {

@@ -1,6 +1,7 @@
 using RacingGame.Physics.Track;
 using RacingGame.Race.Protocol;
 using RacingGame.Session;
+using RacingGame.Session.Race;
 
 namespace RacingGame.Race.Server;
 
@@ -9,7 +10,7 @@ namespace RacingGame.Race.Server;
 /// (<see cref="Laps"/> &gt; 0, circuit bouclé), il suit les phases <c>Grid</c>, <c>Lights</c> puis <c>Racing</c>, émet les cinq feux et leur extinction
 /// et lève la barrière de départ des IA (contrat-directeur.md). En partie libre il n'émet que <c>Started</c>.
 /// </summary>
-public sealed class RaceDirector
+public sealed class RaceDirector : IRaceViewRaceSource
 {
     private const int LightCount = 5;
     private const int GridSeconds = 2;
@@ -185,6 +186,7 @@ public sealed class RaceDirector
     /// <summary>Announces the start at the first step after a <see cref="Reset"/>, then drives the phases of a race.</summary>
     public void OnStep(IRaceConnection server, long step)
     {
+        _lastStep = step;
         if (!_started)
         {
             _started = true;
@@ -333,13 +335,39 @@ public sealed class RaceDirector
     }
 
     // Drapeaux du joueur à ce pas : vert pendant 3 s après le départ, jaune, bleu, damier jusqu'à son arrivée (le pas d'arrivée compris).
-    private byte FlagsAt(RaceTracker t, long s)
+    private byte FlagsAt(RaceTracker t, long s) => FlagsOf(t, 0, s);
+
+    private byte FlagsOf(RaceTracker t, int participant, long s)
     {
         if (_phase is not (RacePhase.Racing or RacePhase.Finishing)) return 0;
         long start = StartStep;
-        byte flags = t.Flags(s >= start && s < start + 3L * _hz);
-        if (_chequeredStep >= 0 && t.IsActive(0) && (!t.IsFinished(0) || t.IsPlayerFinishedAt(s))) flags |= (byte)RaceFlags.Chequered;
+        byte flags = t.Flags(participant, s >= start && s < start + 3L * _hz);
+        if (_chequeredStep >= 0 && t.IsActive(participant) && (!t.IsFinished(participant) || t.IsFinishedAt(participant, s))) flags |= (byte)RaceFlags.Chequered;
         return flags;
+    }
+
+    /// <summary>Drapeaux du participant à ce pas (comme ceux du joueur dans le classement) ; 0 en partie libre ou hors course.</summary>
+    public RaceFlags FlagsOf(int participant) =>
+        _tracker is null || !_started || (uint)participant >= ParticipantId.MaxParticipants ? RaceFlags.None : (RaceFlags)FlagsOf(_tracker, participant, _lastStep - _origin);
+
+    // Pas du dernier OnStep : les drapeaux et la vue de course se lisent à ce pas.
+    private long _lastStep;
+
+    /// <summary>
+    /// Pose dans la vue de course la phase et, pour chaque participant actif, ses drapeaux, sa progression, sa place et son arrivée, tels que le dernier
+    /// <see cref="OnStep"/> les a laissés. Sans allocation ; sans effet sur le reste en partie libre.
+    /// </summary>
+    public void FillRaceView(RaceView view, long step)
+    {
+        view.Phase = _phase;
+        if (_tracker is not { } t || !_started) return;
+        long s = step - 1 - _origin;
+        bool racing = _phase is RacePhase.Racing or RacePhase.Finishing or RacePhase.Finished;
+        for (int i = 0; i < ParticipantId.MaxParticipants; i++)
+        {
+            if (!t.IsActive(i)) continue;
+            view.SetRace(i, new RaceViewRace((RaceFlags)FlagsOf(t, i, s), t.Progress(i), t.PositionOf(i, racing, _phase == RacePhase.Finished), t.IsFinished(i)));
+        }
     }
 
     public void Reset()

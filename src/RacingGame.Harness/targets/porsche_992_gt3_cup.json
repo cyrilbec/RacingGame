@@ -347,12 +347,12 @@
    "id": "P1",
    "label": "QSS Sebring, sec, Cup",
    "group": "qss",
-   "min": 116.0,
-   "max": 125.0,
+   "min": 115.6,
+   "max": 122.9,
    "unit": "s",
-   "confidence": "estimate",
-   "source": "A RECALIBRER : bande d'origine (pole Carrera Cup Italia 2024) retiree avec le circuit ; mesure du solveur 120.7 s au retrait",
-   "note": "Bande provisoire autour de la mesure, sans source externe."
+   "confidence": "sourced",
+   "source": "Porsche Carrera Cup North America, Sebring, record de qualification 2023 de Riley Dickinson en 911 GT3 Cup (992) : 2:01.667, cite comme record battu par la pole 2026 de la 992.2 en 2:00.313 (Porsche Motorsport North America, https://racing.porsche.com/en-US/articles/pccna-2026-01-sebring-race-1-report)",
+   "note": "Pole 121,667 s ; bande -5 % / +1 % : le QSS est un tour theorique sans erreur ni trafic, attendu sous le chrono reel. 2:02.213 en qualification 2025 (IMSA, classement au 2e meilleur tour, non recoupe). Mesure du solveur 120.7 s au retrait de l'ancienne bande."
   },
   {
    "id": "L1",

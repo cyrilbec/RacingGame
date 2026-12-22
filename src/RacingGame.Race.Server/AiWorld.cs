@@ -31,6 +31,12 @@ public sealed class AiWorld : IDisposable
 
     public int Count => World.Count;
 
+    /// <summary>Builds the view of the race the drivers read; null when none of them reads it.</summary>
+    public RaceViewBuilder? ViewBuilder { get; set; }
+
+    /// <summary>Description of a car, as given at its addition.</summary>
+    public ref readonly CarDescription Description(int index) => ref _descriptions[index];
+
     /// <summary>Adds a car; its solver must share the track of the player with <c>AdvancesTrackState = false</c>. Rend son identifiant.</summary>
     public ParticipantId Add(IVehicleSimulation solver, IDriverCommandSource driver, in VehicleSpawn spawn)
     {
