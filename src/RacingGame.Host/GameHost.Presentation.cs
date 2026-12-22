@@ -39,6 +39,13 @@ public sealed partial class GameHost
             ffb.DroppedBatches = (int)Math.Min(m.DroppedBatches, int.MaxValue);
         }
         else ffb.LoopState = 0;
+        if (_loop?.Latency is { } latency)
+        {
+            LatencyStats physics = latency.Read(LatencyStage.WheelToPhysics), torque = latency.Read(LatencyStage.WheelToTorque), image = latency.Read(LatencyStage.WheelToImage);
+            ffb.WheelToPhysicsAverageMs = physics.AverageMs; ffb.WheelToPhysicsP99Ms = physics.P99Ms; ffb.WheelToPhysicsMaxMs = physics.MaxMs;
+            ffb.WheelToTorqueAverageMs = torque.AverageMs; ffb.WheelToTorqueP99Ms = torque.P99Ms; ffb.WheelToTorqueMaxMs = torque.MaxMs;
+            ffb.WheelToImageAverageMs = image.AverageMs; ffb.WheelToImageP99Ms = image.P99Ms; ffb.WheelToImageMaxMs = image.MaxMs;
+        }
 
         _buffers.GearDiagnostic = controls.GearDiagnostic;
         _buffers.FfbStatus = controls.FeedbackStatus;
@@ -57,6 +64,21 @@ public sealed partial class GameHost
         Span<HostFfbPoint> area = _buffers.FfbWriteArea;
         for (int i = 0; i < count; i++) area[i] = ToPoint(in scratch[i]);
         _buffers.CommitFfb(count);
+    }
+
+    /// <summary>
+    /// Journal de performance, à l'arrêt : latence logicielle du volant sur toute la session (moyenne / 99e centile / maximum). L'écran et
+    /// l'actionneur du volant ne sont pas compris. Rien n'est écrit sans mesure (rejeu, session sans volant ni capture).
+    /// </summary>
+    private void ReportLatency(RealtimePhysicsLoop loop)
+    {
+        LatencyStats physics = loop.Latency.ReadSession(LatencyStage.WheelToPhysics), torque = loop.Latency.ReadSession(LatencyStage.WheelToTorque),
+            image = loop.Latency.ReadSession(LatencyStage.WheelToImage);
+        if (physics.Samples == 0 && torque.Samples == 0 && image.Samples == 0) return;
+        Report(HostLogLevel.Info, $"Latence logicielle du volant, moyenne / p99 / max en ms (écran et actionneur non compris) : "
+            + $"volant→physique {physics.AverageMs:0.00} / {physics.P99Ms:0.0} / {physics.MaxMs:0.0} ({physics.Samples} pas) ; "
+            + $"volant→couple envoyé {torque.AverageMs:0.00} / {torque.P99Ms:0.0} / {torque.MaxMs:0.0} ({torque.Samples} envois) ; "
+            + $"volant→image construite {image.AverageMs:0.00} / {image.P99Ms:0.0} / {image.MaxMs:0.0} ({image.Samples} images).");
     }
 
     /// <summary>Horloge des horodatages de <see cref="HostFfbPoint.Timestamp"/> (celle du retour de force, Stopwatch) : instant courant.</summary>

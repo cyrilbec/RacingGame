@@ -39,8 +39,6 @@ public sealed partial class PhysicsSession(
     public SimulationRate Rate { get; } = Normalize(rate);
     public ITrackQuery? AssistTrack => assistTrack; // shared with the cars of the server
     private static SimulationRate Normalize(SimulationRate rate) => rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
-    /// <summary>Horloge des horodatages de couple (Stopwatch en jeu) ; la boucle temps réel y met la sienne, un contrôle une horloge virtuelle.</summary>
-    internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
     /// <summary>Maximum number of opponent cars.</summary>
     public const int MaxOpponents = CarWorld.MaxCars;
@@ -445,8 +443,10 @@ public sealed partial class PhysicsSession(
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)
         {
+            long publishedAt = Clock.GetTimestamp();
+            Latency.NoteStep(Attempt, _tick, HoldingForTrack ? 0L : commands.InputTimestamp, publishedAt);
             SteeringTorqueSample published = (Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
-                with { Timestamp = Clock.GetTimestamp() };
+                with { Timestamp = publishedAt };
             steeringPublished = _steering.TryPublish(published);
             _steeringBatches.Write(in published);
         }

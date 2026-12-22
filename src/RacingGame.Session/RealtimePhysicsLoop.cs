@@ -78,6 +78,9 @@ public sealed partial class RealtimePhysicsLoop
     /// <summary>Reports the publication-to-send delay measured by the force feedback worker, in Stopwatch ticks.</summary>
     public void RecordSendDelay(long ticks) => _metrics.RecordSend(ticks);
 
+    /// <summary>Latence logicielle du volant : volant → physique, → couple envoyé, → image construite (<see cref="InputLatencyTracker"/>).</summary>
+    public InputLatencyTracker Latency => _session.Latency;
+
     public void Start()
     {
         if (_started)

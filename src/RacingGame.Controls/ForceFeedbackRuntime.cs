@@ -234,7 +234,12 @@ public sealed class ForceFeedbackRuntime : IDisposable
         if (sample is { } sent && sent.Tick > _sentTick && point.Status is ForceFeedbackStatus.Active or ForceFeedbackStatus.Simulated)
         {
             _sentTick = sent.Tick;
-            current.Loop?.RecordSendDelay(current.Loop.Clock.GetTimestamp() - sent.Timestamp);
+            if (current.Loop is { } sentLoop)
+            {
+                long sentAt = sentLoop.Clock.GetTimestamp();
+                sentLoop.RecordSendDelay(sentAt - sent.Timestamp);
+                sentLoop.Latency.RecordTorqueSent(sent.Attempt, sent.Tick, sentAt);
+            }
         }
         Report((profile.Mode == FfbMode.DirectInput ? hardware?.OutputIssue : null) ?? Describe(point.Status));
     }

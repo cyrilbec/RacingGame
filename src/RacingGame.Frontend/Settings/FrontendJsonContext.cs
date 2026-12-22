@@ -9,6 +9,7 @@ namespace RacingGame.Frontend.Settings;
 [JsonSerializable(typeof(WeatherSettings))]
 [JsonSerializable(typeof(TimeSettingsFile))]
 [JsonSerializable(typeof(RubberLevelSettingsStore))]
+[JsonSerializable(typeof(ViewFeelSettings))]
 internal sealed partial class FrontendJsonContext : JsonSerializerContext
 {
 }

@@ -130,6 +130,20 @@ public sealed class CameraRig
     public float HeadPitchDownRadians { get; set; }
     public float HeadRollLeftRadians { get; set; }
 
+    /// <summary>
+    /// Regard vers le virage et stabilisation de l'horizon (<see cref="ViewFeelDynamics"/>), fixés avant chaque <see cref="Update"/> ; nuls par défaut.
+    /// Ils s'ajoutent au regard commandé et aux mouvements de tête, en vues habitacle et capot : lacet vers la gauche, tangage vers le bas, roulis vers la gauche.
+    /// </summary>
+    public float ViewFeelYawLeftRad { get; set; }
+    public float ViewFeelPitchDownRad { get; set; }
+    public float ViewFeelRollLeftRad { get; set; }
+
+    /// <summary>Suivi de tête (<see cref="HeadTrackingFilter"/>), fixé avant chaque <see cref="Update"/> ; nul par défaut : décalage ISO de la tête (habitacle seulement) et rotation (habitacle et capot).</summary>
+    public Vector3 TrackedHeadOffsetIso { get; set; }
+    public float TrackedHeadYawLeftRad { get; set; }
+    public float TrackedHeadPitchDownRad { get; set; }
+    public float TrackedHeadRollLeftRad { get; set; }
+
     /// <summary>Secousse issue de <see cref="CameraMotion"/>, fixée avant chaque <see cref="Update"/> ; nulle par défaut. Sans effet en regard arrière et en caméra libre.</summary>
     public CameraShake Shake { get; set; }
 
@@ -216,17 +230,19 @@ public sealed class CameraRig
         }
         if (_view == CameraView.Interior)
         {
-            Quaternion tilt = Rotation(UpAxis, _lookYaw) * Rotation(RightAxis, _lookPitch) * InteriorTilt * Rotation(RightAxis, DegToRad(_seat.PitchDegrees))
-                * Rotation(RightAxis, -HeadPitchDownRadians) * Rotation(BackAxis, HeadRollLeftRadians);
+            Quaternion tilt = Rotation(UpAxis, _lookYaw + ViewFeelYawLeftRad + TrackedHeadYawLeftRad) * Rotation(RightAxis, _lookPitch) * InteriorTilt * Rotation(RightAxis, DegToRad(_seat.PitchDegrees))
+                * Rotation(RightAxis, -(HeadPitchDownRadians + ViewFeelPitchDownRad + TrackedHeadPitchDownRad))
+                * Rotation(BackAxis, HeadRollLeftRadians + ViewFeelRollLeftRad + TrackedHeadRollLeftRad);
             _fov = _interiorFovDegrees;
-            return Mounted(ShakePitched(tilt), frame.InteriorPositionIso!.Value + SeatOffset() + HeadOffsetIso + Shake.CockpitOffsetIso, _fov);
+            return Mounted(ShakePitched(tilt), frame.InteriorPositionIso!.Value + SeatOffset() + HeadOffsetIso + TrackedHeadOffsetIso + Shake.CockpitOffsetIso, _fov);
         }
 
         if (_view == CameraView.Hood)
         {
             _fov = HoodFovDegrees;
-            Quaternion hoodTilt = Rotation(UpAxis, _lookYaw) * Rotation(RightAxis, _lookPitch) * Rotation(RightAxis, DegToRad(-HoodPitchDownDegrees))
-                * Rotation(RightAxis, -HoodMountPitchRad) * Rotation(BackAxis, -HoodMountRollRad);
+            Quaternion hoodTilt = Rotation(UpAxis, _lookYaw + ViewFeelYawLeftRad + TrackedHeadYawLeftRad) * Rotation(RightAxis, _lookPitch)
+                * Rotation(RightAxis, DegToRad(-HoodPitchDownDegrees) - (ViewFeelPitchDownRad + TrackedHeadPitchDownRad))
+                * Rotation(RightAxis, -HoodMountPitchRad) * Rotation(BackAxis, -HoodMountRollRad + ViewFeelRollLeftRad + TrackedHeadRollLeftRad);
             return Mounted(ShakePitched(hoodTilt), frame.HoodPositionIso + new Vector3(0f, 0f, HoodMountHeaveMeters) + Shake.CockpitOffsetIso, _fov);
         }
 

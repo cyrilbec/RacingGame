@@ -197,7 +197,12 @@ internal partial class FfbTelemetryHud : CanvasLayer
             1 => $"Physique {m.RequestedHz} Hz · mesure en cours",
             _ => $"Sim arrêtée ({m.SimulationHz} Hz, FFB {m.FeedbackHz} Hz)"
         };
-        _status.Text = $"{(outdated ? "Diagnostic périmé" : buffers.DescribeFfbStatus(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {m.EffectiveFeedbackHz})   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}   ·   Peluche {view.Keychain.VelocityMps.Length():0.00} m/s";
+        string latency = m.LoopState == 2
+            ? $"   ·   Latence logicielle moy./p99/max (ms) : volant→physique {m.WheelToPhysicsAverageMs:0.00}/{m.WheelToPhysicsP99Ms:0.0}/{m.WheelToPhysicsMaxMs:0.0}"
+                + $" · →couple envoyé {m.WheelToTorqueAverageMs:0.00}/{m.WheelToTorqueP99Ms:0.0}/{m.WheelToTorqueMaxMs:0.0}"
+                + $" · →image construite {m.WheelToImageAverageMs:0.00}/{m.WheelToImageP99Ms:0.0}/{m.WheelToImageMaxMs:0.0} (écran et actionneur non compris)"
+            : "";
+        _status.Text = $"{(outdated ? "Diagnostic périmé" : buffers.DescribeFfbStatus(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {m.EffectiveFeedbackHz})   ·   {cadence}{latency}   ·   Pas FFB sautés {last.MissedSamples}   ·   Peluche {view.Keychain.VelocityMps.Length():0.00} m/s";
         _statistics.Text = valid > 0
             ? $"Pics  {rawPeak:0.00} brut / {processedPeak:0.00} traité N·m   ·   Saturation  {clipping / (float)valid:P1}"
             : "Pics et saturation en attente d’un couple valide";

@@ -43,3 +43,4 @@ RacingGame.Race.Udp;RacingGame.Race.Udp.UdpPump;sockets et horloge murale : tran
 RacingGame.Host;RacingGame.Host.Multiplayer.HostKeys;production : clé de partie de l'hôte
 RacingGame.Race.Server;RacingGame.Race.Server.LapVerifier;production : durée de la re-simulation d'un replay relevée sur l'horloge murale (thread de fond)
 RacingGame.Harness;RacingGame.Harness.NetworkRig;banc : durée murale du pas du serveur, relevée pendant la vérification des tours (thread de fond)
+RacingGame.Host;RacingGame.Host.Presentation.OpenTrackReceiver;production : thread d'écoute UDP du suivi de tête, âge des paquets sur l'horloge murale
