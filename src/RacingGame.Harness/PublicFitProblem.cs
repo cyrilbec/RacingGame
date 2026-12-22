@@ -5,12 +5,12 @@ using System.Text.Json.Nodes;
 
 namespace RacingGame.Harness;
 
-/// <summary>Paramètre libre du fichier d'entrée : chemins dans le manifeste, mode « set » (valeur écrite) ou « scale » (facteur appliqué à chaque chemin).</summary>
+/// <summary>Paramètre libre du fichier d'entrée : chemins dans le manifeste, mode « set » (valeur écrite), « scale » (facteur appliqué à chaque chemin) ou « nuisance » (aucun chemin : facteur qui multiplie les mesures des cibles qui le citent par <c>scaleBy</c>, par exemple le rapport entre un temps théorique et un chrono réel).</summary>
 public sealed record PublicFitParameterDef(string Id, string Mode, IReadOnlyList<string> Paths, double Initial, double Min, double Max,
     double PriorSigma, string Source, string Note);
 
 /// <summary>Cible du fichier d'entrée ; <see cref="Kind"/> : <c>sourced</c> (source publique lue), <c>derived</c> (calculée ou source secondaire), <c>estimate</c>.</summary>
-public sealed record PublicFitTargetDef(string Id, string Measure, double Value, double Sigma, string Kind, string Unit, string Source, string Note);
+public sealed record PublicFitTargetDef(string Id, string Measure, double Value, double Sigma, string Kind, string Unit, string Source, string Note, string ScaleBy = "");
 
 /// <summary>Problème de calage d'une voiture, lu de <c>fit/&lt;véhicule&gt;.json</c> (schéma <c>fit/fit.schema.json</c>).</summary>
 public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IReadOnlyList<PublicFitParameterDef> Parameters, IReadOnlyList<PublicFitTargetDef> Targets)
@@ -65,10 +65,10 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
         {
             string id = Text(node, "id");
             string mode = (string?)node?["mode"] ?? "set";
-            if (mode is not ("set" or "scale")) throw new InvalidDataException($"Paramètre {id} : mode « {mode} » inconnu (set ou scale).");
-            string[] paths = ((node!["paths"] as JsonArray) ?? throw new InvalidDataException($"Paramètre {id} : paths manquant."))
+            if (mode is not ("set" or "scale" or "nuisance")) throw new InvalidDataException($"Paramètre {id} : mode « {mode} » inconnu (set, scale ou nuisance).");
+            string[] paths = ((node!["paths"] as JsonArray) ?? [])
                 .Select(p => (string?)p ?? "").Where(p => p.Length > 0).ToArray();
-            if (paths.Length == 0) throw new InvalidDataException($"Paramètre {id} : aucun chemin.");
+            if ((paths.Length == 0) != (mode == "nuisance")) throw new InvalidDataException($"Paramètre {id} : un paramètre nuisance n'a aucun chemin, les autres en ont au moins un.");
             double initial = Number(node, "initial", double.NaN), min = Number(node, "min", double.NaN), max = Number(node, "max", double.NaN), sigma = Number(node, "sigma", double.NaN);
             if (mode == "scale" && Math.Abs(initial - 1.0) > 1e-12) throw new InvalidDataException($"Paramètre {id} : en mode scale, initial vaut 1 (la valeur du manifeste).");
             if (!(min <= initial && initial <= max && min < max && sigma > 0.0))
@@ -86,9 +86,12 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
             if (targets.Any(t => t.Id == id)) throw new InvalidDataException($"Cible {id} en double.");
             string source = Text(node, "source");
             if (kind != "estimate" && source.Trim().Length < 10) throw new InvalidDataException($"Cible {id} : une cible {kind} cite sa source.");
-            targets.Add(new PublicFitTargetDef(id, Text(node, "measure"), value, sigma, kind, (string?)node?["unit"] ?? "", source, (string?)node?["note"] ?? ""));
+            targets.Add(new PublicFitTargetDef(id, Text(node, "measure"), value, sigma, kind, (string?)node?["unit"] ?? "", source, (string?)node?["note"] ?? "", (string?)node?["scaleBy"] ?? ""));
         }
         if (parameters.Count == 0 || targets.Count == 0) throw new InvalidDataException("Au moins un paramètre et une cible sont requis.");
+        foreach (PublicFitTargetDef target in targets.Where(t => t.ScaleBy.Length > 0))
+            if (!parameters.Any(p => p.Id == target.ScaleBy && p.Mode == "nuisance"))
+                throw new InvalidDataException($"Cible {target.Id} : scaleBy « {target.ScaleBy} » n'est pas un paramètre nuisance.");
         return new PublicFitProblem(vehicle, settings, parameters, targets);
     }
 

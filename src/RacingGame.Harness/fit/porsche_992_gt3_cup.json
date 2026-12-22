@@ -1,0 +1,166 @@
+{
+  "$schema": "fit.schema.json",
+  "vehicle": "porsche_992_gt3_cup",
+  "description": "Porsche 911 GT3 Cup (992) : masse, puissance et couple publiés. Aucun chrono public de Cup sur les circuits du jeu : les paramètres de grip, d'aéro et de freinage sont attendus non identifiables.",
+  "settings": {
+    "maxIterations": 12,
+    "stepFraction": 0.05,
+    "identifiabilityThreshold": 0.05,
+    "sourcedToleranceSigma": 0.1,
+    "starts": 1,
+    "seed": 1
+  },
+  "parameters": [
+    {
+      "id": "gripLateralScale",
+      "mode": "scale",
+      "paths": [
+        "physics/tires/compounds/list/0/compound/*/lateralGrip"
+      ],
+      "initial": 1.0,
+      "min": 0.85,
+      "max": 1.15,
+      "sigma": 0.06,
+      "source": "estimation : adhérence du slick à calibrer ; aucune mesure publique du coefficient d'un slick GT3",
+      "note": "facteur sur lateralGrip de chaque essieu du composé slick"
+    },
+    {
+      "id": "gripLongitudinalScale",
+      "mode": "scale",
+      "paths": [
+        "physics/tires/compounds/list/0/compound/*/longitudinalGrip"
+      ],
+      "initial": 1.0,
+      "min": 0.85,
+      "max": 1.15,
+      "sigma": 0.06,
+      "source": "estimation : adhérence longitudinale du slick ; aucune mesure publique",
+      "note": "facteur sur longitudinalGrip de chaque essieu du composé slick"
+    },
+    {
+      "id": "dragScale",
+      "mode": "set",
+      "paths": [
+        "physics/aerodynamics/aeroMap/dragScale"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.06,
+      "source": "estimation : aucune soufflerie publiée pour cette voiture",
+      "note": "échelle de la traînée de la carte aéro"
+    },
+    {
+      "id": "rearDownforceScale",
+      "mode": "set",
+      "paths": [
+        "physics/aerodynamics/aeroMap/rearDownforceScale"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.08,
+      "source": "estimation : aucun appui publié",
+      "note": "échelle de l'appui arrière de la carte aéro"
+    },
+    {
+      "id": "torqueScale",
+      "mode": "scale",
+      "paths": [
+        "physics/engine/torqueCurve/*/1"
+      ],
+      "initial": 1.0,
+      "min": 0.94,
+      "max": 1.06,
+      "sigma": 0.03,
+      "source": "la puissance maximale est publiée (cible G1) mais la BoP la règle par événement : écart type 3 %",
+      "note": "facteur sur tous les points de la courbe de couple"
+    },
+    {
+      "id": "drivetrainEfficiency",
+      "mode": "set",
+      "paths": [
+        "physics/gearbox/efficiency"
+      ],
+      "initial": 0.94,
+      "min": 0.9,
+      "max": 0.98,
+      "sigma": 0.012,
+      "source": "estimation : docs/plans/etudes/groupe-motopropulseur/sources.md (littérature 0,92 à 0,95)",
+      "note": "rendement de la transmission"
+    },
+    {
+      "id": "chassisMassKg",
+      "mode": "set",
+      "paths": [
+        "physics/massComponents/0/massKg"
+      ],
+      "initial": 1145,
+      "min": 1085,
+      "max": 1225,
+      "sigma": 30,
+      "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible M)",
+      "note": "masse du composant « chassis » ; carburant et pilote inchangés"
+    },
+    {
+      "id": "brakeTorqueScale",
+      "mode": "scale",
+      "paths": [
+        "physics/frontBrakeTorqueNm",
+        "physics/rearBrakeTorqueNm"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.08,
+      "source": "estimation : couples de freinage non publiés (seuls les diamètres de disques le sont)",
+      "note": "facteur sur les couples de freinage avant et arrière"
+    },
+    {
+      "id": "nominalPressureBar",
+      "mode": "set",
+      "paths": [
+        "physics/tires/frontModel/nominalPressureBar",
+        "physics/tires/rearModel/nominalPressureBar"
+      ],
+      "initial": 1.95,
+      "min": 1.9,
+      "max": 2.3,
+      "sigma": 0.1,
+      "source": "Michelin, recommandations Pilot Sport Cup N3 / GT P2L du 2 janvier 2025 : pression minimale à chaud 1,9 à 2,3 bar (borne) ; valeur choisie par la voiture non publiée",
+      "note": "pression nominale à chaud, les deux essieux"
+    }
+  ],
+  "targets": [
+    {
+      "id": "C01",
+      "measure": "mass.totalKg",
+      "value": 1260,
+      "sigma": 19,
+      "kind": "sourced",
+      "unit": "kg",
+      "source": "Porsche, fiche technique 911 GT3 Cup (992) reprise par stuttcars.com : « Total weight: approx. 1,260 kg » ; donnees-publiques.md C01",
+      "note": "masse constructeur ; ± 1,5 %"
+    },
+    {
+      "id": "C05a",
+      "measure": "engine.peakPowerKw",
+      "value": 375,
+      "sigma": 7.5,
+      "kind": "sourced",
+      "unit": "kW",
+      "source": "Porsche, fiche technique 911 GT3 Cup (992) : 375 kW (510 ch) à 8 400 tr/min ; donnees-publiques.md C05",
+      "note": "± 2 %"
+    },
+    {
+      "id": "C05b",
+      "measure": "engine.peakTorqueNm",
+      "value": 470,
+      "sigma": 9.4,
+      "kind": "sourced",
+      "unit": "N·m",
+      "source": "Porsche, fiche technique 911 GT3 Cup (992) : 470 N·m à 6 150 tr/min ; donnees-publiques.md C05",
+      "note": "± 2 %"
+    }
+  ]
+}

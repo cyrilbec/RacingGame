@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fichier de calage sur données publiques (--fit-public)",
+  "type": "object",
+  "required": ["vehicle", "parameters", "targets"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "vehicle": { "type": "string", "description": "Dossier du véhicule sous content/vehicles." },
+    "description": { "type": "string" },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "maxIterations": { "type": "integer", "minimum": 1 },
+        "stepFraction": { "type": "number", "exclusiveMinimum": 0, "description": "Pas des dérivées finies, en fraction de l'écart type a priori." },
+        "identifiabilityThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Part minimale de la variance a priori que les cibles doivent retirer pour qu'un paramètre soit dit identifiable." },
+        "sourcedToleranceSigma": { "type": "number", "minimum": 0, "description": "Une cible sourced est dégradée si son écart augmente de plus que ceci, en écarts types." },
+        "starts": { "type": "integer", "minimum": 1 },
+        "seed": { "type": "integer" },
+        "threads": { "type": "integer", "minimum": 1 },
+        "tolerance": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "initial", "min", "max", "sigma", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "mode": { "enum": ["set", "scale", "nuisance"], "description": "set : la valeur est écrite à chaque chemin (initial = valeur du manifeste) ; scale : facteur appliqué à la valeur de chaque chemin (initial = 1) ; nuisance : aucun chemin, facteur des cibles qui le citent par scaleBy." },
+          "paths": { "type": "array", "items": { "type": "string", "description": "Chemin dans vehicle.json, segments séparés par « / » ; un nombre indexe un tableau, « * » parcourt tous les éléments." } },
+          "initial": { "type": "number", "description": "Valeur initiale et moyenne a priori." },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "sigma": { "type": "number", "exclusiveMinimum": 0, "description": "Écart type a priori." },
+          "source": { "type": "string", "description": "D'où vient l'a priori ; « estimation : ... » sans source publique." },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "measure", "value", "sigma", "kind", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "measure": { "type": "string", "description": "Une mesure de PublicFitMeasures : mass.totalKg, engine.peakPowerKw, bench.*, lap.qssSeconds:<circuit>, ..." },
+          "value": { "type": "number" },
+          "sigma": { "type": "number", "exclusiveMinimum": 0, "description": "Incertitude (écart type) de la cible." },
+          "kind": { "enum": ["sourced", "derived", "estimate"], "description": "sourced : source publique lue (jamais dégradée) ; derived : calculée ou source secondaire ; estimate : estimation." },
+          "unit": { "type": "string" },
+          "scaleBy": { "type": "string", "description": "Identifiant d'un paramètre nuisance qui multiplie la mesure." },
+          "source": { "type": "string", "description": "Source exacte : organisme, document, URL, valeur citée ; renvoi à donnees-publiques.md." },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

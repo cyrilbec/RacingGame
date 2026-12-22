@@ -1,0 +1,224 @@
+{
+  "$schema": "fit.schema.json",
+  "vehicle": "2024_porsche_992_gt3_r",
+  "description": "Porsche 911 GT3 R (992) : masse, puissance publiées et quatre chronos de qualification IMSA 2025 ; le reste est a priori.",
+  "settings": {
+    "maxIterations": 12,
+    "stepFraction": 0.05,
+    "identifiabilityThreshold": 0.05,
+    "sourcedToleranceSigma": 0.1,
+    "starts": 1,
+    "seed": 1
+  },
+  "parameters": [
+    {
+      "id": "gripLateralScale",
+      "mode": "scale",
+      "paths": [
+        "physics/tires/compounds/list/0/compound/*/lateralGrip"
+      ],
+      "initial": 1.0,
+      "min": 0.85,
+      "max": 1.15,
+      "sigma": 0.06,
+      "source": "estimation : adhérence du slick à calibrer ; aucune mesure publique du coefficient d'un slick GT3",
+      "note": "facteur sur lateralGrip de chaque essieu du composé slick"
+    },
+    {
+      "id": "gripLongitudinalScale",
+      "mode": "scale",
+      "paths": [
+        "physics/tires/compounds/list/0/compound/*/longitudinalGrip"
+      ],
+      "initial": 1.0,
+      "min": 0.85,
+      "max": 1.15,
+      "sigma": 0.06,
+      "source": "estimation : adhérence longitudinale du slick ; aucune mesure publique",
+      "note": "facteur sur longitudinalGrip de chaque essieu du composé slick"
+    },
+    {
+      "id": "dragScale",
+      "mode": "set",
+      "paths": [
+        "physics/aerodynamics/aeroMap/dragScale"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.06,
+      "source": "estimation : aucune soufflerie publiée pour cette voiture",
+      "note": "échelle de la traînée de la carte aéro"
+    },
+    {
+      "id": "rearDownforceScale",
+      "mode": "set",
+      "paths": [
+        "physics/aerodynamics/aeroMap/rearDownforceScale"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.08,
+      "source": "estimation : aucun appui publié",
+      "note": "échelle de l'appui arrière de la carte aéro"
+    },
+    {
+      "id": "torqueScale",
+      "mode": "scale",
+      "paths": [
+        "physics/engine/torqueCurve/*/1"
+      ],
+      "initial": 1.0,
+      "min": 0.94,
+      "max": 1.06,
+      "sigma": 0.03,
+      "source": "la puissance maximale est publiée (cible G1) mais la BoP la règle par événement : écart type 3 %",
+      "note": "facteur sur tous les points de la courbe de couple"
+    },
+    {
+      "id": "drivetrainEfficiency",
+      "mode": "set",
+      "paths": [
+        "physics/gearbox/efficiency"
+      ],
+      "initial": 0.95,
+      "min": 0.9,
+      "max": 0.98,
+      "sigma": 0.012,
+      "source": "estimation : docs/plans/etudes/groupe-motopropulseur/sources.md (littérature 0,92 à 0,95)",
+      "note": "rendement de la transmission"
+    },
+    {
+      "id": "chassisMassKg",
+      "mode": "set",
+      "paths": [
+        "physics/massComponents/0/massKg"
+      ],
+      "initial": 1160,
+      "min": 1100,
+      "max": 1240,
+      "sigma": 30,
+      "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible M)",
+      "note": "masse du composant « chassis » ; carburant et pilote inchangés"
+    },
+    {
+      "id": "brakeTorqueScale",
+      "mode": "scale",
+      "paths": [
+        "physics/frontBrakeTorqueNm",
+        "physics/rearBrakeTorqueNm"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.08,
+      "source": "estimation : couples de freinage non publiés (seuls les diamètres de disques le sont)",
+      "note": "facteur sur les couples de freinage avant et arrière"
+    },
+    {
+      "id": "nominalPressureBar",
+      "mode": "set",
+      "paths": [
+        "physics/tires/frontModel/nominalPressureBar",
+        "physics/tires/rearModel/nominalPressureBar"
+      ],
+      "initial": 1.95,
+      "min": 1.9,
+      "max": 2.3,
+      "sigma": 0.1,
+      "source": "Michelin, recommandations Pilot Sport Cup N3 / GT P2L du 2 janvier 2025 : pression minimale à chaud 1,9 à 2,3 bar (borne) ; valeur choisie par la voiture non publiée",
+      "note": "pression nominale à chaud, les deux essieux"
+    },
+    {
+      "id": "finalDriveRatio",
+      "mode": "set",
+      "paths": [
+        "physics/gearbox/finalDriveRatio"
+      ],
+      "initial": 4.0,
+      "min": 3.6,
+      "max": 4.4,
+      "sigma": 0.16,
+      "source": "estimation : rapports et couple conique non publiés ; l'équipe choisit la finale par circuit",
+      "note": "rapport de pont, tous rapports"
+    },
+    {
+      "id": "realOverQss",
+      "mode": "nuisance",
+      "paths": [],
+      "initial": 1.03,
+      "min": 1.0,
+      "max": 1.12,
+      "sigma": 0.04,
+      "source": "estimation : le temps quasi statique est un minimum théorique sous le chrono d'un pilote réel ; facteur sans source publique",
+      "note": "facteur de nuisance (aucune clé du manifeste) : chrono réel = temps quasi statique x ce facteur"
+    }
+  ],
+  "targets": [
+    {
+      "id": "M01",
+      "measure": "mass.totalKg",
+      "value": 1250,
+      "sigma": 19,
+      "kind": "sourced",
+      "unit": "kg",
+      "source": "Porsche Motorsport, fiche de la 911 GT3 R (992) reprise par stuttcars.com et ultimatecarpage.com : « approx. 1250 kg (subject to BoP) » ; donnees-publiques.md P01",
+      "note": "masse constructeur ; les masses minimales de la BoP (WEC Imola 2025 : 1 336 kg, IMSA 2025-2026 : 1 356 à 1 384 kg) sont de 7 à 11 % au-dessus ; ambiguïté non levée (pilote compris ou non)"
+    },
+    {
+      "id": "G1",
+      "measure": "engine.peakPowerKw",
+      "value": 416,
+      "sigma": 8.3,
+      "kind": "sourced",
+      "unit": "kW",
+      "source": "Porsche Motorsport : « 416 kW/565 HP subject to FIA BoP classification » (stuttcars.com, ultimatecarpage.com) ; donnees-publiques.md P07",
+      "note": "puissance maximale à la BoP du constructeur ; ± 2 %"
+    },
+    {
+      "id": "T01",
+      "measure": "lap.qssSeconds:sebring",
+      "value": 119.397,
+      "sigma": 5.0,
+      "kind": "derived",
+      "unit": "s",
+      "scaleBy": "realOverQss",
+      "source": "IMSA 12 Heures de Sebring 2025, qualifications, Porsche 911 GT3 R (992) AO Racing n° 77 : 1:59.397 (https://www.motorsport.com/imsa/results/2025/sebring-12-hours-656860/?st=Q) ; donnees-publiques.md T01",
+      "note": "la spéciale fait 5 843 m, le circuit IMSA 6 019 m environ (3 % de moins) : écart type élargi à 4 %"
+    },
+    {
+      "id": "T06",
+      "measure": "lap.qssSeconds:long_beach",
+      "value": 77.937,
+      "sigma": 1.4,
+      "kind": "derived",
+      "unit": "s",
+      "scaleBy": "realOverQss",
+      "source": "IMSA Long Beach 2025, qualifications, Porsche 911 GT3 R (992) AO Racing n° 177 : 1:17.937 (https://www.motorsport.com/imsa/results/2025/long-beach-656863/?st=Q) ; donnees-publiques.md T06",
+      "note": "pilote professionnel, BoP de l'épreuve, écart type 1,8 %"
+    },
+    {
+      "id": "T11",
+      "measure": "lap.qssSeconds:daytona",
+      "value": 106.634,
+      "sigma": 2.7,
+      "kind": "derived",
+      "unit": "s",
+      "scaleBy": "realOverQss",
+      "source": "IMSA Rolex 24 de Daytona 2025, qualifications du 23 janvier, Porsche 911 GT3 R (992) Wright n° 120 : 1:46.634 (https://speedsport.com/sports-cars/imsa/rockenfellers-fast-ford-sets-the-pace-in-gtd-pro/) ; donnees-publiques.md T11",
+      "note": "frais (50 °F) et crachin : écart type 2,5 %"
+    },
+    {
+      "id": "T15",
+      "measure": "lap.qssSeconds:road_atlanta",
+      "value": 78.797,
+      "sigma": 1.4,
+      "kind": "derived",
+      "unit": "s",
+      "scaleBy": "realOverQss",
+      "source": "IMSA Petit Le Mans 2025 (Road Atlanta), qualifications, Porsche 911 GT3 R (992) AO Racing n° 77 : 1:18.797 (https://www.motorsport.com/imsa/results/2025/petit-le-mans-656887/?st=Q) ; donnees-publiques.md T15",
+      "note": "écart type 1,8 %"
+    }
+  ]
+}

@@ -25,11 +25,15 @@ public static class PublicFitReport
     public static FitResult Run(PublicFitProblem problem, PublicFitManifest manifest, IReadOnlyDictionary<string, StageSetup> stages)
     {
         string[] measures = problem.Targets.Select(t => t.Measure).ToArray();
+        int[] scaleIndex = problem.Targets.Select(t => t.ScaleBy.Length == 0 ? -1 : problem.Parameters.ToList().FindIndex(p => p.Id == t.ScaleBy)).ToArray();
         double[] Measure(double[] theta)
         {
             VehicleConfiguration? configuration = manifest.Configuration(theta);
             if (configuration is null) return measures.Select(_ => double.NaN).ToArray();
-            return PublicFitMeasures.Evaluate(configuration, measures, stages);
+            double[] values = PublicFitMeasures.Evaluate(configuration, measures, stages);
+            for (int i = 0; i < values.Length; i++)
+                if (scaleIndex[i] >= 0) values[i] *= theta[scaleIndex[i]];
+            return values;
         }
         return PublicFitSolver.Solve(problem.SolverParameters(), problem.SolverTargets(), Measure, problem.Settings);
     }
@@ -50,6 +54,7 @@ public static class PublicFitReport
             FitParameterResult p = result.Parameters[j];
             PublicFitParameterDef def = problem.Parameters[j];
             string status = p.Identifiable ? "MESURÉ par les cibles" : "NON IDENTIFIABLE : choix, pas une mesure";
+            if (def.Mode == "nuisance") status += " (facteur de nuisance, pas une valeur du manifeste)";
             if (p.Bound.Length > 0) status += $" ; à la borne {p.Bound}";
             text.AppendLine(string.Create(C, $"{p.Id} ({def.Mode}) | {p.Before:G6} | {p.After:G6} | {p.PriorSigma:G3} | {p.PosteriorSigma:G3} | {p.InformationFraction:P0} | {status}"));
         }
@@ -96,7 +101,7 @@ public static class PublicFitReport
             parameters.Add(new JsonObject
             {
                 ["id"] = p.Id,
-                ["apply"] = p.Identifiable,
+                ["apply"] = p.Identifiable && problem.Parameters[j].Mode != "nuisance",
                 ["identifiable"] = p.Identifiable,
                 ["before"] = p.Before,
                 ["after"] = double.Parse(PublicFitProblem.Format(p.After), C),
