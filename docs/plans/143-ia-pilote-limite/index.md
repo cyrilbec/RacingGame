@@ -43,6 +43,7 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 01 : restent à ajouter l'empreinte d'enveloppe et `LimitEnvelopeProbe` aux sources de `Probe` (prompt 02), `LimitCourse` aux sources de `Pilot` (prompt 03).
 
 - Prompt 02 : `LimitEnvelopeRecord`, `LimitEnvelopeFile`, `LimitFingerprint.Envelope`, `LimitEnvelopeSource` et `--ai-envelopes` ; 9 enveloppes livrées ; sonde déplacée dans `Race.Server`, tables identiques au bit.
+- Pilote commun du chantier IndyCar fusionné au commit 911fea1f (révision `Pilot` 2, `HybridPlan` inactif par défaut). Référence de la Cup : 121,956 / 122,516 s. Les réglages IndyCar suivront avant le prompt 08.
 - Prompt 02 : plage de masse utilisable 0,98 à 1,01 (freinage de la Cup à 0,97 : 2,17 % d'écart médian).
 
 ## Prompts
