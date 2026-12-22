@@ -11,10 +11,13 @@ internal static class PhysicsModelContactPatchParser
     internal static PhysicsModelContactPatchSpecs? ParsePatch(JsonElement axle, string axlePath)
     {
         if (!Block(axle, PatchKey, axlePath, out JsonElement block, out string path)) return null;
-        Reject(block, path, ["ribs", "pressureCrownPerDp", "bandLoadSensitivity", "camberThrustEmergentShare", "camberMomentEmergentShare", "spinSlipScale", "camberSpinScale"]);
+        Reject(block, path, ["ribs", "pressureCrownPerDp", "bandLoadSensitivity", "camberThrustEmergentShare", "camberMomentEmergentShare", "spinSlipScale", "camberSpinScale", "groundHeightPerRib"]);
         double ribs = Number(block, "ribs", path, 1, PhysicsModelContactPatchSpecs.MaxRibs, 1);
         if (ribs != Math.Floor(ribs) || ((int)ribs & 1) == 0)
             throw new InvalidDataException($"{path}.ribs = {ribs:R} must be an odd integer from 1 to {PhysicsModelContactPatchSpecs.MaxRibs}.");
+        bool groundHeight = Flag(block, "groundHeightPerRib", path);
+        if (groundHeight && ribs < 3)
+            throw new InvalidDataException($"{path}.groundHeightPerRib requires ribs >= 3 (ribs = {ribs:R}).");
         return new PhysicsModelContactPatchSpecs
         {
             Ribs = (int)ribs,
@@ -23,7 +26,8 @@ internal static class PhysicsModelContactPatchParser
             CamberThrustEmergentShare = (float)Number(block, "camberThrustEmergentShare", path, 0, 1, 0),
             CamberMomentEmergentShare = (float)Number(block, "camberMomentEmergentShare", path, 0, 1, 0),
             SpinSlipScale = (float)Number(block, "spinSlipScale", path, 0, 2, 1),
-            CamberSpinScale = (float)Number(block, "camberSpinScale", path, 0, 2, 1)
+            CamberSpinScale = (float)Number(block, "camberSpinScale", path, 0, 2, 1),
+            GroundHeightPerRib = groundHeight
         };
     }
 
@@ -62,6 +66,21 @@ internal static class PhysicsModelContactPatchParser
         foreach (JsonProperty property in block.EnumerateObject())
             if (!known.Contains(property.Name, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidDataException($"{path}.{property.Name} is not a parameter of the physics model (closed list, no identification test).");
+    }
+
+    private static bool Flag(JsonElement block, string key, string path)
+    {
+        foreach (JsonProperty property in block.EnumerateObject())
+        {
+            if (!string.Equals(property.Name, key, StringComparison.OrdinalIgnoreCase)) continue;
+            return property.Value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False or JsonValueKind.Null => false,
+                _ => throw new InvalidDataException($"{path}.{key} must be a boolean.")
+            };
+        }
+        return false;
     }
 
     private static double Number(JsonElement block, string key, string path, double min, double max, double fallback)

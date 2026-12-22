@@ -65,7 +65,7 @@
         "rotation": { "frequencyHz": 80, "dampingRatio": 0.10 }, "vertical": { "frequencyHz": 85, "dampingRatio": 0.15 },
         "longitudinal": { "frequencyHz": 85, "dampingRatio": 0.10 }, "lateral": { "frequencyHz": 70, "dampingRatio": 0.10 },
         "yaw": { "frequencyHz": 60, "dampingRatio": 0.12 } },
-      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.104 },
+      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.104, "groundHeightPerRib": true },
       "localFriction": { "referenceSlipSpeedMps": 2.0, "flashScale": 1.0 }
     },
     "rear": {
@@ -86,7 +86,7 @@
         "rotation": { "frequencyHz": 80, "dampingRatio": 0.10 }, "vertical": { "frequencyHz": 85, "dampingRatio": 0.15 },
         "longitudinal": { "frequencyHz": 85, "dampingRatio": 0.10 }, "lateral": { "frequencyHz": 70, "dampingRatio": 0.10 },
         "yaw": { "frequencyHz": 60, "dampingRatio": 0.12 } },
-      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.09 },
+      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.09, "groundHeightPerRib": true },
       "localFriction": { "referenceSlipSpeedMps": 2.0, "flashScale": 1.0 }
     },
     "suspension": { "producer": "tables" }

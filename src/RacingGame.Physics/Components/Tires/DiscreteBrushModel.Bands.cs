@@ -31,6 +31,12 @@ internal sealed partial class DiscreteBrushModel
         _aMy = new double[MaxCells], _aPvx = new double[MaxCells], _aPvy = new double[MaxCells];
     private readonly int[] _aBand = new int[MaxCells], _aIndex = new int[MaxCells];
     private readonly bool[] _aSliding = new bool[MaxCells];
+    // Adhérence par surface puis par bande (hauteur de sol par bande) : réécrits à chaque pas avant lecture ; sans appui par bande, chaque bande reçoit les valeurs communes.
+    private const int MaxSurfaces = 8;
+    private readonly double[] _surfaceMuX = new double[MaxSurfaces], _surfaceMuY = new double[MaxSurfaces], _surfaceKineticY = new double[MaxSurfaces],
+        _surfaceKineticX = new double[MaxSurfaces], _surfaceVelocity = new double[MaxSurfaces];
+    private readonly double[] _bandMuX = new double[MaxBands], _bandMuY = new double[MaxBands], _bandKineticY = new double[MaxBands],
+        _bandKineticX = new double[MaxBands], _bandVelocity = new double[MaxBands];
 
     private TangentResult StepBands(int wheel, in TireTangentInput input, PhysicsModelAxleSpecs axle)
     {
@@ -42,6 +48,8 @@ internal sealed partial class DiscreteBrushModel
         ReadOnlySpan<TireSurfaceContact> patch = input.Surfaces;
         float longitudinalSpeed = input.LongitudinalSpeed, slipVelocity = input.SlipVelocity;
         float speed = MathF.Abs(longitudinalSpeed);
+        // Hauteur de sol par bande : part de l'appui et surfaces de chaque bande fournies par le solveur (une part par bande, une ligne de surfaces par bande).
+        bool ground = input.BandGround.Length == bands && patch.Length <= MaxSurfaces && input.BandSurfaces.Length == bands * patch.Length;
 
         // 1. Frottement de l'empreinte (somme pondérée des surfaces), comme l'ancien calcul ; le facteur de température global n'y est
         // que s'il n'y a pas d'adhérence locale (le solveur ne passe alors que l'usure).
@@ -63,10 +71,21 @@ internal sealed partial class DiscreteBrushModel
             velocityScale += weight * (profile.SlidingVelocityScaleMps > 0f ? profile.SlidingVelocityScaleMps : 4f);
             gripMean += weight * gripScale * input.ThermalGrip;
             if (patch[i].Paved && speed > .15f) rolling += weight * profile.RollingResistance;
+            if (ground)
+            {
+                _surfaceMuX[i] = profile.LongitudinalGrip * gripScale * input.ThermalGrip;
+                _surfaceMuY[i] = profile.LateralGrip * gripScale * input.ThermalGrip;
+                _surfaceKineticY[i] = lateralKinetic;
+                _surfaceKineticX[i] = braking ? profile.BrakeSlip?.LockedGripFraction ?? lateralKinetic : profile.TractionSlip?.SpinningGripFraction ?? lateralKinetic;
+                _surfaceVelocity[i] = profile.SlidingVelocityScaleMps > 0f ? profile.SlidingVelocityScaleMps : 4f;
+            }
         }
         double dp = input.PressureRatio;
-        muX *= TirePressureLaw.GripFactor(dp, axle.PressureGripLongitudinalLinear, axle.PressureGripLongitudinalQuadratic);
-        muY *= TirePressureLaw.GripFactor(dp, axle.PressureGripLateralLinear, axle.PressureGripLateralQuadratic);
+        double pressureX = TirePressureLaw.GripFactor(dp, axle.PressureGripLongitudinalLinear, axle.PressureGripLongitudinalQuadratic);
+        double pressureY = TirePressureLaw.GripFactor(dp, axle.PressureGripLateralLinear, axle.PressureGripLateralQuadratic);
+        muX *= pressureX;
+        muY *= pressureY;
+        double camberFactor = 1d;
 
         // 2. Empreinte : écrasement et demi-longueur du centre, puis de chaque bande. Sous le pneu penché, la bande du côté intérieur s'écrase de
         // plus (profondeur = écrasement + distance à l'intérieur × (carrossage - carrossage optimal)) : sa charge (proportionnelle) et sa demi-longueur
@@ -80,7 +99,9 @@ internal sealed partial class DiscreteBrushModel
         for (int b = 0; b < bands; b++)
         {
             double y = bandWidth * ((bands - 1) * .5d - b), eta = 2d * y / width, inward = left ? -y : y;
-            double depth = Math.Min(compression + inward * camberOffset, .5d * wheelRadius);
+            // Hauteur de sol par bande : l'écrasement de la bande est celui du sol sous elle (part de l'appui x b x écrasement moyen), nul si elle ne touche pas.
+            double depth = ground ? (input.BandGround[b] > 0f ? Math.Min(compression * input.BandGround[b] * bands + inward * camberOffset, .5d * wheelRadius) : 0d)
+                : Math.Min(compression + inward * camberOffset, .5d * wheelRadius);
             double crown = 1d + crownGain * (1d - 3d * eta * eta) * .5d;
             double share = depth > 0d && crown > 0d ? depth / compression * crown : 0d;
             _bandY[b] = y;
@@ -93,7 +114,9 @@ internal sealed partial class DiscreteBrushModel
         if (axle.CamberCurvaturePerRad2 is { } curvature && compression > 0d)
         {
             double emergent = bands > 1 ? sensitivity * (1d - sensitivity) * .5d * bandWidth * bandWidth * (bands * bands - 1) / (12d * compression * compression) : 0d;
+            double muYBefore = muY;
             muY = TangentDynamics.CamberMu(muY, input.InwardCamber, axle.CamberOptimumRad ?? 0f, Math.Max(0d, curvature - emergent));
+            if (muYBefore > 1e-12) camberFactor = muY / muYBefore;
         }
         if (!(totalWeight > 0d) || !(muX > 1e-9) || !(muY > 1e-9) || !(halfLength > 1e-6) || !(shareSum > 0d))
         {
@@ -128,6 +151,27 @@ internal sealed partial class DiscreteBrushModel
         double speedAlong = input.TreadSpeed + sigma * TangentDynamics.DefaultVn, absSpeedAlong = Math.Abs(speedAlong);
         double vsx = slipVelocity, vsy = -(double)input.LateralSpeed;
         double velocityReference = velocityScale / totalWeight, kappaY = sliding / totalWeight, kappaX = slidingX / totalWeight;
+        // Adhérence de chaque bande : celle de l'empreinte, ou, avec la hauteur de sol par bande, la moyenne des surfaces sous la bande (vibreur, asphalte, herbe),
+        // avec les mêmes facteurs de pression et de carrossage que l'empreinte entière.
+        for (int b = 0; b < bands; b++)
+        {
+            _bandMuX[b] = muX; _bandMuY[b] = muY; _bandKineticY[b] = kappaY; _bandKineticX[b] = kappaX; _bandVelocity[b] = velocityReference;
+            if (!ground) continue;
+            double sx = 0d, sy = 0d, sk = 0d, skx = 0d, sv = 0d, sw = 0d;
+            for (int i = 0; i < patch.Length; i++)
+            {
+                double w = input.BandSurfaces[b * patch.Length + i];
+                if (!(w > 0d) || !(patch[i].Weight > 0f)) continue;
+                sx += w * _surfaceMuX[i]; sy += w * _surfaceMuY[i]; sk += w * _surfaceKineticY[i]; skx += w * _surfaceKineticX[i]; sv += w * _surfaceVelocity[i];
+                sw += w;
+            }
+            if (sw > 0d)
+            {
+                _bandMuX[b] = sx / sw * pressureX; _bandMuY[b] = sy / sw * pressureY * camberFactor;
+                _bandKineticY[b] = sk / sw; _bandKineticX[b] = skx / sw; _bandVelocity[b] = sv / sw;
+            }
+            else { _bandMuX[b] = 0d; _bandMuY[b] = 0d; }
+        }
         // Rotation de l'empreinte autour de sa normale : lacet de la caisse + rotation propre du pneu penché (Ω sin γ, + à gauche pour un carrossage rentrant), chacun à son échelle.
         double spin = (patchSpecs?.SpinSlipScale ?? 1d) * input.PatchYawRate
             + (patchSpecs?.CamberSpinScale ?? 1d) * (left ? 1d : -1d) * input.TreadSpeed / wheelRadius * Math.Sin(input.InwardCamber);
@@ -149,6 +193,8 @@ internal sealed partial class DiscreteBrushModel
         {
             double a = _bandHalf[b], share = _bandShare[b], y = _bandY[b];
             if (!(a > 1e-6) || !(share > 0d)) continue;
+            double bandMuX = _bandMuX[b], bandMuY = _bandMuY[b], bandKineticY = _bandKineticY[b], bandKineticX = _bandKineticX[b], bandVelocity = _bandVelocity[b];
+            if (!(bandMuX > 1e-9) || !(bandMuY > 1e-9)) continue;
             double elementLength = 2d * a / n, kx = axle.BrushStiffnessLongitudinalNPerM2 * elementLength / bands,
                 ky = axle.BrushStiffnessLateralNPerM2 * elementLength / bands, shift = speedAlong * dt / a;
             int baseIndex = bandStateBase + b * MaxElements * 2;
@@ -202,11 +248,11 @@ internal sealed partial class DiscreteBrushModel
                     double decades = localSpeed > referenceSpeed ? Math.Min(Math.Log(localSpeed / referenceSpeed) / Ln10, .9d * wlfC1) : 0d;
                     temperatureGrip = TireGripMath.TemperatureGrip((float)(temperature - Math.Min(wlfC2 * decades / (wlfC1 - decades), maxShift)), input.Tire);
                 }
-                double mx = muX * temperatureGrip * sensitivityScale * load, my = muY * temperatureGrip * sensitivityScale * load;
+                double mx = bandMuX * temperatureGrip * sensitivityScale * load, my = bandMuY * temperatureGrip * sensitivityScale * load;
                 double nx = kx * (offsetX + vsx * tau) / mx, ny = ky * (offsetY + vsy * tau) / my;
                 double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
-                double kappa = u > 0d ? kappaY + (kappaX - kappaY) * nx * nx / u2 : kappaY;
-                double limit = kappa + (1d - kappa) * Math.Exp(-localSpeed / velocityReference);
+                double kappa = u > 0d ? bandKineticY + (bandKineticX - bandKineticY) * nx * nx / u2 : bandKineticY;
+                double limit = kappa + (1d - kappa) * Math.Exp(-localSpeed / bandVelocity);
                 bool slides = u > limit;
                 if (local is not null && slides) heat += limit * .5d * (mx + my) * localSpeed / (bandWidth * absSpeedAlong);
                 _aKx[count] = kx; _aKy[count] = ky; _aKxm[count] = kx / mx; _aKym[count] = ky / my;

@@ -159,6 +159,17 @@ public sealed partial class VehicleSimulator
         bool rackWheel = _rackSteering && front;
         float normalForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, contact.Normal * normalLoad, Vector3.Zero)
             : Vector3.Dot(Vector3.Cross(pivotArm, contact.Normal * normalLoad), geometry.PivotAxis);
+        // Hauteur de sol par bande : la charge verticale est portée par les bandes qui touchent, son centre de poussée est décalé de CenterShift sur la
+        // largeur ; la force au contact plus le moment de renversement Cross(décalage, F) = d Fz avant équivaut à la force appliquée au centre de poussée.
+        // Il s'ajoute au moment de la roue (caisse, guidage, pivot de direction : déport et chasse par la géométrie existante), sans second bras.
+        Vector3 overturn = Vector3.Zero;
+        if (contact.CenterShift != 0f && normalLoad > 0f && contact.TreadWeight > 0f)
+        {
+            Vector3 rolling = Vector3.Cross(geometry.Axle, contact.Normal);
+            if (rolling.LengthSquared() > 1e-8f) overturn = Vector3.Normalize(rolling) * (contact.CenterShift * normalLoad);
+        }
+        if (overturn != Vector3.Zero)
+            normalForcePivotMoment += rackWheel ? RackMoment(wheel, contactArm, Vector3.Zero, overturn) : Vector3.Dot(overturn, geometry.PivotAxis);
         float longitudinalForcePivotMoment = 0f, lateralForcePivotMoment = 0f;
         float driveTorque = _powertrain.PreviousWheelDriveTorques[wheel];
         TireForces forces = default;
@@ -187,7 +198,7 @@ public sealed partial class VehicleSimulator
             TireEmission.NoContact(wheel);
         }
 
-        Vector3 tireMoment = contact.Normal * forces.AligningMoment;
+        Vector3 tireMoment = contact.Normal * forces.AligningMoment + overturn;
         float rollingAligningPivotMoment = Vector3.Dot(contact.Normal * (forces.AligningMoment - forces.StaticTwistMoment), geometry.PivotAxis);
         float staticTwistPivotMoment = Vector3.Dot(contact.Normal * forces.StaticTwistMoment, geometry.PivotAxis);
         float steeringPivotMoment = !(steeringEnabled && front) ? 0f : rackWheel ? RackMoment(wheel, contactArm, groundForce, tireMoment)

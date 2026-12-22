@@ -14,9 +14,10 @@ public sealed partial class VehicleSimulator
     private float _sampledRoadProfileCoverage;
 
     /// <summary>Profils de relief ajoutés par la piste sous le centre du contact : dents de vibreur, puis joints de dalles.</summary>
-    private void ApplySurfaceProfiles(Vector3 center, Vector3 wheelForward, float halfLength, float halfWidth, ref TrackSurfaceSample surface)
+    private void ApplySurfaceProfiles(Vector3 center, Vector3 wheelForward, float halfLength, float halfWidth, ref TrackSurfaceSample surface,
+        bool teethPerRib = false)
     {
-        ApplyKerbTeeth(center, wheelForward, halfLength, halfWidth, ref surface);
+        ApplyKerbTeeth(center, wheelForward, halfLength, halfWidth, ref surface, teethPerRib);
         ApplySlabJoints(center, wheelForward, halfLength, halfWidth, ref surface);
         ApplyRoadProfile(halfLength, halfWidth, ref surface);
     }
@@ -34,8 +35,9 @@ public sealed partial class VehicleSimulator
         _sampledRoadProfileCoverage = coverage * keep;
     }
 
-    /// <summary>Ajoute les dents de vibreur sous le centre du contact : hauteur, normale inclinée par la pente, couverture mémorisée.</summary>
-    private void ApplyKerbTeeth(Vector3 center, Vector3 wheelForward, float halfLength, float halfWidth, ref TrackSurfaceSample surface)
+    /// <summary>Ajoute les dents de vibreur sous le centre du contact : hauteur, normale inclinée par la pente, couverture mémorisée. Hauteur de sol par bande
+    /// (<paramref name="teethPerRib"/>) : la hauteur des dents est déjà dans chaque bande (<see cref="SampleRibGround"/>), seules la normale et la couverture restent ici.</summary>
+    private void ApplyKerbTeeth(Vector3 center, Vector3 wheelForward, float halfLength, float halfWidth, ref TrackSurfaceSample surface, bool teethPerRib)
     {
         _sampledKerbCoverage = 0f;
         if (_kerbTeeth is null) return;
@@ -43,7 +45,7 @@ public sealed partial class VehicleSimulator
         if (!_kerbTeeth.TrySample(new(center.X, center.Y), new(heading.X, heading.Y), halfLength, halfWidth, out KerbTeethSample teeth))
             return;
         _sampledKerbCoverage = teeth.Coverage;
-        surface.HeightMeters += teeth.HeightMeters;
+        if (!teethPerRib) surface.HeightMeters += teeth.HeightMeters;
         Vector3 n = surface.Normal;
         float k = n.Z * teeth.Slope;
         Vector3 tilted = new(n.X - k * teeth.AlongXY.X, n.Y - k * teeth.AlongXY.Y, n.Z);

@@ -170,6 +170,19 @@ public static class SnapshotScenarios
         "DiscreteBrushModel._aBand",
         "DiscreteBrushModel._aIndex",
         "DiscreteBrushModel._aSliding",
+        // Hauteur de sol par bande (VehicleSimulator.RibGround.cs) : tampons de roue réécrits à chaque SampleWheel (Count remis à zéro puis rempli) avant toute lecture
+        // du même pas, sans état d'un pas à l'autre ; idem l'adhérence par surface et par bande de la brosse, réécrite à chaque StepBands avant lecture.
+        "VehicleSimulator._ribGround",
+        "DiscreteBrushModel._surfaceMuX",
+        "DiscreteBrushModel._surfaceMuY",
+        "DiscreteBrushModel._surfaceKineticY",
+        "DiscreteBrushModel._surfaceKineticX",
+        "DiscreteBrushModel._surfaceVelocity",
+        "DiscreteBrushModel._bandMuX",
+        "DiscreteBrushModel._bandMuY",
+        "DiscreteBrushModel._bandKineticY",
+        "DiscreteBrushModel._bandKineticX",
+        "DiscreteBrushModel._bandVelocity",
     ];
 
     private static void Require(bool condition, string message)

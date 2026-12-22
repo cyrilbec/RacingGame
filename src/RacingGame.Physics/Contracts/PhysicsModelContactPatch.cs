@@ -45,6 +45,15 @@ internal sealed class PhysicsModelContactPatchSpecs
     /// </summary>
     public float CamberSpinScale { get; init; } = 1f;
 
+    /// <summary>
+    /// Hauteur de sol par bande (troisième vague, chantier « vibreurs ») : le sol est lu au centre de chaque bande (maillage de contact, dents de
+    /// vibreur) et non plus une seule fois au centre du contact ; la charge verticale du pneu est la somme des appuis des bandes qui touchent,
+    /// la brosse répartit charge, demi-longueur et adhérence selon la surface réellement sous chaque bande, et le décalage latéral du centre de
+    /// poussée donne le moment de renversement de la roue et, par la géométrie de direction, le couple au volant. Faux ou absent : l'ancien calcul
+    /// au bit près. Sans effet sur sol plan (le travail par bande ne se fait que près d'un vibreur ou d'une marche latérale). Requiert au moins 3 bandes.
+    /// </summary>
+    public bool GroundHeightPerRib { get; init; }
+
     internal bool IsMultiBand => Ribs > 1;
 }
 
