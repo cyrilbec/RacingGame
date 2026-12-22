@@ -1,0 +1,343 @@
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Physics.Components.Tires;
+
+/// <summary>
+/// Empreinte en largeur et adhérence locale (deuxième vague, chantier « empreinte »). Les <c>b</c> bandes (impair, 1 à 7) sont côte à côte sur la
+/// largeur du pneu, chacune une ligne de <see cref="ElementCount"/> éléments comme l'ancien calcul. Ce qui varie d'une bande à l'autre :
+/// la charge (carrossage par rapport au sol, profil de pression), la demi-longueur de contact (écrasement propre à la bande), le
+/// glissement de pivotement (lacet de l'empreinte et rotation propre due au carrossage : <c>v_sx</c> varie avec <c>y</c>, <c>v_sy</c> avec <c>x</c>),
+/// la sensibilité à la charge, et, avec <c>localFriction</c>, la température de contact de chaque élément. La carcasse reste commune :
+/// Newton 2×2 sur le glissement de sa base, sommes sur tous les éléments de toutes les bandes. Le frottement, ses exponentielles et la
+/// classe (adhérent, glissant) de chaque élément sont évalués une seule fois par pas, jamais dans la boucle de Newton, qui ne lit que des
+/// tableaux compacts d'éléments actifs. Mêmes conventions que <see cref="Step"/> (ISO 8855, +X avant, +Y gauche).
+/// </summary>
+internal sealed partial class DiscreteBrushModel
+{
+    private const int MaxBands = PhysicsModelContactPatchSpecs.MaxRibs;
+    private const int MaxCells = MaxBands * MaxElements;
+    private const double Ln10 = 2.302585092994046;
+    /// <summary>Effusivité du bitume (J/(m²·K·√s)) : valeur de <c>TireEmissionModel</c> pour le revêtement sec.</summary>
+    private const double RoadEffusivity = 1300d;
+    /// <summary>Durée de contact maximale d'un élément pour la diffusion (s) : même borne que <c>TireEmissionModel.DefaultMaxContactSeconds</c>.</summary>
+    private const double MaxContactSeconds = .2d;
+
+    // Tampons de travail par bande (indice = bande) puis par élément actif compact (indice = rang), réécrits à chaque pas : ni état ni instantané.
+    private readonly double[] _bandY = new double[MaxBands], _bandHalf = new double[MaxBands], _bandShare = new double[MaxBands],
+        _bandSens = new double[MaxBands], _bandPower = new double[MaxBands];
+    private readonly double[] _aKx = new double[MaxCells], _aKy = new double[MaxCells], _aKxm = new double[MaxCells], _aKym = new double[MaxCells],
+        _aTau = new double[MaxCells], _aCx = new double[MaxCells], _aCy = new double[MaxCells], _aLimit = new double[MaxCells],
+        _aRatio = new double[MaxCells], _aInvRatio = new double[MaxCells], _aLoad = new double[MaxCells], _aMx = new double[MaxCells],
+        _aMy = new double[MaxCells], _aPvx = new double[MaxCells], _aPvy = new double[MaxCells];
+    private readonly int[] _aBand = new int[MaxCells], _aIndex = new int[MaxCells];
+    private readonly bool[] _aSliding = new bool[MaxCells];
+
+    private TangentResult StepBands(int wheel, in TireTangentInput input, PhysicsModelAxleSpecs axle)
+    {
+        int n = ElementCount;
+        bool left = (wheel & 1) == 0, front = wheel < 2;
+        PhysicsModelContactPatchSpecs? patchSpecs = axle.ContactPatch;
+        PhysicsModelLocalFrictionSpecs? local = axle.LocalFriction;
+        int bands = Math.Min(patchSpecs?.Ribs ?? 1, _ribStride);
+        ReadOnlySpan<TireSurfaceContact> patch = input.Surfaces;
+        float longitudinalSpeed = input.LongitudinalSpeed, slipVelocity = input.SlipVelocity;
+        float speed = MathF.Abs(longitudinalSpeed);
+
+        // 1. Frottement de l'empreinte (somme pondérée des surfaces), comme l'ancien calcul ; le facteur de température global n'y est
+        // que s'il n'y a pas d'adhérence locale (le solveur ne passe alors que l'usure).
+        double muX = 0d, muY = 0d, sliding = 0d, slidingX = 0d, velocityScale = 0d, gripMean = 0d, rolling = 0d, totalWeight = 0d, pavedWeight = 0d;
+        bool braking = longitudinalSpeed * slipVelocity < 0f;
+        for (int i = 0; i < patch.Length; i++)
+        {
+            float weight = patch[i].Weight;
+            if (weight <= 0f) continue;
+            SurfacePhysicsProfile profile = patch[i].Profile;
+            float gripScale = patch[i].GripScale;
+            totalWeight += weight;
+            if (patch[i].Paved) pavedWeight += weight;
+            muX += weight * profile.LongitudinalGrip * gripScale * input.ThermalGrip;
+            muY += weight * profile.LateralGrip * gripScale * input.ThermalGrip;
+            double lateralKinetic = profile.LateralSlidingGripFraction > 0f ? profile.LateralSlidingGripFraction : .7f;
+            sliding += weight * lateralKinetic;
+            slidingX += weight * (braking ? profile.BrakeSlip?.LockedGripFraction ?? lateralKinetic : profile.TractionSlip?.SpinningGripFraction ?? lateralKinetic);
+            velocityScale += weight * (profile.SlidingVelocityScaleMps > 0f ? profile.SlidingVelocityScaleMps : 4f);
+            gripMean += weight * gripScale * input.ThermalGrip;
+            if (patch[i].Paved && speed > .15f) rolling += weight * profile.RollingResistance;
+        }
+        double dp = input.PressureRatio;
+        muX *= TirePressureLaw.GripFactor(dp, axle.PressureGripLongitudinalLinear, axle.PressureGripLongitudinalQuadratic);
+        muY *= TirePressureLaw.GripFactor(dp, axle.PressureGripLateralLinear, axle.PressureGripLateralQuadratic);
+
+        // 2. Empreinte : écrasement et demi-longueur du centre, puis de chaque bande. Sous le pneu penché, la bande du côté intérieur s'écrase de
+        // plus (profondeur = écrasement + distance à l'intérieur × (carrossage - carrossage optimal)) : sa charge (proportionnelle) et sa demi-longueur
+        // (racine de l'écrasement) en découlent, sans paramètre. Le profil de pression (centre ou épaules) la multiplie ensuite.
+        double fz = input.NormalLoad, wheelRadius = input.WheelRadius, dt = input.Dt;
+        double compression = Math.Min(fz / (double)input.TireRateNPerMeter, .5d * wheelRadius);
+        double halfLength = TangentDynamics.ContactHalfLength(wheelRadius, compression);
+        double width = input.WidthMeters > 0f ? input.WidthMeters : .3d, bandWidth = width / bands;
+        double camberOffset = input.InwardCamber - (axle.CamberOptimumRad ?? 0f);
+        double crownGain = (patchSpecs?.PressureCrownPerDp ?? 0f) * dp, sensitivity = patchSpecs?.BandLoadSensitivity ?? 0d, shareSum = 0d;
+        for (int b = 0; b < bands; b++)
+        {
+            double y = bandWidth * ((bands - 1) * .5d - b), eta = 2d * y / width, inward = left ? -y : y;
+            double depth = Math.Min(compression + inward * camberOffset, .5d * wheelRadius);
+            double crown = 1d + crownGain * (1d - 3d * eta * eta) * .5d;
+            double share = depth > 0d && crown > 0d ? depth / compression * crown : 0d;
+            _bandY[b] = y;
+            _bandShare[b] = share;
+            _bandHalf[b] = depth > 0d ? TangentDynamics.ContactHalfLength(wheelRadius, depth) : 0d;
+            shareSum += share;
+        }
+        // Perte d'adhérence au carrossage : la part qui sort des bandes (charge inégale × sensibilité à la charge par bande, ½ n (1 - n) Var(y)/δ²
+        // par rad² au voisinage de l'optimum) est retirée de la courbure empirique, pour ne pas la compter deux fois.
+        if (axle.CamberCurvaturePerRad2 is { } curvature && compression > 0d)
+        {
+            double emergent = bands > 1 ? sensitivity * (1d - sensitivity) * .5d * bandWidth * bandWidth * (bands * bands - 1) / (12d * compression * compression) : 0d;
+            muY = TangentDynamics.CamberMu(muY, input.InwardCamber, axle.CamberOptimumRad ?? 0f, Math.Max(0d, curvature - emergent));
+        }
+        if (!(totalWeight > 0d) || !(muX > 1e-9) || !(muY > 1e-9) || !(halfLength > 1e-6) || !(shareSum > 0d))
+        {
+            ReleaseCarcass(wheel, input.Dt);
+            return default;
+        }
+        double cx = TirePressureLaw.CarcassStiffness(axle.CarcassLongitudinalStiffnessNPerM, dp, axle.PressureCarcassLongitudinalFactor);
+        double cy = TirePressureLaw.CarcassStiffness(axle.CarcassLateralStiffnessNPerM, dp, axle.PressureCarcassLateralFactor);
+        for (int b = 0; b < bands; b++)
+        {
+            _bandShare[b] /= shareSum;
+            double relative = _bandShare[b] * bands;
+            _bandSens[b] = relative > 0d && sensitivity > 0d ? Math.Min(2d, Math.Pow(relative, -sensitivity)) : 1d;
+        }
+
+        // 3. Répartition de la charge sur la longueur (parabole, coupée par la lame d'eau au bord d'attaque), commune aux bandes.
+        double sigma = input.TreadSpeed >= 0f ? 1d : -1d;
+        double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
+        for (int i = 0; i < n; i++)
+        {
+            double h = Math.Clamp((xiW - sigma * _xi[i]) * n / 2d + .5d, 0d, 1d);
+            _weight[i] = (1d - _xi[i] * _xi[i]) * h;
+            weightSum += _weight[i];
+        }
+        if (!(weightSum > 0d))
+        {
+            ReleaseCarcass(wheel, input.Dt);
+            return default;
+        }
+
+        // 4 et 5. Par bande : advection, glissement de pivotement local, température de contact, limite locale et classe de chaque élément.
+        double speedAlong = input.TreadSpeed + sigma * TangentDynamics.DefaultVn, absSpeedAlong = Math.Abs(speedAlong);
+        double vsx = slipVelocity, vsy = -(double)input.LateralSpeed;
+        double velocityReference = velocityScale / totalWeight, kappaY = sliding / totalWeight, kappaX = slidingX / totalWeight;
+        // Rotation de l'empreinte autour de sa normale : lacet de la caisse + rotation propre du pneu penché (Ω sin γ, + à gauche pour un carrossage rentrant).
+        double spin = (patchSpecs?.SpinSlipScale ?? 1d) * (input.PatchYawRate + (left ? 1d : -1d) * input.TreadSpeed / wheelRadius * Math.Sin(input.InwardCamber));
+        double reference = .5d * (input.Tire.OptimalMinC + input.Tire.OptimalMaxC);
+        double flashGain = 0d, wlfC1 = 0d, wlfC2 = 1d, maxShift = 0d, maxFlash = 0d, meanTemperatureGrip = 1d;
+        if (local is not null)
+        {
+            double beta = TireEmissionModel.DefaultRubberEffusivity / (TireEmissionModel.DefaultRubberEffusivity + RoadEffusivity);
+            flashGain = local.FlashScale * 2d * beta / (TireEmissionModel.DefaultRubberEffusivity * Math.Sqrt(Math.PI));
+            wlfC1 = local.WlfC1;
+            wlfC2 = local.WlfC2Kelvin;
+            maxShift = local.MaxShiftDecades;
+            maxFlash = local.MaxFlashKelvin;
+            meanTemperatureGrip = 0d;
+        }
+        int count = 0;
+        int bandStateBase = wheel * _ribStride * MaxElements * 2;
+        for (int b = 0; b < bands; b++)
+        {
+            double a = _bandHalf[b], share = _bandShare[b], y = _bandY[b];
+            if (!(a > 1e-6) || !(share > 0d)) continue;
+            double elementLength = 2d * a / n, kx = axle.BrushStiffnessLongitudinalNPerM2 * elementLength / bands,
+                ky = axle.BrushStiffnessLateralNPerM2 * elementLength / bands, shift = speedAlong * dt / a;
+            int baseIndex = bandStateBase + b * MaxElements * 2;
+            for (int i = 0; i < n; i++)
+            {
+                _oldX[i] = _brushDeflection[baseIndex + 2 * i];
+                _oldY[i] = _brushDeflection[baseIndex + 2 * i + 1];
+            }
+            for (int i = 0; i < n; i++)
+            {
+                double xiDeparture = _xi[i] + shift;
+                if (sigma * xiDeparture >= 1d)
+                {
+                    _tau[i] = (sigma - _xi[i]) * a / speedAlong;
+                    _d0X[i] = 0d;
+                    _d0Y[i] = 0d;
+                }
+                else
+                {
+                    double position = (xiDeparture + 1d) * n / 2d - .5d;
+                    _tau[i] = dt;
+                    _d0X[i] = Interpolate(_oldX, n, position, sigma);
+                    _d0Y[i] = Interpolate(_oldY, n, position, sigma);
+                }
+            }
+            double bandTemperature = reference, bandGrip = 1d;
+            if (local is not null && input.LaneTemperaturesC.Length >= 3)
+            {
+                double lanePosition = Math.Clamp((width / 3d - y) / (width / 3d), 0d, 2d);
+                int lane = Math.Min((int)lanePosition, 1);
+                bandTemperature = input.LaneTemperaturesC[lane] + (input.LaneTemperaturesC[lane + 1] - input.LaneTemperaturesC[lane]) * (lanePosition - lane);
+                bandGrip = TireGripMath.TemperatureGrip((float)bandTemperature, input.Tire);
+            }
+            meanTemperatureGrip += share * bandGrip;
+            double heat = 0d, sensitivityScale = _bandSens[b];
+            // Du bord d'attaque vers l'arrière : l'échauffement éclair d'un élément vient de la chaleur déposée par ceux qui le précèdent.
+            for (int step = 0; step < n; step++)
+            {
+                int i = sigma > 0d ? n - 1 - step : step;
+                double load = fz * share * _weight[i] / weightSum;
+                if (!(load > 0d)) continue;
+                double x = _xi[i] * a, pvx = spin * y, pvy = -spin * x, tau = _tau[i];
+                double offsetX = _d0X[i] + pvx * tau, offsetY = _d0Y[i] + pvy * tau;
+                double localX = vsx + pvx, localY = vsy + pvy, localSpeed = Math.Sqrt(localX * localX + localY * localY);
+                double temperatureGrip = 1d, shiftFactor = 1d;
+                if (local is not null)
+                {
+                    double contactTime = Math.Min((1d - sigma * _xi[i]) * a / absSpeedAlong, MaxContactSeconds);
+                    double temperature = bandTemperature + (heat > 0d ? Math.Min(flashGain * heat / Math.Sqrt(Math.Max(contactTime, 1e-4)), maxFlash) : 0d);
+                    temperatureGrip = TireGripMath.TemperatureGrip((float)temperature, input.Tire);
+                    // Courbe maîtresse décalée (WLF) : à chaud, la vitesse réduite est plus faible (la chute avec la vitesse recule), à froid plus forte.
+                    double delta = Math.Max(temperature - reference, -.5d * wlfC2);
+                    shiftFactor = Math.Exp(Ln10 * Math.Clamp(-wlfC1 * delta / (wlfC2 + delta), -maxShift, maxShift));
+                }
+                double mx = muX * temperatureGrip * sensitivityScale * load, my = muY * temperatureGrip * sensitivityScale * load;
+                double nx = kx * (offsetX + vsx * tau) / mx, ny = ky * (offsetY + vsy * tau) / my;
+                double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
+                double kappa = u > 0d ? kappaY + (kappaX - kappaY) * nx * nx / u2 : kappaY;
+                double limit = kappa + (1d - kappa) * Math.Exp(-localSpeed * shiftFactor / velocityReference);
+                bool slides = u > limit;
+                if (local is not null && slides) heat += limit * .5d * (mx + my) * localSpeed / (bandWidth * absSpeedAlong);
+                _aKx[count] = kx; _aKy[count] = ky; _aKxm[count] = kx / mx; _aKym[count] = ky / my;
+                _aTau[count] = tau; _aCx[count] = offsetX; _aCy[count] = offsetY; _aLimit[count] = slides ? limit : 1d;
+                _aRatio[count] = mx / my; _aInvRatio[count] = my / mx; _aLoad[count] = load; _aMx[count] = mx; _aMy[count] = my;
+                _aPvx[count] = pvx; _aPvy[count] = pvy; _aBand[count] = b; _aIndex[count] = i; _aSliding[count] = slides;
+                count++;
+            }
+        }
+        if (local is null) meanTemperatureGrip = 1d;
+
+        // Équilibre de la carcasse commune : Newton 2x2 sur le glissement de sa base, sommes sur tous les éléments actifs (jacobien défini positif).
+        double oldEx = _carcassDeflection[2 * wheel], oldEy = _carcassDeflection[2 * wheel + 1];
+        double vsbx = vsx, vsby = vsy, starX = oldEx, starY = oldEy;
+        for (int iteration = 0; iteration < NewtonIterations; iteration++)
+        {
+            double sumX = 0d, sumY = 0d, j00 = 0d, j01 = 0d, j10 = 0d, j11 = 0d;
+            for (int k = 0; k < count; k++)
+            {
+                double tau = _aTau[k], dx = _aCx[k] + vsbx * tau, dy = _aCy[k] + vsby * tau, kx = _aKx[k], ky = _aKy[k];
+                double nx = _aKxm[k] * dx, ny = _aKym[k] * dy, u = Math.Sqrt(nx * nx + ny * ny), limit = _aLimit[k];
+                if (u > limit)
+                {
+                    double inverse = 1d / u, scale = limit * inverse, hx = nx * inverse, hy = ny * inverse, cross = -scale * hx * hy;
+                    sumX += kx * dx * scale;
+                    sumY += ky * dy * scale;
+                    j00 += tau * kx * scale * (1d - hx * hx);
+                    j11 += tau * ky * scale * (1d - hy * hy);
+                    j01 += tau * _aRatio[k] * cross * ky;
+                    j10 += tau * _aInvRatio[k] * cross * kx;
+                }
+                else
+                {
+                    sumX += kx * dx;
+                    sumY += ky * dy;
+                    j00 += tau * kx;
+                    j11 += tau * ky;
+                }
+            }
+            starX = oldEx + (vsx - vsbx) * dt;
+            starY = oldEy + (vsy - vsby) * dt;
+            double residualX = cx * starX - sumX, residualY = cy * starY - sumY;
+            double a00 = cx * dt + j00, a11 = cy * dt + j11, determinant = a00 * a11 - j01 * j10;
+            vsbx += (a11 * residualX - j01 * residualY) / determinant;
+            vsby += (a00 * residualY - j10 * residualX) / determinant;
+        }
+        starX = oldEx + (vsx - vsbx) * dt;
+        starY = oldEy + (vsy - vsby) * dt;
+
+        // 6 et 7. Éléments au glissement final de la base (classe fixée), sommes, moment d'auto-alignement (bras longitudinal x Fy et bras latéral
+        // y Fx de chaque élément, y comprenant le décalage de la bande), puissance de glissement de chaque bande.
+        for (int b = 0; b < _ribStride; b++)
+        {
+            _slidingMask[wheel * _ribStride + b] = 0;
+            _bandPower[b] = 0d;
+        }
+        Array.Clear(_brushDeflection, bandStateBase, bands * MaxElements * 2);
+        double forceXSum = 0d, forceYSum = 0d, brushMoment = 0d, slidingLoad = 0d, limitXSum = 0d, limitYSum = 0d;
+        for (int k = 0; k < count; k++)
+        {
+            double tau = _aTau[k], dx = _aCx[k] + vsbx * tau, dy = _aCy[k] + vsby * tau;
+            double nx = _aKxm[k] * dx, ny = _aKym[k] * dy, u = Math.Sqrt(nx * nx + ny * ny);
+            int band = _aBand[k], index = _aIndex[k];
+            double deltaX = 0d, deltaY = 0d, kx = _aKx[k], ky = _aKy[k];
+            limitXSum += _aMx[k];
+            limitYSum += _aMy[k];
+            if (u > 0d)
+            {
+                double scale = Math.Min(1d, _aLimit[k] / u);
+                deltaX = dx * scale;
+                deltaY = dy * scale;
+            }
+            int slot = bandStateBase + band * MaxElements * 2 + 2 * index;
+            _brushDeflection[slot] = (float)deltaX;
+            _brushDeflection[slot + 1] = (float)deltaY;
+            double fx = kx * deltaX, fy = ky * deltaY;
+            forceXSum += fx;
+            forceYSum += fy;
+            brushMoment += _xi[index] * _bandHalf[band] * fy - (_bandY[band] + starY + deltaY) * fx;
+            if (_aSliding[k] && u > 0d)
+            {
+                _slidingMask[wheel * _ribStride + band] |= 1 << index;
+                slidingLoad += _aLoad[k];
+                double power = fx * (vsbx + _aPvx[k]) + fy * (vsby + _aPvy[k]);
+                if (power > 0d) _bandPower[band] += power;
+            }
+        }
+        _carcassDeflection[2 * wheel] = (float)(forceXSum / cx);
+        _carcassDeflection[2 * wheel + 1] = (float)(forceYSum / cy);
+
+        // Puissance de glissement répartie sur les trois bandes thermiques (interpolation linéaire des centres de bandes sur les centres de bandes thermiques).
+        double lane0 = 0d, lane1 = 0d, lane2 = 0d;
+        for (int b = 0; b < bands; b++)
+        {
+            double power = _bandPower[b];
+            if (!(power > 0d)) continue;
+            double lanePosition = Math.Clamp((width / 3d - _bandY[b]) / (width / 3d), 0d, 2d);
+            int lane = Math.Min((int)lanePosition, 1);
+            double upper = lanePosition - lane;
+            if (lane == 0) { lane0 += power * (1d - upper); lane1 += power * upper; }
+            else { lane1 += power * (1d - upper); lane2 += power * upper; }
+        }
+        double laneSum = lane0 + lane1 + lane2;
+        float share0 = 0f, share1 = 0f, share2 = 0f;
+        if (laneSum > 0d) { share0 = (float)(lane0 / laneSum); share1 = (float)(lane1 / laneSum); share2 = (float)(lane2 / laneSum); }
+
+        // 8. Après la brosse : poussée et moment de carrossage empiriques, privés de la part que les bandes produisent déjà (pas de double compte).
+        gripMean *= meanTemperatureGrip;
+        double fxOut = forceXSum, fyOut = forceYSum;
+        if (axle.CamberThrustPerRad is { } thrust)
+            fyOut += TangentDynamics.CamberThrust(thrust, input.InwardCamber, fz, left) * gripMean * (1d - (patchSpecs?.CamberThrustEmergentShare ?? 0d));
+        double camberMoment = axle.CamberAligningMomentArmMeters is { } arm
+            ? TangentDynamics.CamberAligningMoment(arm, input.InwardCamber, fz, left, slidingLoad / fz) * gripMean * (1d - (patchSpecs?.CamberMomentEmergentShare ?? 0d)) : 0d;
+        float forceX = (float)fxOut, forceY = (float)fyOut, limitX = (float)limitXSum, limitY = (float)limitYSum;
+        TireGripMath.ClampGrip(ref forceX, ref forceY, limitX, limitY);
+
+        // 9. Torsion à l'arrêt (identique à l'ancien calcul).
+        double slipStiffnessY = TangentDynamics.SlipStiffness(axle.BrushStiffnessLateralNPerM2, halfLength);
+        float twistMoment = 0f;
+        if (front && input.HasSteering)
+        {
+            double psi = _carcassTwist[wheel];
+            twistMoment = (float)TangentDynamics.TorsionStep(ref psi, -input.TwistDelta / dt, Math.Abs((double)input.TreadSpeed),
+                TangentDynamics.RelaxationLength(slipStiffnessY, cy), axle.CarcassTorsionalStiffnessNmPerRad, 0d, fz,
+                Math.Min(muX, muY), halfLength, TangentDynamics.DefaultVn, dt);
+            _carcassTwist[wheel] = (float)psi;
+        }
+        else _carcassTwist[wheel] = 0f;
+
+        float trail = MathF.Abs(forceY) >= 1f ? (float)(-brushMoment / forceY) : 0f;
+        return new TangentResult(forceX, forceY, (float)(brushMoment + camberMoment) + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
+            limitX, limitY, (float)cx, (float)cy, (float)rolling, share0, share1, share2);
+    }
+}

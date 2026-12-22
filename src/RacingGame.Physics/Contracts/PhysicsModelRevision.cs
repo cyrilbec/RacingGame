@@ -127,6 +127,12 @@ public sealed class PhysicsModelAxleSpecs
     /// <summary>Terme quadratique de μ latéral <c>p_py4</c> (plage -1 à 1).</summary>
     internal float PressureGripLateralQuadratic { get; init; }
 
+    // Empreinte en largeur et adhérence locale (deuxième vague, chantier « empreinte »). Internal : l'empreinte des contrats ne lit que les membres publics.
+    /// <summary>Empreinte en bandes (<c>contactPatch</c>) ; null = une seule ligne, calcul historique du mode nouveau.</summary>
+    internal PhysicsModelContactPatchSpecs? ContactPatch { get; init; }
+    /// <summary>Adhérence locale par élément (<c>localFriction</c>) ; null = chute commune g(v) et facteur de température global.</summary>
+    internal PhysicsModelLocalFrictionSpecs? LocalFriction { get; init; }
+
     internal Components.Chassis.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
         MountCamberLateralRadPerN, MountSetbackLongitudinalMPerN, MountTimeConstantSeconds);
 }
