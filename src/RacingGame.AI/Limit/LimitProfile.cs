@@ -25,21 +25,21 @@ public static class LimitProfile
         public readonly ReadOnlySpan<float> Curvature = curvature, Step = step, Grade = grade, Bank = bank, Vertical = vertical;
     }
 
-    public static float[] Compute(LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default)
+    public static float[] Compute(LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default, ReadOnlySpan<float> boost = default)
     {
         float[] speed = new float[path.Count];
-        Fill(speed, path, envelope, use, scale, brake);
+        Fill(speed, path, envelope, use, scale, brake, boost);
         return speed;
     }
 
-    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering speed of each station and <paramref name="brake"/> its share of the braking limit (empty: one).</summary>
-    public static void Fill(Span<float> speed, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default)
+    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering speed of each station <paramref name="brake"/> its share of the braking limit (empty: one), and <paramref name="boost"/> adds to its drive, in m/s² (<see cref="HybridPlan"/>).</summary>
+    public static void Fill(Span<float> speed, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default, ReadOnlySpan<float> boost = default)
     {
         Span<float> step = stackalloc float[1] { path.StepMeters };
         Course course = new(path.Curvature, step, path.Grade, path.Bank, path.VerticalCurvature);
         for (int i = 0; i < speed.Length; i++)
             speed[i] = CornerSpeed(in course, i, envelope, use.Lateral) * (scale.IsEmpty ? 1f : scale[i]);
-        Propagate(speed, in course, envelope, use, brake);
+        Propagate(speed, in course, envelope, use, brake, boost);
     }
 
     /// <summary>Share of the load of a dip that turns into grip: the tyres give less per newton, and the suspension takes its time. A crest takes all of its own.</summary>
@@ -75,7 +75,7 @@ public static class LimitProfile
     }
 
     /// <summary>Braking backwards then drive forwards over the closed course, until the speeds stop moving.</summary>
-    public static void Propagate(Span<float> speed, in Course course, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> brake = default)
+    public static void Propagate(Span<float> speed, in Course course, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> brake = default, ReadOnlySpan<float> boost = default)
     {
         int count = speed.Length, slowest = 0;
         for (int i = 1; i < count; i++) if (speed[i] < speed[slowest]) slowest = i;
@@ -91,7 +91,7 @@ public static class LimitProfile
         {
             int i = (slowest + n) % count, next = (slowest + n + 1) % count;
             if (speed[next] <= speed[i]) continue;
-            float a = Longitudinal(in course, i, speed[i], envelope, use, braking: false);
+            float a = Longitudinal(in course, i, speed[i], envelope, use, braking: false) + (boost.IsEmpty ? 0f : boost[i]);
             speed[next] = MathF.Min(speed[next], MathF.Sqrt(MathF.Max(1f, speed[i] * speed[i] + 2f * Step(in course, i) * a)));
         }
     }

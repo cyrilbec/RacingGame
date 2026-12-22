@@ -38,6 +38,8 @@ public sealed record LimitGains
     public float WideLesson { get; init; } = 5f;
     /// <summary>Highest share of the lateral limit the brakes make room for when the car enters a corner too fast.</summary>
     public float TrailShare { get; init; } = .9f;
+    /// <summary>Energy a hybrid car takes from its storage in a lap, in kJ (<see cref="HybridPlan"/>). INDYCAR capped it at 280 kJ for the 3.6 km of Mid-Ohio in 2024.</summary>
+    public float HybridKilojoules { get; init; }
 }
 
 /// <summary>
@@ -56,6 +58,7 @@ public sealed class LimitControl
     private readonly LimitEnvelope _envelope;
     private readonly float[] _speed;
     private readonly float[][] _weak = new float[WeakBrakes.Length][];
+    private readonly float[] _boost;
     private readonly float _pedalNeeded;
     private readonly LimitGains _gains;
     private readonly float _halfFront, _halfRear, _frontRadius, _rearRadius;
@@ -77,8 +80,10 @@ public sealed class LimitControl
         _gains = gains ?? new LimitGains();
         Use = use;
         _speed = LimitProfile.Compute(path, envelope, use, scale, brakeScale);
+        _boost = HybridPlan.Boost(path, envelope, use, _speed, in specs, _gains.HybridKilojoules);
+        LimitProfile.Fill(_speed, path, envelope, use, scale, brakeScale, _boost);
         for (int i = 0; i < _weak.Length; i++)
-            _weak[i] = LimitProfile.Compute(path, envelope, use with { Brake = use.Brake * WeakBrakes[i], Trail = use.Trail * WeakBrakes[i] }, scale, brakeScale);
+            _weak[i] = LimitProfile.Compute(path, envelope, use with { Brake = use.Brake * WeakBrakes[i], Trail = use.Trail * WeakBrakes[i] }, scale, brakeScale, _boost);
         for (float v = 15f; v < envelope.MaxSpeedMps; v += 5f)
         {
             envelope.LongitudinalRange(v, 0f, out float braking, out _);
@@ -206,7 +211,7 @@ public sealed class LimitControl
         int gear = _gears.Update(dt, speed, observation.EngineRpm, _rearRadius, in _specs);
         float wheel = steer * _specs.SteeringRatio;
         _wheel = maxWheelRate > 0f ? Math.Clamp(wheel, _wheel - maxWheelRate * dt, _wheel + maxWheelRate * dt) : wheel;
-        return new DriverInputs { RequestedGear = gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake };
+        return new DriverInputs { RequestedGear = gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake, HybridDeploy = _boost[_station] > 0f && _throttle > .95f };
     }
 
     private void Pedals(float dt, float speed, float wanted, float load, float yawRate, float beta, float steer, float rearLimit, in DriverObservation observation)
@@ -219,7 +224,9 @@ public sealed class LimitControl
         if (wanted > 0f) wanted = MathF.Min(wanted, MathF.Max(drive * _gains.DriveUse, .3f));
         float pedal = _envelope.Pedal(speed, wanted);
         // Planned at the very limit of the car: a pedal past the measured one leaves the slip regulation to decide.
-        if (wanted >= _envelope.DriveLimit(speed) - .1f && used < .5f * _envelope.LateralLimit(speed, 0f)) pedal = 1f;
+        // So does a fast bend that leaves the car all of its drive: there the engine is the limit, not the grip.
+        float full = _envelope.DriveLimit(speed) - .1f;
+        if (wanted >= full && (used < .5f * _envelope.LateralLimit(speed, 0f) || drive >= full)) pedal = 1f;
         float share = Math.Clamp(used / MathF.Max(_envelope.LateralLimit(speed, 0f), 1f), 0f, .95f);
         Slips(speed, yawRate, beta, steer, share, in observation);
         float target = SlipRegulator.Target(_gains.SlipTarget, share);

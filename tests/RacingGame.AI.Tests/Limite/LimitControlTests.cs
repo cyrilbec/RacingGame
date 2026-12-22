@@ -52,6 +52,26 @@ public sealed class LimitControlTests
         Assert.True(fast.Brake > .3f && fast.Throttle == 0f, $"gaz {fast.Throttle}, frein {fast.Brake}");
     }
 
+    [Theory(DisplayName = "Pilote : pied au plancher dans une courbe qui laisse toute la poussée, gaz mesurés dans celle qui en prend")]
+    [InlineData(.8f, true)]
+    [InlineData(.4f, false)]
+    public void Flat_out_where_the_engine_is_the_limit(float lateralAtFullDrive, bool flat)
+    {
+        VehicleSpecs specs = TestVehicles.Specs(Car);
+        LimitEnvelopeData data = LimitFixtures.Data();
+        for (int row = 1; row <= data.SpeedsMps.Length; row++)
+        {
+            int full = row * LimitEnvelope.Levels.Length - 1;
+            // La pédale mesurée au bout de la table reste sous le plancher, comme sur les vraies enveloppes.
+            (data.LateralMps2[full], data.Pedal[full]) = (lateralAtFullDrive * LimitFixtures.Lateral, .9f);
+        }
+        LimitControl control = LimitTuning.Of(RacingLine.Constant(Corridor, 0f).Offsets).CreateControl(in specs, Corridor, new LimitEnvelope(data), new LimitUse(.95f, .6f, 1f));
+        int bend = Enumerable.Range(0, control.Path.Count).MaxBy(i => MathF.Abs(control.Path.Curvature[i]));
+        float speed = MathF.Sqrt(.6f * LimitFixtures.Lateral / MathF.Abs(control.Path.Curvature[bend]));
+        float throttle = Hold(control, On(control, bend, speed), Rolling(in specs, speed)).Throttle;
+        Assert.True(flat ? throttle > .99f : throttle < .95f, $"gaz {throttle}");
+    }
+
     [Fact(DisplayName = "Pilote : une roue qui bloque ou qui patine fait lâcher la pédale")]
     public void Slip_releases_the_pedal()
     {
