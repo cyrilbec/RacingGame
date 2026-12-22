@@ -1,6 +1,6 @@
 # Contrat : sondes des plans 89 et 91
 
-Résultats écrits dans `docs/plans/etudes/heure-nuit-saisons-sondes.md` (une section par sonde, chiffres et conclusion en 10 lignes au plus). Aucun code de jeu conservé : scènes et scripts de mesure dans `tools/` seulement, ou supprimés.
+Résultats écrits dans `docs/plans/archives/heure-nuit-saisons-sondes.md` (une section par sonde, chiffres et conclusion en 10 lignes au plus). Aucun code de jeu conservé : scènes et scripts de mesure dans `tools/` seulement, ou supprimés.
 
 ## Sonde A — coût des lumières la nuit (prompt 09)
 

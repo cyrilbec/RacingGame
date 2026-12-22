@@ -1,6 +1,6 @@
 # Cadrage : relief des surfaces Unreal
 
-**Statut** : décidé (C, Imola hors périmètre) ; plan 122 clos sans être lancé le 2026-12-14, absorbé par [cadrage-realisme-rendu-circuits.md](cadrage-realisme-rendu-circuits.md) (relief des sols et des murs repris, branche vibreurs abandonnée)
+**Statut** : décidé (C, Imola hors périmètre) ; plan 122 clos sans être lancé le 2026-12-14, absorbé par [cadrage-realisme-rendu-circuits.md](../etudes/cadrage-realisme-rendu-circuits.md) (relief des sols et des murs repris, branche vibreurs abandonnée)
 **Date** : 2026-12-13
 
 ## Symptôme

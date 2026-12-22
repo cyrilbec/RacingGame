@@ -222,7 +222,7 @@ internal static class RenduReglagesScenarios
             (HostRenderSetting.VegetationDistance, 50, 75), (HostRenderSetting.GrassDensity, 25, 50),
             (HostRenderSetting.GodotSceneryDetail, 12, 25), (HostRenderSetting.GodotSceneryDistance, 100, 400),
             (HostRenderSetting.TracksideScatter, 0, 50), (HostRenderSetting.TracksideDistance, 30, 60),
-            (HostRenderSetting.TracksideShadows, 0, 1),
+            (HostRenderSetting.TracksideShadows, 0, 1), (HostRenderSetting.TracksideFarLimit, 150, 250),
         ];
         List<string> errors = [];
         if (!fine.OrderBy(s => s).SequenceEqual(expected.Select(e => e.Setting).OrderBy(s => s))) errors.Add("réglages pilotés différents");
@@ -243,9 +243,15 @@ internal static class RenduReglagesScenarios
         if (!RenderSettingTable.Choices(HostRenderSetting.TracksideDistance).Select(c => c.Id).SequenceEqual(["30", "60", "100", "150"])) errors.Add("choix de la distance");
         if (!RenderSettingTable.AppliesTo(HostRenderSetting.SceneryLevel, HostEngine.Godot) || !RenderSettingTable.AppliesTo(HostRenderSetting.SceneryLevel, HostEngine.Unreal))
             errors.Add("SceneryLevel : les deux moteurs");
-        foreach (HostRenderSetting shared in new[] { HostRenderSetting.TracksideDistance, HostRenderSetting.TracksideScatter, HostRenderSetting.TracksideShadows })
+        foreach (HostRenderSetting shared in new[] { HostRenderSetting.TracksideDistance, HostRenderSetting.TracksideScatter, HostRenderSetting.TracksideShadows, HostRenderSetting.TracksideFarLimit })
             if (!RenderSettingTable.AppliesTo(shared, HostEngine.Godot) || !RenderSettingTable.AppliesTo(shared, HostEngine.Unreal))
                 errors.Add($"{shared} : les deux moteurs");
+        // Limite d'affichage du bord de piste : décidée par l'hôte, 400 m sauf Ultra (sans limite), pour les deux moteurs.
+        foreach (HostEngine engine in new[] { HostEngine.Godot, HostEngine.Unreal })
+            foreach (HostRenderQuality quality in Enum.GetValues<HostRenderQuality>())
+                if (RenderSettingTable.Effective(HostRenderSetting.TracksideFarLimit, quality, HostRenderSettingValues.Auto, engine)
+                    != (quality == HostRenderQuality.Ultra ? 0 : 400)) errors.Add($"TracksideFarLimit {engine} {quality}");
+        if (!Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((125, HostRenderSetting.TracksideFarLimit))) errors.Add("rang 125");
         if (!Enum.GetValues<HostRenderSetting>().Select(s => ((int)s, s)).Contains((39, HostRenderSetting.TracksideScatter))) errors.Add("rang 39");
 
         string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-scenery-"));

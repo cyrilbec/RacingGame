@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Cadrage, symptôme, critères de réussite et pré-mortem : [cadrage-refonte-tests.md](../etudes/cadrage-refonte-tests.md) (option D, décidée le 2026-12-15). Ce plan est le troisième et dernier des trois. Plan 125 ([contexte](../archives/125-refonte-tests-nettoyage/contexte.md)) : retraits, `RacingGame.Harness`, `RacingGame.DevTools`, `tools/test.ps1`, gel de l'ancienne suite. Plan 126 ([contexte](../archives/126-refonte-tests-unitaires/contexte.md)) : projets xUnit `tests/RacingGame.<Assemblage>.Tests`, `Architecture.Tests`, `Analyzers.Tests`, `Tests.Support`, amendement du palier unitaire.
+Cadrage, symptôme, critères de réussite et pré-mortem : [cadrage-refonte-tests.md](../cadrage-refonte-tests.md) (option D, décidée le 2026-12-15). Ce plan est le troisième et dernier des trois. Plan 125 ([contexte](../archives/125-refonte-tests-nettoyage/contexte.md)) : retraits, `RacingGame.Harness`, `RacingGame.DevTools`, `tools/test.ps1`, gel de l'ancienne suite. Plan 126 ([contexte](../archives/126-refonte-tests-unitaires/contexte.md)) : projets xUnit `tests/RacingGame.<Assemblage>.Tests`, `Architecture.Tests`, `Analyzers.Tests`, `Tests.Support`, amendement du palier unitaire.
 
 ## Faits établis (2026-12-16, état de `origin/main`)
 

@@ -157,9 +157,48 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 - Imola, Porsche, I 50 à l'équilibre, pace 0,8 : slick +65 % sur le sec (le slick ne garde que 31 % de son adhérence latérale sur mouillé), pneus pluie 16 % plus rapides que le slick (219 s contre 259 s).
 - Pas de trajectoire « pluie » distincte.
 
+## Rythme des adversaires
+
+- **Ligne apprise** (`LearnedLine`, `LearnedLineFile`) : 20 couples circuit/véhicule livrés, appris hors ligne par la recherche de tour optimal (au moins 17 itérations par couple). À l'exécution, `AiLineSource` lit le fichier de contenu, puis le cache (`AiLineCacheDirectory`), sinon repli calculé (0,6 × `LineOptimizer` à 0,9). `LearnedLine.CreateDriver` passe `BrakeFraction` 0,85. 10 couples sur 20 ont une ligne ; les autres passent par le repli (Imola, Daytona sauf GT3 R, Sebring IndyCar, Road Atlanta Mercedes et Cup). Détail : `docs/mesures/ia-lignes.md`.
+- **Style** (`DriverStyle`, `AiDriver.Style`) : zones de freinage sur le profil de base, `LapFactor` par tour, erreur ×1,03 tirée à l'entrée de zone, eau lue au Reset (`IsWet` via `WetGripField.MeanGrip`). Sans style, le calcul est identique au bit près.
+- **Niveau** (`AiLevel`, 0 à 100) : `LapTimeSensitivity` = 0,722 ; le niveau 100 est le plus rapide, 80 par défaut côté hôte.
+- **Personnalités** (`DriverPersonality`, `AiRandom`) : déterministes à partir de la graine (`aiSeed`) ; la même grille à chaque course avec la même graine.
+- **Pluie** : `AiDriver.BindsWetGrip` lit l'eau sous la ligne ; les IA roulent plus lentement sous la pluie (Sebring, 50 mm/h : ×1,76 sur un tour, sans perte).
+- Mesures : `docs/mesures/ia-rythme-sebring.md`, tests `IaRythmeTests`, `StyleTests`, `LignesApprisesTests`.
+
+## Pilote à la limite
+
+`AiDriver.Limit` (facultatif, nul par défaut : le pilote historique est inchangé) remplace la conduite par `LimitControl`, dossier `Limit/` :
+
+- `LimitEnvelope` : ce que la voiture tient en virage selon la vitesse et l'effort longitudinal (g-g-v), avec l'angle de roue, la dérive et la pédale de chaque point. Mesurée par `LimitEnvelopeProbe` (Harness), dans la configuration roulée (gomme, carburant, pneus à mi-fenêtre).
+- `LimitPath`, `LimitProfile`, `LimitLineOptimizer` : ligne à courbure continue, vitesse quasi statique sur l'enveloppe, recherche de la ligne la plus rapide. `LimitUse` dose l'enveloppe : virage, freinage droit, freinage en virage, gaz.
+- `LimitControl` : volant par anticipation de l'état établi puis correction sur la direction de déplacement, pédales tenues au glissement utile par `SlipRegulator` à partir de `DriverObservation.WheelSpeedsRadPerSec`. Aucune allocation, environ 0,7 µs par pas.
+- `CornerConfidence` : d'un tour à l'autre, part de la vitesse prévue que le pilote garde dans chaque virage ; elle baisse quand la voiture glisse, puis remonte. Quand les freins chauffent et que la pédale ne donne plus la décélération prévue, le point de freinage recule (profils précalculés à 85, 70, 55 et 40 % du freinage). C'est ce qui fait tenir un relais de 10 tours.
+- `LimitTuning`, `LimitRefiner`, `LimitLapWatch` : ligne, vitesse et freinage appris hors ligne dans la vraie simulation, tronçon par tronçon, murs et limites de piste compris. Déterministe, quel que soit le nombre de fils.
+- `CorridorOptions` : `KeepEdges`, `MaxStepMeters`, `MaxCurbHeightMeters` et `ObstacleGapMeters` écartent la ligne des trottoirs et des vibreurs hauts, qui font décoller la voiture.
+
+Banc : `--limit-lab` et `--limit-probe` de `RacingGame.DevTools`. Mesures : `docs/mesures/ia-rythme-reel.md`.
+
+### Dans le jeu (plan 143)
+
+- **Trois niveaux de repli** (`AiLineSource.ResolveLimit`, `LimitPlan`, `AiRoster`) : cran 1, ligne affinée hors ligne (bloc `limit` de type `Refined` livré) ; cran 2, ligne optimisée (bloc `Optimized` livré, sinon calculée sur place en 3 à 10 s aux parts communes `LimitLevel.CommonUse` et gardée dans `<cache>/<circuit>/<véhicule>.limit.json`) ; cran 3, pilote historique (spéciale ouverte, enveloppe ou ligne impossible, verdict de génération à jour, pluie sans bloc `WetValidated`). Un bloc de contenu puis de cache est refusé sans exception et avec un avertissement (statut, révision en cause, commande de régénération) dès que `LimitLine.Check` n'est pas `Usable` : schéma (tailles, valeurs finies, parts, glissement, énergie hybride, tours validés), révisions, physique, circuit, enveloppe, gomme et masse.
+- **Fichiers livrés** : bloc `limit` de `content/stages/<circuit>/ai/<véhicule>.line.json` (ligne version 2) et enveloppes `content/vehicles/<véhicule>/ai/<gomme>.envelope.json` (`LimitEnvelopeSource` : contenu, cache, mesure). `LimitRevisions` (sonde, optimiseur, pilote) et le test de garde `LimitRevisionTests` obligent à régénérer quand le résultat change. `tools/godot/export-godot.ps1` copie ces dossiers `ai/` à côté de l'exécutable et refuse un export où l'un manque.
+- **Deux parts** : ρ (`LimitControl.DriverShare` : niveau, personnalité, erreur à l'entrée de chaque virage, retour sur la ligne) ne change que la vitesse visée ; μ (`LimitControl.TrackGrip` : eau et pneus froids) change aussi la commande par similitude du pneu. Les profils (7 rangées d'adhérence × 5 de freinage) sont dans un `LimitCourse` immuable partagé par les IA du couple : rien n'est recalculé dans le pas.
+- **Pluie** (`LimitWet`) : adhérence des 150 m qui suivent chaque nœud et plafond d'aquaplanage propagé vers l'arrière, relus toutes les 5 s dans des tableaux alloués une fois ; piste sèche liée = commandes identiques au bit. **Pneus froids** : `ColdTirePlateau` (palier par voiture, 0,99 pour l'IndyCar). **Hybride** : `HybridPlan` répartit 245 kJ par tour (cran 2 et génération) sur les stations où un joule fait gagner le plus ; zéro sans hybride.
+- **Hors de la ligne** : `LimitControl.Impose` (décalage et plafond de vitesse imposés par le plan 142), états `Drive`, `Slide` et `Turn` (tête-à-queue, demi-tour en plusieurs manœuvres), moteur calé relancé, reculs successifs bornés ; `LimitCapability` donne à `AiDriver` une vraie `DriverCapability` lue dans l'enveloppe.
+- **Génération** : `--ai-envelopes` puis `--ai-limit` (relançable, plusieurs heures de calcul, relais de pluie à 50 mm/h qui pose `WetValidated`).
+- **Reste à valider** : le code de la pluie, des pneus froids et de l'hybride (prompt 07) n'a jamais été exécuté en test (arrêt du PC) : scénarios L8 et L9, banc à 31 IA (B1) et `PneusFroids` à lancer ; seuls 2 couples sur 16 ont un bloc livré (Cup à Sebring, IndyCar à Long Beach), les autres passent par le cran 2 calculé sur place ou par le pilote historique en attendant le prompt 08 ; revue (prompt 09) et essai en jeu à faire.
+
+## Perception et course (plans 142 et 144)
+
+- **Vue de course** : `RaceView` (`Session/Race`) est un tableau de voitures dans le repère de la route (abscisse, décalage positif à gauche, vitesses, demi-dimensions, âge et incertitude) et de données de course (drapeaux, distance, rang). `RaceViewBuilder` (`Race.Server`) l'écrit avant le pas des IA à partir des états du serveur (IA exactes, humains extrapolés avec leur âge) ; les pilotes ne font que la lire (`IDriverCommandSource.UsesRaceView` et `BindRaceView`).
+- **Planificateurs** : `TacticalPlanner` (plan 142) suit à distance sûre et s'écarte d'une voiture lente ou à côté (décalage de ligne et plafond de vitesse) ; `RacecraftPlanner` (plan 144) y ajoute dépassement, défense, côte à côte, drapeaux, départ et retour en piste (`RacecraftMode`). Ils se branchent sur `AiDriver.Tactics` et `AiDriver.Racecraft` ; le pilote à la limite les reçoit par `LimitControl.Impose`. `AiRoster.Avoidance` les active ; sans `Tactics`, aucune vue n'est construite et la sortie reste identique au bit.
+- **État** : le code est écrit et branché (`AiRoster.Avoidance`, vrai par défaut), mais **rien n'a encore été exécuté** ; sans `Tactics`, le pas ne change pas. Restent à lancer, avec leurs seuils à fixer, les scénarios C1 à C5, U1 à U3 et B1 à B3 du plan 142, R1 à R8 du plan 144, le banc à 31 IA et les essais en jeu (évitement, puis course de 16 IA).
+
 ## Limites actuelles
 
-- Le pilote suit sa ligne sans voir les autres voitures : pas de dépassement ni d'évitement. Dans une session à adversaires, l'hôte câble un `AiDriver` par adversaire (ligne à l'axe du couloir, rythme 0,8) quand `HostOptions.OpponentCapability` fournit sa capacité ; sans elle, l'adversaire reste immobile.
+- Le pilote suit sa ligne sans voir les autres voitures tant que les plans 142 et 144 ne sont pas branchés : pas de dépassement ni d'évitement (voir [Perception et course](#perception-et-course-plans-142-et-144)).
+- Les adversaires locaux et ceux du serveur dédié roulent avec le pilote à la limite quand le couple a un bloc livré, en cache ou calculable (voir [Pilote à la limite](#pilote-à-la-limite)), sinon sur une ligne apprise (voir [Rythme des adversaires](#rythme-des-adversaires)).
 - `AiDriver` suit la ligne qu'on lui donne à un rythme régulier ; le mode [chrono optimal](#chrono-optimal) fournit la ligne, les coefficients et l'échauffement, mais reste une recherche dans un budget : l'optimum n'est pas prouvé.
 - Le mode optimal ne tient compte ni de l'usure ni du carburant, et l'échauffement ne couvre qu'une boucle. Les mélanges de lignes et les seuils d'apprentissage sont réglés sur la Porsche 992, l'ovale, la chicane et Imola ; une autre voiture peut demander d'autres valeurs.
 - Un `OptimalLapResult` ne se rejoue que sur le même solveur, la même capacité et les mêmes options.

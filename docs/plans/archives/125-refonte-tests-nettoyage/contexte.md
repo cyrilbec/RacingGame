@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Cadrage, symptôme, critères de réussite et pré-mortem : [cadrage-refonte-tests.md](../etudes/cadrage-refonte-tests.md) (option D, décidée le 2026-12-15). Ce plan est le premier des trois que prévoit la fiche ; les plans 2 (unitaire et architecture) et 3 (références et fin) s'écriront chacun au moment de leur lancement.
+Cadrage, symptôme, critères de réussite et pré-mortem : [cadrage-refonte-tests.md](../cadrage-refonte-tests.md) (option D, décidée le 2026-12-15). Ce plan est le premier des trois que prévoit la fiche ; les plans 2 (unitaire et architecture) et 3 (références et fin) s'écriront chacun au moment de leur lancement.
 
 ## Faits établis (2026-12-15)
 

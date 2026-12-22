@@ -19,4 +19,4 @@ public readonly record struct SessionStart(string VehicleId, string StageId, str
     string ReplayVerdictMessage = "", bool ReplayCameras = false, bool OfflineStep = false, float? FuelLoadKg = null, float? DriverMassKg = null,
     float RubberLevel = 0f, HostConditions? Conditions = null, IReadOnlyList<string>? Opponents = null, string? LiveryId = null,
     int RaceLaps = 0, bool Ghost = false, int NetLatencyMs = 0, int NetLossPercent = 0, bool AiPipeline = false,
-    MultiplayerMode Multiplayer = MultiplayerMode.None, string? JoinCode = null, int HostPort = 0, string? HostKey = null);
+    MultiplayerMode Multiplayer = MultiplayerMode.None, string? JoinCode = null, int HostPort = 0, string? HostKey = null, int AiLevel = 80);

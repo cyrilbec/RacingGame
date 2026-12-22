@@ -4,22 +4,23 @@ using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Race.Dedicated;
+namespace RacingGame.Race.Server;
 
 /// <summary>
 /// Capacité de conduite d'un véhicule sur asphalte sec, mesurée sur le solveur (accélération et freinage par vitesse, adhérence latérale, vitesse maximale). Même mesure que
 /// <c>CalibrationEnvelope.MeasureEnvelope</c> du harnais de test, sans eau, que le serveur ne peut pas référencer ; l'IA n'en tire que
 /// <see cref="DriverCapability"/>. Quelques secondes de calcul, une fois par véhicule.
 /// </summary>
-internal static class DriverCapabilityProbe
+public static class DriverCapabilityProbe
 {
     private const int Hz = 400;
     private const float Dt = 1f / Hz;
     private const float G = 9.80665f;
     private const float BinMps = DriverCapability.BinMps;
 
-    public static DriverCapability Measure(VehicleSpecs specs)
+    public static DriverCapability Measure(in VehicleSpecs source)
     {
+        VehicleSpecs specs = source;
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         const int bins = 50;
         float[] accel = new float[bins], decel = new float[bins];

@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : plan 2 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-tests.md). Il crée les projets xUnit `tests/RacingGame.<Assemblage>.Tests` (palier unitaire, en processus et en parallèle) et le palier architecture (règles de l'analyseur testées, règles de frontière en tests d'architecture), porte les contrôles concernés et les retire de l'ancienne suite.
+Objectif : plan 2 sur 3 de la [refonte des tests](../cadrage-refonte-tests.md). Il crée les projets xUnit `tests/RacingGame.<Assemblage>.Tests` (palier unitaire, en processus et en parallèle) et le palier architecture (règles de l'analyseur testées, règles de frontière en tests d'architecture), porte les contrôles concernés et les retire de l'ancienne suite.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

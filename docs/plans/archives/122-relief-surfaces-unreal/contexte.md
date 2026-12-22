@@ -1,6 +1,6 @@
 # Chantier « relief des surfaces Unreal » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Cadrage (symptôme, réussi si, options, pré-mortem) : [cadrage-relief-surfaces-unreal.md](../../etudes/cadrage-relief-surfaces-unreal.md), option C retenue, Imola hors périmètre.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Cadrage (symptôme, réussi si, options, pré-mortem) : [cadrage-relief-surfaces-unreal.md](../cadrage-relief-surfaces-unreal.md), option C retenue, Imola hors périmètre.
 
 ## Faits établis (2026-12-14)
 

@@ -270,6 +270,10 @@ public sealed class TireCompoundVariantConfiguration
     public float EvacuationMm { get; init; }
     /// <summary>Tire-model fields (names of <c>frontModel</c>) replaced for both axles; the other fields are kept.</summary>
     public Dictionary<string, JsonElement>? ModelOverrides { get; init; }
+    /// <summary>As <see cref="ModelOverrides"/>, for the front axle only (applied after it).</summary>
+    public Dictionary<string, JsonElement>? FrontModelOverrides { get; init; }
+    /// <summary>As <see cref="ModelOverrides"/>, for the rear axle only (applied after it).</summary>
+    public Dictionary<string, JsonElement>? RearModelOverrides { get; init; }
     /// <summary>Squeal character of this compound; null = <see cref="TireSquealSpecs.Default"/> (racing slick).</summary>
     public TireSquealConfiguration? Squeal { get; init; }
 }

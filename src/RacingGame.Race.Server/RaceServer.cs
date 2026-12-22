@@ -164,6 +164,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         CheckSilence();
         EnsureEffects();
         if (_track is not null && ai is not null) _track.StepWater(step, ai.World.Rate.StepDeltaSeconds);
+        BuildRaceView(step);
         ai?.Advance(step);
         ObserveCars();
         Director.OnStep(Connection, step);
@@ -173,6 +174,21 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         int cells = _track?.Sweep(Connection, step) ?? 0;
         cells += ServeSnapshots(step, ServerTrack.MaxCellMessagesPerStep - cells);
         if (cells > MaxCellMessagesInStep) MaxCellMessagesInStep = cells;
+    }
+
+    // The view of the race the drivers read, built here (server thread) before the step: the humans seen, still present, and described by a state.
+    private readonly bool[] _viewActive = new bool[ParticipantId.MaxParticipants];
+
+    private void BuildRaceView(long step)
+    {
+        if (ai?.ViewBuilder is not { } builder || !builder.Due(step) || !ai.World.WantsRaceView) return;
+        builder.RaceSource ??= Director;
+        for (int id = 0; id < _viewActive.Length; id++)
+        {
+            ParticipantId participant = new((byte)id);
+            _viewActive[id] = _seen[id] && _hasState[id] && !HasLeft(participant) && IsHuman(participant);
+        }
+        builder.Build(step, ai.World, _state, _viewActive);
     }
 
     /// <summary>Pool des classements du directeur ; null en partie libre.</summary>
@@ -217,6 +233,11 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         _step = 0;
         Connection.Drain(long.MaxValue, this);
         ai?.Reset(attempt);
+        if (ai?.ViewBuilder is { } viewBuilder)
+        {
+            viewBuilder.View.Clear();
+            viewBuilder.View.BuiltAtStep = -1;
+        }
         _track?.Reset();
         ResetEffects();
         Director.Reset();
@@ -252,6 +273,7 @@ public sealed partial class RaceServer(IRaceConnection endpoint, AiWorld? ai, Ra
         if (!Accept(message.Header.From, message.Car, out ParticipantId from) || !IsHuman(message.Car)) return;
         _description[id] = message;
         _hasDescription[id] = true;
+        ai?.ViewBuilder?.SetExtent(id, message.Description);
         if (_late[id]) return;
         if (!_introduced[id])
         {

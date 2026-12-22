@@ -10,7 +10,7 @@ Nombre de cibles par groupe (`dry` sec, `wet` mouillé, `qss` temps théorique, 
 |---|---|---|---|---|---|
 | Porsche 911 GT3 R (992) (`2024_porsche_992_gt3_r`) | 59 | 7 | 4 | 48 | dry 11, ffb 3, limit 12, qss 3, straight 6, track 10, wet 14 |
 | Mercedes-AMG GT3 (`mercedes_amg_gt3`) | 58 | 6 | 0 | 52 | dry 10, ffb 3, limit 12, qss 3, straight 6, track 10, wet 14 |
-| Porsche 911 GT3 Cup (992) (`porsche_992_gt3_cup`) | 60 | 6 | 0 | 54 | dry 11, ffb 3, limit 12, qss 4, straight 6, track 10, wet 14 |
+| Porsche 911 GT3 Cup (992) (`porsche_992_gt3_cup`) | 60 | 7 | 0 | 53 | dry 11, ffb 3, limit 12, qss 4, straight 6, track 10, wet 14 |
 
 ## Cibles bloquantes (`sourced` et `validated`)
 
@@ -51,12 +51,14 @@ Nombre de cibles par groupe (`dry` sec, `wet` mouillé, `qss` temps théorique, 
 | W11 | slick H3 ratio frein 150/80 km/h | 0-0,82  | sourced |
 | W15 | pluie sur sec / slick sur sec, lat | 0,75-0,9  | sourced |
 | E6 | masse en ordre de course (pilote compris) | 1222-1298 kg | sourced |
+| P1 | QSS Sebring, sec, Cup | 115,6-122,9 s | sourced |
 
 Les bandes restantes sont `estimate` : l'écart à une bande `estimate` est rapporté, jamais bloquant. A1 à A4 (aides) : pas de cible (aucune source trouvée).
 
 ### Sources des cibles bloquantes
 
 - **P1** (GT3 R) : pole LMGT3 de la qualification du WEC à Imola 2024, Hyperpole 1:42,365 (FIA WEC). Le temps QSS théorique reste sous le chrono réel ; bande inchangée.
+- **P1** (Cup) : record de qualification de la Porsche Carrera Cup North America à Sebring, 2:01,667 par Riley Dickinson en 2023 avec la 911 GT3 Cup (992), cité par [Porsche Motorsport North America](https://racing.porsche.com/en-US/articles/pccna-2026-01-sebring-race-1-report) comme record battu en 2026 par la 992.2 (2:00,313). Bande de -5 % à +1 % autour de la pole, parce que le QSS est un tour théorique sans erreur ni trafic.
 - **W8 à W11** : Persson et al. 2005 et Moore 1975 (W8, W9), Horne et Dreher 1963 (W10, W11).
 - **W15** : décote de -10 à -25 % de la pluie sur le sec, décrite dans [vehicle-calibration.md](vehicle-calibration.md).
 - **E6** : masse constructeur selon la BoP, bande de ±3 % : environ 1 250 kg pour la GT3 R (Porsche Motorsport), moins de 1 285 kg pour l'AMG GT3 Evo (24h Series, more-cars.net), environ 1 260 kg pour la Cup (Porsche Motorsport). Les masses BoP par événement n'ont pas été trouvées.

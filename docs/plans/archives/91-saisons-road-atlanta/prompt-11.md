@@ -6,4 +6,4 @@ Modèle : Sonnet, thinking low
 - Seuils : surcoût GPU ≤ +0,3 ms ; mémoire vidéo ≤ +300 Mo ; chargement ≤ +2 s.
 - Dépassement : le signaler avec la cause mesurée (maillages nus, textures, imposteurs) ; ne rien élargir.
 - Scénarios : aucun.
-- Critère de sortie : section « Mesures du plan 91 » dans `docs/plans/etudes/heure-nuit-saisons-sondes.md`.
+- Critère de sortie : section « Mesures du plan 91 » dans `docs/plans/archives/heure-nuit-saisons-sondes.md`.

@@ -29,8 +29,14 @@ public sealed record ServerConfig
     public byte[]? Key { get; init; }
     /// <summary>Adresse d'écoute ; <see cref="IPAddress.Any"/> par défaut.</summary>
     public IPAddress Bind { get; init; } = IPAddress.Any;
+    /// <summary>Niveau des IA, de 0 à 100 (contrat-pilotes.md, § 3).</summary>
+    public int AiLevel { get; init; } = 80;
+    /// <summary>Graine des personnalités et du bruit des IA.</summary>
+    public ulong AiSeed { get; init; } = 1;
+    /// <summary>Dossier de cache des lignes de repli des IA ; null : <c>AiLineSource.DefaultCacheDirectory</c>.</summary>
+    public string? AiCache { get; init; }
 
-    private static readonly string[] Known = ["content", "stage", "laps", "ai", "aiVehicle", "hz", "port", "maxHumans", "weather", "rubber", "key", "bind"];
+    private static readonly string[] Known = ["content", "stage", "laps", "ai", "aiVehicle", "hz", "port", "maxHumans", "weather", "rubber", "key", "bind", "aiLevel", "aiSeed", "aiCache"];
 
     /// <summary>Lit et valide un fichier ; faux avec le message à afficher sinon.</summary>
     public static bool TryLoad(string path, out ServerConfig config, out string error)
@@ -86,6 +92,9 @@ public sealed record ServerConfig
                         ? Set(ref result, result with { Weather = preset }) : $"préréglage inconnu « {weather} » ({string.Join(", ", Enum.GetNames<WeatherPreset>())})"),
                     "rubber" => Number(value, 0d, 1d, out double rubber) ?? Set(ref result, result with { Rubber = (float)rubber }),
                     "key" => Text(value, out string key) ?? (TryKey(key, out byte[] bytes) ? Set(ref result, result with { Key = bytes }) : "26 caractères en base32 attendus"),
+                    "aiLevel" => Integer(value, 0, 100, out int aiLevel) ?? Set(ref result, result with { AiLevel = aiLevel }),
+                    "aiSeed" => Integer(value, 0, int.MaxValue, out int aiSeed) ?? Set(ref result, result with { AiSeed = (ulong)aiSeed }),
+                    "aiCache" => Text(value, out string aiCache) ?? Set(ref result, result with { AiCache = Path.GetFullPath(aiCache, baseDirectory) }),
                     _ => Text(value, out string bind) ?? (IPAddress.TryParse(bind, out IPAddress? address) ? Set(ref result, result with { Bind = address }) : "adresse IP invalide"),
                 };
                 if (problem is not null) { error = $"{name} : {problem}"; return false; }

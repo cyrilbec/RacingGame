@@ -27,6 +27,8 @@ public sealed record SessionRequest
     public int NetLossPercent { get; init; }
     /// <summary>Monde des IA dans un thread à part, un lot derrière le joueur (mode réseau, latence d'au moins 2 lots) ; absent d'une requête ancienne = inactif.</summary>
     public bool AiPipeline { get; init; }
+    /// <summary>Niveau des IA adverses, de 0 à 100 ; absent d'une requête ancienne = 80.</summary>
+    public int AiLevel { get; init; } = 80;
     /// <summary>Mode multijoueur ; absent d'une requête ancienne = aucun.</summary>
     public MultiplayerMode Multiplayer { get; init; }
     /// <summary>Code de connexion de la partie à rejoindre (<c>adresse:port:clé</c>).</summary>
@@ -92,6 +94,7 @@ public sealed record SessionRequest
         NetLatencyMs = NetLatencyMs,
         NetLossPercent = NetLossPercent,
         AiPipeline = AiPipeline,
+        AiLevel = AiLevel,
         Multiplayer = Multiplayer,
         JoinCode = JoinCode,
         HostPort = HostPort,

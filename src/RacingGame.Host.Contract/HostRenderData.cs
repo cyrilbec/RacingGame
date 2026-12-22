@@ -74,7 +74,9 @@ public enum HostRenderSetting
     // 39 et 123 s'appelaient UnrealTracksideScatter et UnrealTracksideDistance avant de servir aux deux moteurs (anciens noms relus par HostSettings).
     // 124 : ombres des objets de bord de piste (0 coupées, 1 proches seulement, 2 toutes ; Auto = toutes). Godot : seul le palier de détail
     // proche porte une ombre en 1 ; Unreal : pas d'ombre par distance sur un composant, 1 vaut 2.
-    SceneryLevel = 122, TracksideDistance = 123, TracksideShadows = 124,
+    // 125 : limite d'affichage (m) des objets de bord de piste hors pied de mur (pneus, rails, colonnes des piles), 0 sans limite ;
+    // Auto : 400, sans limite en Ultra.
+    SceneryLevel = 122, TracksideDistance = 123, TracksideShadows = 124, TracksideFarLimit = 125,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

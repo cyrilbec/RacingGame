@@ -50,10 +50,14 @@ public sealed class WetGripField
     /// <summary>Speed cap of every node in m/s: 0.9 times the onset of aquaplaning where the film exceeds 1 mm, else infinity.</summary>
     public IReadOnlyList<float> SpeedCap => _cap;
 
+    /// <summary>Mean of <see cref="Grip"/> over the nodes, updated at every <see cref="Refresh"/> (one before the first one).</summary>
+    public float MeanGrip { get; private set; } = 1f;
+
     /// <summary>Reads the water under the line into <see cref="Grip"/> and <see cref="SpeedCap"/>.</summary>
     public void Refresh()
     {
         float h0 = _water.Settings.WetnessReferenceMeters;
+        float total = 0f;
         for (int i = 0; i < _grip.Length; i++)
         {
             float station = _corridor.FirstStation + i * _corridor.SpacingMeters;
@@ -72,6 +76,8 @@ public sealed class WetGripField
             }
             _grip[i] = sum / Lateral;
             _cap[i] = cap;
+            total += _grip[i];
         }
+        MeanGrip = _grip.Length > 0 ? total / _grip.Length : 1f;
     }
 }

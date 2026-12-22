@@ -24,7 +24,7 @@ public static partial class OptionsScenarios
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.livery", "session.fuel", "session.driverMass", "session.rubber",
-        "session.opponents", "session.raceLaps", "session.netLatencyMs", "session.netLossPercent", "session.aiPipeline", "session.ghost", "session.opponentVehicle", "session.tireBlankets",
+        "session.opponents", "session.raceLaps", "session.netLatencyMs", "session.netLossPercent", "session.aiPipeline", "session.aiLevel", "session.ghost", "session.opponentVehicle", "session.tireBlankets",
         "session.multiplayer", "session.joinCode", "session.hostPort", "session.connectionCode", "session.newHostKey",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "weather.temperature", "weather.climate", "weather.propose",
@@ -141,6 +141,9 @@ public static partial class OptionsScenarios
         Require(!Visible("session.joinCode") && !Visible("session.hostPort") && !Visible("session.connectionCode") && !Visible("session.newHostKey"), "aucun : options réseau cachées");
         Require(Visible("session.netLatencyMs") && Visible("session.opponents") && Visible("session.raceLaps"), "aucun : options locales visibles");
         Require(catalog.GetState("session.hostPort").Value.Number == 47800, "port par défaut 47800");
+        Require(catalog.GetState("session.aiLevel").Value.Number == 80 && !Visible("session.aiLevel"), "niveau des IA : défaut 80, caché sans adversaire");
+        Require(catalog.Set("session.opponents", OptionValue.Of(2d)).Status == OptionSetStatus.Applied && Visible("session.aiLevel") && catalog.BuildRequest().AiLevel == 80, "niveau des IA : visible avec adversaires");
+        catalog.Set("session.opponents", OptionValue.Of(0d));
 
         Require(catalog.Set("session.multiplayer", OptionValue.Of("heberger")).Status == OptionSetStatus.Applied, "héberger accepté");
         Require(Visible("session.hostPort") && Visible("session.connectionCode") && Visible("session.newHostKey") && !Visible("session.joinCode"), "héberger : options d'hôte");

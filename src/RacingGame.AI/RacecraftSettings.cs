@@ -1,0 +1,77 @@
+namespace RacingGame.AI;
+
+/// <summary>Constants of <see cref="RacecraftPlanner"/> (<c>contrat-course.md</c>, plan 144). Distances in metres, speeds in m/s, times in seconds.</summary>
+public sealed record RacecraftSettings
+{
+    /// <summary>Shortest stay in a mode, except towards the safe ones.</summary>
+    public float MinModeSeconds { get; init; } = .4f;
+    /// <summary>Largest shift of the line while racing another car.</summary>
+    public float MaxShiftMeters { get; init; } = 5f;
+    /// <summary>Clearance taken past the one of the tactics, so that the tracking error does not put the two cars back in line.</summary>
+    public float ExtraClearanceMeters { get; init; } = .35f;
+    /// <summary>Speed at which a shift that is no longer needed (lane of the start, return to the track) goes away.</summary>
+    public float ReturnRateMps { get; init; } = 1f;
+    /// <summary>Largest position uncertainty counted in a clearance: past it the position of the other car is unknown anyway.</summary>
+    public float MaxSigmaMeters { get; init; } = 1f;
+
+    public float RejoinOffLineMeters { get; init; } = 4f;
+    public float RejoinSpeedShare { get; init; } = .6f;
+    public float RejoinSpeedMps { get; init; } = 15f;
+    public float RejoinClearSeconds { get; init; } = 3f;
+    /// <summary>Longest wait beside the track: behind an endless pack the car comes back anyway, slowly.</summary>
+    public float RejoinMaxWaitSeconds { get; init; } = 6f;
+    public float RejoinLookBehindMeters { get; init; } = 200f;
+
+    public float CautionSpeedShare { get; init; } = .8f;
+    public float CautionGapFactor { get; init; } = 2f;
+    /// <summary>Under a yellow flag, only a car slower than this share of the line may be passed.</summary>
+    public float CautionObstacleShare { get; init; } = .4f;
+
+    public float YieldSpeedShare { get; init; } = .97f;
+
+    public float AttackRangeSeconds { get; init; } = 1.2f;
+    public float AttackGapMeters { get; init; } = 6f;
+    public float AttackAggressionMeters { get; init; } = 4f;
+    /// <summary>Speed advantage without which a short gap alone starts no attack.</summary>
+    public float AttackMinClosingMps { get; init; } = .5f;
+    public float AttackSlowerShare { get; init; } = .015f;
+    public float AttackSlowerSeconds { get; init; } = 3f;
+    public float AttackOutsideMps { get; init; } = 3f;
+    public float AttackMinSpeedMps { get; init; } = 15f;
+    /// <summary>Time left before the braking point under which no attack starts: the car could not even leave the line.</summary>
+    public float AttackMinSeconds { get; init; } = 1f;
+    public float AttackAbortMeters { get; init; } = 15f;
+    /// <summary>Longest attack without an overlap, where no braking point ends it.</summary>
+    public float AttackMaxSeconds { get; init; } = 12f;
+    public float AttackCooldownAtFullAggression { get; init; } = 3f;
+    public float AttackCooldownAtZeroAggression { get; init; } = 6f;
+
+    public float DefendRangeSeconds { get; init; } = .6f;
+    public float DefendReleaseSeconds { get; init; } = 1.2f;
+    public float DefendMinAggression { get; init; } = .3f;
+    public float DefendRoomShare { get; init; } = .4f;
+    public float DefendMinGapMeters { get; init; } = 8f;
+    public float DefendMaxClosingMps { get; init; } = 3f;
+    public float DefendMinBrakeMeters { get; init; } = 40f;
+    public float DefendMaxSeconds { get; init; } = 10f;
+
+    public float AirLoss { get; init; } = .06f;
+    public float AirRangeMeters { get; init; } = 25f;
+    public float AirWidthMeters { get; init; } = 1.5f;
+
+    public float StartLaneSeconds { get; init; } = 6f;
+    public float StartLaneSpeedMps { get; init; } = 25f;
+    public float StartLaneMaxSeconds { get; init; } = 12f;
+    /// <summary>Distance after which attacks are allowed when the course has no corner to brake for.</summary>
+    public float StartMaxMeters { get; init; } = 1500f;
+    /// <summary>Time given to the grid to move off: before it, a car at a standstill ahead is not an obstacle.</summary>
+    public float StartGraceSeconds { get; init; } = 2.5f;
+
+    /// <summary>Under this speed a car ahead is an obstacle to drive round, whatever the own speed.</summary>
+    public float StoppedMps { get; init; } = 3f;
+    /// <summary>Speed allowed to a car held at a standstill behind an obstacle, after <see cref="CrawlAfterSeconds"/>.</summary>
+    public float CrawlMps { get; init; } = 3f;
+    public float CrawlAfterSeconds { get; init; } = 1.5f;
+    /// <summary>After this time at a standstill the cap goes away: the driver then finds itself stuck and backs out.</summary>
+    public float ReleaseAfterSeconds { get; init; } = 5f;
+}

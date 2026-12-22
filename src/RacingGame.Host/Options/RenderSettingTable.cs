@@ -142,6 +142,8 @@ internal static class RenderSettingTable
         (HostRenderSetting.SceneryLevel, new(World, "Niveau du décor de bord de piste", Levels("Minimal", "Réduit", "Complet"))),
         (HostRenderSetting.TracksideDistance, new(World, "Petits objets de bord de piste : distance", Format("{0} m", 30, 60, 100, 150))),
         (HostRenderSetting.TracksideShadows, new(Light, "Ombres du bord de piste", [new("0", "Coupées"), new("1", "Proches seulement"), new("2", "Toutes")])),
+        (HostRenderSetting.TracksideFarLimit, new(World, "Objets de bord de piste : limite d'affichage",
+            [new("150", "150 m"), new("250", "250 m"), new("400", "400 m"), new("600", "600 m"), new("0", "Sans limite")])),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -205,7 +207,7 @@ internal static class RenderSettingTable
         or HostRenderSetting.GodotUpscaler or HostRenderSetting.FrameRateLimit or HostRenderSetting.GodotMirrorResolution
         or HostRenderSetting.UnrealMirrorResolution or HostRenderSetting.GodotBodyReflectionRefresh or HostRenderSetting.MirrorContent
         or HostRenderSetting.MirrorShadows or HostRenderSetting.StaticShadows or HostRenderSetting.SunShadowCascades
-        or HostRenderSetting.SunShadowDistance;
+        or HostRenderSetting.SunShadowDistance or HostRenderSetting.TracksideFarLimit;
 
     /// <summary>
     /// Le choix enregistré, sinon la valeur du préréglage pour les réglages que l'hôte décide (<see cref="IsDecidedByHost"/>) ;
@@ -248,6 +250,8 @@ internal static class RenderSettingTable
             HostRenderSetting.SunShadowDistance => From(80, 150, 150, 325),
             // Complet pour toutes les qualités : le niveau ne change rien tant qu'il n'est pas choisi (SceneryLevels).
             HostRenderSetting.SceneryLevel => SceneryLevels.Complete,
+            // Limite d'affichage du bord de piste (m), deux moteurs : 400 m (un pneu y fait environ 2 px sur 3440 px de large), sans limite en Ultra.
+            HostRenderSetting.TracksideFarLimit => From(400, 400, 400, 0),
             _ => HostRenderSettingValues.Auto,
         };
     }

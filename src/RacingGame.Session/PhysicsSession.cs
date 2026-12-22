@@ -362,7 +362,7 @@ public sealed partial class PhysicsSession(
         VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
-            commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
+            commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z, _playerStep.WheelSpeedsRadPerSec);
         DriverInputs command = HoldingForTrack ? HeldCommand(in step) : commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
         _smoother?.Advance();

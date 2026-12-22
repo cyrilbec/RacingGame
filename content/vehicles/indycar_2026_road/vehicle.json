@@ -423,7 +423,7 @@
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "camberLoadShiftPerRad": 4,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
-        "thermal": { "surfaceHeatCapacityJPerC": 650, "gasHeatCapacityJPerC": 35, "hysteresisLossFraction": 0.6, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
+        "thermal": { "surfaceHeatCapacityJPerC": 650, "gasHeatCapacityJPerC": 35, "hysteresisLossFraction": 0.18, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
           "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
       },
       "rearModel": {
@@ -437,7 +437,7 @@
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "camberLoadShiftPerRad": 4,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
-        "thermal": { "surfaceHeatCapacityJPerC": 820, "gasHeatCapacityJPerC": 45, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
+        "thermal": { "surfaceHeatCapacityJPerC": 820, "gasHeatCapacityJPerC": 45, "hysteresisLossFraction": 0.12, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
           "gasToAirWPerC": 2.5, "surfaceAirWPerC": 10.56, "surfaceAirWPerCPerMps": 1.32, "bulkAirWPerC": 3.3, "bulkAirWPerCPerMps": 0.33, "roadWPerC": 39.6, "coldPressureBar": 1.40 }
       },
       "compounds": {
@@ -494,6 +494,8 @@
             "treadDepthMm": 3.0,
             "evacuationMm": 0.45,
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "wearRate": 0.005, "wearGripLoss": 0.35, "hotGripLoss": 0.40 },
+            "frontModelOverrides": { "thermal": { "hysteresisLossFraction": 0.3 } },
+            "rearModelOverrides": { "thermal": { "hysteresisLossFraction": 0.2 } },
             "compound": {
               "front": {
                 "longitudinalGrip": 1.38, "lateralGrip": 1.588, "peakSlipAngleDegrees": 5.5, "rollingResistance": 0.018,

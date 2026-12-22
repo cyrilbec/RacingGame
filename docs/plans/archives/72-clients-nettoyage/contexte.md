@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026), solution D retenue. Dernier lot : verrouiller par des contrôles ce que les plans 68 à 71 ont obtenu, unifier les publieurs, documenter le contrat d'adaptateur pour un troisième moteur.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026), solution D retenue. Dernier lot : verrouiller par des contrôles ce que les plans 68 à 71 ont obtenu, unifier les publieurs, documenter le contrat d'adaptateur pour un troisième moteur.
 
 ## Fiche de cadrage
 

@@ -34,6 +34,7 @@ internal static class HostOptionsMapping
         NetLatencyMs = start.NetLatencyMs,
         NetLossPercent = start.NetLossPercent,
         AiPipeline = start.AiPipeline,
+        AiLevel = start.AiLevel,
         Multiplayer = start.Multiplayer,
         JoinCode = start.JoinCode,
         HostPort = start.HostPort,
@@ -51,5 +52,5 @@ internal static class SessionRequestExtensions
         FuelLoadKg: request.FuelLoadKg, DriverMassKg: request.DriverMassKg, RubberLevel: request.RubberLevel,
         Conditions: request.Conditions, Opponents: request.Opponents, LiveryId: request.LiveryId, RaceLaps: request.RaceLaps, Ghost: request.Ghost,
         NetLatencyMs: request.NetLatencyMs, NetLossPercent: request.NetLossPercent, AiPipeline: request.AiPipeline,
-        Multiplayer: request.Multiplayer, JoinCode: request.JoinCode, HostPort: request.HostPort, HostKey: request.HostKey);
+        Multiplayer: request.Multiplayer, JoinCode: request.JoinCode, HostPort: request.HostPort, HostKey: request.HostKey, AiLevel: request.AiLevel);
 }

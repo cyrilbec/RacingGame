@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Origine
 
-Étude `docs/plans/etudes/clients-affichage-seuls.html` (6 décembre 2026), solution D « hybride », retenue par l'utilisateur, lots 68 et 69 en parallèle. Ce plan est le lot « état de présentation par image ». Les plans 70 (bascule d'Unreal) et 71 (parité) en dépendent.
+Étude `docs/plans/archives/clients-affichage-seuls.html` (6 décembre 2026), solution D « hybride », retenue par l'utilisateur, lots 68 et 69 en parallèle. Ce plan est le lot « état de présentation par image ». Les plans 70 (bascule d'Unreal) et 71 (parité) en dépendent.
 
 ## Fiche de cadrage
 
