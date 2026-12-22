@@ -69,6 +69,7 @@ internal static class AiPaceLabTool
         PaceLabOptions experiment = PaceLabOptions.Parse(args);
         AiDriver driver = experiment.CreateDriver(in specs, line, capability, pace, scale, brake);
 
+        if (args.Contains("--learn")) return Learn(args, output, vehicleId, stageId, in specs, stage, capability, experiment: PaceLabOptions.Parse(args), pace, brake, corridorOptions, laps);
         int warm = 1;
         Nodes nodes = new(corridor.Count);
         long previousTick = -1;
@@ -161,6 +162,28 @@ internal static class AiPaceLabTool
         if (Option(args, "--csv") is { } csv) WriteCsv(csv, corridor, line, nodes, qssRef, qssAi);
         if (Path.GetDirectoryName(Path.GetFullPath(output)) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
         File.WriteAllBytes(output, new UTF8Encoding(false).GetBytes(md.ToString()));
+        return 0;
+    }
+
+    /// <summary>Apprentissage de la ligne et des coefficients par <see cref="OptimalLapSearch"/> avec le pilote réglé, puis relais de tours du pilote appris.</summary>
+    private static int Learn(string[] args, string output, string vehicleId, string stageId, in VehicleSpecs specs, StageSetup stage, DriverCapability capability,
+        PaceLabOptions experiment, float pace, float brake, CorridorOptions corridorOptions, int laps)
+    {
+        int iterations = (int)Float(args, "--learn", 20f);
+        float[] blends = Option(args, "--blends") is { } list ? [.. list.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture))] : [];
+        OptimalLapResult result = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions
+        {
+            Method = OptimalLapMethod.Learning, MaxIterations = iterations, MaxSeconds = double.PositiveInfinity, Seed = 0, Limits = args.Contains("--free") ? TrackLimits.Free : TrackLimits.Curbs,
+            Run = new LapRunOptions { OpponentModel = true }, BrakeFraction = brake, StartPace = pace, RegularPace = pace, Corridor = new CorridorOptions { KeepPinches = corridorOptions.KeepPinches },
+            LineBlends = blends, Tuning = experiment.Tuning, GrowthPerIteration = Float(args, "--growth", .03f), SpeedCeiling = Float(args, "--ceiling", 1.04f),
+        });
+        string steps = string.Join(" ", result.History.Select(h => F($"{h.Iteration}:{h.Kind}:{(h.Valid ? h.Seconds.ToString("F1", CultureInfo.InvariantCulture) : "x")}")));
+        StintRun stint = LapSimulation.RunStint(stage, in specs, result.CreateDriver(stage, in specs), result.WarmupLaps, laps,
+            new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) });
+        string text = F($"LEARN {vehicleId} {stageId} p={pace:F2} b={brake:F2} {experiment.Describe()} blends={string.Join(",", blends)} : recherche valide {result.Valid} {result.LapSeconds:F2} s (régulier {result.RegularSeconds:F2}), {result.Iterations} it., échelle moyenne {result.SpeedScale.Average():F3}, ")
+            + F($"relais {string.Join(" ", stint.LapSeconds.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))} perte {(stint.Lost ? $"{stint.LossReason}@{stint.LostAtNode}" : "non")}");
+        Console.WriteLine(text);
+        File.WriteAllText(output, text + "\n" + steps + "\n");
         return 0;
     }
 
