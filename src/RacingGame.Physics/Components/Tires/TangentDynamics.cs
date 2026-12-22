@@ -52,6 +52,15 @@ internal static class TangentDynamics
     public static double CamberThrust(double thrustPerRad, double inwardCamber, double fz, bool leftWheel) =>
         (leftWheel ? -1d : 1d) * thrustPerRad * inwardCamber * fz;
 
+    /// <summary>
+    /// Couple d'alignement de carrossage <c>M_z = ∓ k_γ γ F_z (1 − s)</c> (ISO 8855, +Z vers le haut), <c>s</c> la saturation de l'empreinte (forme MF :
+    /// le terme de carrossage s'efface quand la zone de glissement envahit l'empreinte). La poussée de carrossage s'applique derrière le centre
+    /// de l'empreinte, comme l'effort latéral : sur la roue gauche (poussée vers −Y pour un carrossage rentrant) le couple est positif, sur la
+    /// roue droite négatif, donc symétrique entre les deux côtés.
+    /// </summary>
+    public static double CamberAligningMoment(double armMeters, double inwardCamber, double fz, bool leftWheel, double saturation) =>
+        (leftWheel ? 1d : -1d) * armMeters * inwardCamber * fz * (1d - Math.Clamp(saturation, 0d, 1d));
+
     /// <summary>Raideur de glissement effective sous compliance de direction : <c>C / (1 + C_t C)</c> ; <c>σ_eff</c> en suit le même facteur. L'état <c>δ</c> reste hors de <see cref="CarcassState"/>.</summary>
     public static double ComplianceCornering(double corneringStiffness, double steeringCompliance) =>
         corneringStiffness / (1d + steeringCompliance * corneringStiffness);

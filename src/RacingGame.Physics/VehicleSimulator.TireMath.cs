@@ -18,11 +18,16 @@ public sealed partial class VehicleSimulator
         ConfigureWheelSpeedBound(in specs);
     }
 
-    private static float TireTemperatureGrip(float temperatureC, TireModelSettings settings)
+    internal static float TireTemperatureGrip(float temperatureC, TireModelSettings settings)
     {
         if (temperatureC < settings.OptimalMinC)
-            return float.Lerp(settings.ColdGripFloor, 1f, Math.Clamp((temperatureC - 20f) /
-                MathF.Max(1f, settings.OptimalMinC - 20f), 0f, 1f));
+        {
+            float warmth = Math.Clamp((temperatureC - 20f) / MathF.Max(1f, settings.OptimalMinC - 20f), 0f, 1f);
+            // Exponent above 1: the gain eases in at the window edge (zero slope at u = 1); absent, the historical linear rise.
+            if (settings.ColdGripCurveExponent > 1f)
+                return 1f - (1f - settings.ColdGripFloor) * MathF.Pow(1f - warmth, settings.ColdGripCurveExponent);
+            return float.Lerp(settings.ColdGripFloor, 1f, warmth);
+        }
         if (temperatureC <= settings.OptimalMaxC) return 1f;
         return float.Lerp(1f, 1f - settings.HotGripLoss,
             Math.Clamp((temperatureC - settings.OptimalMaxC) / 55f, 0f, 1f));

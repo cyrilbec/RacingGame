@@ -322,3 +322,19 @@ Groupe motopropulseur et freins :
 - Freins : disques acier 390 / 355 mm AV / AR, étriers fixes 6 et 4 pistons : source du modèle spécial « 130Y » (disques carbone sur cette série ; l'acier est imposé par le règlement GT3), non confirmée pour la GT3 Evo de série. Couples 3 300 / 1 900 N·m calés sur D3 à D5. Température : de 250 à 80 km/h, 1 319 kg, 2,85 MJ dont 63,5 % à l'avant, fraction 0,9 : +179 K sur un disque avant (9,5 kg), +140 K sur un arrière (7 kg), borne haute sans aide de l'appui et de la traînée. Réaliste, aucune donnée modifiée.
 - Différentiel à rampes, précharge 160 N·m, rampes 81° / 84,5° : propre à la voiture, estimation ; sensibilités du bloc (0,65 / 0,3 / 0,15) sans effet à transmission arrière, **copie assumée**. Le pont en transaxle n'ajoute pas de modèle : l'inertie de l'arbre de transmission est dans l'inertie moteur ci-dessus.
 - Boîte : rapports 2,857 à 1,0, pont 3,4, inertie d'entrée 0,06 ; durées de passage à crabots et embrayage (chaleur, assistance) : **copie assumée** des Porsche ; capacité 1 000 N·m (1,54 fois le couple maxi 650 N·m) calculée.
+
+## Ressenti pneu (campagne ressenti, valeurs estimées)
+
+Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans source publique vérifiée ni mesure ; elles restent **à mesurer** (télémétrie ou essai en jeu).
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| `coldGripFloor` | 0,90 | 0,92 | était 0,95 ; part thermique à 20 °C ; avec la pression à froid (1,45 bar, facteur latéral 0,92), l'adhérence de départ vaut environ 0,83 / 0,85 de l'adhérence chaude ; l'arrière chauffe plus vite et part un peu plus haut (sous-virage à froid, stable) |
+| `coldGripCurveExponent` | 1,5 | 1,5 | courbe lisse sans cassure à l'entrée de la fenêtre (65 °C) ; absente = montée linéaire |
+| `physicsModel.<essieu>.pressureGripLateralLinear / Quadratic` | 0,06 / −1,0 | 0,06 / −1,0 | optimum vers 2,0 bar (pression chaude établie), −2,2 à −2,4 % à ±0,3 bar |
+| `pressureGripLongitudinalLinear / Quadratic` | 0,05 / −0,8 | 0,05 / −0,8 | −1,7 à −2,0 % à ±0,3 bar |
+| `camberAligningMomentArmMeters` | 0,015 m | 0,015 m | couple de carrossage, `Mz = ∓ k γ Fz (1 − saturation)` |
+| `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
+| `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |
+
+L'AMG reçoit en plus les clés absentes par rapport à la GT3 R, reprises d'elle sans mesure propre : `offTrackGrip` (herbe 0,85, terre 0,90, gravier, sable et vibreur 1), `longitudinalRelaxationLengthMeters` 0,05 m et `camberLoadShiftPerRad` 4 (avant et arrière).

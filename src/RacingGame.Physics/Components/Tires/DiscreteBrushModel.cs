@@ -234,6 +234,8 @@ internal sealed class DiscreteBrushModel
         double fxOut = forceXSum, fyOut = forceYSum;
         if (axle.CamberThrustPerRad is { } thrust)
             fyOut += TangentDynamics.CamberThrust(thrust, input.InwardCamber, fz, (wheel & 1) == 0) * gripMean;
+        double camberMoment = axle.CamberAligningMomentArmMeters is { } arm
+            ? TangentDynamics.CamberAligningMoment(arm, input.InwardCamber, fz, (wheel & 1) == 0, slidingLoad / fz) * gripMean : 0d;
         float forceX = (float)fxOut, forceY = (float)fyOut, limitX = (float)(muX * fz), limitY = (float)(muY * fz);
         TireGripMath.ClampGrip(ref forceX, ref forceY, limitX, limitY);
 
@@ -252,7 +254,7 @@ internal sealed class DiscreteBrushModel
 
         // 10. Output.
         float trail = MathF.Abs(forceY) >= 1f ? (float)(-brushMoment / forceY) : 0f;
-        return new TangentResult(forceX, forceY, (float)brushMoment + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
+        return new TangentResult(forceX, forceY, (float)(brushMoment + camberMoment) + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
             limitX, limitY, (float)cx, (float)cy, (float)rolling);
     }
 

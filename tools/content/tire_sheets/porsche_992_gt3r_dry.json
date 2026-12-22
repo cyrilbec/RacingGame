@@ -6,7 +6,7 @@
     "loadSensitivity": 0.15
   },
   "lateral": {
-    "peakSlipAngleDegrees": 8,
+    "peakSlipAngleDegrees": 6.5,
     "slidingGripFraction": 0.8,
     "relaxationLengthMeters": 0.27
   },
@@ -32,7 +32,11 @@
       "carcassTorsionalStiffnessNmPerRad": 600,
       "pressureRadialStiffnessFactor": 0.7,
       "pressureCarcassLongitudinalFactor": 0.5,
-      "pressureCarcassLateralFactor": 0.5
+      "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06,
+      "pressureGripLateralQuadratic": -1.0,
+      "pressureGripLongitudinalLinear": 0.05,
+      "pressureGripLongitudinalQuadratic": -0.8
     },
     "rear": {
       "radiusMeters": 0.3475,
@@ -46,11 +50,17 @@
       "carcassTorsionalStiffnessNmPerRad": 600,
       "pressureRadialStiffnessFactor": 0.7,
       "pressureCarcassLongitudinalFactor": 0.5,
-      "pressureCarcassLateralFactor": 0.5
+      "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06,
+      "pressureGripLateralQuadratic": -1.0,
+      "pressureGripLongitudinalLinear": 0.05,
+      "pressureGripLongitudinalQuadratic": -0.8
     }
   },
   "sources": {
     "mu": "calibration actuelle du jeu, confiance faible",
+    "lateral.peakSlipAngleDegrees": "déclaré 6,5° (estimation) : la brosse discrétisée donne le pic mesuré (6,4° à la charge nominale) par ses raideurs, plus par cette valeur",
+    "axles.*.pressureGrip*": "estimation : optimum près de la pression chaude visée (≈ 2,0 bar), −2 à −3 % à ±0,3 bar",
     "axles.*.radiusMeters": "Porsche Motorsport, 30/68-18 et 31/71-18",
     "axles.*.nominalLoadNewtons": "manifeste (tires.frontModel 3 100 N, tires.rearModel 4 000 N)",
     "axles": "brosse discrétisée (physicsModel.<essieu>), raideur radiale (suspension) et charge nominale du manifeste, sans réglage propre à la fiche"

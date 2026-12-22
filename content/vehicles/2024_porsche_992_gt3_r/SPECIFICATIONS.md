@@ -50,7 +50,7 @@ La fiche de lancement de la génération 992 indique une masse d’environ 1 250
 #### Recalage de la calibration
 
 - Frottement de pic `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral) et masse BoP lue comme incluant le pilote, d’après une télémétrie MoTeC d’Assetto Corsa Competizione à Imola (accélération, freinage et vitesses de virage retrouvés ; moteur inchangé). Estimations de simulation : voir [la méthode](../../../docs/vehicle-calibration.md), section « Recalage sur télémétrie MoTeC ».
-- Porsche sèche : `peakSlipAngleLoadExponent` 0,3 (sans unité, estimation, confiance faible) : l’angle de saturation croît avec la charge en `(Fz/Fz0)^0,3`, la roue avant extérieure, plus chargée, sature donc plus tard que l’intérieure (le mouillé garde 0). exposant de décroissance de la chasse (retiré au plan 123) 2 (avant 3 ; calé sur la bande de référence, provisoire, plan 119 : `R98` 87,7 %, `MzRatio` 0,458 au rapport « texture FFB » à 1 000 Hz, jamais sourcé ; un Mz calculé depuis l'état de la brosse le remplacera) : avec 3, le couple d’alignement du pneu avant culminait à 0,44 de l’angle du pic d’effort latéral (2,9° et 6,5°) et tombe à 32 % de son pic à cet angle, dans la bande d’un slick de course (pic à 0,38 à 0,55, 0,10 sous zéro à 0,40 du pic ; sources et lecture dans `docs/force-feedback.md`, « Allègement avant par la physique »).
+- Historique (clé retirée au plan 123, refusée par le chargeur, sans effet aujourd'hui) : `peakSlipAngleLoadExponent` 0,3 (sans unité, estimation, confiance faible) : l’angle de saturation croît avec la charge en `(Fz/Fz0)^0,3`, la roue avant extérieure, plus chargée, sature donc plus tard que l’intérieure (le mouillé garde 0). exposant de décroissance de la chasse (retiré au plan 123) 2 (avant 3 ; calé sur la bande de référence, provisoire, plan 119 : `R98` 87,7 %, `MzRatio` 0,458 au rapport « texture FFB » à 1 000 Hz, jamais sourcé ; un Mz calculé depuis l'état de la brosse le remplacera) : avec 3, le couple d’alignement du pneu avant culminait à 0,44 de l’angle du pic d’effort latéral (2,9° et 6,5°) et tombe à 32 % de son pic à cet angle, dans la bande d’un slick de course (pic à 0,38 à 0,55, 0,10 sous zéro à 0,40 du pic ; sources et lecture dans `docs/force-feedback.md`, « Allègement avant par la physique »).
 - La rampe de saturation s’arrête sur la saturation de l’axe avant, et non sur la première roue saturée (l’intérieure, à 98,5 % avant l’extérieure), faute de quoi trois scénarios échouent. Mesures : chasse pneumatique en virage lent 5 mm à la limite, couple de colonne physique à 98 % du pic d’effort à 89 % du maximum (le bras de levier mécanique, chasse 0,165 rad, porte près de 90 % du couple : la physique seule allège de 10 à 15 % au plus), couple physique du virage le plus lent d’Imola 56,2 N·m.
 
 ## Aérodynamique
@@ -343,3 +343,17 @@ Convention de l'axe de roue (`wheelAxis`), vérifiée dans `KinematicPose` : car
 - Freins : disques acier de la catégorie GT3 (390 mm AV) ; diamètre et étriers exacts de la 992 GT3 R non retrouvés dans une source publique (recherche faite). Couples 2 900 / 1 550 N·m, masses 9 / 7 kg : estimation conservée. Température : de 250 à 80 km/h, 1 283 kg, 2,78 MJ dont 65 % à l'avant, fraction 0,9 : +189 K sur un disque avant, +130 K sur un arrière (borne haute sans aide de l'appui et de la traînée). Réaliste, aucune donnée modifiée.
 - Différentiel arrière : précharge 110 N·m, rampes 80° / 84° (blocage 17,6 % / 10,5 %), estimation. Les trois sensibilités du bloc `differentials.rear` ne servent qu'au différentiel central : **copie assumée**.
 - Boîte et embrayage (durées de passage, chaleur d'embrayage, assistance de décollage) : **copie assumée** entre les trois voitures GT3 ; la capacité d'embrayage de 780 N·m (1,6 fois le couple maxi) est propre à la voiture. Sources : Porsche donne une boîte séquentielle à six rapports à crabots dérivée de la Cup ([Porsche Motorsport](https://motorsports.porsche.com/usa/en/category/cars/911-gt3-r-992)).
+
+## Ressenti pneu (campagne ressenti, valeurs estimées)
+
+Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans source publique vérifiée ni mesure ; elles restent **à mesurer** (télémétrie ou essai en jeu).
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| `coldGripFloor` | 0,90 | 0,92 | était 0,95 ; part thermique à 20 °C ; avec la pression à froid (1,45 bar, facteur latéral 0,92), l'adhérence de départ vaut environ 0,83 / 0,85 de l'adhérence chaude ; l'arrière chauffe plus vite et part un peu plus haut (sous-virage à froid, stable) |
+| `coldGripCurveExponent` | 1,5 | 1,5 | courbe lisse sans cassure à l'entrée de la fenêtre (65 °C) ; absente = montée linéaire |
+| `physicsModel.<essieu>.pressureGripLateralLinear / Quadratic` | 0,06 / −1,0 | 0,06 / −1,0 | optimum vers 2,0 bar (pression chaude établie), −2,2 à −2,4 % à ±0,3 bar |
+| `pressureGripLongitudinalLinear / Quadratic` | 0,05 / −0,8 | 0,05 / −0,8 | −1,7 à −2,0 % à ±0,3 bar |
+| `camberAligningMomentArmMeters` | 0,015 m | 0,015 m | couple de carrossage, `Mz = ∓ k γ Fz (1 − saturation)` |
+| `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
+| `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |

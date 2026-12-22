@@ -233,3 +233,19 @@ Groupe motopropulseur et freins, état au 22 décembre 2026 :
 - Différentiel arrière à rampes : précharge 196 N·m, rampes 78,5° / 82° (blocage 20 % / 14 % du couple). Le manifeste Cup est distinct de la GT3 R (110 N·m, 80° / 84°) ; ordre de grandeur de l'autobloquant mécanique, valeur estimée. Les sensibilités `throttleSensitivity`, `brakeSensitivity` et `steeringSensitivity` ne servent qu'au différentiel central : sans effet sur cette voiture à transmission arrière, **copie assumée**.
 - Boîte : rapports 3,154 à 1,071, pont 3,7375 ; durées de passage à crabots (18 / 32 / 16 / 65 ms) : **copie assumée** de la GT3 R, aucune valeur publiée.
 - Embrayage : capacité 700 N·m (1,5 fois le couple maxi de 457 N·m) ; capacité thermique 850 J/°C, refroidissement 70 s, début de fatigue 145 °C : **copie assumée**.
+
+## Ressenti pneu (campagne ressenti, valeurs estimées)
+
+Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans source publique vérifiée ni mesure ; elles restent **à mesurer** (télémétrie ou essai en jeu).
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| `coldGripFloor` | 0,90 | 0,92 | était 0,95 ; part thermique à 20 °C ; avec la pression à froid (1,45 bar, facteur latéral 0,92), l'adhérence de départ vaut environ 0,83 / 0,85 de l'adhérence chaude ; l'arrière chauffe plus vite et part un peu plus haut (sous-virage à froid, stable) |
+| `coldGripCurveExponent` | 1,5 | 1,5 | courbe lisse sans cassure à l'entrée de la fenêtre (65 °C) ; absente = montée linéaire |
+| `physicsModel.<essieu>.pressureGripLateralLinear / Quadratic` | 0,06 / −1,0 | 0,06 / −1,0 | optimum vers 2,0 bar (pression chaude établie), −2,2 à −2,4 % à ±0,3 bar |
+| `pressureGripLongitudinalLinear / Quadratic` | 0,05 / −0,8 | 0,05 / −0,8 | −1,7 à −2,0 % à ±0,3 bar |
+| `camberAligningMomentArmMeters` | 0,015 m | 0,015 m | couple de carrossage, `Mz = ∓ k γ Fz (1 − saturation)` |
+| `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
+| `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |
+
+Sur la Cup, `peakSlipAngleDegrees` 6,5° vaut pour l'avant et l'arrière (angle de pic mesuré hors jeu : 6,4° avant, 6,8° arrière).
