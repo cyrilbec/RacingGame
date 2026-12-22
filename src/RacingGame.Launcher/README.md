@@ -69,7 +69,7 @@ La page **Réglages** (groupe `setup` du catalogue, `SetupPage` et `OptionReader
 
 - **Origine** est la voiture du manifeste : non modifiable. **Enregistrer sous ce nom** (champ « Nom du nouveau réglage », « Réglage N » s'il est vide) et **Dupliquer** en font une copie réglable et la choisissent ; chaque curseur enregistre aussitôt (`vehicle-setups.json`, dossier utilisateur, écriture atomique, versionné). **Remettre le réglage à l'origine** efface les écarts du réglage choisi, **Supprimer** le retire.
 - **Application** : le réglage choisi est lu à la création de la partie, donc au lancement ou à « Nouvelle partie » ; « Recommencer » garde celui de la partie en cours. La ligne d'état en haut de la page le rappelle.
-- **Jamais appliqué** : à l'IA et aux adversaires (origine), ni en course en ligne. Un rejeu applique le réglage enregistré dans son en-tête (`SetupReplayCodec`), jamais celui de la page : le serveur ne reçoit ni empreinte ni description du réglage (le chemin de l'essence et du composé n'en porte pas non plus). La page est alors grisée avec un message, et le jeu journalise l'avertissement.
+- **Jamais appliqué** : à l'IA et aux adversaires (origine), ni en course en ligne : le serveur ne reçoit ni empreinte ni description du réglage (le chemin de l'essence et du composé n'en porte pas non plus). Un rejeu applique le réglage enregistré dans son en-tête (`SetupReplayCodec`), jamais celui de la page. En ligne, la page est grisée avec un message, et le jeu journalise l'avertissement.
 
 ### Hub de suspension
 
