@@ -31,6 +31,13 @@ namespace RacingRender
 		return Meters > 0 ? Meters * 100 : 6000;
 	}
 
+	int32 TracksideFarCullCm()
+	{
+		// Limite d'affichage des pneus, rails et mobilier (m, décidée par l'hôte) ; 0 ou absent : sans limite.
+		const int32 Meters = Setting(RG_HOST_RENDER_SETTING_TRACKSIDE_FAR_LIMIT);
+		return Meters > 0 ? Meters * 100 : 0;
+	}
+
 	void ApplyTracksideDistance(UWorld* World)
 	{
 		if (!World) return;
@@ -43,7 +50,11 @@ namespace RacingRender
 			for (UHierarchicalInstancedStaticMeshComponent* Component : Components)
 			{
 				if (Component->GetName().StartsWith(TEXT("Trackside_wf_"))) Component->SetCullDistances(0, TracksideSmallCullCm());
-				else if (Component->CastShadow != bShadows) Component->SetCastShadow(bShadows);
+				else
+				{
+					if (Component->CastShadow != bShadows) Component->SetCastShadow(bShadows);
+					Component->SetCullDistances(0, TracksideFarCullCm());
+				}
 			}
 		}
 	}

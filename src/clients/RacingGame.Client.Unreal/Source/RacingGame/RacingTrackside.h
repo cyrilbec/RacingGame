@@ -44,7 +44,9 @@ namespace RacingRender
 {
 	/** Distance d'affichage (cm) des petits objets du pied de mur : réglage TracksideDistance (m) × 100 ; Auto ou absent : 6000 (60 m). */
 	int32 TracksideSmallCullCm();
-	/** Réapplique cette distance aux composants Trackside_wf_* déjà posés (l'import les crée sans connaître le réglage), et le réglage
-	 *  TracksideShadows aux autres (0 : sans ombre ; 1 et 2 : ombre). Sans monde : ne fait rien. */
+	/** Limite d'affichage (cm) des autres objets de bord de piste : réglage TracksideFarLimit (m, décidé par l'hôte) × 100 ; 0 : sans limite. */
+	int32 TracksideFarCullCm();
+	/** Réapplique cette distance aux composants Trackside_wf_* déjà posés (l'import les crée sans connaître le réglage), et les réglages
+	 *  TracksideShadows (0 : sans ombre ; 1 et 2 : ombre) et TracksideFarLimit aux autres. Sans monde : ne fait rien. */
 	void ApplyTracksideDistance(UWorld* World);
 }

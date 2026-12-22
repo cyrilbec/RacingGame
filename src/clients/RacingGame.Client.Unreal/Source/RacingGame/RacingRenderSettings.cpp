@@ -102,6 +102,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER, TEXT("TRACKSIDE_SCATTER") },
 			{ RG_HOST_RENDER_SETTING_TRACKSIDE_DISTANCE, TEXT("TRACKSIDE_DISTANCE") },
 			{ RG_HOST_RENDER_SETTING_TRACKSIDE_SHADOWS, TEXT("TRACKSIDE_SHADOWS") },
+			{ RG_HOST_RENDER_SETTING_TRACKSIDE_FAR_LIMIT, TEXT("TRACKSIDE_FAR_LIMIT") },
 			{ RG_HOST_RENDER_SETTING_WALL_FOOT, TEXT("WALL_FOOT") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_REFLEX, TEXT("UNREAL_REFLEX") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION, TEXT("UNREAL_DYNAMIC_RESOLUTION") },
@@ -196,6 +197,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_TRACKSIDE_DISTANCE: break;   // ApplyTracksideDistance après la boucle (Auto : 60 m)
 				case RG_HOST_RENDER_SETTING_TRACKSIDE_SHADOWS: break;   // ApplyTracksideDistance après la boucle (Auto : toutes)
+				case RG_HOST_RENDER_SETTING_TRACKSIDE_FAR_LIMIT: break;   // ApplyTracksideDistance après la boucle (valeur décidée par l'hôte)
 				case RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION: break;   // ApplyVegetationLook après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_WALL_FOOT: break;   // lu à la pose des rubans (ARacingRibbons::AddRibbonRows, types 6 et 7)
 				case RG_HOST_RENDER_SETTING_UNREAL_REFLEX: break;   // RacingPerf::Apply

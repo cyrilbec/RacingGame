@@ -97,7 +97,8 @@ internal static class RenderSettingsApply
     internal static int Effective(HostRenderSetting setting, int[] byQuality)
     {
         int v = setting is HostRenderSetting.GodotSceneryDetail or HostRenderSetting.GodotSceneryDistance or HostRenderSetting.TracksideScatter
-            or HostRenderSetting.TracksideDistance or HostRenderSetting.TracksideShadows ? Published(setting) : Value(setting);
+            or HostRenderSetting.TracksideDistance or HostRenderSetting.TracksideShadows or HostRenderSetting.TracksideFarLimit
+            ? Published(setting) : Value(setting);
         return v == HostRenderSettingValues.Auto ? byQuality[Math.Clamp((int)RenderQualitySettings.Current, 0, byQuality.Length - 1)] : v;
     }
 
@@ -182,6 +183,7 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.TracksideScatter:
                 case HostRenderSetting.TracksideDistance:
                 case HostRenderSetting.TracksideShadows:
+                case HostRenderSetting.TracksideFarLimit:
                     break; // lus à la pose du bord de piste (TracksideField.Build)
                 case HostRenderSetting.MirrorContent:
                     break; // lu par VehicleMirrors (masque de visée des caméras)
