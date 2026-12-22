@@ -147,19 +147,20 @@ Mesures du 2026-12-22, au banc `--limit-lab` : simulation réelle, modèle des a
 
 | Couple | Configuration | Tours lancés valides | Meilleur | Moyenne | Écart à la pole (meilleur ; moyenne) | Hors `Curbs` | Avant |
 |---|---|---|---|---|---|---|---|
-| Cup, Sebring | course (40 kg) | 10 sur 10 | 122,505 s | 122,881 s | +0,69 % ; +1,00 % | 0 | 151,2 s |
-| Cup, Sebring | qualification (12 kg) | 3 sur 3 | 121,916 s | 122,309 s | +0,20 % ; +0,53 % | 0 | - |
-| IndyCar, Long Beach | course (gomme primaire, 28 kg) | 10 sur 10 | 73,315 s | 74,340 s | +10,8 % ; +12,3 % | 0 | 86,1 s |
-| IndyCar, Long Beach | qualification (gomme alternative, 10 kg) | 3 sur 3 | 71,458 s | 72,658 s | +8,0 % ; +9,8 % | 0 | - |
-| Porsche 992 GT3 R, Road Atlanta | course | 10 sur 10 | 82,180 s | 82,462 s | pas de pole de référence | 0 | 89,1 s |
-| Mercedes-AMG GT3, Road Atlanta | course | 10 sur 10 | 81,556 s | 81,907 s | pas de pole de référence | 2 | - |
+| Cup, Sebring | course (40 kg) | 10 sur 10 | 121,956 s | 122,516 s | +0,24 % ; +0,70 % | 0 | 151,2 s |
+| Cup, Sebring | qualification (12 kg) | 3 sur 3 | 121,380 s | 121,892 s | -0,24 % ; +0,18 % | 0 | - |
+| IndyCar, Long Beach | course (gomme primaire, 28 kg) | 10 sur 10 | 72,587 s | 74,106 s | +9,7 % ; +12,0 % | 0 | 86,1 s |
+| IndyCar, Long Beach | qualification (gomme alternative, 10 kg) | 3 sur 3 | 71,233 s | 72,213 s | +7,6 % ; +9,1 % | 0 | - |
+| Porsche 992 GT3 R, Road Atlanta | course | 10 sur 10 | 82,115 s | 82,431 s | pas de pole de référence | 0 | 89,1 s |
+| Mercedes-AMG GT3, Road Atlanta | course | 10 sur 10 | 81,435 s | 81,781 s | pas de pole de référence | 1 | - |
 
 - Aucun contact sur ces six relais. Accélération horizontale maximale : 3,1 à 3,3 g.
 - La qualification ne compte que 3 tours : le carburant n'en permet pas 10. Le premier tour lancé est le meilleur, les pneus chauffent ensuite.
-- IndyCar : contre les 66,8 à 67,6 s du tour quasi statique en qualification, le meilleur tour est à +5,7 à +7,0 %.
+- IndyCar : 245 kJ d'énergie hybride par tour (`HybridPlan`, gain `hy`), sans push-to-pass. L'INDYCAR autorisait 280 kJ par tour sur les 3,63 km de Mid-Ohio en 2024 ; 245 kJ est la même part pour 3,17 km. Le plafond réel de Long Beach n'a pas été trouvé.
+- La pédale va au plancher dès que l'enveloppe laisse toute la poussée en courbe. Avec les mêmes réglages, la Cup passe de 122,505 à 121,956 s (moyenne 122,881 à 122,516 s).
 - L'enveloppe est mesurée avec la gomme et le carburant du relais, pneus à mi-fenêtre.
 - « Avant » : pilote historique et ligne du contenu, 3 tours.
-- Les réglages de `LimitUse` (`--lat`, `--brk`, `--trl`) et du couloir diffèrent par couple (§ 8.5). Le pilote et ses gains sont communs, sauf la cible de glissement de l'IndyCar en course (0,06 au lieu de 0,08).
+- Les réglages de `LimitUse` (`--lat`, `--brk`, `--trl`) et du couloir diffèrent par couple (§ 8.5). Le pilote et ses gains sont communs, sauf l'énergie hybride de l'IndyCar et sa cible de glissement en course (0,06 au lieu de 0,08).
 
 ### 8.2 Hypothèses
 
@@ -174,17 +175,35 @@ Le relais long a demandé un point de plus, absent des hypothèses. Les freins c
 
 ### 8.3 Pièges de la piste
 
-- Long Beach, épingle 2 : un trottoir de 25 à 36 cm est décrit comme de l'asphalte. Le couloir de production y passe : c'est la cause du choc de 25 g par tour et du plafond à 0,85 de l'ancien pilote. `MaxStepMeters` l'écarte.
-- Vibreurs de 10 à 17 cm : ils font décoller l'IndyCar. `KeepEdges` et `MaxCurbHeightMeters` les écartent.
-- Le tour quasi statique de 66,8 à 67,6 s passe par-dessus ce trottoir : il est optimiste. Sur le couloir sans trottoir, le profil à 100 % de l'enveloppe donne 68,5 s.
+- Long Beach, virages 2 et 3 : l'îlot de la fontaine, haut de 25 à 36 cm, est décrit comme de l'asphalte (clé `OFFTRACK` du circuit d'origine). Le couloir de production y passe : c'est la cause du choc de 25 g par tour et du plafond à 0,85 de l'ancien pilote. `MaxStepMeters` l'écarte. Ni la voiture réelle ni celle du journal rF2 ne le franchissent.
+- Vibreurs de 10 à 17 cm : ils font décoller l'IndyCar. `KeepEdges` et `MaxCurbHeightMeters` les écartent. Les admettre jusqu'à 20 cm gagnerait 0,6 s au profil (68,56 à 67,96 s), mais les relais essayés finissent en contact ou en tête-à-queue.
+- Le tour quasi statique de 66,8 à 67,6 s coupe l'îlot : il n'existe pas. Sans l'îlot, le profil à 100 % de l'enveloppe donne 68,6 s.
 - Road Atlanta, virage 1 : le creux était crédité de toute sa charge et les deux GT3 sortaient au premier tour. Le profil n'en compte plus que la moitié.
 
 ### 8.4 Ce qui limite encore
 
 - Cup : le pilote est à 1 % de la pole. Au-delà, ce sont les freins et les pneus chauds (avant gauche à 123 °C).
-- IndyCar, voiture : les pneus arrière montent à 125 °C en 4 tours et 140 °C en 10 tours, soit 1,7 s perdue sur le relais. Pousser davantage (`--lat` 1,0, glissement plus haut) finit en tête-à-queue avant le quatrième tour.
-- IndyCar, piste et pilote : le trottoir coûte 1,75 s au profil. Des rebonds de roue en sortie de virage (1200, 1600 et 1900 m) coûtent environ 0,2 s chacun.
-- Objectif de 1 % non atteint sur l'IndyCar. Le profil de l'enveloppe sur le couloir sans trottoir (68,5 s) est déjà à +3,5 % de la pole : le pilote seul ne peut pas combler l'écart.
+- IndyCar : objectif de 1 % non atteint. Le détail suit.
+
+IndyCar en qualification, tour de 71,2 s contre la pole de 66,192 s. Le réel vient des meilleurs temps par section de la course 2025, ramenés au temps de la pole ; la ligne est calée à 4 m près.
+
+| Part des 5,0 s | Temps | Nature |
+|---|---|---|
+| Lignes droites (Shoreline Drive, virage 5A, ligne opposée) | 1,0 s | écart mesuré au profil ; cause supposée : puissance, traînée et vitesse de sortie |
+| Virages, au profil | 1,6 s | écart mesuré ; dont 0,4 à 0,6 s de vibreurs, le reste supposé d'adhérence. Virage 3 : 0,6 s, virage 10 : 0,4 s, épingle : 0,35 s, virage 1 : -0,45 s |
+| Pneus trop chauds | 0,5 s (1,45 s sur la moyenne) | mesuré avec la variante ci-dessous |
+| Écart restant entre le tour roulé et le profil | 1,9 à 2,0 s | mesuré par différence ; attribué au relief et au comportement transitoire, non séparés |
+
+- Pilote : deux affinages partis de lignes différentes finissent à 71,18 et 71,22 s. Quinze variantes de gains ne descendent pas sous 71,4 s avant l'affinage final. Il n'y a pas de gain facile restant de ce côté.
+- Rebonds : le journal rF2 (70,72 s) montre le même décollage de roue au virage 5, à environ 4 Hz. Ils ne sont pas propres au pilote.
+- Hybride : 0,3 s par tour. Sans lui, 71,572 s puis tête-à-queue au quatrième tour, avec un réglage affiné pour l'hybride.
+- Pneus : en course, l'arrière gauche atteint 145 °C. Le glissement de l'IA est du même ordre que celui du journal rF2, dont la carcasse arrière reste à 79 à 85 °C.
+
+Corrections proposées, non appliquées, chacune avec son effet mesuré sur les réglages du § 8.5 :
+
+1. **Hystérésis des pneus.** Le modèle thermique reçoit à l'arrière 2,5 à 2,8 fois l'énergie que la résistance au roulement dissipe (2,5 à 3 fois à l'avant). Les deux décrivent la même perte : l'écart est de la chaleur créée. La Cup est à 1,2 à 1,65 fois. Ramener `hysteresisLossFraction` de 0,6 à 0,2 (avant) et de 0,4 à 0,145 (arrière) donne 70,742 s et 70,763 s de moyenne en qualification, 72,253 s et 72,278 s en course, sans dérive sur 10 tours. Le réglage est commun aux quatre voitures (`docs/tire-model.md`, « Écart de température avant/arrière ») et change la conduite du joueur : décision nécessaire.
+2. **Îlot de Long Beach.** La règle des limites de piste le laisse couper. Une hauteur maximale dans les limites, ou un matériau dédié, fermerait le passage ; les lignes apprises de production seraient à refaire.
+3. **Traînée.** Un Cx réduit de 0,18 (SCx 1,14, valeur de rF2) donne 70,916 s en qualification et 72,174 s en course, mais la voiture sort de la piste sans nouvel affinage. Aucune source publique ne justifie la valeur.
 
 ### 8.5 Rejouer
 
@@ -194,12 +213,14 @@ Le relais long a demandé un point de plus, absent des hypothèses. Les freins c
 |---|---|
 | Cup, course | `--gap .4 --kerb .1 --inset .1 --lat .97 --brk .65 --trl .7 --laps 10 --tuning …/porsche_992_gt3_cup-sebring.tune` |
 | Cup, qualification | `--fuel 12 --gap .4 --kerb .1 --inset .1 --lat .99 --brk .7 --trl .7 --laps 3 --tuning …/porsche_992_gt3_cup-sebring.tune` |
-| IndyCar, course | `--vehicle indycar_2026_road --stage long_beach --kerb .05 --inset .1 --lat .92 --brk .72 --gains st=.06 --laps 10 --tuning …/indycar_2026_road-long_beach-course.tune` |
-| IndyCar, qualification | `--vehicle indycar_2026_road --stage long_beach --compound alternate --fuel 10 --kerb .05 --inset .1 --lat .97 --brk .72 --laps 3 --tuning …/indycar_2026_road-long_beach-qualification.tune` |
+| IndyCar, course | `--vehicle indycar_2026_road --stage long_beach --kerb .05 --inset .1 --lat .92 --brk .72 --gains hy=245,st=.06 --laps 10 --tuning …/indycar_2026_road-long_beach-course.tune` |
+| IndyCar, qualification | `--vehicle indycar_2026_road --stage long_beach --compound alternate --fuel 10 --kerb .05 --inset .1 --lat 1 --brk .85 --gains hy=245 --laps 3 --tuning …/indycar_2026_road-long_beach-qualification.tune` |
 | GT3 R | `--vehicle 2024_porsche_992_gt3_r --stage road_atlanta --kerb .07 --inset .1 --lat .95 --brk .7 --trl .6 --laps 10 --tuning …/2024_porsche_992_gt3_r-road_atlanta.tune` |
 | AMG GT3 | `--vehicle mercedes_amg_gt3 --stage road_atlanta --kerb .07 --inset .1 --lat .92 --brk .7 --trl .6 --laps 10 --tuning …/mercedes_amg_gt3-road_atlanta.tune` |
 
 Un fichier ne vaut que pour son couloir : `--kerb`, `--gap` et `--inset` doivent être ceux de l'affinage.
+
+L'enveloppe est gardée dans `artifacts/ia-rythme-reel/cache-v2` sous un nom qui porte la révision de la sonde (`LimitRevisions.Probe`). Une enveloppe d'une sonde plus ancienne fausse les temps de 0,5 s sur la Cup : `--cache <nom>` force un cache neuf. `--package <vehicle.json>` essaie une variante de manifeste, `--profile` et `--corridor` écrivent le profil et le couloir en CSV, `--tires` détaille l'énergie reçue par chaque pneu.
 
 ### 8.6 Coût et intégration
 
