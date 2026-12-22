@@ -45,12 +45,14 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 02 : `LimitEnvelopeRecord`, `LimitEnvelopeFile`, `LimitFingerprint.Envelope`, `LimitEnvelopeSource` et `--ai-envelopes` ; 9 enveloppes livrées ; sonde déplacée dans `Race.Server`, tables identiques au bit.
 - Pilote commun du chantier IndyCar fusionné au commit 911fea1f (révision `Pilot` 2, `HybridPlan` inactif par défaut). Référence de la Cup : 121,956 / 122,516 s. Les réglages IndyCar suivront avant le prompt 08.
 - Prompt 02 : plage de masse utilisable 0,98 à 1,01 (freinage de la Cup à 0,97 : 2,17 % d'écart médian).
+- Prompt 03 : `LimitCourse` (7 rangées d'adhérence × 5 de freins, 30 à 43 ms à Sebring), `LimitProfile` avec `grip`, `LimitLevel` (`ShareForGap`, `WithError`, `Approach`), `DriverStyle.NextLapGap`.
+- Prompt 03 : `LimitControl.DriverShare` (ρ) et `TrackGrip` (μ), à 1 par défaut et non branchés ; relais inchangés au millième, Cup 121,956 / 122,516 s, IndyCar 73,260 / 74,347 s.
 
 ## Prompts
 
 - [Prompt 01 — Ligne version 2, empreintes et révisions](prompt-01.md) — Fait
 - [Prompt 02 — Enveloppes livrées, mesurées ou mises en cache](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Profils partagés et parts d'adhérence](prompt-03.md) — À faire — dépend de 01
+- [Prompt 03 — Profils partagés et parts d'adhérence](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Outil de génération relançable, tests longs déplacés](prompt-04.md) — À faire — dépend de 02, 03
 - [Prompt 05 — Hors de la ligne : départ, décalage, tête-à-queue, mur](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Dans le jeu : trois crans, niveau et style](prompt-06.md) — À faire — dépend de 05 — essai en jeu
