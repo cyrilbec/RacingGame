@@ -19,6 +19,9 @@ public sealed record CorridorOptions
     /// False (default): the limits are the moving average of the scan, which smooths the ripples of the road material but also widens a local pinch
     /// (the end of a pit wall) by the width of its neighbours, so a line that follows the limits runs into the obstacle.</summary>
     public bool KeepPinches { get; init; }
+    /// <summary>With <see cref="KeepPinches"/>, the edge of the drivable materials counts as an obstacle: the apex of a tight corner, narrower than what the moving
+    /// average leaves there, keeps its kerb or its grass out of the corridor.</summary>
+    public bool KeepEdges { get; init; }
     /// <summary>Largest rise or fall of the surface between two readings of the scan (0.25 m apart), in metres: past it (a pavement drawn in the material
     /// of the road) the corridor ends there. Infinite by default: only the material and the obstacles count.</summary>
     public float MaxStepMeters { get; init; } = float.PositiveInfinity;
@@ -86,8 +89,8 @@ public sealed class DrivableCorridor
             for (int i = 0; i < Count; i++)
             {
                 RoadFrame frame = road.At(FirstStation + i * SpacingMeters);
-                rawLower[i] = -Reach(stage.Terrain, frame, -1, options, obstaclesOnly: true) + options.EdgeMarginMeters;
-                rawUpper[i] = Reach(stage.Terrain, frame, +1, options, obstaclesOnly: true) - options.EdgeMarginMeters;
+                rawLower[i] = -Reach(stage.Terrain, frame, -1, options, obstaclesOnly: !options.KeepEdges) + options.EdgeMarginMeters;
+                rawUpper[i] = Reach(stage.Terrain, frame, +1, options, obstaclesOnly: !options.KeepEdges) - options.EdgeMarginMeters;
             }
         Smooth(_lower);
         Smooth(_upper);
@@ -153,7 +156,7 @@ public sealed class DrivableCorridor
     // Lateral reach over drivable surface, level with the axis and clear of obstacles, scanned every 0.25 m.
     private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, CorridorOptions options, bool obstaclesOnly = false)
     {
-        float reach = 0, height = frame.Center.Z;
+        float reach = 0, height = float.NaN;
         for (float d = .25f; d <= options.MaxHalfWidthMeters; d += .25f)
         {
             Vector2 point = frame.XY + side * d * frame.Right;

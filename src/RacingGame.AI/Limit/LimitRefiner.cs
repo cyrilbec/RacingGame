@@ -24,6 +24,8 @@ public sealed record LimitRefineOptions
     /// <summary>Extent of the effect of a control point, in metres before and after it: the time and the faults of that stretch judge its draws.</summary>
     public float BeforeMeters { get; init; } = 150f;
     public float AfterMeters { get; init; } = 300f;
+    /// <summary>Gap to the best candidate past which the centre goes back towards it, in seconds.</summary>
+    public double StrayedSeconds { get; init; } = .6;
     public ulong Seed { get; init; } = 1;
     public int Threads { get; init; } = Environment.ProcessorCount - 1;
     public LapRunOptions Run { get; init; } = new();
@@ -63,6 +65,7 @@ public sealed class LimitRefiner
         int population = _options.Population;
         float[] mean = new float[Kinds * _zones];
         LimitTuning best = start, current = start;
+        float[] bestPoint = (float[])mean.Clone();
         double bestScore = double.PositiveInfinity;
         for (int generation = 0; generation < _options.Generations; generation++)
         {
@@ -82,8 +85,15 @@ public sealed class LimitRefiner
             Outcome[] outcomes = new Outcome[population];
             Parallel.For(0, population, new ParallelOptions { MaxDegreeOfParallelism = _options.Threads }, c => outcomes[c] = Evaluate(candidates[c]));
             for (int c = 0; c < population; c++)
-                if (!outcomes[c].Lost && outcomes[c].Score < bestScore) (bestScore, best) = (outcomes[c].Score, candidates[c]);
+                if (!outcomes[c].Lost && outcomes[c].Score < bestScore)
+                {
+                    (bestScore, best) = (outcomes[c].Score, candidates[c]);
+                    for (int j = 0; j < mean.Length; j++) bestPoint[j] = mean[j] + draws[c][j];
+                }
+            // A centre that drifted over the edge comes back halfway to the best lap driven.
+            bool astray = outcomes[0].Lost || outcomes[0].Score > bestScore + _options.StrayedSeconds;
             Move(mean, draws, outcomes);
+            if (astray) for (int j = 0; j < mean.Length; j++) mean[j] = .5f * (mean[j] + bestPoint[j]);
             report?.Invoke(new LimitRefineProgress(generation, outcomes[0].Lost ? double.NaN : outcomes[0].Score, bestScore, outcomes.Count(o => o.Lost), current, best));
         }
         return best;
