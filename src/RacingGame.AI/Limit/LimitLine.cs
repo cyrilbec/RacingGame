@@ -47,6 +47,8 @@ public sealed record LimitLine
     public required LimitCorridor DriveCorridor { get; init; }
     public LimitUse Use { get; init; }
     public float SlipTarget { get; init; } = .08f;
+    /// <summary>Énergie tirée du stockage hybride par tour, en kJ (<see cref="LimitGains.HybridKilojoules"/>) ; 0 pour une voiture sans hybride et pour les fichiers qui ne le disent pas.</summary>
+    public float HybridKilojoules { get; init; }
     public required float[] OffsetsMeters { get; init; }
     public required float[] SpeedScale { get; init; }
     public required float[] BrakeScale { get; init; }
@@ -55,6 +57,9 @@ public sealed record LimitLine
     /// <summary>Pneus à mi-fenêtre, pour la comparaison à la pole.</summary>
     public double[] HotLapSeconds { get; init; } = [];
     public bool WetValidated { get; init; }
+
+    /// <summary>Gains du pilote qui portent sur la ligne : cible de glissement et énergie hybride.</summary>
+    public LimitGains ToGains() => new() { SlipTarget = SlipTarget, HybridKilojoules = HybridKilojoules };
 
     /// <summary>Réglages du pilote : les trois tableaux, sans copie.</summary>
     public LimitTuning ToTuning() => new()

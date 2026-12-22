@@ -31,6 +31,7 @@ public sealed record LimitLine                         // src/RacingGame.AI/Limi
     public required LimitCorridor DriveCorridor { get; init; }    // couloir du pilote : InsetMeters 0
     public LimitUse Use { get; init; }
     public float SlipTarget { get; init; } = .08f;
+    public float HybridKilojoules { get; init; }                  // kJ par tour tirés du stockage ; 0 sans hybride ou si le fichier ne le dit pas
     public required float[] OffsetsMeters { get; init; }
     public required float[] SpeedScale { get; init; }
     public required float[] BrakeScale { get; init; }

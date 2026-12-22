@@ -28,6 +28,7 @@ public sealed record AiLimitState
     public LimitCorridor? DriveCorridor { get; init; }
     public LimitUse Use { get; init; }
     public float SlipTarget { get; init; } = .08f;
+    public float HybridKilojoules { get; init; }
     /// <summary>Réglage courant ; nul quand l'étape 1 n'a trouvé aucun relais valide.</summary>
     public LimitTuning? Tuning { get; init; }
     /// <summary>Réglage à la fin de l'étape 3, repli d'une validation en échec.</summary>

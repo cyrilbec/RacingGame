@@ -76,6 +76,29 @@ public sealed class LimitLineTests
         finally { Directory.Delete(directory, true); }
     }
 
+    [Fact(DisplayName = "ligne v2 : l'énergie hybride fait l'aller-retour, vaut 0 si le fichier ne la dit pas et arrive aux gains du pilote")]
+    public void HybridKilojoules_RoundTrips_and_ReachesGains()
+    {
+        StageSetup stage = SyntheticStage.Oval();
+        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
+        DrivableCorridor drive = new(stage, Drive.ToOptions(in specs));
+        LimitLine limit = Build(drive, in specs) with { HybridKilojoules = 245f };
+        string json = LearnedLineFile.Serialize(Learned(limit, drive.Count, in specs));
+        string file = Path.Combine(Path.GetTempPath(), "rg-hybrid-" + Environment.ProcessId.ToString() + ".line.json");
+        try { File.WriteAllText(file, json); LimitLine back = LearnedLineFile.Load(file).Limit!;
+        Assert.Equal(245f, back.HybridKilojoules);
+        Assert.Equal(245f, back.ToGains().HybridKilojoules);
+        Assert.Equal(limit.SlipTarget, back.ToGains().SlipTarget);
+
+        JsonNode node = JsonNode.Parse(json)!;
+        node["limit"]!.AsObject().Remove("hybridKilojoules");
+        File.WriteAllText(file, node.ToJsonString());
+        LimitLine without = LearnedLineFile.Load(file).Limit!;
+        Assert.Equal(0f, without.HybridKilojoules);
+        Assert.Equal(0f, without.ToGains().HybridKilojoules); }
+        finally { File.Delete(file); }
+    }
+
     [Fact(DisplayName = "ligne v2 : LimitLine.Check rend chaque statut, une altération à la fois, dans l'ordre du contrat")]
     public void Check_ReturnsEachStatus_InOrder()
     {

@@ -42,7 +42,7 @@ public sealed record AiLimitOptions
 }
 
 /// <summary>Réglages importés d'un affinage fait ailleurs : le couple saute les étapes 2 et 3.</summary>
-public sealed record AiLimitImport(LimitTuning Tuning, LimitUse Use, LimitCorridor Search, LimitCorridor Drive, float SlipTarget = .08f);
+public sealed record AiLimitImport(LimitTuning Tuning, LimitUse Use, LimitCorridor Search, LimitCorridor Drive, float SlipTarget = .08f, float HybridKilojoules = 0f);
 
 /// <summary>Un couple circuit et véhicule à traiter, avec tout ce qu'il faut pour le calculer sans entrée-sortie.</summary>
 public sealed record AiLimitJob
@@ -229,7 +229,7 @@ public static class AiLimitGenerator
         {
             if (_job.Import is { } import)
             {
-                _state = _state with { Step = 1, Tuning = import.Tuning, Use = import.Use, SearchCorridor = import.Search, DriveCorridor = import.Drive, SlipTarget = import.SlipTarget };
+                _state = _state with { Step = 1, Tuning = import.Tuning, Use = import.Use, SearchCorridor = import.Search, DriveCorridor = import.Drive, SlipTarget = import.SlipTarget, HybridKilojoules = import.HybridKilojoules };
                 Log("réglages importés, étapes 2 et 3 sautées");
                 return;
             }
@@ -272,7 +272,7 @@ public static class AiLimitGenerator
             MaxSimulatedSeconds = _o.MaxSimulatedSeconds, StepObserver = observer,
         };
 
-        private LimitGains Gains(float slip) => new() { SlipTarget = slip };
+        private LimitGains Gains(float slip) => new() { SlipTarget = slip, HybridKilojoules = _state.HybridKilojoules };
 
         private AiDriver NewDriver(DrivableCorridor corridor, LimitControl control) =>
             new(in _specs, new RacingLine(corridor, control.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = 16f };
@@ -341,7 +341,7 @@ public static class AiLimitGenerator
             {
                 Revisions = LimitRevisions.Current, Kind = kind, PhysicsHash = _job.PhysicsHash, ModelSignature = _job.ModelSignature, CourseHash = LimitFingerprint.Course(corridor),
                 EnvelopeHash = _envelopeHash, Compound = _specs.TireCompoundName, MassKg = _specs.MassKg, SearchCorridor = _state.SearchCorridor!, DriveCorridor = driveCorridor,
-                Use = use, SlipTarget = _state.SlipTarget, OffsetsMeters = tuning.OffsetsMeters, SpeedScale = tuning.SpeedScale, BrakeScale = tuning.BrakeScale,
+                Use = use, SlipTarget = _state.SlipTarget, HybridKilojoules = _state.HybridKilojoules, OffsetsMeters = tuning.OffsetsMeters, SpeedScale = tuning.SpeedScale, BrakeScale = tuning.BrakeScale,
                 ValidationLapSeconds = [.. relay.Run.LapSeconds], HotLapSeconds = hot, WetValidated = false,
             };
             if (LimitLine.Check(block, corridor, in _specs, _job.PhysicsHash, _job.ModelSignature, _envelopeHash) != LimitStatus.Usable)

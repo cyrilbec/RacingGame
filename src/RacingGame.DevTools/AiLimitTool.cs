@@ -30,12 +30,12 @@ internal static class AiLimitTool
     };
 
     /// <summary>Réglages des relais de <c>docs/mesures/ia-rythme-reel.md</c>, § 8.5 : parts, couloir et cible de glissement par couple, et le suffixe du fichier de réglages.</summary>
-    private static readonly Dictionary<(string Stage, string Vehicle), (LimitUse Use, LimitCorridor Search, float Slip, string Suffix)> ImportTable = new()
+    private static readonly Dictionary<(string Stage, string Vehicle), (LimitUse Use, LimitCorridor Search, float Slip, float Hybrid, string Suffix)> ImportTable = new()
     {
-        [("sebring", "porsche_992_gt3_cup")] = (new(.97f, .65f, 1f, .70f), new(.1f, .4f, .08f, .10f, true), .08f, ""),
-        [("long_beach", "indycar_2026_road")] = (new(.92f, .72f, 1f, .72f), new(.1f, .3f, .08f, .05f, true), .06f, "-course"),
-        [("road_atlanta", "2024_porsche_992_gt3_r")] = (new(.95f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, ""),
-        [("road_atlanta", "mercedes_amg_gt3")] = (new(.92f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, ""),
+        [("sebring", "porsche_992_gt3_cup")] = (new(.97f, .65f, 1f, .70f), new(.1f, .4f, .08f, .10f, true), .08f, 0f, ""),
+        [("long_beach", "indycar_2026_road")] = (new(.92f, .72f, 1f, .72f), new(.1f, .3f, .08f, .05f, true), .06f, 245f, "-course"),
+        [("road_atlanta", "2024_porsche_992_gt3_r")] = (new(.95f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, 0f, ""),
+        [("road_atlanta", "mercedes_amg_gt3")] = (new(.92f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, 0f, ""),
     };
 
     public static int Run(string[] args)
@@ -128,10 +128,10 @@ internal static class AiLimitTool
         AiLimitImport? imported = null;
         if (import is not null)
         {
-            (LimitUse use, LimitCorridor search, float slip, string suffix) = ImportTable[(stageId, vehicleId)];
+            (LimitUse use, LimitCorridor search, float slip, float hybrid, string suffix) = ImportTable[(stageId, vehicleId)];
             string tune = Path.Combine(import, $"{vehicleId}-{stageId}{suffix}.tune");
             if (!File.Exists(tune)) throw new FileNotFoundException("réglages introuvables", tune);
-            imported = new AiLimitImport(LimitLabTool.ReadTuning(tune), use, search, search with { InsetMeters = 0f }, slip);
+            imported = new AiLimitImport(LimitLabTool.ReadTuning(tune), use, search, search with { InsetMeters = 0f }, slip, hybrid);
         }
         return new AiLimitJob
         {
