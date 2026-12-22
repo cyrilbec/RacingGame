@@ -114,7 +114,7 @@ internal sealed partial class DiscreteBrushModel
         double cy = TirePressureLaw.CarcassStiffness(axle.CarcassLateralStiffnessNPerM, dp, axle.PressureCarcassLateralFactor);
 
         // 3. Load distribution (parabolic, cut by the water lift at the leading edge).
-        double sigma = input.TreadSpeed >= 0f ? 1d : -1d;
+        double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
         for (int i = 0; i < n; i++)
         {

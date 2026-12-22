@@ -22,13 +22,15 @@ internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> s
     float lateralSpeed, float treadSpeed, float slipVelocity, float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt,
     float wheelRadius, float tireRateNPerMeter, bool hasSteering, float pressureRatio = 0f, float widthMeters = 0f, float patchYawRate = 0f,
     ReadOnlySpan<float> laneTemperaturesC = default, TireModelSettings tire = default, ReadOnlySpan<float> bandGround = default,
-    ReadOnlySpan<float> bandSurfaces = default)
+    ReadOnlySpan<float> bandSurfaces = default, float directionSpeed = float.NaN)
 {
     public readonly ReadOnlySpan<TireSurfaceContact> Surfaces = surfaces;
     public readonly float NormalLoad = normalLoad, LongitudinalSpeed = longitudinalSpeed, LateralSpeed = lateralSpeed, TreadSpeed = treadSpeed,
         SlipVelocity = slipVelocity, InwardCamber = inwardCamber, ThermalGrip = thermalGrip, Lift = lift, TwistDelta = twistDelta, Dt = dt,
         WheelRadius = wheelRadius, TireRateNPerMeter = tireRateNPerMeter;
     public readonly bool HasSteering = hasSteering;
+    /// <summary>Vitesse dont le signe donne le sens de défilement des éléments (m/s) : la bande de roulement, ou la jante quand la ceinture tourne (NaN = la bande). Un enroulement de quelques µrad/s qui change de signe ne doit pas inverser la brosse.</summary>
+    public readonly float DirectionSpeed = float.IsNaN(directionSpeed) ? treadSpeed : directionSpeed;
     /// <summary>Pression relative <c>dp = (p - p0) / p0</c>.</summary>
     public readonly float PressureRatio = pressureRatio;
     /// <summary>Largeur du pneu (m) : étendue des bandes ; 0 = 0,30 m.</summary>

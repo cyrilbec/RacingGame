@@ -133,7 +133,7 @@ internal sealed partial class DiscreteBrushModel
         }
 
         // 3. Répartition de la charge sur la longueur (parabole, coupée par la lame d'eau au bord d'attaque), commune aux bandes.
-        double sigma = input.TreadSpeed >= 0f ? 1d : -1d;
+        double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
         for (int i = 0; i < n; i++)
         {
