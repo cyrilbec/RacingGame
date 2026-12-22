@@ -11,6 +11,8 @@ namespace RacingGame.Physics;
 public sealed partial class VehicleSimulator
 {
     private readonly float[] _wheelAxialSpeeds = new float[4];
+    /// <summary>Compression speed of each wheel at the start of the step (sampled before any force): the opposite speed of an axle with a third spring.</summary>
+    private readonly float[] _wheelCompressionSpeeds = new float[4];
     private SprungChassis _chassis;
     private BodyResponseData _bodyResponse;
 
@@ -211,7 +213,8 @@ public sealed partial class VehicleSimulator
     private void WheelTangent(int wheel, in WheelContact contact, Vector3 guide, out float stiffness, out float damping)
     {
         if (_hasKinematics && KinematicsOf(wheel) is { } axle)
-            axle.TravelTangent(in _kinematicWheels[wheel].Pose, contact.CompressionSpeed, out stiffness, out damping);
+            axle.TravelTangent(in _kinematicWheels[wheel].Pose, contact.CompressionSpeed,
+                .5f * (_suspensionCompression[wheel] + _suspensionCompression[wheel ^ 1]), out stiffness, out damping);
         else
         {
             AxleSuspensionSpecs suspension = _specs.GetSuspension(wheel < 2);

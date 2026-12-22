@@ -1470,6 +1470,7 @@
         "springRateNPerMeter": 203700,
         "dampingNsPerMeter": 14400,
         "antiRollRateNPerMeter": 31000,
+        "hydraulicDampers": { "slowCompressionNsPerMeter": 15120, "fastCompressionNsPerMeter": 6050, "reboundNsPerMeter": 21170, "reboundFastNsPerMeter": 9530, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 12500, "bumpStopExponent": 3 },
         "unsprungWheel": {
           "massKg": 38,
           "tireRateNPerMeter": 280000,
@@ -1489,6 +1490,7 @@
         "springRateNPerMeter": 211900,
         "dampingNsPerMeter": 14100,
         "antiRollRateNPerMeter": 14100,
+        "hydraulicDampers": { "slowCompressionNsPerMeter": 14800, "fastCompressionNsPerMeter": 5920, "reboundNsPerMeter": 20720, "reboundFastNsPerMeter": 9320, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 9000, "bumpStopExponent": 3 },
         "unsprungWheel": {
           "massKg": 41,
           "tireRateNPerMeter": 290000,

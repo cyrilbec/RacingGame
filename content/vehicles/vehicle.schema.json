@@ -3808,7 +3808,7 @@
     },
     "hydraulicDampers": {
       "type": "object",
-      "description": "Bump/rebound damper with bump stop. All three damping values must be > 0 for it to replace dampingNsPerMeter.",
+      "description": "Bump/rebound damper with bump stop. All three damping values must be > 0 for it to replace dampingNsPerMeter. With reboundFastNsPerMeter and kneeSpeedMetersPerSecond (both > 0) the law has four slopes, continuous at the knee: the slow slopes below the knee speed, the fast ones above. On an axle with kinematics, the rates and the speed are those of the coil-over.",
       "properties": {
         "slowCompressionNsPerMeter": {
           "type": "number",
@@ -3820,15 +3820,25 @@
         },
         "reboundNsPerMeter": {
           "type": "number",
-          "description": "Rebound damping (N.s/m)."
+          "description": "Rebound damping (N.s/m); with the four-slope law, the slope below the knee."
+        },
+        "reboundFastNsPerMeter": {
+          "type": "number",
+          "description": "Rebound damping above the knee speed (N.s/m, > 0 with kneeSpeedMetersPerSecond); absent or 0 = historical law without knee.",
+          "minimum": 0
+        },
+        "kneeSpeedMetersPerSecond": {
+          "type": "number",
+          "description": "Damper speed of the knee between the slow and fast slopes (m/s, typically 0.04 to 0.06); absent or 0 = historical law without knee.",
+          "minimum": 0
         },
         "bumpStopEngagementTravelFraction": {
           "type": "number",
-          "description": "Fraction of the travel where the bump stop starts (clamped to [0, 0.95])."
+          "description": "Fraction of the total travel (of the coil-over stroke with kinematics) where the bump stop starts (clamped to [0, 0.95]); keep it above the compression of the heaviest quasi-static load (aerodynamic load plus braking)."
         },
         "bumpStopForceN": {
           "type": "number",
-          "description": "Bump stop force at full travel (N); 0 = none."
+          "description": "Bump stop force at full travel (N, at the coil-over with kinematics), added to the spring; 0 = none."
         },
         "bumpStopExponent": {
           "type": "number",
@@ -3870,8 +3880,37 @@
         },
         "kinematics": {
           "$ref": "#/$defs/suspensionKinematics"
+        },
+        "heaveSpring": {
+          "$ref": "#/$defs/heaveSpring"
         }
       },
+      "additionalProperties": false
+    },
+    "heaveSpring": {
+      "type": "object",
+      "description": "Optional third (heave) spring of the axle, only with kinematics. It acts on the mean of the two wheel travels z = (left + right) / 2, measured from full droop like the springs: nil in pure roll, half of its force on each wheel (virtual work). Force on the axle k (z - gap) + c dz/dt once z exceeds gapMeters. Rates are at the wheel (axle total per metre of mean travel). Absent = no third spring.",
+      "properties": {
+        "rateNPerMeter": {
+          "type": "number",
+          "description": "Axle rate per metre of mean wheel travel (N/m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "dampingNsPerMeter": {
+          "type": "number",
+          "description": "Axle damping per m/s of mean wheel travel speed (N.s/m, >= 0), engaged with the spring.",
+          "minimum": 0,
+          "default": 0
+        },
+        "gapMeters": {
+          "type": "number",
+          "description": "Mean wheel travel from full droop below which the spring is free (m, 0 to 0.5); 0 = always engaged, like the main springs.",
+          "minimum": 0,
+          "maximum": 0.5,
+          "default": 0
+        }
+      },
+      "required": ["rateNPerMeter"],
       "additionalProperties": false
     },
     "suspensionPoint": {
@@ -3883,7 +3922,7 @@
     },
     "suspensionKinematics": {
       "type": "object",
-      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height. The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link, and the front axle cannot also carry steering geometry slopes until the rack steering.",
+      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height. The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link (heaveSpring stays at the wheel), and the front axle cannot also carry steering geometry slopes until the rack steering.",
       "properties": {
         "type": { "const": "doubleWishbone", "default": "doubleWishbone" },
         "upperInner": { "type": "array", "description": "The two chassis pivots of the upper wishbone.", "items": { "$ref": "#/$defs/suspensionPoint" }, "minItems": 2, "maxItems": 2 },

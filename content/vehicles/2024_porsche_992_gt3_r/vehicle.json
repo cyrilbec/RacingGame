@@ -382,6 +382,7 @@
       "dampingNsPerMeter": 6500,
       "front": {
         "springRateNPerMeter": 184900, "dampingNsPerMeter": 14500, "antiRollRateNPerMeter": 33900,
+        "hydraulicDampers": { "slowCompressionNsPerMeter": 14500, "fastCompressionNsPerMeter": 5800, "reboundNsPerMeter": 20300, "reboundFastNsPerMeter": 9140, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 12000, "bumpStopExponent": 3 },
         "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 },
         "kinematics": {
           "type": "doubleWishbone",
@@ -395,6 +396,7 @@
       },
       "rear": {
         "springRateNPerMeter": 222800, "dampingNsPerMeter": 14100, "antiRollRateNPerMeter": 11300,
+        "hydraulicDampers": { "slowCompressionNsPerMeter": 14800, "fastCompressionNsPerMeter": 5920, "reboundNsPerMeter": 20720, "reboundFastNsPerMeter": 9320, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 10000, "bumpStopExponent": 3 },
         "unsprungWheel": { "massKg": 40, "tireRateNPerMeter": 285000, "tireDampingNsPerMeter": 1400 },
         "kinematics": {
           "type": "doubleWishbone",
