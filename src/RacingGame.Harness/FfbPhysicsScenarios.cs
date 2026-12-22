@@ -312,9 +312,12 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         return new VehicleSpawn(new Vector3(0, 0, specs.CenterOfMassHeightMeters - sag + lift), rotation ?? Quaternion.Identity);
     }
 
-    private void CircleStep(Trial trial, Vector2 center, float radius, float targetSpeed, float direction, int gear = 1)
+    private void CircleStep(Trial trial, Vector2 center, float radius, float targetSpeed, float direction, int gear = 1) =>
+        trial.Step(CircleCommand(trial.Frame.State, trial.Speed, center, radius, targetSpeed, direction, gear));
+
+    /// <summary>Commande du régulateur de cercle pour l'état <paramref name="state"/> (vitesse <paramref name="speed"/>) : la même que <see cref="CircleStep"/>.</summary>
+    private DriverInputs CircleCommand(in VehicleState state, float speed, Vector2 center, float radius, float targetSpeed, float direction, int gear = 1)
     {
-        VehicleState state = trial.Frame.State;
         Vector2 radial = XY(state.PositionMeters) - center;
         Vector3 heading = Vector3.Transform(Vector3.UnitX, state.Orientation);
         float yaw = MathF.Atan2(heading.Y, heading.X);
@@ -322,13 +325,13 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         float desired = tangent + direction * MathF.Atan((radial.Length() - radius) / 8f);
         float headingError = MathF.IEEERemainder(desired - yaw, MathF.Tau);
         float steer = direction * MathF.Atan(vehicle.WheelbaseMeters / radius) + .65f * headingError;
-        trial.Step(new DriverInputs
+        return new DriverInputs
         {
             RequestedGear = gear,
             SteeringWheelAngleRad = steer * vehicle.SteeringRatio,
-            Throttle = Math.Clamp(.18f + .21f * (targetSpeed - trial.Speed), 0f, .92f),
-            Brake = Math.Clamp((trial.Speed - targetSpeed - .5f) * .18f, 0f, .4f)
-        });
+            Throttle = Math.Clamp(.18f + .21f * (targetSpeed - speed), 0f, .92f),
+            Brake = Math.Clamp((speed - targetSpeed - .5f) * .18f, 0f, .4f)
+        };
     }
 
     private static float EffectiveTrail(Trial trial)
@@ -366,7 +369,7 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         }
     }
 
-    private sealed class Trial
+    private sealed partial class Trial
     {
         /// <summary>Report mode only: processor settings used by every new trial instead of the shipped defaults.</summary>
         public static RacingGame.ForceFeedback.ForceFeedbackSettings? SettingsOverride;
@@ -382,9 +385,11 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         private double _time;
 
         public Trial(VehicleSpecs specs, ITrackQuery track, VehicleSpawn spawn, string scenario, FfbPhysicsTrace? trace,
-            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null, TireStartConditions? tires = null)
+            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null, TireStartConditions? tires = null, TrackWaterState? water = null)
         {
-            _solver = tires is null ? new VehicleSimulator(catalog) : new VehicleSimulator(new SimulationSetup(specs, track, Tires: tires));
+            _specs = specs;
+            _solver = water is not null ? new VehicleSimulator(new SimulationSetup(specs, track, Water: water, Tires: tires))
+                : tires is null ? new VehicleSimulator(catalog) : new VehicleSimulator(new SimulationSetup(specs, track, Tires: tires));
             _solver.SetVehicleSpecs(in specs);
             _solver.SetTrackQuery(track);
             _spawn = spawn;

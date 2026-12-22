@@ -87,24 +87,31 @@ public sealed partial class FfbPhysicsScenarios
 
     /// <summary>
     /// Chauffe : cercle de 24 m à 80 % de la vitesse de saturation de la rampe, air à 20 °C et pneus à l'air (sans couverture) ; temps pour que la
-    /// moyenne des deux pneus avant atteigne le bas de leur fenêtre. Borné à 240 s (relevé toutes les 0,25 s).
+    /// moyenne des deux pneus avant atteigne le bas de leur fenêtre, et cette température moyenne à 60, 120 et 240 s. Le temps est borné à 240 s
+    /// (relevé toutes les 0,25 s) : borné, la fenêtre n'est pas atteinte et le rapport l'écrit « non atteint », jamais « OK ».
     /// </summary>
-    private (float Seconds, bool Bounded) Warmup(float saturationSpeed)
+    private (float Seconds, bool Bounded, float[] TemperaturesC) Warmup(float saturationSpeed)
     {
         if (!float.IsFinite(saturationSpeed)) throw new InvalidOperationException("vitesse de saturation absente (rampe non mesurée)");
         TireModelSettings front = vehicle.GetTireModel(true);
         float speed = MathF.Max(8f, .8f * saturationSpeed);
         Trial trial = FeelTrial("feel_chauffe", new TireStartConditions(20f));
-        trial.Accelerate(speed, 30f, 1);
+        trial.Launch(speed, 30f, 1);
         Vector2 center = XY(trial.Frame.State.PositionMeters) + new Vector2(0f, 24f);
+        float seconds = float.NaN;
+        float[] marks = new float[3];
         for (int tick = 0; tick < 240 * Hz; tick++)
         {
             CircleStep(trial, center, 24f, speed, 1f);
-            if (tick % (Hz / 4) != 0) continue;
+            int minute = (tick + 1) % (60 * Hz) == 0 ? (tick + 1) / (60 * Hz) : 0;
+            bool mark = minute is 1 or 2 or 4;
+            if (tick % (Hz / 4) != 0 && !mark) continue;
             VehicleRenderSnapshot snapshot = trial.Snapshot();
-            if ((snapshot.TireTempFrontLeftC + snapshot.TireTempFrontRightC) * .5f >= front.OptimalMinC) return ((tick + 1) * Dt, false);
+            float mean = (snapshot.TireTempFrontLeftC + snapshot.TireTempFrontRightC) * .5f;
+            if (float.IsNaN(seconds) && mean >= front.OptimalMinC) seconds = (tick + 1) * Dt;
+            if (mark) marks[minute == 1 ? 0 : minute == 2 ? 1 : 2] = mean;
         }
-        return (240f, true);
+        return float.IsNaN(seconds) ? (240f, true, marks) : (seconds, false, marks);
     }
 
     /// <summary>

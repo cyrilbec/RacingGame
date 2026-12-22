@@ -12,21 +12,38 @@ namespace RacingGame.Harness;
 /// </summary>
 public sealed partial class FfbPhysicsScenarios
 {
-    /// <summary>Toutes les mesures du rapport de ressenti sauf L9, L10 et F1 (banc de limite) ; clés = identifiants de <see cref="FeelReport.Catalog"/>.</summary>
-    public IReadOnlyDictionary<string, FeelMeasure> MeasureFeel()
+    /// <summary>
+    /// Toutes les mesures du rapport de ressenti sauf L9, L10, F1 (banc de limite), les rapports <c>REAR_PULL_R*</c> (qui en dépendent) et le coût du pas ;
+    /// clés = identifiants de <see cref="FeelReport.Catalog"/>. <paramref name="wants"/> : seules les mesures dont un identifiant est demandé sont lancées.
+    /// </summary>
+    public IReadOnlyDictionary<string, FeelMeasure> MeasureFeel(Func<string, bool>? wants = null)
     {
         Dictionary<string, FeelMeasure> map = new(StringComparer.Ordinal);
         float saturationSpeed = float.NaN;
-
-        Guard(map, ["R98", "LEAD"], () =>
+        bool rampDone = false;
+        void Run(string[] ids, Action measure)
         {
+            if (wants is not null && !ids.Any(wants)) return;
+            Guard(map, ids, measure);
+        }
+        // La vitesse de saturation de la rampe sert à la chauffe : calculée une fois, à la demande.
+        void EnsureRamp()
+        {
+            if (rampDone) return;
+            rampDone = true;
+            (_, _, saturationSpeed) = RampFeel();
+        }
+
+        Run(["R98", "LEAD"], () =>
+        {
+            rampDone = true;
             (float r98, float lead, float speed) = RampFeel();
             saturationSpeed = speed;
             map["R98"] = new FeelMeasure(r98);
             map["LEAD"] = new FeelMeasure(lead);
         });
-        Guard(map, ["SLOPE"], () => map["SLOPE"] = new FeelMeasure(CentreSlope()));
-        Guard(map, ["STEP_TQ", "STEP_YAW", "STEP_OVT", "STEP_OVY"], () =>
+        Run(["SLOPE"], () => map["SLOPE"] = new FeelMeasure(CentreSlope()));
+        Run(["STEP_TQ", "STEP_YAW", "STEP_OVT", "STEP_OVY"], () =>
         {
             (float torque, float yaw, float torqueOver, float yawOver) = StepFeel();
             map["STEP_TQ"] = new FeelMeasure(torque);
@@ -34,21 +51,22 @@ public sealed partial class FfbPhysicsScenarios
             map["STEP_OVT"] = new FeelMeasure(torqueOver);
             map["STEP_OVY"] = new FeelMeasure(yawOver);
         });
-        Guard(map, ["BUMP_NM", "BUMP_DFZ", "BUMP_DAMP"], () =>
+        Run(["BUMP_NM", "BUMP_DFZ", "BUMP_DAMP"], () =>
         {
             (float peak, float load, float damping, bool bounded) = ReliefFeel("feel_bosse", RoundedBump(.010f, .25f));
             map["BUMP_NM"] = new FeelMeasure(peak);
             map["BUMP_DFZ"] = new FeelMeasure(load);
             map["BUMP_DAMP"] = new FeelMeasure(damping, bounded ? "borné à la fenêtre de 4 s" : "");
         });
-        Guard(map, ["KERB_NM", "KERB_DFZ", "KERB_DAMP"], () =>
+        Run(["KERB_NM", "KERB_NM_P", "KERB_DFZ", "KERB_DAMP"], () =>
         {
             (float peak, float load, float damping, bool bounded) = ReliefFeel("feel_vibreur", [(-.25f, 0f), (0f, 0f), (.045f, .07f), (.4f, .07f), (.85f, 0f)]);
             map["KERB_NM"] = new FeelMeasure(peak);
+            map["KERB_NM_P"] = new FeelMeasure(peak * FeelReport.PlayerGain(vehicle));
             map["KERB_DFZ"] = new FeelMeasure(load);
             map["KERB_DAMP"] = new FeelMeasure(damping, bounded ? "borné à la fenêtre de 4 s" : "");
         });
-        Guard(map, ["GRIP_COLD", "GRIP_HOT", "PRES_PLUS", "PRES_MINUS"], () =>
+        Run(["GRIP_COLD", "GRIP_HOT", "PRES_PLUS", "PRES_MINUS"], () =>
         {
             (float cold, float hot, float plus, float minus) = TireFeel();
             map["GRIP_COLD"] = new FeelMeasure(cold);
@@ -56,17 +74,22 @@ public sealed partial class FfbPhysicsScenarios
             map["PRES_PLUS"] = new FeelMeasure(plus);
             map["PRES_MINUS"] = new FeelMeasure(minus);
         });
-        Guard(map, ["WARM_T"], () =>
+        Run(["WARM_T", "WARM_T60", "WARM_T120", "WARM_T240"], () =>
         {
-            (float seconds, bool bounded) = Warmup(saturationSpeed);
-            map["WARM_T"] = new FeelMeasure(seconds, bounded ? "fenêtre non atteinte avant 240 s (borne)" : "");
+            EnsureRamp();
+            (float seconds, bool bounded, float[] temperatures) = Warmup(saturationSpeed);
+            map["WARM_T"] = bounded ? new FeelMeasure(seconds, "fenêtre non atteinte avant 240 s (borne)", NotReached: true) : new FeelMeasure(seconds);
+            map["WARM_T60"] = new FeelMeasure(temperatures[0]);
+            map["WARM_T120"] = new FeelMeasure(temperatures[1]);
+            map["WARM_T240"] = new FeelMeasure(temperatures[2]);
         });
-        Guard(map, ["SLALOM_REAR", "SLALOM_CAUGHT"], () =>
+        Run(["SLALOM_REAR", "SLALOM_CAUGHT"], () =>
         {
             (float rear, float caught, string note) = SlalomFeel();
             map["SLALOM_REAR"] = new FeelMeasure(rear);
             map["SLALOM_CAUGHT"] = new FeelMeasure(caught, note);
         });
+        MeasureFeelWave2(map, Run);
         return map;
     }
 
@@ -156,7 +179,7 @@ public sealed partial class FfbPhysicsScenarios
         const float speed = 30f, step = .25f;
         int gear = GearFor(speed);
         Trial trial = FeelTrial("feel_echelon");
-        trial.Accelerate(speed, 40f, gear);
+        trial.Launch(speed, 40f, gear);
         DriverInputs Hold(float angle) => new() { RequestedGear = gear, SteeringWheelAngleRad = angle, Throttle = Math.Clamp(.3f + .3f * (speed - trial.Speed), 0f, 1f) };
         for (int tick = 0; tick < Hz; tick++) trial.Step(Hold(0f));
         float torque0 = trial.Torque, yaw0 = trial.Frame.State.AngularVelocityRadPerSec.Z;
