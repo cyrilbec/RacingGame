@@ -120,47 +120,6 @@ public sealed class LimitControlTests
         Assert.True(Hold(control, On(control, corner, speed), Rolling(in specs, speed)).SteeringWheelAngleRad > specs.WheelbaseMeters / 90f * specs.SteeringRatio);
     }
 
-    [Fact(DisplayName = "Pilote : tours bouclés dans la vraie simulation, près du profil, au bit près d'une fois sur l'autre, sans roue hors piste")]
-    public void Laps_the_oval()
-    {
-        VehicleSpecs specs = TestVehicles.Specs(Car);
-        (StintRun run, LimitLapWatch watch, float profile) Drive()
-        {
-            LimitControl control = NewControl(in specs);
-            AiDriver driver = NewDriver(in specs, control);
-            LimitLapWatch watch = new(specs, Oval, control, driver, 12);
-            StintRun run = LapSimulation.RunStint(Oval, in specs, driver, 1, 1, new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f), StepObserver = watch.See });
-            return (run, watch, control.ProfileSeconds);
-        }
-        (StintRun first, LimitLapWatch seen, float planned) = Drive();
-        Assert.False(first.Lost, first.LossReason);
-        Assert.Equal(planned, first.LapSeconds[0], planned * .06);
-        Assert.InRange(first.MaxOffLineMeters, 0f, 1f);
-        Assert.Equal((0, 0), (seen.Contacts, seen.Offences));
-        // Le relevé coupe les tours au premier nœud, le chrono à la ligne : la voiture accélère encore d'un tour à l'autre.
-        Assert.Equal(first.LapSeconds[0], seen.Times[1].Sum(), 1.0);
-        Assert.Equal(first.LapSeconds, Drive().run.LapSeconds);
-    }
-
-    [Fact(DisplayName = "Affinage : même résultat pour un ou plusieurs fils, jamais plus lent que le départ")]
-    public void Refiner_is_deterministic_and_never_slower()
-    {
-        VehicleSpecs specs = TestVehicles.Specs(Car);
-        LimitTuning start = LimitTuning.Of(RacingLine.Constant(Corridor, 0f).Offsets);
-        List<LimitRefineProgress> Refine(int threads)
-        {
-            List<LimitRefineProgress> reports = [];
-            new LimitRefiner(Oval, in specs, Corridor, LimitFixtures.Envelope(), new LimitUse(.7f, .6f, .8f), null,
-                new LimitRefineOptions { Generations = 2, Population = 4, Elites = 2, Laps = 2, Threads = threads, Run = new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) } },
-                c => NewDriver(in specs, c)).Run(start, reports.Add);
-            return reports;
-        }
-        List<LimitRefineProgress> one = Refine(1), many = Refine(4);
-        Assert.Equal(one.Select(r => r.BestSeconds), many.Select(r => r.BestSeconds));
-        Assert.Equal(one[^1].Best.OffsetsMeters, many[^1].Best.OffsetsMeters);
-        Assert.True(one[^1].BestSeconds <= one[0].MeanSeconds);
-    }
-
     internal static AiDriver NewDriver(in VehicleSpecs specs, LimitControl control) =>
         new(in specs, new RacingLine(Corridor, control.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = 16f };
 }

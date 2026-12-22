@@ -6,6 +6,9 @@ public static class LimitLevel
     /// <summary>Plus petite part rendue : sous la dernière rangée de la table, la vitesse suit <c>√g</c>, mais le niveau ne descend pas plus bas.</summary>
     public const float LowestShare = .3f;
 
+    /// <summary>Parts communes du cran 2 (ligne optimisée, non affinée) : latéral, freinage, motricité, freinage en courbe.</summary>
+    public static readonly LimitUse CommonUse = new(.85f, .60f, 1f, .50f);
+
     /// <summary>
     /// Part d'adhérence ρ telle que <c>seconds(ρ) / seconds(1) − 1 = gap</c>, par interpolation linéaire inverse du temps au tour sur les rangées d'adhérence
     /// (décroissantes, la première étant 1), bornée à [0,3 ; 1]. Un écart nul ou négatif rend 1 ; un écart au-delà de la dernière rangée rend la borne basse.

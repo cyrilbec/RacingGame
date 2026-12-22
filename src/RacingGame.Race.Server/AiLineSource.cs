@@ -123,7 +123,8 @@ public sealed class AiLineSource
         return LearnedLineFile.Check(line, stage, in specs, hash, signature);
     }
 
-    private static LearnedLine Fallback(StageSetup stage, string stageId, string vehicleId, in VehicleSpecs specs, string hash, string signature)
+    /// <summary>Ligne de repli d'un couple (ligne non apprise), accessible à l'outil de génération pour la partie historique d'un fichier.</summary>
+    public static LearnedLine Fallback(StageSetup stage, string stageId, string vehicleId, in VehicleSpecs specs, string hash, string signature)
     {
         DriverCapability capability = DriverCapabilityProbe.Measure(in specs);
         DrivableCorridor corridor = new(stage, TrackLimits.Curbs.ToCorridorOptions(in specs));

@@ -42,6 +42,10 @@ if (args.Contains(LimitLabTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
     return AiLinesTool.Run(args);
 
+// --ai-limit : bloc « pilote à la limite » des lignes du contenu, relançable (plan 143, prompt 04).
+if (args.Contains(AiLimitTool.Flag, StringComparer.Ordinal))
+    return AiLimitTool.Run(args);
+
 // --ai-envelopes : enveloppes de contenu du pilote à la limite (plan 143, prompt 02).
 if (args.Contains(AiEnvelopesTool.Flag, StringComparer.Ordinal))
     return AiEnvelopesTool.Run(args);

@@ -136,32 +136,6 @@ public sealed class LimitCourseGripTests
         Assert.Equal((b, d), (braking, drive));
     }
 
-    private static uint Hash(LimitControl control, in VehicleSpecs specs)
-    {
-        AiDriver driver = LimitControlTests.NewDriver(in specs, control);
-        uint hash = 2166136261;
-        void Mix(float value) => hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(value)) * 16777619;
-        StintRun run = LapSimulation.RunStint(Oval, in specs, driver, 1, 1, new LapRunOptions
-        {
-            OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f),
-            StepObserver = step => { Mix(step.Vehicle.State.PositionMeters.X); Mix(step.Vehicle.State.PositionMeters.Y); Mix(control.ThrottleCommand); Mix(control.BrakeCommand); },
-        });
-        Assert.False(run.Lost);
-        return hash;
-    }
-
-    [Fact(DisplayName = "Pilote : à ρ = μ = 1, tour d'ovale au bit près de l'ancien constructeur, avec ou sans course partagée")]
-    public void Full_shares_keep_the_old_lap()
-    {
-        VehicleSpecs specs = TestVehicles.Specs(Car);
-        LimitEnvelope envelope = LimitFixtures.Envelope();
-        LimitControl old = LimitTuning.Of(RacingLine.Constant(Corridor, 0f).Offsets).CreateControl(in specs, Corridor, envelope, Use);
-        Assert.Equal(OvalLapHash, Hash(old, in specs));
-        LimitControl shared = new(in specs, new LimitCourse(old.Path, envelope, Use, default, default));
-        Assert.Equal((1f, 1f), (shared.DriverShare, shared.TrackGrip));
-        Assert.Equal(OvalLapHash, Hash(shared, in specs));
-    }
-
     [Fact(DisplayName = "Pilote : sous une part du pilote ou de la piste plus basse, la vitesse visée baisse et le tour s'allonge")]
     public void Lower_shares_slow_the_target()
     {

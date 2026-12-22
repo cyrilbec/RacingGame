@@ -193,7 +193,7 @@ internal static class LimitLabTool
         return s.ToString();
     }
 
-    private static LimitTuning ReadTuning(string path)
+    internal static LimitTuning ReadTuning(string path)
     {
         float[][] rows = [.. File.ReadAllLines(path).Select(l => l.Split(';').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray())];
         return new LimitTuning { OffsetsMeters = rows[0], SpeedScale = rows[1], BrakeScale = rows[2] };

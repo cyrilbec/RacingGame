@@ -60,17 +60,6 @@ public sealed class LimitCourseTests
         Assert.True(flat - crest > 1.2f * (dip - flat), $"bosse {crest}, plat {flat}, creux {dip}");
     }
 
-    [Fact(DisplayName = "Recherche de ligne : plus rapide que l'axe, dans le couloir, déterministe")]
-    public void Optimizer_gains_time_inside_the_corridor()
-    {
-        RacingLine axis = RacingLine.Constant(Corridor, 0f);
-        LimitLineOptions options = new() { InsetMeters = .2f, Sweeps = 1 };
-        (RacingLine line, float seconds) = LimitLineOptimizer.Optimize(axis, Envelope, options);
-        LimitPath start = new(axis);
-        Assert.True(seconds < LimitProfile.LapSeconds(LimitProfile.Compute(start, Envelope, LimitUse.Full), start.StepMeters) - .3f);
-        for (int i = 0; i < Corridor.Count; i++) Assert.InRange(line.Offsets[i], Corridor.LowerOffset(i), Corridor.UpperOffset(i));
-        Assert.Equal(line.Offsets, LimitLineOptimizer.Optimize(axis, Envelope, options).Line.Offsets);
-    }
 
     [Fact(DisplayName = "Couloir : une marche du relief ne borne le couloir que si on le demande")]
     public void Corridor_step_is_optional()

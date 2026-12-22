@@ -35,6 +35,12 @@ public sealed record LimitRefineOptions
 public readonly record struct LimitRefineProgress(int Generation, double MeanSeconds, double BestSeconds, int Lost, LimitTuning Mean, LimitTuning Best);
 
 /// <summary>
+/// What a search needs to go on from a generation: the centre of the draws, the best point and its score, the best tuning, and the number of the next generation.
+/// Read after each generation, given back to <see cref="LimitRefiner.Run"/> to resume: the draws depend on the seed and the generation only, so the result is the same as in one go.
+/// </summary>
+public sealed record LimitRefineState(int Generation, float[] Mean, float[] BestPoint, double BestScore, LimitTuning Best);
+
+/// <summary>
 /// Learns a course in the real simulation, offline: line, cornering speed and braking are drawn around the current ones at every control point at
 /// once, several laps are driven in parallel, and each control point moves towards the draws that made its own stretch of road fastest without a
 /// fault. One lap thus judges every corner. Deterministic: seeded draws, results independent of the thread count.
@@ -62,14 +68,28 @@ public sealed class LimitRefiner
         _zones = Math.Max(8, (int)MathF.Round(corridor.LengthMeters / options.ZoneMeters));
     }
 
-    public LimitTuning Run(LimitTuning start, Action<LimitRefineProgress>? report = null)
+    /// <summary>Number of control points of the learnt functions: the size of <see cref="LimitRefineState.Mean"/>.</summary>
+    public int StateLength => Kinds * _zones;
+
+    /// <param name="resume">State read after a generation of an earlier run on the same start and options: the search goes on from it.</param>
+    /// <param name="checkpoint">Called with the state after each generation.</param>
+    public LimitTuning Run(LimitTuning start, Action<LimitRefineProgress>? report = null, LimitRefineState? resume = null, Action<LimitRefineState>? checkpoint = null)
     {
         int population = _options.Population;
         float[] mean = new float[Kinds * _zones];
         LimitTuning best = start, current = start;
         float[] bestPoint = (float[])mean.Clone();
         double bestScore = double.PositiveInfinity;
-        for (int generation = 0; generation < _options.Generations; generation++)
+        int first = 0;
+        if (resume is not null)
+        {
+            if (resume.Mean.Length != mean.Length || resume.BestPoint.Length != mean.Length) throw new ArgumentException("The state does not fit this search.", nameof(resume));
+            (first, best, bestScore) = (resume.Generation, resume.Best, resume.BestScore);
+            resume.Mean.CopyTo(mean, 0);
+            resume.BestPoint.CopyTo(bestPoint, 0);
+            current = best;
+        }
+        for (int generation = first; generation < _options.Generations; generation++)
         {
             float progress = generation / MathF.Max(1f, _options.Generations - 1), shrink = MathF.Pow(_options.FinalSpread, progress);
             float[][] draws = new float[population][];
@@ -97,6 +117,7 @@ public sealed class LimitRefiner
             Move(mean, draws, outcomes);
             if (astray) for (int j = 0; j < mean.Length; j++) mean[j] = .5f * (mean[j] + bestPoint[j]);
             report?.Invoke(new LimitRefineProgress(generation, outcomes[0].Lost ? double.NaN : outcomes[0].Score, bestScore, outcomes.Count(o => o.Lost), current, best));
+            checkpoint?.Invoke(new LimitRefineState(generation + 1, (float[])mean.Clone(), (float[])bestPoint.Clone(), bestScore, best));
         }
         return best;
     }

@@ -1,9 +1,9 @@
 using RacingGame.AI.Limit;
 
-namespace RacingGame.AI.Tests.Limite;
+namespace RacingGame.Harness;
 
 /// <summary>Enveloppe de synthèse : 15 m/s² de virage, 12 de freinage, 6 d'accélération, un peu plus de virage au léger freinage ; angles proportionnels à la charge.</summary>
-internal static class LimitFixtures
+public static class LimitFixtures
 {
     public const float Lateral = 15f, Brake = 12f, Drive = 6f, LimitSteer = .06f, LimitSlip = -.04f;
     /// <summary>Part de la limite latérale à chaque niveau longitudinal.</summary>

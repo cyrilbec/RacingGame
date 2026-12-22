@@ -1,0 +1,226 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using RacingGame.AI;
+using RacingGame.AI.Limit;
+using RacingGame.Harness;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Race.Server;
+using RacingGame.Session;
+
+namespace RacingGame.DevTools;
+
+/// <summary>
+/// <c>--ai-limit</c> (plan 143, prompt 04) : génère le bloc « pilote à la limite » de chaque couple circuit et véhicule dans
+/// <c>content/stages/&lt;circuit&gt;/ai/&lt;véhicule&gt;.line.json</c>, par <see cref="AiLimitGenerator"/>. L'état de chaque couple est dans
+/// <c>artifacts/ia-limite/&lt;circuit&gt;-&lt;véhicule&gt;/state.json</c> : relancer la commande reprend où elle s'est arrêtée. <c>--import</c> part de réglages
+/// <c>.tune</c> déjà affinés ; <c>--report</c> relit les fichiers livrés et écrit le tableau.
+/// </summary>
+internal static class AiLimitTool
+{
+    public const string Flag = "--ai-limit";
+    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--force] [--seed N] [--threads N] [--work <dossier>] [--import <dossier .tune>] | --report <fichier.md>";
+
+    /// <summary>Poles de référence, en secondes (contrat-generation.md, § 4).</summary>
+    private static readonly Dictionary<(string Stage, string Vehicle), double> Poles = new()
+    {
+        [("sebring", "porsche_992_gt3_cup")] = 121.667,
+        [("long_beach", "indycar_2026_road")] = 66.192,
+    };
+
+    /// <summary>Réglages des relais de <c>docs/mesures/ia-rythme-reel.md</c>, § 8.5 : parts, couloir et cible de glissement par couple, et le suffixe du fichier de réglages.</summary>
+    private static readonly Dictionary<(string Stage, string Vehicle), (LimitUse Use, LimitCorridor Search, float Slip, string Suffix)> ImportTable = new()
+    {
+        [("sebring", "porsche_992_gt3_cup")] = (new(.97f, .65f, 1f, .70f), new(.1f, .4f, .08f, .10f, true), .08f, ""),
+        [("long_beach", "indycar_2026_road")] = (new(.92f, .72f, 1f, .72f), new(.1f, .3f, .08f, .05f, true), .06f, "-course"),
+        [("road_atlanta", "2024_porsche_992_gt3_r")] = (new(.95f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, ""),
+        [("road_atlanta", "mercedes_amg_gt3")] = (new(.92f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, ""),
+    };
+
+    public static int Run(string[] args)
+    {
+        string? content = Option(args, "--content") ?? FindContent();
+        if (content is null || !Directory.Exists(Path.Combine(content, "vehicles")) || !Directory.Exists(Path.Combine(content, "stages")))
+        { Console.Error.WriteLine($"Dossier content introuvable.\n{Usage}"); return 2; }
+        if (Option(args, "--report") is { } report) return Report(content, report);
+        string work = Option(args, "--work") ?? Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "ia-limite");
+        string? only = Option(args, "--stage"), onlyVehicle = Option(args, "--vehicle"), import = Option(args, "--import");
+        string stagesDirectory = Path.Combine(content, "stages"), vehiclesDirectory = Path.Combine(content, "vehicles");
+        AiLimitOptions options = new()
+        {
+            Seed = ulong.TryParse(Option(args, "--seed"), CultureInfo.InvariantCulture, out ulong seed) ? seed : 1,
+            Threads = int.TryParse(Option(args, "--threads"), CultureInfo.InvariantCulture, out int threads) && threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount - 1),
+        };
+        bool force = args.Contains("--force");
+        LimitEnvelopeSource envelopes = new(rel => Path.Combine(content, rel.Replace('/', Path.DirectorySeparatorChar)), Path.Combine(work, "cache"), warn: Console.WriteLine);
+        FileStore store = new(work);
+
+        IEnumerable<AiLimitJob> Jobs()
+        {
+            string[] stages = Directory.GetDirectories(stagesDirectory).Select(Path.GetFileName).OfType<string>()
+                .Where(id => File.Exists(Path.Combine(stagesDirectory, id, "stage.json")) && (only is null || id == only)).Order(StringComparer.Ordinal).ToArray();
+            string[] vehicles = Directory.GetDirectories(vehiclesDirectory).Select(Path.GetFileName).OfType<string>()
+                .Where(id => File.Exists(Path.Combine(vehiclesDirectory, id, "vehicle.json")) && (onlyVehicle is null || id == onlyVehicle)).Order(StringComparer.Ordinal).ToArray();
+            foreach (string stageId in stages)
+                foreach (string vehicleId in vehicles)
+                {
+                    if (import is not null && !ImportTable.ContainsKey((stageId, vehicleId))) continue;
+                    AiLimitJob? job = null;
+                    try { job = MakeJob(stagesDirectory, vehiclesDirectory, stageId, vehicleId, envelopes, options, force, import); }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.Text.Json.JsonException)
+                    { Console.WriteLine($"{stageId} {vehicleId} - illisible : {ex.Message}"); }
+                    if (job is not null) yield return job;
+                }
+        }
+
+        using CancellationTokenSource stop = new();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+        Stopwatch total = Stopwatch.StartNew();
+        int delivered = 0, verdicts = 0, skipped = 0, errors = 0;
+        Stopwatch pair = Stopwatch.StartNew();
+        try
+        {
+            AiLimitGenerator.RunAll(Jobs(), store, (job, result) =>
+            {
+                string path = LearnedLineFile.PathFor(stagesDirectory, job.StageId, job.VehicleId);
+                if (result.Line is { } line) LearnedLineFile.Save(path, line);
+                switch (result.Outcome)
+                {
+                    case AiLimitOutcome.Delivered: delivered++; break;
+                    case AiLimitOutcome.Verdict: verdicts++; break;
+                    case AiLimitOutcome.Skipped: skipped++; break;
+                    default: errors++; break;
+                }
+                Console.WriteLine(Format($"{job.StageId} {job.VehicleId} {result.Outcome} {Summary(result.Line)} {result.Reason} {pair.Elapsed.TotalSeconds:F0} s"));
+                pair.Restart();
+            }, Console.WriteLine, stop.Token);
+        }
+        catch (OperationCanceledException) { Console.WriteLine("Interrompu : relancer la commande reprend à la dernière génération."); }
+        Console.WriteLine(Format($"Total : {delivered} livré(s), {verdicts} verdict(s), {skipped} sauté(s), {errors} erreur(s) en {total.Elapsed.TotalSeconds:F0} s"));
+        return errors == 0 ? 0 : 1;
+    }
+
+    private static string Summary(LearnedLine? line) => line?.Limit is { } l && l.ValidationLapSeconds.Length > 0
+        ? Format($"{l.Kind} meilleur {l.ValidationLapSeconds.Min():F3} moyenne {l.ValidationLapSeconds.Average():F3} chauds {(l.HotLapSeconds.Length > 0 ? l.HotLapSeconds.Min().ToString("F3", CultureInfo.InvariantCulture) : "-")}") : "";
+
+    private static AiLimitJob MakeJob(string stagesDirectory, string vehiclesDirectory, string stageId, string vehicleId, LimitEnvelopeSource envelopes, AiLimitOptions options, bool force, string? import)
+    {
+        StageSetup stage = HarnessLoader.LoadStage(stagesDirectory, stageId);
+        if (!new DrivableCorridor(stage).IsLoop) throw new InvalidOperationException("spéciale ouverte");
+        string vehicleJson = Path.Combine(vehiclesDirectory, vehicleId, "vehicle.json"), stageJson = Path.Combine(stagesDirectory, stageId, "stage.json");
+        VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(vehicleJson).Physics;
+        VehicleSpecs specs = configuration.ToVehicleSpecs();
+        string physicsHash = LimitFingerprint.Physics(vehicleJson), signature = AiLineGenerator.ModelSignatureOf(vehicleId, configuration);
+        LimitEnvelopeRecord envelope = envelopes.Resolve(vehicleId, in specs, configuration, out _) ?? throw new InvalidOperationException("enveloppe introuvable");
+        string sourceHash = OptimalTrajectoryFile.ComputeSourceHash(vehicleJson, stageJson), path = LearnedLineFile.PathFor(stagesDirectory, stageId, vehicleId);
+        LearnedLine? existing = null;
+        if (File.Exists(path))
+        {
+            try { existing = LearnedLineFile.Load(path); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException) { Console.WriteLine($"{stageId} {vehicleId} : fichier illisible ({ex.Message}), repli"); }
+        }
+        LearnedLine historical = existing is not null && LearnedLineFile.Check(existing, stage, in specs, sourceHash, signature) == LineStatus.Usable
+            ? existing with { Limit = null, LimitVerdict = null }
+            : AiLineSource.Fallback(stage, stageId, vehicleId, in specs, sourceHash, signature);
+        AiLimitImport? imported = null;
+        if (import is not null)
+        {
+            (LimitUse use, LimitCorridor search, float slip, string suffix) = ImportTable[(stageId, vehicleId)];
+            string tune = Path.Combine(import, $"{vehicleId}-{stageId}{suffix}.tune");
+            if (!File.Exists(tune)) throw new FileNotFoundException("réglages introuvables", tune);
+            imported = new AiLimitImport(LimitLabTool.ReadTuning(tune), use, search, search with { InsetMeters = 0f }, slip);
+        }
+        return new AiLimitJob
+        {
+            StageId = stageId, VehicleId = vehicleId, Stage = stage, Specs = specs, PhysicsHash = physicsHash, ModelSignature = signature, Envelope = envelope, Historical = historical,
+            Existing = existing, Import = imported, Options = options, Force = force,
+        };
+    }
+
+    /// <summary>État de chaque couple dans <c>&lt;dossier&gt;/&lt;circuit&gt;-&lt;véhicule&gt;/state.json</c>.</summary>
+    private sealed class FileStore(string work) : IAiLimitStore
+    {
+        private string PathOf(AiLimitJob job) => Path.Combine(work, $"{job.StageId}-{job.VehicleId}", "state.json");
+
+        public AiLimitState? LoadState(AiLimitJob job)
+        {
+            string path = PathOf(job);
+            if (!File.Exists(path)) return null;
+            try { return AiLimitStateFile.Load(path); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+            {
+                Console.WriteLine($"{job.StageId} {job.VehicleId} : état illisible ({ex.Message}), le couple repart de zéro");
+                return null;
+            }
+        }
+
+        public void SaveState(AiLimitJob job, AiLimitState state) => AiLimitStateFile.Save(PathOf(job), state);
+    }
+
+    /// <summary>Relit les fichiers livrés, sans simuler, et écrit le tableau du contrat (§ 4).</summary>
+    private static int Report(string content, string output)
+    {
+        string stagesDirectory = Path.Combine(content, "stages");
+        Dictionary<(string, string), double> old = ReadOldTimes(Path.Combine(FindRoot(content), "docs", "mesures", "ia-lignes.md"));
+        StringBuilder text = new();
+        LimitRevisions r = LimitRevisions.Current;
+        text.Append(Format($"# Pilote à la limite : couples générés\n\nRévisions : sonde {r.Probe}, optimiseur {r.Optimizer}, pilote {r.Pilot}.\n\n"));
+        text.Append("| Circuit | Véhicule | Cran | Meilleur (10 tours) | Moyenne | Meilleur à pneus chauds | Ancien | Écart à l'ancien | Pole | Écart à la pole | Pluie | Parts | Raison du repli | Durée du calcul |\n");
+        text.Append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        foreach (string file in Directory.GetFiles(stagesDirectory, "*.line.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            LearnedLine line;
+            try { line = LearnedLineFile.Load(file); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException) { continue; }
+            if (line.Limit is null && line.LimitVerdict is null) continue;
+            (string stage, string vehicle) = (line.StageId, line.VehicleId);
+            LimitLine? block = line.Limit;
+            double? oldTime = old.TryGetValue((stage, vehicle), out double o) ? o : null;
+            double? best = block is { ValidationLapSeconds.Length: > 0 } ? block.ValidationLapSeconds.Min() : null;
+            double? mean = block is { ValidationLapSeconds.Length: > 0 } ? block.ValidationLapSeconds.Average() : null;
+            double? hot = block is { HotLapSeconds.Length: > 0 } ? block.HotLapSeconds.Min() : null;
+            Poles.TryGetValue((stage, vehicle), out double pole);
+            string Cell(double? v) => v is { } x ? x.ToString("F3", CultureInfo.InvariantCulture) : "-";
+            string cran = block is null ? "historique" : block.Kind == LimitKind.Refined ? "affiné" : "optimisé";
+            string Gap(double? v, double? reference) => v is { } a && reference is { } b && b > 0 ? Format($"{(a / b - 1) * 100:+0.0;-0.0} %") : "-";
+            text.Append(Format($"| {stage} | {vehicle} | {cran} | {Cell(best)} | {Cell(mean)} | {Cell(hot)} | {Cell(oldTime)} | {Gap(best, oldTime)} | {(pole > 0 ? Cell(pole) : "-")} | {Gap(hot ?? best, pole > 0 ? pole : null)} | {(block is null ? "-" : block.WetValidated ? "validée" : "non validée")} | {(block is null ? "-" : AiLimitOptions.Show(block.Use))} | {line.LimitVerdict ?? "-"} | n/d |\n"));
+        }
+        File.WriteAllText(output, text.ToString());
+        Console.WriteLine($"Tableau écrit : {output}");
+        return 0;
+    }
+
+    private static Dictionary<(string, string), double> ReadOldTimes(string path)
+    {
+        Dictionary<(string, string), double> times = [];
+        if (!File.Exists(path)) return times;
+        foreach (string row in File.ReadLines(path))
+        {
+            string[] cells = row.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (cells.Length >= 5 && double.TryParse(cells[4].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)) times[(cells[0], cells[1])] = seconds;
+        }
+        return times;
+    }
+
+    private static string FindRoot(string content) => Path.GetDirectoryName(Path.GetFullPath(content.TrimEnd(Path.DirectorySeparatorChar))) ?? ".";
+
+    private static string Format(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+
+    private static string? Option(string[] args, string name)
+    {
+        int at = Array.IndexOf(args, name);
+        return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+    }
+
+    private static string? FindContent()
+    {
+        foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+            for (DirectoryInfo? dir = new(start); dir is not null; dir = dir.Parent)
+            {
+                string candidate = Path.Combine(dir.FullName, "content");
+                if (Directory.Exists(Path.Combine(candidate, "vehicles")) && Directory.Exists(Path.Combine(candidate, "stages"))) return candidate;
+            }
+        return null;
+    }
+}
