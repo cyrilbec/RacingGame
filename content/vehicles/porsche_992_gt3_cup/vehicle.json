@@ -72,7 +72,11 @@
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
-      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
+      "belt": { "massShare": 0.12, "inertiaShare": 0.35,
+        "rotation": { "frequencyHz": 80, "dampingRatio": 0.10 }, "vertical": { "frequencyHz": 85, "dampingRatio": 0.15 },
+        "longitudinal": { "frequencyHz": 85, "dampingRatio": 0.10 }, "lateral": { "frequencyHz": 70, "dampingRatio": 0.10 },
+        "yaw": { "frequencyHz": 60, "dampingRatio": 0.12 } }
     },
     "rear": {
       "brushStiffnessLongitudinalNPerM2": 6600000,
@@ -86,7 +90,11 @@
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
-      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
+      "belt": { "massShare": 0.12, "inertiaShare": 0.35,
+        "rotation": { "frequencyHz": 80, "dampingRatio": 0.10 }, "vertical": { "frequencyHz": 85, "dampingRatio": 0.15 },
+        "longitudinal": { "frequencyHz": 85, "dampingRatio": 0.10 }, "lateral": { "frequencyHz": 70, "dampingRatio": 0.10 },
+        "yaw": { "frequencyHz": 60, "dampingRatio": 0.12 } }
     },
     "suspension": { "producer": "tables" }
   },

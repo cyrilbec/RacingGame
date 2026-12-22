@@ -122,6 +122,12 @@ public static class SnapshotScenarios
         // (indices 0..n-1) avant toute lecture à chaque Step ; les états réels (brosse, carcasse, masque) sont dans PhysicsModelState, sauvé.
         // Raideur radiale par roue : recalculée depuis la pression (état sauvé) par UpdateRadialRates au début de chaque Advance et au LoadState.
         "VehicleSimulator._radialRate",
+        // Ceinture du pneu : matrices de transition exactes du dernier pas (cache recalculé quand le pas change, donc propre à l'instance qui a avancé)
+        // et tampons du pas de chaque roue (effort de contact, dérivée de brosse), réécrits à chaque pas avant lecture ; les états réels sont dans TireBeltState, sauvé.
+        "TireBeltModel._dt",
+        "TireBeltModel._modes",
+        "TireBeltModel._contactLongitudinal",
+        "TireBeltModel._rotationTangent",
         "DiscreteBrushModel._weight",
         "DiscreteBrushModel._load",
         "DiscreteBrushModel._tau",

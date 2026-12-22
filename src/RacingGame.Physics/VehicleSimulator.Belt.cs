@@ -17,6 +17,8 @@ public sealed partial class VehicleSimulator
     /// <summary>Compose la ceinture de chaque essieu et retire de la raideur de carcasse de la brosse la part de souplesse portée par le ressort ceinture/jante.</summary>
     private void ConfigureBelt()
     {
+        // Adversaires : calcul léger (brosse réduite), sans ceinture, quelle que soit la clé du manifeste.
+        if (_brushElements < Contracts.PhysicsModelRevision.ElementCount) { _belt.Disable(_modelState.Belt); return; }
         _belt.Configure(_modelState.Belt, in _specs, out float frontScale, out float rearScale);
         if (frontScale == 1f && rearScale == 1f) return;
         PhysicsModelSpecs model = _specs.PhysicsModel!;

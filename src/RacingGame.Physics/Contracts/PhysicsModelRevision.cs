@@ -130,7 +130,16 @@ public sealed class PhysicsModelAxleSpecs
 
     // Ceinture du pneu (anneau rigide, Pacejka chap. 9). Internal : l'empreinte des contrats ne lit que les membres publics.
     /// <summary>Ceinture de l'essieu (clé <c>belt</c>) ; null = absente, pneu sans dynamique de ceinture.</summary>
-    internal Components.Tires.TireBeltSpecs? Belt { get; init; }
+    internal Components.Tires.TireBeltSpecs? Belt { get => _belt; init => _belt = value; }
+    private Components.Tires.TireBeltSpecs? _belt;
+
+    /// <summary>Copie de l'essieu avec une autre ceinture (null : sans ceinture), pour les essais de l'absence de la clé.</summary>
+    internal PhysicsModelAxleSpecs WithBelt(Components.Tires.TireBeltSpecs? belt)
+    {
+        PhysicsModelAxleSpecs copy = (PhysicsModelAxleSpecs)MemberwiseClone();
+        copy._belt = belt;
+        return copy;
+    }
 
     /// <summary>Copie de l'essieu dont la raideur de carcasse longitudinale vaut <paramref name="value"/> (N/m) : le solveur y retire la part de souplesse portée par la ceinture.</summary>
     internal PhysicsModelAxleSpecs WithCarcassLongitudinalStiffness(float value)

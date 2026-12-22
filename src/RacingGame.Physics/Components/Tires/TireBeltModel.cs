@@ -97,6 +97,16 @@ internal sealed class TireBeltModel
         rearCarcassScale = ConfigureAxle(1, in specs, specs.PhysicsModel!.Rear, false);
     }
 
+    /// <summary>Aucune ceinture (adversaire au calcul léger) : tous les chemins de la ceinture restent inactifs.</summary>
+    internal void Disable(TireBeltState state)
+    {
+        _state = state;
+        _dt = 0f;
+        Array.Clear(_modes);
+        Array.Clear(_rotation);
+        Array.Clear(_axleActive);
+    }
+
     private float ConfigureAxle(int axle, in VehicleSpecs specs, PhysicsModelAxleSpecs model, bool front)
     {
         if (model.Belt is not { } belt) return 1f;
