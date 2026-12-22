@@ -39,11 +39,12 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `LearnedLine` version 2 (`Limit`, `LimitVerdict`), `LimitLine.Check`, `LimitFingerprint` (physique, tracé), `LimitRevisions` (1, 1, 1) et test de garde `LimitRevisionTests`.
+- Prompt 01 : restent à ajouter l'empreinte d'enveloppe et `LimitEnvelopeProbe` aux sources de `Probe` (prompt 02), `LimitCourse` aux sources de `Pilot` (prompt 03).
 
 ## Prompts
 
-- [Prompt 01 — Ligne version 2, empreintes et révisions](prompt-01.md) — À faire
+- [Prompt 01 — Ligne version 2, empreintes et révisions](prompt-01.md) — Fait
 - [Prompt 02 — Enveloppes livrées, mesurées ou mises en cache](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Profils partagés et parts d'adhérence](prompt-03.md) — À faire — dépend de 01
 - [Prompt 04 — Outil de génération relançable, tests longs déplacés](prompt-04.md) — À faire — dépend de 02, 03
