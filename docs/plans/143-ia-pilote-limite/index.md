@@ -56,6 +56,7 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 06 : `AiLineSource.ResolveLimit`, `LimitPlan` (cours partagé, un `LimitControl` par voiture), `AiRoster` fabrique le pilote à la limite sur circuit bouclé et sec ; cran 2 calculé en 3 à 10 s puis gardé dans `<cache>/<circuit>/<véhicule>.limit.json`.
 - Prompt 06 : niveau et style sur ρ par `LimitLevel.ShareForRealGap` ; L1 à L7b passent. T50 / T80 / T100 : Cup 127,413 / 124,140 / 121,398 s, IndyCar 75,365 / 73,051 / 71,853 s.
 - Prompt 06 : `PneusFroids` (prompt 05) échoue depuis la correction des pneus de l'IndyCar : à rythme réduit, elle n'atteint pas sa fenêtre. Traité au prompt 07, avec l'hybride des couples sans réglage importé.
+- Prompt 07 : code écrit et compilé (pluie, plateau des pneus froids, hybride, grilles du banc), **pas encore validé** (arrêt du PC) : scénarios et banc à 31 IA à lancer avant de le passer à `Fait`.
 
 ## Prompts
 

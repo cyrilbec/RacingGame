@@ -1,6 +1,7 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Session.Race;
 
 namespace RacingGame.Race.Server;
 
@@ -14,6 +15,10 @@ public sealed class StartGateDriver(IDriverCommandSource inner, RaceStartGate ga
     public float SteeringLockExcessRadians => inner.SteeringLockExcessRadians;
 
     public void BindTrackState(TrackWaterState? water) => inner.BindTrackState(water);
+
+    public bool UsesRaceView => inner.UsesRaceView;
+
+    public void BindRaceView(RaceView? view, int participantId) => inner.BindRaceView(view, participantId);
 
     public void Reset() => inner.Reset();
 

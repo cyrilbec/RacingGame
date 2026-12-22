@@ -19,6 +19,9 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
     public const int DefaultLevel = 80;
     public const ulong DefaultSeed = 1;
 
+    /// <summary>The drivers see the cars around: they follow, avoid and race them (plans 142 and 144). False: each one drives alone, as in plan 143.</summary>
+    public bool Avoidance { get; init; } = true;
+
     /// <summary>Fabrique de pilotes pour <paramref name="cars"/> ; les lignes sont résolues à l'appel, donc à la composition.</summary>
     public Func<int, IDriverCommandSource> Factory(StageSetup stage, string stageId, IReadOnlyList<AiRosterCar> cars)
     {
