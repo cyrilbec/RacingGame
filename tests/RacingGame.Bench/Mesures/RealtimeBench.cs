@@ -93,14 +93,14 @@ internal static class RealtimeBench
     /// Banc du peloton (C2) : joueur GT3 R à 1 000 Hz en temps réel avec 31 adversaires IA des quatre voitures sur Sebring, sec puis
     /// pluie et gomme, en série puis à 2 travailleurs. 1 000 pas/s à ±1 %, p99 du retard ≤ 1,0 ms, 0 lot abandonné, 0 octet alloué.
     /// </summary>
-    public static void Peloton(string packagesDirectory, StageSetup sebring)
+    public static void Peloton(string packagesDirectory, StageSetup sebring, string? contentDirectory = null)
     {
         List<string> failures = [];
         foreach (bool wet in new[] { false, true })
             foreach (int workers in new[] { 0, 2 })
             {
-                string label = $"31 livrés, {(wet ? "pluie et gomme" : "sec")}, {(workers == 0 ? "série" : "2 travailleurs")}";
-                ComposedSession composed = ParcGrilleMixte.ComposePack(packagesDirectory, sebring, 1000, workers, wet);
+                string label = $"31 {(contentDirectory is null ? "livrés" : "de AiRoster")}, {(wet ? "pluie et gomme" : "sec")}, {(workers == 0 ? "série" : "2 travailleurs")}";
+                ComposedSession composed = ParcGrilleMixte.ComposePack(packagesDirectory, sebring, 1000, workers, wet, contentDirectory);
                 RealtimePhysicsLoop loop = new(composed.Session, composed.Spawn);
                 loop.Start();
                 RealtimeLoopMetrics metrics;

@@ -10,8 +10,8 @@ public readonly record struct AiRosterCar(string VehicleId, VehicleSpecs Specs, 
 
 /// <summary>
 /// Grille d'IA (plan 141, contrat-pilotes.md, § 5 ; plan 143, prompt 06) : un pilote par adversaire, avec un style tiré de la graine et de l'emplacement. Sur un circuit bouclé
-/// sec, le pilote est celui « à la limite » du couple (<see cref="AiLineSource.ResolveLimit"/>, cran 1 ou 2) ; sinon le pilote historique, sur sa ligne résolue. L'eau n'agit pas
-/// encore sur le pilote à la limite : une spéciale avec de l'eau garde le pilote historique.
+/// le pilote est celui « à la limite » du couple (<see cref="AiLineSource.ResolveLimit"/>, cran 1 ou 2) ; sinon le pilote historique, sur sa ligne résolue. Une spéciale avec de
+/// l'eau ne donne le pilote à la limite qu'à un bloc dont <see cref="AI.Limit.LimitLine.WetValidated"/> est vrai ; les autres gardent le pilote historique.
 /// </summary>
 /// <param name="personality">Personnalité d'un emplacement ; nul : tirée de la graine (<see cref="DriverPersonality.Draw"/>). Pour les tests.</param>
 public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLevel, ulong seed = AiRoster.DefaultSeed, Func<int, DriverPersonality>? personality = null)
@@ -32,7 +32,8 @@ public sealed class AiRoster(AiLineSource lines, int level = AiRoster.DefaultLev
             AiRosterCar car = cars[index];
             VehicleSpecs specs = car.Specs;
             DriverStyle style = new(personality?.Invoke(index) ?? DriverPersonality.Draw(seed, index), level, seed, index);
-            if (!water && lines.ResolveLimit(stage, stageId, car.VehicleId, in specs, car.Configuration) is { } plan)
+            // Sous la pluie, le pilote à la limite n'est fabriqué que pour un bloc dont le relais de pluie a été validé (L8) ; sinon le pilote historique.
+            if (lines.ResolveLimit(stage, stageId, car.VehicleId, in specs, car.Configuration) is { } plan && (!water || plan.WetValidated))
                 return plan.CreateDriver(in specs, tires, style);
             LearnedLine line = lines.Resolve(stage, stageId, car.VehicleId, in specs, car.Configuration, out _);
             return new AiDriver(in specs, line.LineOn(stage, in specs), line.Capability, line.Pace, line.SpeedScale, brakeFraction: SpeedProfile.RobustBrakeFraction)

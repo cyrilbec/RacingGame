@@ -70,7 +70,7 @@ public sealed partial class IaLimiteScenarios
     public (LimitControl Control, AiDriver Driver) CreateDriver()
     {
         LimitControl control = _block.ToTuning().CreateControl(in _specs, _corridor, _envelope, _block.Use, _block.ToGains());
-        control.StartTires(null);
+        control.StartTires(null, ColdTirePlateau.Of(VehicleId));
         AiDriver driver = new(in _specs, new RacingLine(_corridor, control.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f))
         { Limit = control, MaxWheelRateRadPerSec = 16f };
         return (control, driver);
@@ -105,6 +105,70 @@ public sealed partial class IaLimiteScenarios
             },
         }, _ => warm >= 0);
         return warm;
+    }
+
+    /// <summary>Variation de température par tour sous laquelle les pneus sont stabilisés, en °C, et nombre de tours avant de le constater.</summary>
+    public const float StableDegrees = 1f;
+    public const int MinStableLaps = 4;
+
+    /// <summary>Un tour de la mesure des pneus : températures des quatre roues à la ligne, adhérence thermique de chaque essieu (la même loi que le solveur) et temps du tour.</summary>
+    public sealed record TireLap(int Lap, double Seconds, Vector4 TemperatureC, float FrontGrip, float RearGrip, float Share, bool Stable = false)
+    {
+        /// <summary>Plus petite adhérence thermique des deux essieux.</summary>
+        public float Grip => MathF.Min(FrontGrip, RearGrip);
+    }
+
+    /// <summary>Adhérence que la température laisse à un pneu qui n'a pas atteint sa fenêtre (loi du solveur : plancher à froid à 20 °C, un à la fenêtre) ; un à la fenêtre et au-delà,
+    /// la perte à chaud étant déjà dans les temps mesurés de la ligne.</summary>
+    public static float ThermalGrip(float temperatureC, TireModelSettings tire) =>
+        temperatureC < tire.OptimalMinC ? float.Lerp(tire.ColdGripFloor, 1f, Math.Clamp((temperatureC - 20f) / MathF.Max(1f, tire.OptimalMinC - 20f), 0f, 1f)) : 1f;
+
+    /// <summary>Roule <paramref name="laps"/> tours depuis l'arrêt, à 20 °C sans couvertures, sur la ligne centrée, aux parts <paramref name="use"/> ; rend les pneus à chaque ligne.
+    /// <paramref name="plateau"/> : palier de l'adhérence des pneus froids que le pilote lit (1 : la loi d'avant le palier).</summary>
+    public static IReadOnlyList<TireLap> TireSettle(string contentDirectory, string stageId, string vehicleId, LimitUse use, int laps, float plateau)
+    {
+        string stages = Path.Combine(contentDirectory, "stages"), vehicleJson = Path.Combine(contentDirectory, "vehicles", vehicleId, "vehicle.json");
+        StageSetup stage = HarnessLoader.LoadStage(stages, stageId);
+        VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(vehicleJson).Physics;
+        VehicleSpecs specs = configuration.ToVehicleSpecs();
+        string cache = Path.Combine(Path.GetTempPath(), "rg-ia-limite-" + Environment.ProcessId.ToString());
+        LimitEnvelopeSource source = new(rel => Path.Combine(contentDirectory, rel.Replace('/', Path.DirectorySeparatorChar)), cache);
+        LimitEnvelopeRecord record = source.Resolve(vehicleId, in specs, configuration, out _) ?? throw new InvalidOperationException("enveloppe introuvable");
+        DrivableCorridor corridor = new(stage, new CorridorOptions { EdgeMarginMeters = 1.5f });
+        LimitControl control = LimitTuning.Of(RacingLine.Constant(corridor, 0f).Offsets).CreateControl(in specs, corridor, new LimitEnvelope(record.Data), use);
+        control.StartTires(null, plateau);
+        AiDriver driver = new(in specs, new RacingLine(corridor, control.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = 16f };
+        return Settle(stage, in specs, driver, control, laps);
+    }
+
+    /// <summary>Comme <see cref="TireSettle(string, string, string, LimitUse, int, float)"/> avec le pilote du bloc livré (sa ligne, ses gains, son rythme).</summary>
+    public IReadOnlyList<TireLap> TireSettle(int laps, float plateau)
+    {
+        (LimitControl control, AiDriver driver) = CreateDriver();
+        control.StartTires(null, plateau);
+        return Settle(_stage, in _specs, driver, control, laps);
+    }
+
+    private static IReadOnlyList<TireLap> Settle(StageSetup stage, in VehicleSpecs specs, AiDriver driver, LimitControl control, int laps)
+    {
+        TireModelSettings front = specs.GetTireModel(true), rear = specs.GetTireModel(false);
+        List<TireLap> result = [];
+        int seen = 0;
+        double lapStart = 0;
+        Vector4? previous = null;
+        LapSimulation.Drive(stage, in specs, driver, new LapRunOptions
+        {
+            OpponentModel = true, MaxSimulatedSeconds = 3600f, StepObserver = step =>
+            {
+                if (driver.LoopsCompleted == seen || step.Vehicle.Presentation.TireTemperatureC is not Vector4 t) return;
+                seen = driver.LoopsCompleted;
+                bool moving = previous is Vector4 p && Math.Max(Math.Max(MathF.Abs(t.X - p.X), MathF.Abs(t.Y - p.Y)), Math.Max(MathF.Abs(t.Z - p.Z), MathF.Abs(t.W - p.W))) >= StableDegrees;
+                result.Add(new TireLap(seen, step.SimulationTimeSeconds - lapStart, t, MathF.Min(ThermalGrip(t.X, front), ThermalGrip(t.Y, front)), MathF.Min(ThermalGrip(t.Z, rear), ThermalGrip(t.W, rear)), control.TireGrip, previous is not null && !moving));
+                previous = t;
+                lapStart = step.SimulationTimeSeconds;
+            },
+        }, _ => driver.LoopsCompleted >= laps || (result.Count >= MinStableLaps && result[^1].Stable));
+        return result;
     }
 
     // ---- Poses ----

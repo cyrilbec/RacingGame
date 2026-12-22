@@ -32,7 +32,7 @@ public static class LimitProfile
         return speed;
     }
 
-    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering speed of each station <paramref name="brake"/> its share of the braking limit (empty: one), and <paramref name="boost"/> adds to its drive, in m/s² (<see cref="HybridPlan"/>), whatever the grip: it comes from the motor, not from the tyres.
+    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering speed of each station <paramref name="brake"/> its share of the braking limit (empty: one), and <paramref name="boost"/> adds to its drive, in m/s² (<see cref="HybridPlan"/>); under a reduced grip the sum of the throttle and the boost stays under <c>grip</c> times the drive limit.
     /// <paramref name="grip"/> is the share of the grip of the road the driver reads the profile at (one: the envelope as measured): the load of every station is multiplied by it, and the throttle cannot ask more than <c>grip</c> times the drive limit.</summary>
     public static void Fill(Span<float> speed, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default, ReadOnlySpan<float> boost = default, float grip = 1f)
     {
@@ -95,7 +95,8 @@ public static class LimitProfile
         {
             int i = (slowest + n) % count, next = (slowest + n + 1) % count;
             if (speed[next] <= speed[i]) continue;
-            float a = Longitudinal(in course, i, speed[i], envelope, use, braking: false, grip, full) + (boost.IsEmpty ? 0f : boost[i]);
+            float extra = boost.IsEmpty ? 0f : boost[i];
+            float a = Longitudinal(in course, i, speed[i], envelope, use, braking: false, grip, full, extra) + (grip < 1f ? 0f : extra);
             speed[next] = MathF.Min(speed[next], MathF.Sqrt(MathF.Max(1f, speed[i] * speed[i] + 2f * Step(in course, i) * a)));
         }
     }
@@ -103,13 +104,13 @@ public static class LimitProfile
     private static float Step(in Course course, int i) => course.Step.Length == 1 ? course.Step[0] : course.Step[i];
 
     /// <summary>Acceleration of the car along the line, in m/s², at the end of the envelope asked for.</summary>
-    private static float Longitudinal(in Course course, int i, float speed, LimitEnvelope envelope, LimitUse use, bool braking, float grip, float ceiling)
+    private static float Longitudinal(in Course course, int i, float speed, LimitEnvelope envelope, LimitUse use, bool braking, float grip, float ceiling, float boost = 0f)
     {
         float flat = Load(in course, i, speed), load = grip < 1f ? Load(in course, i, speed, grip) : flat;
         float lateral = LateralDemand(course.Curvature[i], course.Bank[i], speed) / (use.Lateral * load);
         envelope.LongitudinalRange(speed, lateral, out float brake, out float drive);
         float share = braking ? float.Lerp(use.Brake, use.Trail, Math.Clamp(lateral / envelope.LateralLimit(speed, 0f), 0f, 1f)) : 0f;
-        float a = braking ? MathF.Min(brake * share * load, 0f) : MathF.Max(grip < 1f ? MathF.Min(drive * use.Drive * MathF.Min(flat, 1f), grip * ceiling) : drive * use.Drive * MathF.Min(load, 1f), 0f);
+        float a = braking ? MathF.Min(brake * share * load, 0f) : MathF.Max(grip < 1f ? MathF.Min(drive * use.Drive * MathF.Min(flat, 1f) + boost, grip * ceiling) : drive * use.Drive * MathF.Min(load, 1f), 0f);
         return a - G * course.Grade[i];
     }
 

@@ -49,6 +49,8 @@ public sealed record LimitLine
     public float SlipTarget { get; init; } = .08f;
     /// <summary>Énergie tirée du stockage hybride par tour, en kJ (<see cref="LimitGains.HybridKilojoules"/>) ; 0 pour une voiture sans hybride et pour les fichiers qui ne le disent pas.</summary>
     public float HybridKilojoules { get; init; }
+    /// <summary>Énergie de départ d'une voiture à hybride sans réglage importé (génération et cran 2), en kJ par tour ; 0 pour les autres.</summary>
+    public const float DefaultHybridKilojoules = 245f;
     public required float[] OffsetsMeters { get; init; }
     public required float[] SpeedScale { get; init; }
     public required float[] BrakeScale { get; init; }

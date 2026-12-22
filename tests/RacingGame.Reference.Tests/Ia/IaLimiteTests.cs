@@ -174,13 +174,49 @@ public sealed class IaLimiteTests
         finally { try { Directory.Delete(cache, recursive: true); } catch (IOException) { } }
     }
 
-    [Fact(DisplayName = "IA limite : les quatre voitures atteignent la fenêtre des pneus avant D_f, à 20 °C sans couvertures")]
+    [Fact(DisplayName = "IA limite L8 : sous 50 mm/h, ni perte, ni mur, ni sortie, et un meilleur tour au-delà de 1,02 × le sec ; le pilote de la grille suit WetValidated")]
+    public void Pluie()
+    {
+        IaLimiteScenarios.WetOutcome[] outcomes = new IaLimiteScenarios.WetOutcome[IaLimiteScenarios.Couples.Length];
+        Parallel.For(0, outcomes.Length, i => outcomes[i] = Scenario(IaLimiteScenarios.Couples[i].Stage, IaLimiteScenarios.Couples[i].Vehicle).Pluie());
+        string chiffres = "\n" + string.Join("\n", outcomes.Select((o, i) => $"{IaLimiteScenarios.Couples[i].Stage} : {o}"));
+        Console.WriteLine("IA limite L8 :" + chiffres);
+        Assert.True(outcomes.All(o => !o.Wet.Lost && o.Wet.Contacts == 0 && o.Wet.Offences == 0 && o.Wet.Run.LapSeconds.Count == 3), "perte, mur ou sortie sous la pluie" + chiffres);
+        Assert.True(outcomes.All(o => o.Ratio > 1.02), "pluie à moins de 1,02 x le sec" + chiffres);
+        Assert.True(outcomes.All(o => o.LimitDriver == o.WetValidated), "le pilote de la grille ne suit pas WetValidated" + chiffres);
+    }
+
+    [Fact(DisplayName = "IA limite : les pneus froids de chaque voiture rejoignent leur fenêtre avant D_f, ou se stabilisent sous elle ; μ_f ne dépasse pas l'adhérence mesurée de plus de 0,01")]
     public void PneusFroids()
     {
         string[] cars = ["porsche_992_gt3_cup", "indycar_2026_road", "2024_porsche_992_gt3_r", "mercedes_amg_gt3"];
+        IReadOnlyList<IaLimiteScenarios.TireLap>[] settled = new IReadOnlyList<IaLimiteScenarios.TireLap>[cars.Length];
         double[] meters = new double[cars.Length];
-        Parallel.For(0, cars.Length, i => meters[i] = IaLimiteScenarios.WarmUpDistance(TestPaths.Content, "sebring", cars[i], new RacingGame.AI.Limit.LimitUse(.8f, .6f, 1f, .6f), 900f, true));
-        Assert.True(meters.All(m => m is > 0 and <= RacingGame.AI.Limit.LimitControl.ColdTireMeters), $"[{string.Join("; ", meters.Select(m => m.ToString("F0")))}] m pour D_f = {RacingGame.AI.Limit.LimitControl.ColdTireMeters:F0} m");
+        // Rythme du niveau 100 : le bloc livré pour les couples qui en ont un (Sebring, Long Beach), les parts de la grille ailleurs ; 20 °C, sans couvertures.
+        Parallel.For(0, cars.Length * 2, n =>
+        {
+            int i = n / 2;
+            if (n % 2 == 0)
+            {
+                (string stage, string vehicle) = IaLimiteScenarios.Couples.FirstOrDefault(c => c.Vehicle == cars[i]);
+                settled[i] = stage is null
+                    ? IaLimiteScenarios.TireSettle(TestPaths.Content, "sebring", cars[i], new RacingGame.AI.Limit.LimitUse(.9f, .7f, 1f, .7f), 20, 1f)
+                    : IaLimiteScenarios.Load(TestPaths.Content, stage, vehicle).TireSettle(20, 1f);
+            }
+            else meters[i] = RacingGame.AI.Limit.ColdTirePlateau.Of(cars[i]) >= 1f
+                ? IaLimiteScenarios.WarmUpDistance(TestPaths.Content, "sebring", cars[i], new RacingGame.AI.Limit.LimitUse(.8f, .6f, 1f, .6f), 900f, true) : 0;
+        });
+        string chiffres = string.Join("; ", cars.Select((c, i) => $"{c} : palier {RacingGame.AI.Limit.ColdTirePlateau.Of(c):F2}, adhérence stabilisée {settled[i][^1].Grip:F3} après {settled[i].Count} tours, fenêtre en {meters[i]:F0} m"));
+        Console.WriteLine("IA limite pneus froids : " + chiffres);
+        for (int i = 0; i < cars.Length; i++)
+        {
+            float plateau = RacingGame.AI.Limit.ColdTirePlateau.Of(cars[i]);
+            Assert.True(settled[i][^1].Stable, $"{cars[i]} ne se stabilise pas sous {IaLimiteScenarios.StableDegrees} °C par tour. {chiffres}");
+            Assert.True(plateau <= settled[i][^1].Grip + .01f, $"{cars[i]} : palier {plateau:F2} au-dessus de l'adhérence mesurée {settled[i][^1].Grip:F3}. {chiffres}");
+            // Un palier d'un : les quatre pneus atteignent leur fenêtre avant D_f. Un palier plus bas : le pneu se stabilise à ce que le palier dit.
+            if (plateau >= 1f) Assert.True(meters[i] is > 0 and <= RacingGame.AI.Limit.LimitControl.ColdTireMeters, $"{cars[i]} : fenêtre en {meters[i]:F0} m pour D_f = {RacingGame.AI.Limit.LimitControl.ColdTireMeters:F0} m. {chiffres}");
+            else Assert.True(settled[i][^1].Grip <= 1f - .5f * (1f - plateau) && settled[i][^1].Grip >= plateau - .01f, $"{cars[i]} : stabilisé à {settled[i][^1].Grip:F3}, palier {plateau:F2}. {chiffres}");
+        }
     }
 }
 
@@ -193,5 +229,12 @@ public sealed class IaLimiteAllocationTests
     {
         long bytes = IaLimiteScenarios.Load(TestPaths.Content, "sebring", "porsche_992_gt3_cup").ZeroAllocation(30f, 15f);
         Assert.True(bytes == 0, $"{bytes} octets alloués en 30 s simulées");
+    }
+
+    [Fact(DisplayName = "IA limite L9 : 30 s de GetCommand du pilote à la limite sous la pluie, à cheval sur cinq relectures de l'eau, n'allouent rien")]
+    public void PluieSansAllocation()
+    {
+        long bytes = IaLimiteScenarios.Load(TestPaths.Content, "sebring", "porsche_992_gt3_cup").ZeroAllocationWet(30f, 15f);
+        Assert.True(bytes == 0, $"{bytes} octets alloués en 30 s simulées sous la pluie");
     }
 }

@@ -14,6 +14,8 @@ public sealed record LimitRefineOptions
     public int Elites { get; init; } = 5;
     /// <summary>Laps driven per candidate, the first one from the grid (not counted).</summary>
     public int Laps { get; init; } = 3;
+    /// <summary>Grip cold tyres tend to (<see cref="ColdTirePlateau"/>) in runs that start them cold.</summary>
+    public float TirePlateau { get; init; } = 1f;
     /// <summary>Spread of the first draws: line (m), cornering speed and braking (ratios). It shrinks to <see cref="FinalSpread"/> of itself.</summary>
     public float LineSpreadMeters { get; init; } = .2f;
     public float SpeedSpread { get; init; } = .015f;
@@ -189,7 +191,7 @@ public sealed class LimitRefiner
     {
         LimitControl control = tuning.CreateControl(in _specs, _corridor, _envelope, _use, _gains);
         // The tyres start as the run says: cold in the conditions of the game, in their window with blankets.
-        control.StartTires(_options.Run.TireStart);
+        control.StartTires(_options.Run.TireStart, _options.TirePlateau);
         AiDriver driver = _driver(control);
         LimitLapWatch watch = new(_specs, _stage, control, driver, _zones);
         StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = watch.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });

@@ -38,6 +38,7 @@ Paramètre `float grip = 1f` ajouté à `Fill`, `CornerSpeed` et `Propagate` :
 - virage et plage longitudinale : `load` devient `load × grip` ;
 - freinage : `brake × share × load × grip` ;
 - gaz : `min(drive × use.Drive × min(load, 1), grip × D)` si `grip < 1`, où `D` est le plus grand `DriveLimit` de l'enveloppe. À haute vitesse, la puissance limite avant l'adhérence : une IA de bas niveau n'est pas ralentie en ligne droite.
+- poussée de l'hybride : à `grip < 1`, la somme est plafonnée, `min(gaz + boost, grip × D)` ; à `grip = 1`, `boost` s'ajoute comme avant, au bit. Le gain de la poussée se voit à haute vitesse, pas contre le plafond d'adhérence.
 
 ## 4. Commande sous μ < 1 (similitude du pneu)
 
@@ -59,14 +60,18 @@ Paramètre `float grip = 1f` ajouté à `Fill`, `CornerSpeed` et `Propagate` :
 - `μ_f(d) = c + (1 − c) × min(1, d / D_f)`, `d` étant la distance parcourue depuis `Reset`.
 - `c` = plus petit `ColdGripFloor` des deux essieux si la température de départ est sous `OptimalMinC`, sinon 1. Température de départ : couverture si elle est posée, sinon l'air.
 - `D_f` : distance au bout de laquelle les quatre pneus sont dans leur fenêtre. Mesurée au prompt 05, une constante commune (la plus longue des quatre voitures).
-- Cas : `c = 0,95`, `D_f = 2 000 m`, `d = 1 000 m` → 0,975.
+- **Palier** `p` (prompt 07) : `μ_f(d) = c + (p − c) × min(1, d / D_f)`. `p` est l'adhérence que laisse la température stabilisée (moins de 1 °C par tour, au rythme du niveau 100), du côté froid seulement ; la perte à chaud est déjà dans les temps mesurés de la ligne. Table `ColdTirePlateau` (`src/RacingGame.AI/Limit/ColdTirePlateau.cs`), une voiture inconnue valant 1 : Cup 1, GT3 R 1, Mercedes 1, IndyCar 0,99 (ses pneus avant chauffent sur 13 tours à Long Beach et se stabilisent à 0,989). Contrôle `PneusFroids` : `p` ne dépasse pas l'adhérence mesurée de plus de 0,01, et les voitures à palier 1 atteignent leur fenêtre avant `D_f`.
+- Cas : `c = 0,95`, `D_f = 2 000 m`, `d = 1 000 m` → 0,975 (palier 1) ; `p = 0,99` : 0,970.
+- Effet mesuré sur le sec, conditions du jeu : voir l'index du plan 143 (« Acquis », prompt 07). À pleine adhérence et pneus dans leur fenêtre au départ, rien ne change.
 
 ## 7. Pluie
 
 - `WetGripField` est créé par `AiDriver.BindTrackState` comme aujourd'hui, sur la ligne du pilote à la limite, et relu toutes les 5 s.
 - À chaque relecture, dans des tableaux alloués une fois : `μ_e` d'un nœud = plus petite adhérence des 150 m qui suivent ; plafond d'un nœud = `SpeedCap` propagé vers l'arrière par `v² = v_suivant² + 2 × a × ds`, avec `a = 0,5 × μ_e × BrakeLimit(v_suivant)`.
 - `μ = μ_e × μ_f`. Le pas ne fait que lire ces tableaux.
-- Bloc avec `WetValidated` faux et spéciale avec de l'eau : `AiRoster` fabrique le pilote historique, décidé à la composition.
+- Le pilote lit ces tableaux à son nœud : `TrackGrip = μ_e` (× `μ_f`) et `WetCapMps` (plafond appliqué à la vitesse visée, comme un plafond imposé). Classe `LimitWet` (`src/RacingGame.AI/Limit/LimitWet.cs`) ; piste sèche liée : `μ_e = 1`, plafond infini, commandes identiques au bit.
+- `WetValidated` : posé par l'outil `--ai-limit` après un relais de pluie (50 mm/h, un tour d'échauffement et 3 tours, ni perte, ni mur, ni sortie, meilleur tour au-delà de 1,02 × son meilleur tour sec de validation). Bloc avec `WetValidated` faux et spéciale avec de l'eau : `AiRoster` fabrique le pilote historique, décidé à la composition.
+- Hybride sans réglage importé : `AiLimitGenerator` (étape 1) et le cran 2 de `AiLineSource.ResolveLimit` partent de `LimitLine.DefaultHybridKilojoules` (245 kJ par tour) pour une voiture à hybride, 0 pour les autres ; la génération garde ce réglage si son relais est valide et plus rapide qu'à 0.
 
 ## 8. Capacité donnée à `AiDriver`
 

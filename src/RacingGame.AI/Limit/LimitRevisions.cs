@@ -10,5 +10,5 @@ namespace RacingGame.AI.Limit;
 public readonly record struct LimitRevisions(int Probe, int Optimizer, int Pilot)
 {
     /// <summary>Révisions du code livré.</summary>
-    public static LimitRevisions Current { get; } = new(1, 1, 3);
+    public static LimitRevisions Current { get; } = new(1, 1, 4);
 }

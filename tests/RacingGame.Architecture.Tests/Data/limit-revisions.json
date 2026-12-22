@@ -5,10 +5,10 @@
   },
   "Optimizer": {
     "revision": 1,
-    "sha256": "92e3c77b7846d7a6373ddeb785ec33ed41aa98e89ce38f7f53787eb6657778d0"
+    "sha256": "f8b351411c14bda4e0c9f5455e5fe12b1e43d09ae2b44acfe93d77a05fe6aa31"
   },
   "Pilot": {
-    "revision": 3,
-    "sha256": "935f59f8b29967e1374fe729267c36e826f797ebe2ca13b94120a87ee90fe729"
+    "revision": 4,
+    "sha256": "16f5f2e6414cf58530dd87489d82ce674e00500f1f358d920374b5db3b8a537d"
   }
 }

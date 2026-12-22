@@ -1,3 +1,6 @@
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
+using RacingGame.Session;
 using RacingGame.Tests.Support;
 using Xunit;
 
@@ -45,6 +48,24 @@ public sealed class RealtimeAdversaireTests
     [MemberData(nameof(Peintures))]
     public void AdversairesScenarios_CircuitLoad(string layout, int hz) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
         HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout, hz));
+
+    public static IEnumerable<TheoryDataRow<string, string, bool, int>> Limites() =>
+    [
+        .. from couple in new[] { ("sebring", "porsche_992_gt3_cup"), ("long_beach", "indycar_2026_road") }
+           from wet in new[] { false, true }
+           from hz in new[] { 1000, 2000 }
+           select new TheoryDataRow<string, string, bool, int>(couple.Item1, couple.Item2, wet, hz) { TestDisplayName = $"adversaires : charge sur circuit, disposition limite (31 IA de AiRoster, {couple.Item1} {couple.Item2}, {(wet ? "pluie" : "sec")}, {hz:N0} Hz, 0 octet)" },
+    ];
+
+    [Theory]
+    [MemberData(nameof(Limites))]
+    public void AdversairesScenarios_CircuitLoadLimite(string stageId, string vehicleId, bool wet, int hz) => Banc.Run(() =>
+    {
+        StageSetup dry = HarnessLoader.LoadStage(Path.Combine(TestPaths.Content, "stages"), stageId);
+        StageSetup stage = wet ? dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null) : dry;
+        AdversairesScenarios.CircuitLoad(HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(vehicleId)), vehicleId, TestVehicles.Specs(vehicleId), stage, "limite", hz,
+            s => IaLimiteScenarios.BenchGrid(TestPaths.Content, stageId, vehicleId, s));
+    });
 
     [Theory(DisplayName = "adversaires : monde des IA en pipeline contre synchrone séparé (31 IA, latence de 2 lots, µs par lot, sans seuil de mise en service)")]
     [InlineData(1000)]

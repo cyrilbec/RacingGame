@@ -70,7 +70,7 @@ public sealed partial class LimitControl
     private float _throttle, _brake, _wheel, _lateral, _acceleration, _lastSpeed, _brakeAsked, _sliding;
     private bool _hasSpeed;
     private SlipRegulator _throttleRegulator, _brakeRegulator;
-    private float _shift, _shiftSeen, _shiftRate, _cap = float.PositiveInfinity, _distance, _coldFloor = 1f;
+    private float _shift, _shiftSeen, _shiftRate, _cap = float.PositiveInfinity, _distance, _coldFloor = 1f, _coldPlateau = 1f;
     private LimitState _state;
     private bool _stalled, _turnBackwards, _turnStopping, _turnCommitted;
     private float _turnDirection;
@@ -131,6 +131,8 @@ public sealed partial class LimitControl
     public float DriverShare { get; set; } = 1f;
     /// <summary>Share of the grip the track gives (μ, from 0 to 1): water, cold tyres. It lowers the speed aimed at and changes the command (similarity of the tyre). One: the envelope as measured.</summary>
     public float TrackGrip { get; set; } = 1f;
+    /// <summary>Cap on the speed aimed at that the water sets (aquaplaning, propagated back by <see cref="LimitWet"/>), in m/s; infinity when the track is dry.</summary>
+    public float WetCapMps { get; set; } = float.PositiveInfinity;
     public float ProfileSeconds => LimitProfile.LapSeconds(_course.Speeds(0, 0), _path.StepMeters);
     public int Station => _station;
     /// <summary>Distance to the left of the line at the last command, in metres.</summary>
@@ -163,20 +165,21 @@ public sealed partial class LimitControl
 
     /// <summary>Tells the driver how the tyres start: the grip it reads is lowered over the first <see cref="ColdTireMeters"/> when one axle starts under its window
     /// (the blanket if there is one, else the air). Null: the conditions of the game, 20 °C without blankets. Not called: tyres as measured.</summary>
-    public void StartTires(TireStartConditions? start)
+    public void StartTires(TireStartConditions? start, float plateau = 1f)
     {
         TireStartConditions conditions = start ?? new TireStartConditions();
         TireModelSettings front = _specs.GetTireModel(true), rear = _specs.GetTireModel(false);
         float frontC = conditions.BlanketFrontC > 0f ? conditions.BlanketFrontC : conditions.AirTemperatureC;
         float rearC = conditions.BlanketRearC > 0f ? conditions.BlanketRearC : conditions.AirTemperatureC;
         _coldFloor = frontC < front.OptimalMinC || rearC < rear.OptimalMinC ? MathF.Min(front.ColdGripFloor, rear.ColdGripFloor) : 1f;
+        _coldPlateau = plateau;
     }
 
     /// <summary>Share of the grip cold tyres give after <paramref name="distance"/> metres: <c>c + (1 − c) × min(1, d / D_f)</c>.</summary>
-    public static float ColdGrip(float floor, float distance, float fullMeters = ColdTireMeters) => floor + (1f - floor) * MathF.Min(1f, distance / fullMeters);
+    public static float ColdGrip(float floor, float distance, float fullMeters = ColdTireMeters, float plateau = 1f) => floor + (plateau - floor) * MathF.Min(1f, distance / fullMeters);
 
     /// <summary>Share of the grip the tyres give now (one when they started in their window).</summary>
-    public float TireGrip => _coldFloor >= 1f ? 1f : ColdGrip(_coldFloor, _distance);
+    public float TireGrip => _coldFloor >= 1f ? 1f : ColdGrip(_coldFloor, _distance, plateau: _coldPlateau);
 
     public void Reset()
     {
@@ -241,7 +244,7 @@ public sealed partial class LimitControl
         // The braking points move back when the full pedal no longer gives the planned braking.
         float brakes = Math.Clamp(.95f / (BrakeGain * MathF.Max(_pedalNeeded, .1f)), LimitCourse.BrakeRows[^1], 1f);
         // Cold tyres lower the share of the track; a car far from its line gives back some of its share to come back (0.6 per 6 m).
-        float mu = Math.Clamp(_coldFloor >= 1f ? TrackGrip : TrackGrip * ColdGrip(_coldFloor, _distance), MinGrip, 1f);
+        float mu = Math.Clamp(_coldFloor >= 1f ? TrackGrip : TrackGrip * ColdGrip(_coldFloor, _distance, plateau: _coldPlateau), MinGrip, 1f);
         float share = DriverShare * ReturnShare(shifted);
         float grip = share >= 1f && mu >= 1f ? 1f : Math.Clamp(share, MinGrip, 1f) * mu;
         float target = _course.ReadSpeed(reading, grip, brakes), after = _course.ReadSpeed(reading + 1f, grip, brakes);
@@ -249,6 +252,7 @@ public sealed partial class LimitControl
         if (grip < 1f && _course.GripCount == 1) (target, after) = (target * MathF.Sqrt(grip), after * MathF.Sqrt(grip));
         if (_shift != 0f) (target, after) = (target * shiftSpeed, after * shiftSpeed);
         if (_cap < float.PositiveInfinity) (target, after) = (MathF.Min(target, _cap), MathF.Min(after, _cap));
+        if (WetCapMps < float.PositiveInfinity) (target, after) = (MathF.Min(target, WetCapMps), MathF.Min(after, WetCapMps));
         float planned = (after * after - target * target) / (2f * step);
         // Into a corner and through it; out of it the grip left decides, not the profile.
         if (planned < .3f) target *= Confidence.At(_station);

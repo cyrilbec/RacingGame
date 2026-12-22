@@ -58,6 +58,12 @@ public sealed partial class AiDriver
     {
         LimitControl limit = Limit!;
         if (_style is not null) UpdateLimitShare(dt);
+        if (_limitWet is not null)
+        {
+            int node = (int)limit.Path.NodeAt[limit.Station];
+            limit.TrackGrip = _limitWet.GripAt(node);
+            limit.WetCapMps = _limitWet.CapAt(node);
+        }
         DriverInputs command = limit.GetCommand(dt, in body, in observation, MaxWheelRateRadPerSec);
         OffLineMeters = limit.LeftOfLineMeters;
         HeadingErrorRad = -limit.CourseErrorRad;

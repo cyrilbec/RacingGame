@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.AI.Limit;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
@@ -26,6 +27,7 @@ public sealed partial class AiDriver : IDriverCommandSource
     private int _recoveryRank;
     private bool _recovering;
     private WetGripField? _wetGrip;
+    private LimitWet? _limitWet;
     private float _wetClock = WetGripField.RefreshSeconds;
     private readonly float _brakeFraction;
 
@@ -96,8 +98,10 @@ public sealed partial class AiDriver : IDriverCommandSource
 
     public void BindTrackState(TrackWaterState? water)
     {
-        // The driver at the limit does not read the water yet: the roster gives the historical driver a stage with water.
-        if (BindsWetGrip && Limit is null && water is not null && _wetGrip is null) _wetGrip = new WetGripField(_line, water, in _specs);
+        if (!BindsWetGrip || water is null || _wetGrip is not null) return;
+        _wetGrip = new WetGripField(_line, water, in _specs);
+        // The driver at the limit reads the water through arrays of its own line, refreshed with the field (LimitWet); the historical one rebuilds its speed profile.
+        if (Limit is not null) _limitWet = new LimitWet(_wetGrip, _line.Corridor, Limit.Course.Envelope);
     }
     /// <summary>Heading error of the last command (desired minus actual yaw), in radians; a large value means the car is spinning.</summary>
     public float HeadingErrorRad { get; private set; }
@@ -145,7 +149,7 @@ public sealed partial class AiDriver : IDriverCommandSource
     {
         _style!.Reset();
         // The first lap reads the water as it is now: until the first refresh the field still holds the dry value (or the one of the previous attempt).
-        _wetGrip?.Refresh();
+        if (_limitWet is not null) _limitWet.Refresh(); else _wetGrip?.Refresh();
         _styleStarted = true;
         _currentZone = -1;
         _mistakeActive = false;
@@ -398,6 +402,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         _wetClock += dt;
         if (_wetClock < WetGripField.RefreshSeconds) return;
         _wetClock = 0f;
+        if (_limitWet is not null) { _limitWet.Refresh(); return; }
         _wetGrip!.Refresh();
         SpeedProfile.Fill(_target, _line, _capability, Pace * _lapFactor, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap, _brakeFraction);
     }

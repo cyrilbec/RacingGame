@@ -3,6 +3,8 @@ using System.Globalization;
 using RacingGame.AI;
 using RacingGame.AI.Limit;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
 using RacingGame.Session;
 
 namespace RacingGame.Harness;
@@ -146,6 +148,10 @@ public static class AiLimitGenerator
 
     private static readonly LimitRefineOptions Coarse = new();
 
+    /// <summary>Relais de pluie : intensité, tours lancés et rapport minimal à son meilleur tour sec (L8).</summary>
+    private const float WetMillimetersPerHour = 50f, WetSlowerThan = 1.02f;
+    private const int WetLaps = 3;
+
     private sealed class Pair
     {
         private readonly AiLimitJob _job;
@@ -182,6 +188,8 @@ public static class AiLimitGenerator
         {
             Revisions = LimitRevisions.Current, PhysicsHash = _job.PhysicsHash, ModelSignature = _job.ModelSignature, EnvelopeHash = _envelopeHash,
             CourseHash = FreeCourse(_job), OptionsKey = _o.Key,
+            // Une voiture à hybride part de la recharge entière d'un tour ; l'étape 1 la garde si le relais est valide et plus rapide qu'à 0.
+            HybridKilojoules = _specs.Hybrid is not null ? LimitLine.DefaultHybridKilojoules : 0f,
         };
 
         /// <summary>Un état est repris s'il porte les révisions, les empreintes et les réglages courants ; sinon le couple repart de zéro.</summary>
@@ -248,6 +256,13 @@ public static class AiLimitGenerator
                 if (best >= 0)
                 {
                     _state = _state with { Step = 1, Tuning = tried[best].Tuning, Use = use, SearchCorridor = tried[best].Search, DriveCorridor = tried[best].Search with { InsetMeters = 0f } };
+                    if (_state.HybridKilojoules > 0f)
+                    {
+                        Relay without = Drive(Corridor(tried[best].Search with { InsetMeters = 0f }), tried[best].Tuning, use, .08f, _o.ProbeLaps, hot: false, hybrid: 0f);
+                        bool keep = !without.Valid || tried[best].Relay.Mean <= without.Mean;
+                        Log(string.Create(CultureInfo.InvariantCulture, $"hybride {_state.HybridKilojoules:F0} kJ : moyenne {tried[best].Relay.Mean:F3} s contre {(without.Valid ? $"{without.Mean:F3} s" : "relais invalide")} sans ; {(keep ? "gardé" : "écarté")}"));
+                        if (!keep) _state = _state with { HybridKilojoules = 0f };
+                    }
                     return;
                 }
             }
@@ -269,16 +284,16 @@ public static class AiLimitGenerator
             MaxSimulatedSeconds = _o.MaxSimulatedSeconds, StepObserver = observer,
         };
 
-        private LimitGains Gains(float slip) => new() { SlipTarget = slip, HybridKilojoules = _state.HybridKilojoules };
+        private LimitGains Gains(float slip, float? hybrid = null) => new() { SlipTarget = slip, HybridKilojoules = hybrid ?? _state.HybridKilojoules };
 
         private AiDriver NewDriver(DrivableCorridor corridor, LimitControl control) =>
-            new(in _specs, new RacingLine(corridor, control.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = 16f };
+            new(in _specs, new RacingLine(corridor, control.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = 16f, BindsWetGrip = true };
 
         /// <summary>Un relais : un tour depuis l'arrêt, puis les tours comptés.</summary>
-        private Relay Drive(DrivableCorridor corridor, LimitTuning tuning, LimitUse use, float slip, int laps, bool hot)
+        private Relay Drive(DrivableCorridor corridor, LimitTuning tuning, LimitUse use, float slip, int laps, bool hot, float? hybrid = null)
         {
-            LimitControl control = tuning.CreateControl(in _specs, corridor, _envelope, use, Gains(slip));
-            control.StartTires(Conditions(hot).TireStart);
+            LimitControl control = tuning.CreateControl(in _specs, corridor, _envelope, use, Gains(slip, hybrid));
+            control.StartTires(Conditions(hot).TireStart, hot ? 1f : ColdTirePlateau.Of(_job.VehicleId));
             AiDriver driver = NewDriver(corridor, control);
             LimitLapWatch watch = new(_specs, _job.Stage, control, driver, 8);
             StintRun run = LapSimulation.RunStint(_job.Stage, in _specs, driver, 1, laps, Conditions(hot, watch.See));
@@ -286,6 +301,21 @@ public static class AiLimitGenerator
         }
 
         private Relay Drive(LimitCorridor drive, LimitTuning tuning, LimitUse use, float slip, int laps, bool hot) => Drive(Corridor(drive), tuning, use, slip, laps, hot);
+
+        /// <summary>Un relais sous la pluie (L8) : <see cref="WetLaps"/> tours lancés après un tour d'échauffement, 50 mm/h, eau liée au pilote.</summary>
+        private Relay DriveWet(DrivableCorridor corridor, LimitTuning tuning, LimitUse use, float slip)
+        {
+            StageSetup wet = _job.Stage.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, WetMillimetersPerHour, 0, 1), InitialTrackWater.FromWeather, null);
+            TrackWaterState water = wet.CreateWater()!;
+            LimitControl control = tuning.CreateControl(in _specs, corridor, _envelope, use, Gains(slip));
+            control.StartTires(null, ColdTirePlateau.Of(_job.VehicleId));
+            AiDriver driver = NewDriver(corridor, control);
+            driver.BindTrackState(water);
+            LimitLapWatch watch = new(_specs, wet, control, driver, 8);
+            // Un tour mouillé dure de deux à trois fois le sec : le budget de temps simulé suit.
+            StintRun run = LapSimulation.RunStint(wet, in _specs, driver, 1, WetLaps, Conditions(false, watch.See) with { MaxSimulatedSeconds = 3f * _o.MaxSimulatedSeconds }, water: water);
+            return new Relay(run, watch.Contacts, watch.Offences, WetLaps);
+        }
 
         // Étapes 2 et 4 : affinage, repris à sa dernière génération.
         private void Refine(int generations, int laps, float line, float speed, float brake, int attempt, bool hot, int step)
@@ -297,7 +327,7 @@ public static class AiLimitGenerator
             LimitRefiner refiner = new(_job.Stage, in _specs, corridor, _envelope, use, Gains(slip), new LimitRefineOptions
             {
                 Generations = generations, Laps = laps, Population = _o.Population, Elites = _o.Elites, LineSpreadMeters = line, SpeedSpread = speed, BrakeSpread = brake,
-                Seed = _o.Seed + (ulong)attempt, Threads = _o.Threads, Run = Conditions(hot),
+                Seed = _o.Seed + (ulong)attempt, Threads = _o.Threads, TirePlateau = hot ? 1f : ColdTirePlateau.Of(_job.VehicleId), Run = Conditions(hot),
             }, c => NewDriver(corridor, c));
             LimitRefineState? resume = _state.Refine is { } saved && saved.Mean.Length == refiner.StateLength && _state.Step == step - 1 ? saved : null;
             LimitTuning best = refiner.Run(_state.Tuning!, p => Log(string.Create(CultureInfo.InvariantCulture, $"étape {step}, génération {p.Generation + 1}/{generations} : centre {p.MeanSeconds:F3} s, meilleur {p.BestSeconds:F3} s, perdus {p.Lost}")), resume, state =>
@@ -334,13 +364,17 @@ public static class AiLimitGenerator
             Relay relay = Drive(corridor, tuning, use, _state.SlipTarget, _o.ValidationLaps, hot: false);
             Log(string.Create(CultureInfo.InvariantCulture, $"validation {kind} : {(relay.Valid ? $"valide, meilleur {relay.Best:F3} s, moyenne {relay.Mean:F3} s" : relay.Why)}"));
             if (!relay.Valid) { _lastWhy = relay.Why; return null; }
+            // Le relais de pluie : valide et plus lent d'au moins 2 % que le meilleur tour sec, sinon le bloc n'est pas validé à la pluie (le jeu garde alors le pilote historique).
+            Relay rain = DriveWet(corridor, tuning, use, _state.SlipTarget);
+            bool wetValid = rain.Valid && rain.Best > WetSlowerThan * relay.Best;
+            Log(string.Create(CultureInfo.InvariantCulture, $"pluie {WetMillimetersPerHour:F0} mm/h : {(rain.Valid ? $"valide, meilleur {rain.Best:F3} s ({rain.Best / relay.Best:F3} x le sec)" : rain.Why)} ; {(wetValid ? "validée" : "non validée")}"));
             double[] hot = _o.HotLaps > 0 ? [.. Drive(corridor, tuning, use, _state.SlipTarget, _o.HotLaps, hot: true).Run.LapSeconds] : [];
             LimitLine block = new()
             {
                 Revisions = LimitRevisions.Current, Kind = kind, PhysicsHash = _job.PhysicsHash, ModelSignature = _job.ModelSignature, CourseHash = LimitFingerprint.Course(corridor),
                 EnvelopeHash = _envelopeHash, Compound = _specs.TireCompoundName, MassKg = _specs.MassKg, SearchCorridor = _state.SearchCorridor!, DriveCorridor = driveCorridor,
                 Use = use, SlipTarget = _state.SlipTarget, HybridKilojoules = _state.HybridKilojoules, OffsetsMeters = tuning.OffsetsMeters, SpeedScale = tuning.SpeedScale, BrakeScale = tuning.BrakeScale,
-                ValidationLapSeconds = [.. relay.Run.LapSeconds], HotLapSeconds = hot, WetValidated = false,
+                ValidationLapSeconds = [.. relay.Run.LapSeconds], HotLapSeconds = hot, WetValidated = wetValid,
             };
             if (LimitLine.Check(block, corridor, in _specs, _job.PhysicsHash, _job.ModelSignature, _envelopeHash) != LimitStatus.Usable)
                 throw new InvalidOperationException("Le bloc généré n'est pas utilisable par son propre contrôle.");

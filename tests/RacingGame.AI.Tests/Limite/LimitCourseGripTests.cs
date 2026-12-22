@@ -68,7 +68,7 @@ public sealed class LimitCourseGripTests
         Assert.NotNull(specs.ForwardGearRatios);
     }
 
-    [Fact(DisplayName = "Profil : la poussée ne se compose pas avec l'adhérence à haute vitesse, la poussée de l'hybride s'ajoute à celle de l'adhérence")]
+    [Fact(DisplayName = "Profil : la poussée ne se compose pas avec l'adhérence à haute vitesse, la poussée de l'hybride s'ajoute au gaz sans dépasser grip × D")]
     public void Throttle_is_held_by_power_at_speed_and_boost_adds()
     {
         LimitEnvelopeData data = LimitFixtures.Data() with { DriveMps2 = [8f, 4f, 1f] };
@@ -89,9 +89,14 @@ public sealed class LimitCourseGripTests
         Assert.Equal(full[..150], reduced[..150]);
         float[] slowFull = Run(1f, 0f, 20f), slowReduced = Run(.7f, 0f, 20f);
         Assert.True(slowReduced[10] < slowFull[10] - .3f, $"{slowReduced[10]} contre {slowFull[10]}");
-        float[] boosted = Run(.7f, 1.5f, 20f);
-        Assert.True(boosted[10] > slowReduced[10] + .3f, $"{boosted[10]} contre {slowReduced[10]}");
-        Assert.Equal(Run(1f, 1.5f, 20f), Run(1f, 1.5f, 20f));
+        // La somme gaz + poussée reste sous grip × D : la poussée se voit à haute vitesse, où le gaz est loin du plafond d'adhérence, pas contre ce plafond.
+        float[] fast = Run(.7f, 0f, 45f), fastBoosted = Run(.7f, 1.5f, 45f);
+        Assert.True(fastBoosted[10] > fast[10] + .3f, $"{fastBoosted[10]} contre {fast[10]}");
+        float[] boosted = Run(.7f, 1.5f, 20f), boostedFull = Run(1f, 1.5f, 20f);
+        Assert.True(boosted[10] <= boostedFull[10], $"{boosted[10]} contre {boostedFull[10]}");
+        Assert.True(boosted[10] < Run(.7f, 100f, 20f)[10] + 1e-3f, "la poussée ne dépasse pas le plafond d'adhérence");
+        Assert.Equal(Run(.7f, 100f, 20f), Run(.7f, 200f, 20f));
+        Assert.Equal(boostedFull, Run(1f, 1.5f, 20f));
     }
 
     [Fact(DisplayName = "Profil : à adhérence 1, chaque station garde son bit ; moins d'adhérence ralentit les virages")]

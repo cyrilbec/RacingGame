@@ -102,7 +102,7 @@ public sealed partial class AiLineSource
             }
             if (file.Limit is { } block)
             {
-                LimitPlan? plan = Accept(block, stage, in specs, physicsHash, signature, envelopeHash, envelope, LineOrigin.Content, out contentWhy);
+                LimitPlan? plan = Accept(block, stage, vehicleId, in specs, physicsHash, signature, envelopeHash, envelope, LineOrigin.Content, out contentWhy);
                 if (plan is not null) return plan;
             }
         }
@@ -114,7 +114,7 @@ public sealed partial class AiLineSource
         {
             if (TryLoad(cachePath)?.Limit is { } cached)
             {
-                LimitPlan? plan = Accept(cached, stage, in specs, physicsHash, signature, envelopeHash, envelope, LineOrigin.Cache, out cacheWhy);
+                LimitPlan? plan = Accept(cached, stage, vehicleId, in specs, physicsHash, signature, envelopeHash, envelope, LineOrigin.Cache, out cacheWhy);
                 if (plan is not null)
                 {
                     // Un bloc de contenu présent mais refusé se signale à chaque fois, même quand le cache en a un autre.
@@ -136,7 +136,7 @@ public sealed partial class AiLineSource
             WarnHistorical(stageId, vehicleId, $"ligne optimisée impossible à calculer ({exception.Message})");
             return null;
         }
-        LimitPlan? created = computed is null ? null : Accept(computed, stage, in specs, physicsHash, signature, envelopeHash, envelope, LineOrigin.Computed, out _);
+        LimitPlan? created = computed is null ? null : Accept(computed, stage, vehicleId, in specs, physicsHash, signature, envelopeHash, envelope, LineOrigin.Computed, out _);
         if (created is null)
         {
             WarnHistorical(stageId, vehicleId, "ligne optimisée inutilisable");
@@ -153,7 +153,7 @@ public sealed partial class AiLineSource
     private const string Absent = "absent";
 
     /// <summary>Le plan d'un bloc s'il passe <see cref="LimitLine.Check"/>, sinon nul et la raison du refus.</summary>
-    private static LimitPlan? Accept(LimitLine block, StageSetup stage, in VehicleSpecs specs, string physicsHash, string signature, string envelopeHash, LimitEnvelope envelope, LineOrigin origin, out string? why)
+    private static LimitPlan? Accept(LimitLine block, StageSetup stage, string vehicleId, in VehicleSpecs specs, string physicsHash, string signature, string envelopeHash, LimitEnvelope envelope, LineOrigin origin, out string? why)
     {
         LimitStatus status;
         DrivableCorridor? drive = null;
@@ -172,7 +172,7 @@ public sealed partial class AiLineSource
             return null;
         }
         why = null;
-        return LimitPlan.Create(block, drive!, envelope, in specs, origin);
+        return LimitPlan.Create(block, drive!, envelope, in specs, origin, ColdTirePlateau.Of(vehicleId));
     }
 
     /// <summary>Le statut, avec la révision en cause quand c'est elle.</summary>
@@ -218,7 +218,7 @@ public sealed partial class AiLineSource
         {
             Revisions = LimitRevisions.Current, Kind = LimitKind.Optimized, PhysicsHash = physicsHash, ModelSignature = signature, CourseHash = LimitFingerprint.Course(drive),
             EnvelopeHash = envelopeHash, Compound = specs.TireCompoundName, MassKg = specs.MassKg, SearchCorridor = search, DriveCorridor = driveOptions,
-            Use = LimitLevel.CommonUse, OffsetsMeters = [.. line.Offsets], SpeedScale = ones, BrakeScale = (float[])ones.Clone(),
+            Use = LimitLevel.CommonUse, HybridKilojoules = specs.Hybrid is not null ? LimitLine.DefaultHybridKilojoules : 0f, OffsetsMeters = [.. line.Offsets], SpeedScale = ones, BrakeScale = (float[])ones.Clone(),
         };
     }
 

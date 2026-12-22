@@ -24,7 +24,7 @@ public sealed class LimitRevisionTests
         ["Pilot"] =
         [
             "RacingGame.AI/Limit/LimitControl.cs", "RacingGame.AI/Limit/LimitControl.Recovery.cs", "RacingGame.AI/Limit/LimitCourse.cs", "RacingGame.AI/Limit/HybridPlan.cs", "RacingGame.AI/Limit/CornerConfidence.cs", "RacingGame.AI/Limit/LimitTuning.cs",
-            "RacingGame.AI/AiDriver.Limit.cs", "RacingGame.AI/Limit/SlipRegulator.cs", "RacingGame.AI/Limit/GearSelector.cs",
+            "RacingGame.AI/AiDriver.Limit.cs", "RacingGame.AI/Limit/SlipRegulator.cs", "RacingGame.AI/Limit/GearSelector.cs", "RacingGame.AI/Limit/LimitWet.cs", "RacingGame.AI/Limit/ColdTirePlateau.cs",
         ],
     };
 
