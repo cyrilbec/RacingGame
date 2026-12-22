@@ -52,8 +52,8 @@ public sealed class RessentiPneuTests
     {
         VehicleSpecs specs = TestVehicles.Specs(id);
         TireModelSettings front = specs.GetTireModel(true), rear = specs.GetTireModel(false);
-        Assert.InRange(front.ColdGripFloor, .82f, .85f);
-        Assert.InRange(rear.ColdGripFloor, .82f, .86f);
+        Assert.InRange(front.ColdGripFloor, .88f, .91f); // voulu 0,90 à l'avant
+        Assert.InRange(rear.ColdGripFloor, .90f, .93f); // voulu 0,92 à l'arrière
         // Un arrière qui chauffe plus vite et ne démarre pas moins adhérent : sous-virage à froid, jamais l'inverse.
         Assert.True(rear.ColdGripFloor >= front.ColdGripFloor);
         // Perte à chaud douce conservée (lever de pied en virage).
