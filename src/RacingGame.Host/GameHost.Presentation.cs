@@ -1,4 +1,5 @@
 using RacingGame.ForceFeedback;
+using RacingGame.Frontend;
 using RacingGame.Session;
 
 namespace RacingGame.Host;
@@ -92,4 +93,14 @@ public sealed partial class GameHost
         p.SentNormalized ?? float.NaN, p.GlobalGain, p.SampleAgeMs ?? float.NaN, p.MeasuredTorqueNm ?? float.NaN,
         p.SteeringSystemNm ?? float.NaN, p.LateralNm ?? float.NaN, p.VerticalNm ?? float.NaN, p.LongitudinalNm ?? float.NaN,
         p.WheelSpeedRadPerSecond ?? float.NaN, p.Saturated, (byte)p.Status, p.MissedSamples);
+
+    // Fixtures de l'état de piste (gomme, eau) des scènes de vérification des clients : le travail est dans TrackFixtures.
+    public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset) =>
+        PaintRubberFixture(offset => { (float r, float m, float d) = byLateralOffset(offset); return new RubberSample(r, m, d); });
+
+    /// <inheritdoc cref="IGameSession.PaintRubberFixture"/>
+    public RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset) => Presentation.TrackFixtures.PaintRubber(Composed, byLateralOffset);
+
+    /// <inheritdoc cref="IGameSession.PublishWaterFixture"/>
+    public WaterFixture? PublishWaterFixture() => Presentation.TrackFixtures.PublishWater(Composed);
 }

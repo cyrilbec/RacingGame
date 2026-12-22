@@ -82,8 +82,9 @@ public static partial class TireDeformationScenarios
             Require(d.InContact && d.RadialDeflectionMeters > 0f, $"ligne droite : roue {wheel} doit être en contact avec un écrasement");
             Require(MathF.Abs(d.RadialDeflectionMeters - w.TireDeflectionMeters) < 1e-6f,
                 $"ligne droite : roue {wheel} radial {d.RadialDeflectionMeters} ≠ télémétrie {w.TireDeflectionMeters}");
-            Require(MathF.Abs(d.LateralDeflectionMeters) < .001f,
-                $"ligne droite : roue {wheel} déport latéral {d.LateralDeflectionMeters * 1000f:F2} mm (max 1 mm)");
+            float lateralBound = StraightLineLateralBound(specs, wheel, in w);
+            Require(MathF.Abs(d.LateralDeflectionMeters) <= lateralBound,
+                $"ligne droite : roue {wheel} déport latéral {d.LateralDeflectionMeters * 1000f:F2} mm (borne calculée {lateralBound * 1000f:F2} mm : pincement, carrossage et raideurs du manifeste)");
         }
         Console.WriteLine($"  ligne droite 20 m/s : radial AVG {straight.FrontLeft.RadialDeflectionMeters * 1000f:F1} mm, latéral AVG {straight.FrontLeft.LateralDeflectionMeters * 1000f:F2} mm");
 
@@ -157,6 +158,24 @@ public static partial class TireDeformationScenarios
         VehicleRenderSnapshot snapshot = car.ReadSnapshot();
         Require(snapshot.HasTireDeformations, "le solveur à brosses doit publier les déformations de pneus");
         return snapshot.TireDeformations;
+    }
+
+    /// <summary>
+    /// Déport latéral permis en ligne droite : le pincement statique et le carrossage de la roue sont les seuls efforts latéraux, et la carcasse
+    /// les prend comme un ressort. Effort = C_α·|α| + k_γ·|γ|·F_z avec C_α = 2·c_p·a² (raideur surfacique de la bande c_p, demi-longueur d'empreinte
+    /// a = √(2·R·δ), δ l'écrasement), α et γ le dérive et le carrossage publiés par la roue ; déport = effort / c_y, c_y la raideur latérale de la carcasse
+    /// au plus mou (pression à froid jusqu'à 50 % sous la nominale). Marge de 20 %.
+    /// </summary>
+    private static float StraightLineLateralBound(VehicleSpecs specs, int wheel, in WheelTelemetry w)
+    {
+        if (specs.PhysicsModel is not { } model) return .001f;
+        PhysicsModelAxleSpecs axle = wheel < 2 ? model.Front : model.Rear;
+        float halfLengthSquared = 2f * specs.WheelRadiusMeters * MathF.Max(w.TireDeflectionMeters, 0f);
+        float slipStiffness = 2f * axle.BrushStiffnessLateralNPerM2 * halfLengthSquared;
+        float slip = MathF.Max(MathF.Abs(w.SlipAngleRadians), MathF.Abs(w.EffectiveSlipAngleRadians));
+        float force = slipStiffness * slip + (axle.CamberThrustPerRad ?? 0f) * MathF.Abs(w.CamberAngleRadians) * w.NormalLoadNewtons;
+        float softest = axle.CarcassLateralStiffnessNPerM * MathF.Max(.25f, 1f - .5f * axle.PressureCarcassLateralFactor);
+        return 1.2f * force / softest;
     }
 
     private static WheelTelemetry Wheel(in PhysicsTelemetry t, int wheel) => wheel switch

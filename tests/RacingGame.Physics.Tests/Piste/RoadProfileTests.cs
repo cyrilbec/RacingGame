@@ -30,20 +30,27 @@ public sealed class RoadProfileTests
     [Fact(DisplayName = "relief de chaussée : traces gauche et droite corrélées aux grandes longueurs d'onde, peu aux courtes")]
     public void Traces_CorrelationFallsWithWavelength()
     {
-        float Correlation(float[] amplitudes)
+        float Correlation(float[] amplitudes, float spacing)
         {
             RoadProfileField field = new(Definition(amplitudes));
             double sxy = 0, sxx = 0, syy = 0;
             for (float s = 10f; s < 900f; s += .05f)
             {
-                field.TrySample(s, .8f, 0f, 0f, out float left, out _);
-                field.TrySample(s, -.8f, 0f, 0f, out float right, out _);
+                field.TrySample(s, spacing / 2f, 0f, 0f, out float left, out _);
+                field.TrySample(s, -spacing / 2f, 0f, 0f, out float right, out _);
                 sxy += left * right; sxx += left * left; syy += right * right;
             }
             return (float)(sxy / Math.Sqrt(sxx * syy));
         }
-        Assert.True(Correlation([0f, 0f, 0f, .004f]) > .95f);
-        Assert.True(MathF.Abs(Correlation([.001f, 0f, 0f, 0f])) < .5f);
+        // Chaque onde est un plan d'angle θ : sa cohérence entre les deux traces vaut cos(k·d·sin θ), k = 2π/λ, d l'écart des traces. Bande 10-30 m,
+        // θ = 0,1 rad, d = 1,6 m : cos 0,072 = 0,9974 (λ = 13,9 m) et cos 0,045 = 0,9990 (λ = 22,1 m), soit 0,998 en moyenne.
+        Assert.InRange(Correlation([0f, 0f, 0f, .004f], 1.6f), .99f, 1f);
+        // Bande 0,2-1 m, θ = 1,25 rad : avec deux ondes seulement la cohérence est une fonction oscillante de l'écart (−0,57 à 1,6 m, 0 à 1,7 m) ;
+        // la décorrélation des courtes longueurs d'onde se juge donc sur la moyenne des voies de 1,4 à 2,0 m (théorie : 0,03), pas sur un écart unique.
+        float[] spacings = [1.4f, 1.5f, 1.6f, 1.7f, 1.8f, 1.9f, 2.0f];
+        float mean = spacings.Average(d => Correlation([.001f, 0f, 0f, 0f], d));
+        Assert.True(MathF.Abs(mean) < .25f, $"corrélation moyenne des courtes longueurs d'onde : {mean}");
+        foreach (float d in spacings) Assert.True(Correlation([0f, 0f, 0f, .004f], d) > .95f);
     }
 
     [Fact(DisplayName = "relief de chaussée : l'empreinte du pneu atténue les courtes longueurs d'onde")]
