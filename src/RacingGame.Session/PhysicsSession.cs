@@ -417,6 +417,7 @@ public sealed partial class PhysicsSession(
         {
             CabinVibrationSample vibration = cabin.Process(Attempt, _tick, in wheels);
             _cabinVibration.TryWrite(in vibration);
+            _hapticVibration?.TryWrite(in vibration);
         }
         if (_playerStep.State.Gear != _lastGear) AnnounceGearShift(_lastGear, _playerStep.State.Gear, telemetry);
         bool backfire = _playerStep.BackfireActive == true;
@@ -464,6 +465,7 @@ public sealed partial class PhysicsSession(
         return PublishTrackside(new PublishedStep(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
+            Brake01 = Pedal01(command.Brake), Clutch01 = Pedal01(command.Clutch),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
             Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace
         });

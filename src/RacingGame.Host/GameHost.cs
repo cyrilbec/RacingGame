@@ -48,6 +48,7 @@ public sealed partial class GameHost : IGameSession
     private ComposedSession? _composed;
     private RealtimePhysicsLoop? _loop;
     private AudioRuntime? _audio;
+    private Telemetry.TelemetryOutputPump? _telemetry;
     private VehiclePresentationInterpolator _interpolator = new();
     private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
     private DashboardLimits _dashboardLimits = DashboardLimits.Default;
@@ -85,7 +86,7 @@ public sealed partial class GameHost : IGameSession
         _definition = definition;
         _specs = specs;
         _stage = stage;
-        _audioProfile = audioProfile;
+        _audioProfile = audioProfile with { HasTurbo = specs.Turbo.MaximumBoostAbsoluteBar > 1f };
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _replayFile = replayFile;
         _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
@@ -454,6 +455,7 @@ public sealed partial class GameHost : IGameSession
         WaitForPendingWrite();
         if (StoppedCleanly) _composed?.Session.Dispose();
         _network?.Attachment.Owner?.Dispose();
+        _telemetry?.Dispose(); _telemetry = null;
         _audio?.Dispose();
         _audio = null;
         for (int i = _features.Length - 1; i >= 0; i--) (_features[i] as IDisposable)?.Dispose();

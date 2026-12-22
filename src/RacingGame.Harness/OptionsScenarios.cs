@@ -19,7 +19,7 @@ public static partial class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true), AirTemperatureC = 20f, TireBlanketC = 0f };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife"];
+    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife", "outputs"];
 
     private static readonly string[] ExpectedIds =
     [
@@ -44,6 +44,8 @@ public static partial class OptionsScenarios
         // Le niveau du décor ouvre la liste des réglages fins (OptionCatalog.BuildRender).
         .. Enum.GetValues<HostRenderSetting>().OrderBy(s => s == HostRenderSetting.SceneryLevel ? 0 : 1).Select(RenderSettingTable.OptionId),
         "simulation.rate", "simulation.tracksidePhysics", "simulation.tireBarriers",
+        "outputs.sharedMemory", "outputs.udp", "outputs.udpAddress", "outputs.udpPort", "outputs.rateHz", "outputs.haptic", "outputs.hapticDevice",
+        "outputs.hapticGain", "outputs.drivingSoundVolume",
     ];
 
     // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.

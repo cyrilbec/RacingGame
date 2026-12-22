@@ -24,6 +24,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private ChassisScrapeState _scrape;
     private readonly BackfireScheduler? _backfire = (profile?.Backfire) is { } pops ? new BackfireScheduler(pops, profile!) : null;
     private SimulationAudioEventQueue? _events;
+    private readonly HapticModel _haptic = new(profile);
     private Vector3[] _wiperBody = [], _wiperWorld = [];
 
     /// <summary>
@@ -36,6 +37,12 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         _wiperWorld = new Vector3[_wiperBody.Length];
         for (int i = 0; i < _wiperBody.Length; i++) _wiperWorld[i] = _wiperBody[i];
     }
+    /// <summary>Sortie tactile (vibreurs d'assise) ; null : aucun périphérique. Posée une fois par l'hôte, libérée par <see cref="Dispose"/>.</summary>
+    public IHapticOutput? Haptics { get; set; }
+    /// <summary>Calcule les niveaux tactiles même sans périphérique (télémétrie sortante).</summary>
+    public bool HapticLevelsEnabled { get; set; }
+    /// <summary>Derniers niveaux tactiles ; lisible de tout thread. Nuls tant que ni <see cref="Haptics"/> ni <see cref="HapticLevelsEnabled"/>.</summary>
+    public HapticLevels HapticLevels => _haptic.Levels;
     public long DroppedEventCount => (_events?.DroppedCount ?? 0) + _backend.DroppedEventCount;
 
     public void Update(PublishedStep? newest, long requestedAttempt, SimulationAudioEventQueue events,
@@ -50,6 +57,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             _scrape = default;
             _backfire?.Reset();
             _backend.Reset(_attempt);
+            _haptic.Reset();
+            Haptics?.Reset(_attempt);
             _reverbJump = true;
         }
         AudioVehicleState? current = null;
@@ -60,6 +69,11 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             ConditionedAudioState conditioned = _conditioner.Process(in vehicle, deltaSeconds);
             _backend.SetVehicle(in conditioned, in vehicle);
             _scrape = FiniteScrape(step.Scrape);
+            if (Haptics is not null || HapticLevelsEnabled)
+            {
+                _haptic.Update(in vehicle, deltaSeconds);
+                Haptics?.SetLevels(_haptic.Levels, _haptic.EngineHz);
+            }
             VehicleState pose = step.Vehicle.State;
             if (FiniteOrZero(pose.PositionMeters) == pose.PositionMeters)
                 for (int i = 0; i < _wiperBody.Length; i++)
@@ -71,6 +85,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         _backend.SetRain(float.IsFinite(rain01) ? Math.Clamp(rain01, 0f, 1f) : 0f,
             float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
         AudioSettings settings = Settings ?? AudioSettings.Default;
+        _backend.SetDrivingSoundGain(settings.DrivingSoundGain);
         float impactGain = settings.ImpactGain;
         _backend.SetScrape(in _scrape, _scrape.Active ? MaterialFor(ImpactCause.Body, _scrape.ContactPointMeters) : ImpactMaterial.None,
             settings.BodyImpactsEnabled ? impactGain : 0f);
@@ -96,6 +111,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
                 Gain = impact ? impactGain : 1f
             };
             _backend.Play(in converted);
+            if (kind == AudioEventKind.GearShift) _haptic.Impact(.2f);
+            else if (kind is AudioEventKind.Impact or AudioEventKind.WheelImpact) _haptic.Impact(converted.Strength);
             if (kind == AudioEventKind.GearShift && !e.Downshift && current is { } shifting) _backfire?.Upshift(in shifting);
         }
         if (!paused && current is { } driving && _backfire is { } scheduler && scheduler.Step(in driving, deltaSeconds, out float strength))
@@ -104,6 +121,20 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             _backend.Play(in pop);
         }
         _backend.SetPaused(paused);
+        if (Haptics is { } haptics)
+        {
+            try
+            {
+                haptics.SetPaused(paused);
+                haptics.Update();
+            }
+            catch (InvalidOperationException)
+            {
+                // Le périphérique tactile a disparu : le son du jeu continue sans lui.
+                Haptics = null;
+                haptics.Dispose();
+            }
+        }
         float interior = float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f;
         AcousticSample sample = AcousticField?.Sample(listener.PositionMeters) ?? AcousticSample.Open;
         ReverbParams target = ReverbModel.Target(in sample, interior, ReverbTuning);
@@ -114,7 +145,12 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         _backend.Update();
     }
 
-    public void Dispose() => _backend.Dispose();
+    public void Dispose()
+    {
+        Haptics?.Dispose();
+        Haptics = null;
+        _backend.Dispose();
+    }
 
     private ImpactMaterial MaterialFor(ImpactCause cause, Vector3 contactPoint)
     {
@@ -148,6 +184,15 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             float dragTorqueNm = t.Engine.AppliedCombustionTorqueNm - t.Engine.NetTorqueNm;
             engineBrake = float.IsFinite(dragTorqueNm) ? Math.Clamp(dragTorqueNm / 60f, 0f, 1f) : 0f;
         }
+        float airSpeed = 0f, wake = 0f, yaw = 0f, stall = 0f;
+        if (available && t.Aero is { } aero)
+        {
+            airSpeed = FiniteOrZero(aero.LocalAirVelocityMps).Length();
+            // Sillage estimé : l'air relatif est plus lent que le sol sur une voiture qui en suit une autre ; un vent de face ou de dos le fausse (estimation).
+            wake = speed > 20f ? Math.Clamp(1f - airSpeed / speed, 0f, 1f) : 0f;
+            yaw = float.IsFinite(aero.BetaRadians) ? aero.BetaRadians : 0f;
+            stall = float.IsFinite(aero.Stall01) ? Math.Clamp(aero.Stall01, 0f, 1f) : 0f;
+        }
         return new(s.Attempt, s.Tick, available, available, available && t.Engine.Running,
             available ? t.EngineRpm : s.Vehicle.State.EngineRpm, redline, load,
             available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
@@ -156,7 +201,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             engineBrake, available && t.ChassisSoilContact, s.Scrape,
             oriented ? Vector3.Transform(Vector3.UnitX, orientation) : Vector3.UnitX,
             oriented ? Vector3.Transform(Vector3.UnitZ, orientation) : Vector3.UnitZ,
-            s.Throttle01, available ? t.TractionTorqueFraction : 1f, float.IsFinite(damper) ? damper : 0f);
+            s.Throttle01, available ? t.TractionTorqueFraction : 1f, float.IsFinite(damper) ? damper : 0f,
+            airSpeed, wake, yaw, stall);
     }
 
     /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>
@@ -165,7 +211,10 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         float.IsFinite(w.SlideSpeedMps) ? Math.Max(0f, w.SlideSpeedMps) : 0f, float.IsFinite(w.NormalLoadNewtons) ? Math.Max(0f, w.NormalLoadNewtons) : 0f, w.Surface,
         w.SurfaceWeights0To3, w.SurfaceWeights4To6,
         float.IsFinite(w.WaterDepthMeters) ? Math.Max(0f, w.WaterDepthMeters) : 0f,
-        float.IsFinite(w.Emission.WaterSprayKgPerS) ? Math.Max(0f, w.Emission.WaterSprayKgPerS) : 0f);
+        float.IsFinite(w.Emission.WaterSprayKgPerS) ? Math.Max(0f, w.Emission.WaterSprayKgPerS) : 0f,
+        FiniteOrZero(w.SuspensionSpeedMps), FiniteOrZero(w.SuspensionForceNewtons));
+
+    private static float FiniteOrZero(float value) => float.IsFinite(value) ? value : 0f;
 
     private static Vector3 FiniteOrZero(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z) ? value : Vector3.Zero;
 }

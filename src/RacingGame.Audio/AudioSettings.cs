@@ -8,7 +8,8 @@ public sealed record AudioSettings(
     bool ReverbEnabled = true,
     bool WheelImpactsEnabled = true,
     bool BodyImpactsEnabled = true,
-    float ImpactVolumeDb = 0f)
+    float ImpactVolumeDb = 0f,
+    float DrivingSoundVolumeDb = 0f)
 {
     public const string FileName = "audio.json";
     public const float MinImpactVolumeDb = -24f;
@@ -16,11 +17,16 @@ public sealed record AudioSettings(
 
     public static AudioSettings Default { get; } = new();
 
+    /// <summary>Gain linéaire des sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting), borné à [-24, +6] dB.</summary>
+    public float DrivingSoundGain => MathF.Pow(10f, NormalizedDrivingSoundVolumeDb / 20f);
+
     /// <summary>Gain linéaire des chocs, volume borné à [-24, +6] dB (non fini : 0 dB).</summary>
     public float ImpactGain => MathF.Pow(10f, NormalizedImpactVolumeDb / 20f);
 
     /// <summary>Volume ramené dans [-24, +6] dB ; non fini : 0.</summary>
-    public AudioSettings Normalized() => this with { ImpactVolumeDb = NormalizedImpactVolumeDb };
+    public AudioSettings Normalized() => this with { ImpactVolumeDb = NormalizedImpactVolumeDb, DrivingSoundVolumeDb = NormalizedDrivingSoundVolumeDb };
+
+    private float NormalizedDrivingSoundVolumeDb => float.IsFinite(DrivingSoundVolumeDb) ? Math.Clamp(DrivingSoundVolumeDb, MinImpactVolumeDb, MaxImpactVolumeDb) : 0f;
 
     // Sans allocation (appelé à chaque image par AudioRuntime.Update) : pas de copie du record.
     private float NormalizedImpactVolumeDb => float.IsFinite(ImpactVolumeDb) ? Math.Clamp(ImpactVolumeDb, MinImpactVolumeDb, MaxImpactVolumeDb) : 0f;

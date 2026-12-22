@@ -30,6 +30,9 @@ public readonly record struct PublishedStep(
     /// <summary>Statut de la course (classement reçu, marques des événements du joueur) ; inactif en partie libre.</summary>
     public RacingGame.Session.Race.RaceStatus Race { get; init; }
     public float Throttle01 { get; init; }
+    /// <summary>Brake and clutch pedals applied at this step, from 0 to 1 (telemetry output; the solver reads its own inputs).</summary>
+    public float Brake01 { get; init; }
+    public float Clutch01 { get; init; }
     /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
     public float SteeringWheelAngleRad { get; init; }
     /// <summary>Trackside states captured on the simulation thread and published atomically with this step, ordered by binding index.
@@ -45,7 +48,7 @@ public readonly record struct PublishedStep(
         Attempt == other.Attempt && Tick == other.Tick && SimulationTimeSeconds == other.SimulationTimeSeconds &&
         Vehicle.SameAs(other.Vehicle) && Stage == other.Stage && Equals(Telemetry, other.Telemetry) &&
         Opponents.SameAs(other.Opponents) && OpponentCount == other.OpponentCount &&
-        Race.SameAs(other.Race) && Throttle01 == other.Throttle01 && SteeringWheelAngleRad == other.SteeringWheelAngleRad && Scrape == other.Scrape &&
+        Race.SameAs(other.Race) && Throttle01 == other.Throttle01 && Brake01 == other.Brake01 && Clutch01 == other.Clutch01 && SteeringWheelAngleRad == other.SteeringWheelAngleRad && Scrape == other.Scrape &&
         TracksideObjectCount == other.TracksideObjectCount && SameTrackside(in other);
 
     private readonly bool SameTrackside(in PublishedStep other)

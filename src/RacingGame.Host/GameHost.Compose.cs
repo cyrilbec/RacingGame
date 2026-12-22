@@ -69,6 +69,9 @@ public sealed partial class GameHost
         // 2. Fréquence : en-tête du rejeu, sinon réglage.
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
 
+        // Sorties de ressenti (éteintes par défaut) : canal tactile et télémétrie sortante.
+        OutputSettings outputs = Settings.Outputs;
+        bool hapticWanted = Telemetry.OutputsComposer.WantsHaptic(outputs, _options.Audio, _options.AudioBackendFactory is not null || _options.AudioBackendContextFactory is not null);
         // 3. Session et solveur.
         _recordedDamage = _replayFile?.Header.Damage ?? _controls.Cockpit.Current.DamageMode;
         // Multijoueur : sans rejeu seulement. En réseau (héberger, rejoindre) le transport est réel : conditions simulées et pipeline sans objet ; en rejoignant, adversaires et tours viennent du serveur.
@@ -86,7 +89,7 @@ public sealed partial class GameHost
             _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
             OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null && !joining ? _options.RaceLaps : 0,
             Network: multiplayer != MultiplayerMode.None ? NetworkConditions.Live : _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
-            AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline));
+            AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline, HapticVibration: hapticWanted));
         if (network is not null) composed = ConnectNetwork(composed, network, multiplayer);
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
@@ -105,6 +108,10 @@ public sealed partial class GameHost
                 backend = new NullAudioBackend();
             }
             _audio = NewAudioRuntime(backend);
+            _audio.HapticLevelsEnabled = outputs.TelemetryEnabled;
+            if (hapticWanted)
+                _audio.Haptics = Telemetry.OutputsComposer.OpenHaptic(outputs, _audioProfile.CabinVibration, composed.Session.HapticVibration,
+                    message => Report(HostLogLevel.Warning, message));
         }
         _interpolator = new(rate);
 
@@ -318,8 +325,14 @@ public sealed partial class GameHost
         _previousLatencyMode = System.Runtime.GCSettings.LatencyMode;
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         _latencyModeSet = true;
+        OutputSettings outputs = Settings.Outputs;
+        bool telemetryOut = outputs.TelemetryEnabled && !_options.OfflineStep;
+        if (telemetryOut) loop.EnableTelemetryTap();
         if (_options.OfflineStep) loop.StartOffline();
         else loop.Start();
+        if (telemetryOut)
+            _telemetry = Telemetry.OutputsComposer.StartTelemetry(outputs, loop, () => _audio?.HapticLevels ?? default, _audio is not null,
+                _vehicleId, _stageId, message => Report(HostLogLevel.Warning, message));
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, _pause!, RaiseNotice);
     }

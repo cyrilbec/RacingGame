@@ -16,7 +16,8 @@ public sealed record SessionCompositionRequest(
     float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
     IReadOnlyList<OpponentRequest>? Opponents = null,
     Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null,
-    Func<RaceCompositionContext, RaceAttachment>? Race = null, int RaceLaps = 0, NetworkConditions Network = default, bool AiPipeline = false);
+    Func<RaceCompositionContext, RaceAttachment>? Race = null, int RaceLaps = 0, NetworkConditions Network = default, bool AiPipeline = false,
+    bool HapticVibration = false);
 
 /// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
@@ -67,6 +68,8 @@ public static class SessionComposer
         if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
         if (water is not null) session.ConfigureTrackWater(water);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
+        else if (request.HapticVibration) session.ConfigureCabinVibration();
+        if (request.HapticVibration) session.ConfigureHapticVibration();
         ConfigureWheelImpacts(session, in specs);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
         IReadOnlyList<OpponentRequest> opponents = request.Opponents ?? [];

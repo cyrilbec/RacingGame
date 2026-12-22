@@ -23,6 +23,7 @@ RacingGame.Host;RacingGame.Host.EngineSession;production : processus du jeu lanc
 RacingGame.Host;RacingGame.Host.GameHost;production : hôte, horloge réelle par défaut, injectable
 RacingGame.Host;RacingGame.Host.Multiplayer.NetworkSessions;production : minuterie des pompes UDP (horloge murale)
 RacingGame.Host;RacingGame.Host.UserDataLock;production : nouvel essai du verrou entre processus
+RacingGame.Host;RacingGame.Host.Telemetry.TelemetryOutputPump;production : thread de télémétrie sortante, cadence par l'horloge murale (jamais sur le thread physique)
 RacingGame.Host.Native;RacingGame.Host.Native.NativeHost;production : API native de l'hôte, horloge réelle par défaut, injectable
 RacingGame.Session;RacingGame.Session.MonotonicDeadlineWaiter;production : attente d'échéance du système
 RacingGame.Session;RacingGame.Session.CadenceTimer;production : minuterie précise du système
