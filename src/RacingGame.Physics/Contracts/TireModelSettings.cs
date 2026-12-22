@@ -43,6 +43,11 @@ public readonly record struct TireModelSettings(
     /// <summary>Thermal model of the axle (three nodes); null keeps the single-node heating of the tread and carcass.</summary>
     public TireThermalSettings? Thermal { get; init; }
 
+    /// <summary>Shape of the grip gain below the optimal window: 0 or 1 = linear in temperature (historical); above 1,
+    /// <c>1 - (1 - floor) (1 - u)^n</c>, <c>u</c> being the position between ambient and the window start, so the gain
+    /// flattens smoothly at the window edge instead of showing a kink (1 to 4; 0 = linear).</summary>
+    public float ColdGripCurveExponent { get; init; }
+
     internal bool UsesCamber => CamberLoadShiftPerRad != 0f;
 
     /// <summary>Fraction of load moved from the outer to the inner band (±0.9).</summary>
@@ -50,7 +55,7 @@ public readonly record struct TireModelSettings(
 
     public bool IsValid => (!OffTrackGrip.HasValue || OffTrackGrip.Value.IsValid) && LongitudinalRelaxationLengthMeters is >= 0f and <= 1f &&
         (CarcassLateralDampingRatio == 0f || CarcassLateralDampingRatio is >= .2f and <= 3f) && StaticCamberRadians is >= -.2f and <= .2f &&
-        CamberLoadShiftPerRad is >= 0f and <= 15f && (NominalLoadNewtons == 0f || NominalLoadNewtons is >= 500f and <= 15000f) &&
+        CamberLoadShiftPerRad is >= 0f and <= 15f && (ColdGripCurveExponent == 0f || ColdGripCurveExponent is >= 1f and <= 4f) && (NominalLoadNewtons == 0f || NominalLoadNewtons is >= 500f and <= 15000f) &&
         ((FlatSpotDepthMmPerMJ == 0f && FlatSpotMaxDepthMm == 0f) ||
          (FlatSpotDepthMmPerMJ is > 0f and <= 50f && FlatSpotMaxDepthMm is >= .2f and <= 8f)) && WidthMeters is >= .12f and <= .45f && MassKg is >= 3f and <= 40f && InertiaKgM2 is > 0f and <= 8f &&
         CarcassStiffnessNPerM is >= 50000f and <= 500000f && HeatCapacityJPerC is >= 2000f and <= 30000f &&

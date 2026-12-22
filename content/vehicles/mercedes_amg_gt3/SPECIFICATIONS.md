@@ -294,3 +294,19 @@ Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique 
 | Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 9,5 / 7 kg, surface 0,141 / 0,115 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
 
 Reste à faire : essais G1 à G6 et B1 à B3, contrôles (accélération, Vmax, distance de freinage, température sur relais), contrôle de la courbe d'assistance D1 (non touchée, aucune valeur sourcée), régénération de l'empreinte `solver-m1.json` de la voiture, essai en jeu à Sebring (relais de dix tours : température des disques, distance de freinage au virage 1 aux tours 1, 5 et 10, récupération après un tour lent). Écarts de contrôle à consigner ici après exécution ; aucun `ECART` n'a pu être relevé ni résolu faute d'exécution.
+
+## Ressenti pneu (campagne ressenti, valeurs estimées)
+
+Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans source publique vérifiée ni mesure ; elles restent **à mesurer** (télémétrie ou essai en jeu).
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| `coldGripFloor` | 0,83 | 0,85 | était 0,95 ; adhérence à 20 °C par rapport à la fenêtre chaude ; l'arrière chauffe plus vite et part un peu plus haut (sous-virage à froid, stable) |
+| `coldGripCurveExponent` | 1,5 | 1,5 | courbe lisse sans cassure à l'entrée de la fenêtre (65 °C) ; absente = montée linéaire |
+| `physicsModel.<essieu>.pressureGripLateralLinear / Quadratic` | 0,06 / −1,0 | 0,06 / −1,0 | optimum vers 2,0 bar (pression chaude établie), −2,2 à −2,4 % à ±0,3 bar |
+| `pressureGripLongitudinalLinear / Quadratic` | 0,05 / −0,8 | 0,05 / −0,8 | −1,7 à −2,0 % à ±0,3 bar |
+| `camberAligningMomentArmMeters` | 0,015 m | 0,015 m | couple de carrossage, `Mz = ∓ k γ Fz (1 − saturation)` |
+| `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
+| `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |
+
+L'AMG reçoit en plus les clés absentes par rapport à la GT3 R, reprises d'elle sans mesure propre : `offTrackGrip` (herbe 0,85, terre 0,90, gravier, sable et vibreur 1), `longitudinalRelaxationLengthMeters` 0,05 m et `camberLoadShiftPerRad` 4 (avant et arrière).

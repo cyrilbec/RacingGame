@@ -3759,6 +3759,7 @@
         "carcassTorsionalStiffnessNmPerRad": { "type": "number", "minimum": 1, "maximum": 1000000, "description": "Carcass torsional stiffness c_psi (N·m/rad)." },
         "radialNonlinearityPerM": { "type": "number", "minimum": 0, "maximum": 1000, "description": "Radial non-linearity k_2 (1/m)." },
         "camberThrustPerRad": { "type": "number", "minimum": 0, "maximum": 20, "description": "Camber thrust C_gamma (1/rad)." },
+        "camberAligningMomentArmMeters": { "type": "number", "minimum": 0, "maximum": 0.1, "description": "Camber aligning-moment arm k_gamma (m): Mz = -/+ k_gamma * gamma * Fz * (1 - saturation), mirrored between the two sides; absent = no camber moment." },
         "camberOptimumRad": { "type": "number", "minimum": 0, "maximum": 0.2, "description": "Optimum camber gamma_opt (rad)." },
         "camberCurvaturePerRad2": { "type": "number", "minimum": 0, "maximum": 100000, "description": "Camber curvature k_gamma (1/rad²)." },
         "mountToeLateralRadPerN": { "type": "number", "minimum": -0.0001, "maximum": 0.0001, "description": "Mount compliance: toe opening per newton of inward lateral force C_t (rad/N); 0 = rigid." },
@@ -4136,6 +4137,12 @@
           "description": "Grip fraction when cold (0.5 to 1).",
           "minimum": 0.5,
           "maximum": 1
+        },
+        "coldGripCurveExponent": {
+          "type": "number",
+          "description": "Shape of the grip rise between ambient (20 degC) and the start of the optimal window: 0 or 1 = linear (historical); above 1, 1 - (1 - coldGripFloor) (1 - u)^n eases in at the window edge (1 to 4).",
+          "anyOf": [{ "const": 0 }, { "minimum": 1, "maximum": 4 }],
+          "default": 0
         },
         "hotGripLoss": {
           "type": "number",

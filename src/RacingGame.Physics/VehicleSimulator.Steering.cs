@@ -24,7 +24,8 @@ public sealed partial class VehicleSimulator
     {
         TireModelSettings tire = _specs.GetTireModel(wheel < 2);
         PhysicsModelAxleSpecs model = wheel < 2 ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
-        if (!tire.UsesCamber && model.CamberThrustPerRad is null && model.CamberCurvaturePerRad2 is null) return 0f;
+        if (!tire.UsesCamber && model.CamberThrustPerRad is null && model.CamberCurvaturePerRad2 is null &&
+            model.CamberAligningMomentArmMeters is null) return 0f;
         float side = (wheel & 1) == 0 ? 1f : -1f;
         float inward = MathF.Asin(Math.Clamp(side * Vector3.Dot(axle, normal), -1f, 1f));
         // Front wheels with steering geometry already carry their static camber in the axle.

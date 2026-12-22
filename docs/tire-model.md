@@ -30,11 +30,11 @@ Les réglages thermiques et d’adhérence sont des valeurs de calibration du je
 - `massKg` : estimation. La dynamique verticale utilise la masse totale non suspendue et ne lui ajoute pas une seconde masse.
 - `carcassStiffnessNPerM` : règle l’apport de flexion à l’échauffement. La raideur radiale verticale reste le champ `unsprungWheel.tireRateNPerMeter` du manifeste.
 - `heatCapacityJPerC`, `carcassTimeSeconds` (constante de transfert), `nominalPressureBar`, `optimalMinC` / `optimalMaxC` (fenêtre) et `wearRate` : pilotent le modèle spatial.
-- `coldGripFloor` (0,5 à 1 admis ; 0,95 sur les trois véhicules) ; l'effet de la pression passe par les clés `pressure*` de `physicsModel`.
+- `coldGripFloor` (0,5 à 1 admis ; 0,83 à l'avant et 0,85 à l'arrière sur les trois GT3 : estimations ; 0,95 sur l'IndyCar) et `coldGripCurveExponent` (0 = montée linéaire, 1 à 4 = courbe lisse ; 1,5 sur les trois GT3 : voir « Adhérence à froid ») ; l'effet de la pression passe par les clés `pressure*` de `physicsModel`.
 
 | Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre | Usure |
 |---|---|---|---|---|
-| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 13.3 kJ/°C, 18 s; AR 265 kN/m, 14.4 kJ/°C, 20 s | 1.95 bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
+| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 13.3 kJ/°C, 18 s; AR 265 kN/m, 14.4 kJ/°C, 20 s | 1.95 bar; 65–100 °C; froid .83 (AV) / .85 (AR) | taux .002; perte max 30% |
 
 ### Résolution thermique et coût
 
@@ -77,14 +77,14 @@ Valeurs du slick du manifeste sur asphalte sec, estimées et non mesurées :
 | Paramètre | Valeur | Effet |
 |---|---|---|
 | `lateralGrip` / `longitudinalGrip` | 2,20 / 1,85 (Porsche 992) | Frottement de pic à charge nominale, `loadSensitivity` 0,15 |
-| `peakSlipAngleDegrees` | 8° | Raideur de dérive 21,3 μFz/rad (≈ 2,5 kN/° pour 3,1 kN à l’avant) ; 95 % de `Fy` vers 5° |
+| `peakSlipAngleDegrees` | 6,5° (estimation) | Valeur déclarée seulement : la brosse discrétisée ne la lit pas, l'angle de pic de `Fy` vient de ses raideurs (mesuré à la charge nominale : 6,4° avant et arrière de la GT3 R, de l'AMG et de la Cup avant ; 6,8° à l'arrière de la Cup ; `tools/content/tire_sheet.py`, calcul hors jeu à 17 m/s). La valeur déclarée sert encore à la pente de la brosse analytique et au pilote du banc de tour (limite de dérive avant `α* + 0,5°`). Cα et MzRatio inchangés (GT3 R avant 2 368 N/° et 0,377, arrière 2 921 N/° et 0,378 ; AMG avant 2 288 et 0,378, arrière 2 803 et 0,377 ; Cup avant 1 832 et 0,379, arrière 2 236 et 0,384) |
 | `brakeSlip` / `tractionSlip` | κ* 0,16 / 0,13 (traction) ; bloqué 0,73, patinage 0,80 | L’ABS (0,12) et l’antipatinage (0,11) agissent à environ 98 % de l’effort maximal |
 | `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,80 / 5 m/s | Un slick garde 85 à 95 % de son effort latéral à 2·α_pic ; valeur de l'effet à 15° et 30 m/s : à confirmer |
 | `lateralRelaxationLengthMeters` | 0,27 m (sec et mouillé) | Retard de carcasse, même carcasse sur les deux surfaces |
 
 L'AMG et la Cup ont le même `lateralSlidingGripFraction` (0,80) et le même `tractionSlip.peakSlipRatio` (0,13) sur sec . Les effets chiffrés de la dernière colonne n'ont pas été remesurés depuis le dernier recalage du slick sec : à confirmer au banc `--limit`, qui mesure la forme de ce modèle (cibles : `targets/*.json`, [calibration-references.md](calibration-references.md)).
 
-Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire. Les sols meubles et la bordure ont leurs fractions de glisse dans le catalogue [surfaces.json](../content/surfaces/surfaces.json).
+Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible, et une sensibilité à la charge de 0,12 sur les deux composés (estimation, proche des 0,15 du sec ; elle valait 0) : à la charge nominale l'adhérence ne bouge pas, elle baisse de 5 % à 1,5 fois la charge et monte de 9 % à 0,5 fois. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire. Les sols meubles et la bordure ont leurs fractions de glisse dans le catalogue [surfaces.json](../content/surfaces/surfaces.json).
 
 ### Humidité continue et aquaplanage
 
@@ -106,6 +106,12 @@ Le test `lever de pied : virage stabilisé` (`tests/RacingGame.Physics.Tests/Pne
 
 L'arrière, chauffé par la traction (glissement longitudinal 3,6 MJ contre 1,5 à 1,9 MJ en latéral sur un essai de Sebring), finissait 40 °C au-dessus de l'avant, qui restait sous sa fenêtre (tour 5 : avant 59/55 °C, arrière 98/96 °C). Réglage par essieu, commun aux quatre voitures : `hysteresisLossFraction` avant à 0,6 (maximum admis) et refroidissement de la surface et de la masse arrière ×1,2 (`surfaceAirWPerC` 10,56, `bulkAirWPerC` 3,3, `roadWPerC` 39,6 sur la Porsche). Même essai : avant 78/68 °C, arrière 89/83 °C au tour 5, pression 2,0 bar, fenêtre atteinte en trois tours. Le contrôle `thermique pneu : chauffe sur Sebring` exige un écart moyen de 25 °C au plus au tour 4.
 
+### Adhérence à froid
+
+La loi thermique multiplie μ par `g(T)` sur la température moyenne de la roue : entre l'ambiante (20 °C) et `optimalMinC`, `g` monte de `coldGripFloor` à 1 ; dans la fenêtre `g = 1` ; au-delà de `optimalMaxC`, `g` descend de `hotGripLoss` sur 55 °C. Avec `coldGripFloor` à 0,95, le pneu froid ne se distinguait presque pas du pneu chaud. Sur les trois GT3, `coldGripFloor` vaut 0,83 à l'avant et 0,85 à l'arrière (estimations : environ 0,82 à 0,85 de l'adhérence chaude à 20 °C, à confirmer en jeu) et `coldGripCurveExponent` 1,5. La montée linéaire avait une pente brusque à l'entrée de la fenêtre (une cassure à 65 °C) ; avec l'exposant `n > 1`, `g = 1 − (1 − plancher)(1 − u)^n`, `u` valant 0 à 20 °C et 1 à `optimalMinC` : la pente s'annule à l'entrée de la fenêtre, et pour un plancher de 0,83, `g` vaut 0,94 à 42,5 °C au lieu de 0,915. Sans exposant (0, défaut), le calcul est inchangé au bit près ; la perte à chaud (`hotGripLoss` 0,12) n'est pas touchée.
+
+Équilibre à froid : les deux essieux suivent la même loi, mais l'arrière chauffe plus vite (glissement longitudinal de la traction : 3,6 MJ contre 1,5 à 1,9 MJ en latéral, voir ci-dessus) et son plancher est de 0,02 plus haut. Une voiture froide a donc, au pire, un arrière aussi adhérent que l'avant et plus souvent plus : sous-virage, stable. Le cas dangereux serait un avant plus chaud que l'arrière (arrière plus froid, donc moins adhérent, surtout sous les gaz) : le réglage thermique par essieu (`hysteresisLossFraction` avant 0,6, arrière 0,33 ; refroidissement arrière ×1,2) l'évite sur un tour lancé, mais un départ d'arrêt au stand avec des pneus froids, ou un long freinage avant, peut le provoquer brièvement : à contrôler en jeu. À cela s'ajoute la pression à froid (1,45 bar à 20 °C, `thermal.coldPressureBar`) : avec les termes de μ de la pression, le pneu froid de départ vaut environ 0,76 à 0,78 de l'adhérence chaude (estimation), remontée en quelques tours.
+
 ### Composés : slick et pneu pluie
 
 `physics.tires.compounds` déclare plusieurs composés par voiture (`default`, `list`) ; le composé est choisi à la création de la simulation (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) et ne change pas en cours de session. Chaque entrée porte son `compound` (caoutchouc par essieu), ses `surfaces` (`tarmacDry`, `tarmacWet`), `treadDepthMm`, `evacuationMm` (hauteur d'eau évacuée par les sculptures à bande pleine, au plus `treadDepthMm`) et `modelOverrides` : seuls les champs cités remplacent ceux de `frontModel` et `rearModel` (les deux essieux). Sans bloc `compounds`, `compound` et `surfaces` forment un composé unique `slick`, identique au bit près ; avec le bloc, ces deux clés de premier niveau sont refusées, comme un nom de composé inconnu. Les specs portent `TireCompoundName`, `EvacuationMeters` et `TreadDepthMeters` ; l'aquaplanage par roue lit `EvacuationMeters`. Une entrée peut aussi porter `squeal`, les seuils de crissement de la gomme ([Crissement des pneus](../src/RacingGame.Audio/README.md#crissement-des-pneus)).
@@ -125,7 +131,7 @@ Sans la clé, ou sans plan tangent, le calcul reste inchangé au bit.
 
 ## Carrossage
 
-Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positive = haut vers l’axe de la voiture) **par rapport au sol** : `γ = asin(côté · axe_roue · normale_sol)` (côté +1 à gauche, −1 à droite). Il réunit donc la géométrie de suspension (`steering.front.camberRadians` et son gain), le roulis de caisse et le dévers de la piste. Une roue sans carrossage de direction (arrière, ou avant sans bloc `steering`) y ajoute `staticCamberRadians` (positif = haut vers l’extérieur, comme `steering.camberRadians`). Les quatre paramètres suivants sont par essieu (`tires.frontModel`, `tires.rearModel`) ; **à 0 (défaut), le solveur est inchangé au bit près**. La Porsche 992 GT3 R et la Cup portent sur les deux essieux `camberThrustPerRad` 0,3, `camberGripOptimumRadians` 0,05 rad, `camberGripLossPerRad2` 5 et `camberLoadShiftPerRad` 4 (valeurs estimées), avec `staticCamberRadians` −0,035 rad à l’arrière de la R (−0,0648 sur la Cup) ; la Mercedes-AMG GT3 n’en porte aucun.
+Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positive = haut vers l’axe de la voiture) **par rapport au sol** : `γ = asin(côté · axe_roue · normale_sol)` (côté +1 à gauche, −1 à droite). Il réunit donc la géométrie de suspension (`steering.front.camberRadians` et son gain), le roulis de caisse et le dévers de la piste. Une roue sans carrossage de direction (arrière, ou avant sans bloc `steering`) y ajoute `staticCamberRadians` (positif = haut vers l’extérieur, comme `steering.camberRadians`). Les quatre paramètres suivants sont par essieu (`tires.frontModel`, `tires.rearModel`) ; **à 0 (défaut), le solveur est inchangé au bit près**. La Porsche 992 GT3 R et la Cup portent sur les deux essieux `camberThrustPerRad` 0,3, `camberGripOptimumRadians` 0,05 rad, `camberGripLossPerRad2` 5 et `camberLoadShiftPerRad` 4 (valeurs estimées), avec `staticCamberRadians` −0,035 rad à l’arrière de la R (−0,0648 sur la Cup) ; la Mercedes-AMG GT3 porte `camberLoadShiftPerRad` 4 (estimation, sans carrossage statique propre à l'arrière).
 
 | Paramètre | Rôle | Formule |
 |---|---|---|
@@ -135,7 +141,7 @@ Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positiv
 
 ## Carcasse
 
-La carcasse règle la **réponse transitoire** du pneu, sans changer son régime établi. Deux paramètres par essieu (`tires.frontModel`, `tires.rearModel`), tous deux à 0 par défaut (solveur inchangé au bit près). La Porsche 992 GT3 R et la Cup règlent `longitudinalRelaxationLengthMeters` à 0,05 m sur les deux essieux ; aucun véhicule ne règle `carcassLateralDampingRatio`.
+La carcasse règle la **réponse transitoire** du pneu, sans changer son régime établi. Deux paramètres par essieu (`tires.frontModel`, `tires.rearModel`), tous deux à 0 par défaut (solveur inchangé au bit près). La Porsche 992 GT3 R, l'AMG et la Cup règlent `longitudinalRelaxationLengthMeters` à 0,05 m sur les deux essieux (estimation, reprise de la GT3 R pour l'AMG) ; aucun véhicule ne règle `carcassLateralDampingRatio`.
 
 | Paramètre | Rôle | Formule |
 |---|---|---|
@@ -144,7 +150,7 @@ La carcasse règle la **réponse transitoire** du pneu, sans changer son régime
 
 À l’arrêt, la carcasse n’écrit pas la déflexion statique : le mélange `staticBlend` reste seul maître de la force.
 
-Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : course `a-cercle-35m-gt3r` (plan 127).
+Couple de carrossage (facultatif, `physicsModel.<essieu>.camberAligningMomentArmMeters`, m, 0 à 0,1) : `Mz = ∓ k_γ · γ · Fz · (1 − saturation) · μ̄`, `saturation` la part de charge de l'empreinte qui glisse (forme MF : le terme s'efface quand le pneu sature). La poussée de carrossage s'applique derrière le centre de l'empreinte comme l'effort latéral, donc le couple est positif sur la roue gauche et négatif sur la roue droite pour un carrossage rentrant (symétrique entre les deux côtés, contrôlé par `RessentiPneuTests`) ; `k_γ` vaut 0,015 m (estimation prudente : 2,3 N·m à γ = 0,05 rad et 3,1 kN, soit 4 % du pic de `Mz` à la charge nominale). Absent, le couple est inchangé au bit près. Non modélisés : effet du carrossage sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : course `a-cercle-35m-gt3r` (plan 127).
 
 ## Brosse discrétisée
 
@@ -157,7 +163,7 @@ Voie unique du pneu (plan 123 : l'ancienne voie et la forme de chasse calée son
 - Frottement par élément : `δ_i = δᵗ_i min(1, g/u_i)` (glissant) ou `min(1, 1/u_i)` (adhérent), `g = κ + (1 − κ) exp(−|v_s|/v_ref)`.
 - Sorties : `F = Σ f_i`, `M_b = Σ (x_i f_iy − y_i f_ix)`, `y_i = e*_y + δ_iy`, chasse `−M_b/F_y` ; poussée de carrossage, roulement, borne d'adhérence puis torsion à l'arrêt comme le modèle à brosses. Stationnaire en adhérence : `F_j = 2 c_pj a² v_sj / s` et chasse `(a/3)(1 − 1/N²)`.
 - Pression : `GripFactor` multiplie `μ_x`, `μ_y` et `CarcassStiffness` les raideurs de carcasse (`TirePressureLaw`).
-- Pression MF-Tyre 6.1 (Besselink et al. 2010), toutes les voitures, `dp = (p − p0)/p0` avec `p` la pression instantanée de la roue : `RadialStiffness = k_z (1 + p_fz1 dp)` (empreinte, dynamique verticale, tangente de suspension ; `_radialRate`), `CarcassStiffness = c (1 + p_cf3 dp)`, `GripFactor = max(0, 1 + p_p3 dp + p_p4 dp²)`. Clés d'essieu facultatives de `physicsModel` (0 si absentes) : `pressureRadialStiffnessFactor` [0, 1], `pressureCarcassLongitudinalFactor` et `pressureCarcassLateralFactor` [−1, 2], `pressureGripLongitudinalLinear|Quadratic` et `pressureGripLateralLinear|Quadratic` [−1, 1]. Valeurs des voitures basculées, toutes des estimations : `p_fz1 = 0,7` (exemple MF 6.1 : 0,7098), `p_cfx3 = p_cfy3 = 0,5`, termes de μ à 0. Effet mesuré sur la 992 GT3 R (cercle de 24 m à 15 m/s) : couple de colonne −2,4 % de 1,45 à 1,95 bar.
+- Pression MF-Tyre 6.1 (Besselink et al. 2010), toutes les voitures, `dp = (p − p0)/p0` avec `p` la pression instantanée de la roue : `RadialStiffness = k_z (1 + p_fz1 dp)` (empreinte, dynamique verticale, tangente de suspension ; `_radialRate`), `CarcassStiffness = c (1 + p_cf3 dp)`, `GripFactor = max(0, 1 + p_p3 dp + p_p4 dp²)`. Clés d'essieu facultatives de `physicsModel` (0 si absentes) : `pressureRadialStiffnessFactor` [0, 1], `pressureCarcassLongitudinalFactor` et `pressureCarcassLateralFactor` [−1, 2], `pressureGripLongitudinalLinear|Quadratic` et `pressureGripLateralLinear|Quadratic` [−1, 1]. Valeurs des voitures basculées, toutes des estimations : `p_fz1 = 0,7` (exemple MF 6.1 : 0,7098), `p_cfx3 = p_cfy3 = 0,5`. Termes de μ des trois GT3 (estimations douces, les deux essieux) : latéral `p_py3` 0,06 et `p_py4` −1,0, longitudinal `p_px3` 0,05 et `p_px4` −0,8. `p0` est la `nominalPressureBar` de l'essieu (1,95 bar) ; l'optimum `dp* = −p3/(2 p4)` tombe à 0,03, soit 2,0 bar, la pression chaude établie, où le facteur vaut 1,001 (pas de pénalité) ; à ±0,3 bar de 2,0 bar il vaut 0,978 et 0,976 en latéral (−2,2 et −2,4 %), 0,983 et 0,980 en longitudinal ; à froid (1,45 bar) 0,92 en latéral. L'IndyCar garde ses termes à 0. Effet mesuré sur la 992 GT3 R (cercle de 24 m à 15 m/s) : couple de colonne −2,4 % de 1,45 à 1,95 bar.
 - État : `PhysicsModelState.BrushDeflectionMeters` (`float[4·32·2]`) et `BrushSlidingMask` ; aucune allocation par pas.
 
 ## Déformation visuelle

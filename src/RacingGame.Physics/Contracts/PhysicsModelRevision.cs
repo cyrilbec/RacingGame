@@ -89,6 +89,9 @@ public sealed class PhysicsModelAxleSpecs
     public float? RadialNonlinearityPerM { get; init; }
     /// <summary>Poussée de carrossage <c>C_γ</c> (1/rad) ; null = absente.</summary>
     public float? CamberThrustPerRad { get; init; }
+    /// <summary>Bras du couple de carrossage <c>k_γ</c> (m) : <c>M_z = ∓ k_γ γ F_z (1 − saturation)</c> ; null = absent.
+    /// Internal : l'empreinte des contrats ne lit que les membres publics.</summary>
+    internal float? CamberAligningMomentArmMeters { get; init; }
     /// <summary>Carrossage optimal <c>γ_opt</c> (rad) ; null = absent.</summary>
     public float? CamberOptimumRad { get; init; }
     /// <summary>Courbure <c>k_γ</c> (1/rad²) ; null = absente.</summary>

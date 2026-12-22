@@ -67,10 +67,12 @@
       "carcassLateralStiffnessNPerM": 250000,
       "carcassTorsionalStiffnessNmPerRad": 600,
       "camberThrustPerRad": 0.3,
+      "camberAligningMomentArmMeters": 0.015,
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
-      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
+      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
     },
     "rear": {
       "brushStiffnessLongitudinalNPerM2": 6600000,
@@ -79,10 +81,12 @@
       "carcassLateralStiffnessNPerM": 265000,
       "carcassTorsionalStiffnessNmPerRad": 600,
       "camberThrustPerRad": 0.3,
+      "camberAligningMomentArmMeters": 0.015,
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
-      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
+      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
     },
     "suspension": { "producer": "tables" }
   },
@@ -1736,7 +1740,7 @@
               "front": {
                 "longitudinalGrip": 1.5540,
                 "lateralGrip": 1.8000,
-                "peakSlipAngleDegrees": 8,
+                "peakSlipAngleDegrees": 6.5,
                 "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014,
@@ -1755,7 +1759,7 @@
               "rear": {
                 "longitudinalGrip": 1.5540,
                 "lateralGrip": 1.8900,
-                "peakSlipAngleDegrees": 8,
+                "peakSlipAngleDegrees": 6.5,
                 "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014,
@@ -1782,7 +1786,7 @@
                 "lateralGripMultiplier": 0.29,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
-                "loadSensitivity": 0,
+                "loadSensitivity": 0.12,
                 "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82,
                 "slidingVelocityScaleMps": 4,
@@ -1843,7 +1847,7 @@
                 "lateralGripMultiplier": 0.645,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
-                "loadSensitivity": 0,
+                "loadSensitivity": 0.12,
                 "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82,
                 "slidingVelocityScaleMps": 4,
@@ -1874,7 +1878,8 @@
         "nominalPressureBar": 1.95,
         "optimalMinC": 65,
         "optimalMaxC": 100,
-        "coldGripFloor": 0.95,
+        "coldGripFloor": 0.83,
+        "coldGripCurveExponent": 1.5,
         "hotGripLoss": 0.12,
         "wearRate": 0.002,
         "wearGripLoss": 0.3,
@@ -1902,7 +1907,8 @@
         "nominalPressureBar": 1.95,
         "optimalMinC": 65,
         "optimalMaxC": 100,
-        "coldGripFloor": 0.95,
+        "coldGripFloor": 0.85,
+        "coldGripCurveExponent": 1.5,
         "hotGripLoss": 0.12,
         "wearRate": 0.002,
         "wearGripLoss": 0.3,

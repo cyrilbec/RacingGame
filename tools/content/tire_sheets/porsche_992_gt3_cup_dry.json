@@ -6,7 +6,7 @@
     "loadSensitivity": 0.15
   },
   "lateral": {
-    "peakSlipAngleDegrees": 8,
+    "peakSlipAngleDegrees": 6.5,
     "slidingGripFraction": 0.8,
     "relaxationLengthMeters": 0.27
   },
@@ -32,7 +32,11 @@
       "carcassTorsionalStiffnessNmPerRad": 600,
       "pressureRadialStiffnessFactor": 0.7,
       "pressureCarcassLongitudinalFactor": 0.5,
-      "pressureCarcassLateralFactor": 0.5
+      "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06,
+      "pressureGripLateralQuadratic": -1.0,
+      "pressureGripLongitudinalLinear": 0.05,
+      "pressureGripLongitudinalQuadratic": -0.8
     },
     "rear": {
       "lateralGripScale": 1.05,
@@ -47,7 +51,11 @@
       "carcassTorsionalStiffnessNmPerRad": 600,
       "pressureRadialStiffnessFactor": 0.7,
       "pressureCarcassLongitudinalFactor": 0.5,
-      "pressureCarcassLateralFactor": 0.5
+      "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06,
+      "pressureGripLateralQuadratic": -1.0,
+      "pressureGripLongitudinalLinear": 0.05,
+      "pressureGripLongitudinalQuadratic": -0.8
     }
   },
   "sources": {

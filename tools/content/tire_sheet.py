@@ -27,7 +27,8 @@ RELATIVE_LOADS = (0.5, 1.0, 2.0)
 # Paramètres de brosse lus dans physicsModel.<essieu> (les autres clés de l'essieu ne concernent pas le pneu).
 BRUSH_KEYS = ("brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM",
               "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad", "pressureRadialStiffnessFactor",
-              "pressureCarcassLongitudinalFactor", "pressureCarcassLateralFactor")
+              "pressureCarcassLongitudinalFactor", "pressureCarcassLateralFactor",
+              "pressureGripLongitudinalLinear", "pressureGripLongitudinalQuadratic", "pressureGripLateralLinear", "pressureGripLateralQuadratic")
 
 
 def lateral_scale(sheet, axle):
@@ -80,7 +81,9 @@ def wheel(sheet, axle, rel):
                    k_psi=a["carcassTorsionalStiffnessNmPerRad"], mu=mu_y, mu_x_ratio=mu["longitudinal"] / lateral_mu,
                    kappa_x=kappa, kappa_y=kappa, v_ref=sheet["slidingVelocityScaleMps"],
                    nominal_bar=a.get("nominalPressureBar", 1.95), pfz1=a.get("pressureRadialStiffnessFactor", 0.0),
-                   pcfx3=a.get("pressureCarcassLongitudinalFactor", 0.0), pcfy3=a.get("pressureCarcassLateralFactor", 0.0))
+                   pcfx3=a.get("pressureCarcassLongitudinalFactor", 0.0), pcfy3=a.get("pressureCarcassLateralFactor", 0.0),
+                   ppx3=a.get("pressureGripLongitudinalLinear", 0.0), ppx4=a.get("pressureGripLongitudinalQuadratic", 0.0),
+                   ppy3=a.get("pressureGripLateralLinear", 0.0), ppy4=a.get("pressureGripLateralQuadratic", 0.0))
 
 
 def sweep(sheet, axle, rel):

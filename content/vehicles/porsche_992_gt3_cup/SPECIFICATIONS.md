@@ -211,3 +211,19 @@ Le réglage livré retrouve le repère interne de 38° à 0,21° près. Les ress
 Au [banc de restitution](../../../docs/force-feedback.md#restitution-physique-aux-poids-de-direction-des-voitures), la Cup à chaud avec un poids de direction de 0,19 se recentre à 0,02773 rad à 50 km/h. À effort égal en jeu, vérifier si le conducteur perçoit la perte d’adhérence avant et la reprise au débraquage, puis comparer à un relevé de 992 Cup. Cet essai reste à faire.
 
 Le calibrage strict de la configuration livrée relève 15 écarts informatifs sur 60 bandes mesurées et aucun écart bloquant. Seize bandes restent sans mesure. Le banc de limite relève 19,87 N·m à 1 g et 23 N·m au pic, un rapport L9 de 0,9046 et une dérive arrière de 2,181° au freinage en virage. Ces repères internes ne remplacent pas une mesure de la Cup dans rFactor 2.
+
+## Ressenti pneu (campagne ressenti, valeurs estimées)
+
+Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans source publique vérifiée ni mesure ; elles restent **à mesurer** (télémétrie ou essai en jeu).
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| `coldGripFloor` | 0,83 | 0,85 | était 0,95 ; adhérence à 20 °C par rapport à la fenêtre chaude ; l'arrière chauffe plus vite et part un peu plus haut (sous-virage à froid, stable) |
+| `coldGripCurveExponent` | 1,5 | 1,5 | courbe lisse sans cassure à l'entrée de la fenêtre (65 °C) ; absente = montée linéaire |
+| `physicsModel.<essieu>.pressureGripLateralLinear / Quadratic` | 0,06 / −1,0 | 0,06 / −1,0 | optimum vers 2,0 bar (pression chaude établie), −2,2 à −2,4 % à ±0,3 bar |
+| `pressureGripLongitudinalLinear / Quadratic` | 0,05 / −0,8 | 0,05 / −0,8 | −1,7 à −2,0 % à ±0,3 bar |
+| `camberAligningMomentArmMeters` | 0,015 m | 0,015 m | couple de carrossage, `Mz = ∓ k γ Fz (1 − saturation)` |
+| `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
+| `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |
+
+Sur la Cup, `peakSlipAngleDegrees` 6,5° vaut pour l'avant et l'arrière (angle de pic mesuré hors jeu : 6,4° avant, 6,8° arrière).
