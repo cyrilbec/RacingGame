@@ -51,13 +51,14 @@ public sealed class LimitControl
     private readonly LimitGains _gains;
     private readonly float _halfFront, _halfRear, _frontRadius, _rearRadius;
     private readonly bool _frontDriven, _rearDriven;
-    private int _station, _gear;
+    private int _station;
+    private GearSelector _gears;
     private bool _placed;
-    private float _shiftCooldown, _throttle, _brake, _wheel, _lateral, _acceleration, _lastSpeed, _brakeAsked;
+    private float _throttle, _brake, _wheel, _lateral, _acceleration, _lastSpeed, _brakeAsked;
     private bool _hasSpeed;
     private SlipRegulator _throttleRegulator, _brakeRegulator;
 
-    public LimitControl(in VehicleSpecs specs, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, LimitGains? gains = null)
+    public LimitControl(in VehicleSpecs specs, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, LimitGains? gains = null, ReadOnlySpan<float> brakeScale = default)
     {
         if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
             throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
@@ -66,7 +67,7 @@ public sealed class LimitControl
         _envelope = envelope;
         _gains = gains ?? new LimitGains();
         Use = use;
-        _speed = LimitProfile.Compute(path, envelope, use, scale);
+        _speed = LimitProfile.Compute(path, envelope, use, scale, brakeScale);
         (_halfFront, _halfRear) = (specs.FrontTrackMeters / 2f, specs.RearTrackMeters / 2f);
         (_frontRadius, _rearRadius) = (specs.FrontWheelRadiusMeters * envelope.Data.FrontRollingRatio, specs.WheelRadiusMeters * envelope.Data.RearRollingRatio);
         _frontDriven = specs.Drivetrain != Drivetrain.Rwd;
@@ -101,8 +102,8 @@ public sealed class LimitControl
     {
         _placed = false;
         _station = 0;
-        _gear = 1;
-        _shiftCooldown = _throttle = _brake = _wheel = _lateral = _acceleration = _lastSpeed = _brakeAsked = 0f;
+        _gears = GearSelector.First;
+        _throttle = _brake = _wheel = _lateral = _acceleration = _lastSpeed = _brakeAsked = 0f;
         _hasSpeed = false;
         BrakeGain = 1f;
         _throttleRegulator = _brakeRegulator = SlipRegulator.Released;
@@ -171,10 +172,10 @@ public sealed class LimitControl
         _acceleration += (slowing - _acceleration) * MathF.Min(1f, dt / .1f);
         (_lastSpeed, _hasSpeed) = (speed, true);
         Pedals(dt, speed, wanted, load, body.YawRateRadPerSec, beta, steer, rearLimit, in observation);
-        Shift(dt, speed, observation.EngineRpm);
+        int gear = _gears.Update(dt, speed, observation.EngineRpm, _rearRadius, in _specs);
         float wheel = steer * _specs.SteeringRatio;
         _wheel = maxWheelRate > 0f ? Math.Clamp(wheel, _wheel - maxWheelRate * dt, _wheel + maxWheelRate * dt) : wheel;
-        return new DriverInputs { RequestedGear = _gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake };
+        return new DriverInputs { RequestedGear = gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake };
     }
 
     private void Pedals(float dt, float speed, float wanted, float load, float yawRate, float beta, float steer, float rearLimit, in DriverObservation observation)
@@ -220,21 +221,6 @@ public sealed class LimitControl
         LockSlip = MathF.Max(SlipRegulator.Axle(-(leftTurn ? fl : fr), -(leftTurn ? fr : fl), share), SlipRegulator.Axle(-(leftTurn ? rl : rr), -(leftTurn ? rr : rl), share));
         if (_frontDriven) SpinSlip = MathF.Max(SpinSlip, SlipRegulator.Axle(leftTurn ? fl : fr, leftTurn ? fr : fl, share));
         if (_rearDriven) SpinSlip = MathF.Max(SpinSlip, SlipRegulator.Axle(leftTurn ? rl : rr, leftTurn ? rr : rl, share));
-    }
-
-    private void Shift(float dt, float speed, float engineRpm)
-    {
-        _shiftCooldown = MathF.Max(0f, _shiftCooldown - dt);
-        if (_shiftCooldown > 0f) return;
-        float[] ratios = _specs.ForwardGearRatios!;
-        float redline = _specs.EngineRedlineRpm, shaft = speed / _rearRadius * 60f / MathF.Tau * _specs.FinalDriveRatio;
-        // The road speed gives the engine speed of every gear; the engine itself says when the driven wheels spin past it.
-        int wanted = _gear;
-        if (wanted < ratios.Length && MathF.Max(shaft * ratios[wanted - 1], speed > 15f ? MathF.Min(engineRpm, shaft * ratios[wanted - 1] * 1.08f) : 0f) > redline * .97f) wanted++;
-        else if (wanted > 1 && shaft * ratios[wanted - 2] < redline * .88f) wanted--;
-        if (wanted == _gear) return;
-        _gear = wanted;
-        _shiftCooldown = .12f;
     }
 
     /// <summary>Position along the line in stations, with its fraction: nearest station from the last one, then the projection on its segment.</summary>

@@ -21,21 +21,21 @@ public static class LimitProfile
         public readonly ReadOnlySpan<float> Curvature = curvature, Step = step, Grade = grade, Bank = bank, Vertical = vertical;
     }
 
-    public static float[] Compute(LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default)
+    public static float[] Compute(LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default)
     {
         float[] speed = new float[path.Count];
-        Fill(speed, path, envelope, use, scale);
+        Fill(speed, path, envelope, use, scale, brake);
         return speed;
     }
 
-    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering limit of each station (empty: one).</summary>
-    public static void Fill(Span<float> speed, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default)
+    /// <summary>As <see cref="Compute"/> into a caller-owned array. <paramref name="scale"/> multiplies the cornering speed of each station and <paramref name="brake"/> its share of the braking limit (empty: one).</summary>
+    public static void Fill(Span<float> speed, LimitPath path, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> scale = default, ReadOnlySpan<float> brake = default)
     {
         Span<float> step = stackalloc float[1] { path.StepMeters };
         Course course = new(path.Curvature, step, path.Grade, path.Bank, path.VerticalCurvature);
         for (int i = 0; i < speed.Length; i++)
             speed[i] = CornerSpeed(in course, i, envelope, use.Lateral) * (scale.IsEmpty ? 1f : scale[i]);
-        Propagate(speed, in course, envelope, use);
+        Propagate(speed, in course, envelope, use, brake);
     }
 
     /// <summary>Load on the tyres over the static one, from the vertical curvature of the road.</summary>
@@ -64,7 +64,7 @@ public static class LimitProfile
     }
 
     /// <summary>Braking backwards then drive forwards over the closed course, until the speeds stop moving.</summary>
-    public static void Propagate(Span<float> speed, in Course course, LimitEnvelope envelope, LimitUse use)
+    public static void Propagate(Span<float> speed, in Course course, LimitEnvelope envelope, LimitUse use, ReadOnlySpan<float> brake = default)
     {
         int count = speed.Length, slowest = 0;
         for (int i = 1; i < count; i++) if (speed[i] < speed[slowest]) slowest = i;
@@ -73,7 +73,7 @@ public static class LimitProfile
         {
             int next = (slowest + n) % count, i = (slowest + n - 1) % count;
             if (speed[i] <= speed[next]) continue;
-            float a = Longitudinal(in course, next, speed[next], envelope, use, braking: true);
+            float a = Longitudinal(in course, next, speed[next], envelope, brake.IsEmpty ? use : use with { Brake = use.Brake * brake[next] }, braking: true);
             speed[i] = MathF.Min(speed[i], MathF.Sqrt(MathF.Max(1f, speed[next] * speed[next] - 2f * Step(in course, i) * a)));
         }
         for (int n = 0; n < count; n++)

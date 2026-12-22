@@ -26,15 +26,15 @@ public static class LimitEnvelopeProbe
 
     public static LimitEnvelope Measure(VehicleSpecs specs, float slipTarget = .08f, float brakeBiasOffset = 0f, int elements = PhysicsModelRevision.OpponentElementCount)
     {
-        float top = TopSpeed(specs, slipTarget, elements);
+        List<(float Time, float Speed)> run = FreeRun(specs, slipTarget, elements);
+        float top = run[^1].Speed;
         float[] speeds = [.. Speeds.Where(v => v < top - 6f), top];
         int nv = speeds.Length, nl = LimitEnvelope.Levels.Length, na = LimitEnvelope.LateralStations;
         float[] brake = new float[nv], drive = new float[nv];
-        Parallel.For(0, 2 * nv, i =>
+        Parallel.For(0, nv, row =>
         {
-            int row = i / 2;
-            if (i % 2 == 0) brake[row] = -StraightLimit(specs, speeds[row], false, slipTarget, brakeBiasOffset, elements);
-            else drive[row] = StraightLimit(specs, speeds[row], true, slipTarget, brakeBiasOffset, elements);
+            brake[row] = -StraightLimit(specs, speeds[row], slipTarget, brakeBiasOffset, elements);
+            drive[row] = Around(run, speeds[row]);
         });
         Ramp[] ramps = new Ramp[nv * nl];
         Parallel.For(0, ramps.Length, i =>
@@ -66,6 +66,8 @@ public static class LimitEnvelopeProbe
         public readonly VehicleSimulator Sim;
         private readonly VehicleSpecs _specs;
         private readonly int _gear;
+        /// <summary>Rapports passés par le pilote ; null : le rapport de la vitesse tenue.</summary>
+        public GearSelector? Gears;
         private readonly CockpitSelection _cockpit;
         private SlipRegulator _brake = SlipRegulator.Released, _throttle = SlipRegulator.Released;
         public float Speed, Yaw, YawRate, Beta;
@@ -98,6 +100,14 @@ public static class LimitEnvelopeProbe
             Beta = MathF.IEEERemainder(MathF.Atan2(v.Y, v.X) - Yaw, MathF.Tau);
         }
 
+        private int Select(float rpm)
+        {
+            if (Gears is not { } gears) return _gear;
+            int gear = gears.Update(Dt, Speed, rpm, _specs.WheelRadiusMeters * .97f, in _specs);
+            Gears = gears;
+            return gear;
+        }
+
         public void Push(float force) => Sim.ApplyExternalImpulse(new Vector3(Direction * force * Dt, 0f), Vector3.Zero, Vector3.Zero);
 
         /// <summary>Un pas ; <paramref name="pedal"/> positif = gaz, négatif = frein, chacun borné par le glissement de la pire roue. Rend la pédale appliquée.</summary>
@@ -113,7 +123,7 @@ public static class LimitEnvelopeProbe
             pedal = _throttle.Limit(Dt, MathF.Max(pedal, 0f), driveSlip, limit) - _brake.Limit(Dt, MathF.Max(-pedal, 0f), lockSlip, limit);
             Sim.SetDriverInputs(new DriverInputs
             {
-                RequestedGear = neutral ? 0 : _gear, Throttle = MathF.Max(0f, pedal), Brake = MathF.Max(0f, -pedal),
+                RequestedGear = neutral ? 0 : Select(t.EngineRpm), Throttle = MathF.Max(0f, pedal), Brake = MathF.Max(0f, -pedal),
                 SteeringWheelAngleRad = steer * _specs.SteeringRatio, Cockpit = _cockpit,
             });
             Sim.Step(Dt);
@@ -131,19 +141,34 @@ public static class LimitEnvelopeProbe
         return (rig.Speed / (s.WheelAngularSpeedFrontLeftRadPerSec * specs.FrontWheelRadiusMeters), rig.Speed / (s.WheelAngularSpeedRearLeftRadPerSec * specs.WheelRadiusMeters));
     }
 
-    private static float TopSpeed(VehicleSpecs specs, float slip, int elements)
+    /// <summary>
+    /// Accélération libre à fond jusqu'à la vitesse maximale, avec les rapports du pilote : l'inertie des masses en rotation et le temps des passages,
+    /// que le banc à vitesse tenue ne voit pas, comptent.
+    /// </summary>
+    private static List<(float Time, float Speed)> FreeRun(VehicleSpecs specs, float slip, int elements)
     {
-        float low = 40f, high = 125f;
-        for (int i = 0; i < 7; i++)
+        Rig rig = new(specs, 6f, 0f, elements) { Gears = GearSelector.First };
+        List<(float, float)> run = [];
+        float reference = 0f, since = 0f;
+        for (int i = 0; i < 120f / Dt && since < 3f; i++)
         {
-            float mid = (low + high) / 2f;
-            if (StraightLimit(specs, mid, true, slip, 0f, elements) > .1f) low = mid; else high = mid;
+            rig.Step(1f, -.8f * rig.Yaw, slip, 0f);
+            if (i % 5 == 0) run.Add((i * Dt, rig.Speed));
+            if (rig.Speed > reference + .15f) { reference = rig.Speed; since = 0f; } else since += Dt;
         }
-        return low;
+        return run;
     }
 
-    /// <summary>Accélération nette à pédale bornée par le glissement, sur route droite (moyenne de 1,5 s, vitesse tenue par la force du banc).</summary>
-    private static float StraightLimit(VehicleSpecs specs, float speed, bool drive, float slip, float bias, int elements)
+    /// <summary>Accélération moyenne entre 85 et 115 % d'une vitesse.</summary>
+    private static float Around(List<(float Time, float Speed)> run, float speed)
+    {
+        float low = speed * .85f, high = MathF.Min(speed * 1.15f, run[^1].Speed - .2f);
+        int a = run.FindIndex(r => r.Speed >= low), b = run.FindIndex(r => r.Speed >= high);
+        return b > a && a >= 0 ? (run[b].Speed - run[a].Speed) / (run[b].Time - run[a].Time) : .05f;
+    }
+
+    /// <summary>Décélération nette à pédale bornée par le glissement, sur route droite (moyenne de 1,5 s, vitesse tenue par la force du banc).</summary>
+    private static float StraightLimit(VehicleSpecs specs, float speed, float slip, float bias, int elements)
     {
         Rig rig = new(specs, speed, bias, elements);
         float integral = 0f, sum = 0f;
@@ -155,7 +180,7 @@ public static class LimitEnvelopeProbe
             float push = 12f * error + integral;
             rig.Push(specs.MassKg * push);
             float ramp = MathF.Min(1f, i * Dt / .6f);
-            rig.Step(drive ? ramp : -ramp, -.8f * rig.Yaw, slip, 0f);
+            rig.Step(-ramp, -.8f * rig.Yaw, slip, 0f);
             if (i * Dt > 2f) { sum -= push; samples++; }
         }
         return sum / samples;

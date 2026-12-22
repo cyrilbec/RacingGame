@@ -19,6 +19,9 @@ public sealed record CorridorOptions
     /// False (default): the limits are the moving average of the scan, which smooths the ripples of the road material but also widens a local pinch
     /// (the end of a pit wall) by the width of its neighbours, so a line that follows the limits runs into the obstacle.</summary>
     public bool KeepPinches { get; init; }
+    /// <summary>Largest rise or fall of the surface between two readings of the scan (0.25 m apart), in metres: past it (a pavement drawn in the material
+    /// of the road) the corridor ends there. Infinite by default: only the material and the obstacles count.</summary>
+    public float MaxStepMeters { get; init; } = float.PositiveInfinity;
 }
 
 /// <summary>
@@ -150,14 +153,16 @@ public sealed class DrivableCorridor
     // Lateral reach over drivable surface, level with the axis and clear of obstacles, scanned every 0.25 m.
     private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, CorridorOptions options, bool obstaclesOnly = false)
     {
-        float reach = 0;
+        float reach = 0, height = frame.Center.Z;
         for (float d = .25f; d <= options.MaxHalfWidthMeters; d += .25f)
         {
             Vector2 point = frame.XY + side * d * frame.Right;
             if (!terrain.TryQuery(new Vector3(point, frame.Center.Z + .5f), out TrackSurfaceSample sample) ||
                 (!obstaclesOnly && (!options.DrivableMaterials.Contains(sample.MaterialId) || MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f)) ||
-                terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), .4f, out _))
+                terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), .4f, out _) ||
+                MathF.Abs(sample.HeightMeters - height) > options.MaxStepMeters)
                 break;
+            height = sample.HeightMeters;
             reach = d;
         }
         return reach;

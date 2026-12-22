@@ -57,20 +57,37 @@ internal static class LimitLabTool
         bool strict = args.Contains("--strict");
         DrivableCorridor corridor = new(stage, new CorridorOptions
         {
-            EdgeMarginMeters = margin, KeepPinches = true, DrivableMaterials = strict ? [SurfaceMaterialId.Asphalt] : [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb],
+            EdgeMarginMeters = margin, KeepPinches = true, MaxStepMeters = F("--step", .06f), DrivableMaterials = strict ? [SurfaceMaterialId.Asphalt] : [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb],
         });
         string kind = AiPaceLabTool.Option(args, "--line") ?? "opt";
         string key = FormattableString.Invariant($"{vehicle}-{stageId}-{margin:F2}{(strict ? "s" : "")}-{F("--yac", 2e-6f):E1}");
         RacingLine line = kind == "centre" ? RacingLine.Constant(corridor, 0f) : File.Exists(kind) ? new RacingLine(corridor, ReadFloats(kind)) : Optimized(Path.Combine(cache, key + ".line"), corridor, envelope, F("--yac", 2e-6f));
         LimitGains gains = Gains(AiPaceLabTool.Option(args, "--gains"));
-        LimitControl control = new(in specs, new LimitPath(line), envelope, use, default, gains);
+        corridor = new(stage, new CorridorOptions { EdgeMarginMeters = TrackLimitsExtensions.CarHalfWidthMeters(in specs) + F("--room", 0f), KeepPinches = true, MaxStepMeters = F("--step", .06f) });
+        LimitTuning tuning = AiPaceLabTool.Option(args, "--tuning") is { } saved ? ReadTuning(saved) : LimitTuning.Of(line.Offsets);
+        LapRunOptions conditions = new() { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f), FailureOffLineMeters = F("--fail", 6f), MaxSimulatedSeconds = 300f };
+        if (AiPaceLabTool.Option(args, "--refine") is { } output)
+        {
+            LimitRefiner refiner = new(stage, in specs, corridor, envelope, use, gains, new LimitRefineOptions
+            {
+                Generations = (int)F("--gen", 40f), Laps = (int)F("--laps", 3f), ZoneMeters = F("--zone", 60f), Population = (int)F("--pop", 15f), Elites = (int)F("--elites", 5f), Rate = F("--rate", .7f),
+                LineSpreadMeters = F("--sline", .2f), SpeedSpread = F("--sspeed", .015f), BrakeSpread = F("--sbrake", .06f), FinalSpread = F("--sfinal", .3f), Seed = (ulong)F("--seed", 1f), Run = conditions,
+                Threads = (int)F("--threads", 15f),
+            }, c => new AiDriver(in specs, new RacingLine(corridor, c.Path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = c, MaxWheelRateRadPerSec = F("--wheel", 16f) });
+            tuning = refiner.Run(tuning, p =>
+            {
+                Console.WriteLine(FormattableString.Invariant($"gén {p.Generation} centre {p.MeanSeconds:F3} meilleur {p.BestSeconds:F3} perdus {p.Lost}"));
+                WriteTuning(output, p.Best);
+                WriteTuning(output + ".centre", p.Mean);
+            });
+        }
+        if (AiPaceLabTool.Option(args, "--ground") is { } nodes) return Ground(stage, corridor, tuning, nodes);
+        LimitControl control = tuning.CreateControl(in specs, corridor, envelope, use, gains);
+        line = new RacingLine(corridor, tuning.OffsetsMeters);
         AiDriver driver = new(in specs, line, new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = F("--wheel", 16f) };
         Watch watch = new(specs, stage, control, driver, AiPaceLabTool.Option(args, "--trace") is not null, (int)F("--tracelap", 1f));
-        StintRun run = LapSimulation.RunStint(stage, in specs, driver, 1, (int)F("--laps", 2f), new LapRunOptions
-        {
-            OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f), StepObserver = watch.See, FailureOffLineMeters = F("--fail", 6f), MaxSimulatedSeconds = 300f,
-        });
-        string text = FormattableString.Invariant($"{vehicle} {stageId} {kind} lat {use.Lateral:F3} brk {use.Brake:F2} drv {use.Drive:F2} {AiPaceLabTool.Option(args, "--gains")} | profil {control.ProfileSeconds:F2} | tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} | {(run.Lost ? $"PERDU {run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "ok")} | écart max {run.MaxOffLineMeters:F2} m | murs {string.Join(",", watch.Contacts.Skip(1))}{watch.Walls} | talonnages {string.Join(",", watch.Scrapes.Skip(1))} | sorties jeu {string.Join(",", watch.Offences.Skip(1))} | g max {watch.MaxG:F1}");
+        StintRun run = LapSimulation.RunStint(stage, in specs, driver, 1, (int)F("--check", F("--laps", 2f)), conditions with { StepObserver = watch.See });
+        string text = FormattableString.Invariant($"{vehicle} {stageId} {kind} lat {use.Lateral:F3} brk {use.Brake:F2} drv {use.Drive:F2} {AiPaceLabTool.Option(args, "--gains")} | profil {control.ProfileSeconds:F2} | tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} | {(run.Lost ? $"PERDU {run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "ok")} | écart max {run.MaxOffLineMeters:F2} m | murs {string.Join(",", watch.Contacts.Skip(1))}{watch.Walls} | talonnages {string.Join(",", watch.Scrapes.Skip(1))} | sorties jeu {string.Join(",", watch.Offences.Skip(1))} | g max {watch.MaxG:F1} | hors Curbs {run.LimitExcessLaps}");
         if (AiPaceLabTool.Option(args, "--trace") is { } trace) File.WriteAllText(trace, watch.Trace.ToString());
         return args.Contains("--zones") ? text + "\n" + watch.Zones() : text;
     }
@@ -107,6 +124,33 @@ internal static class LimitLabTool
         return measured;
         }
     }
+
+    /// <summary>Coupes en travers du relief (hauteur sous l'axe, en cm, tous les 0,5 m) et matériaux, pour comprendre un choc de caisse.</summary>
+    private static string Ground(StageSetup stage, DrivableCorridor corridor, LimitTuning tuning, string range)
+    {
+        int[] ends = [.. range.Split('-').Select(int.Parse)];
+        StringBuilder s = new();
+        for (float node = ends[0]; node <= ends[1]; node += .2f)
+        {
+            int n = (int)node;
+            Vector2 centre = Vector2.Lerp(corridor.Centre(n), corridor.Centre(n + 1), node - n), right = corridor.Right(n);
+            float offset = float.Lerp(tuning.OffsetsMeters[corridor.Index(n)], tuning.OffsetsMeters[corridor.Index(n + 1)], node - n);
+            s.Append(FormattableString.Invariant($"{node:F1} ligne {offset,5:F1} [{corridor.LowerOffset(n):F1} {corridor.UpperOffset(n):F1}] :"));
+            for (float o = -3f; o <= 3f; o += .5f)
+                s.Append(stage.Terrain.TryQuery(new Vector3(centre + (offset + o) * right, 5f), out TrackSurfaceSample hit) ? FormattableString.Invariant($" {hit.HeightMeters * 100:F0}{hit.MaterialId.ToString()[0]}") : " -");
+            s.Append('\n');
+        }
+        return s.ToString();
+    }
+
+    private static LimitTuning ReadTuning(string path)
+    {
+        float[][] rows = [.. File.ReadAllLines(path).Select(l => l.Split(';').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray())];
+        return new LimitTuning { OffsetsMeters = rows[0], SpeedScale = rows[1], BrakeScale = rows[2] };
+    }
+
+    private static void WriteTuning(string path, LimitTuning t) =>
+        File.WriteAllLines(path, new[] { t.OffsetsMeters, t.SpeedScale, t.BrakeScale }.Select(r => string.Join(';', r.Select(v => v.ToString("R", CultureInfo.InvariantCulture)))));
 
     internal static float[] ReadFloats(string path) => [.. File.ReadAllText(path).Split(';').Select(v => float.Parse(v, CultureInfo.InvariantCulture))];
     internal static void WriteFloats(string path, IEnumerable<float> values) => File.WriteAllText(path, string.Join(';', values.Select(v => v.ToString("R", CultureInfo.InvariantCulture))));
