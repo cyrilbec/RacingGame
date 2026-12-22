@@ -26,6 +26,10 @@ if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
     return AiRhythmReportTool.Run(args);
 
+// --ai-race-report : course entre IA, scénarios C1 à C5 et R1 à R8 (plans 142 et 144) ; sans --scenario ni --race, affiche l'aide.
+if (args.Contains(AiRaceReportTool.Flag, StringComparer.Ordinal))
+    return AiRaceReportTool.Run(args);
+
 // --ai-pace-lab : tour de l'IA ventilé par zone contre le QSS (chantier IA, rythme réel).
 if (args.Contains(AiPaceLabTool.Flag, StringComparer.Ordinal))
     return AiPaceLabTool.Run(args);
