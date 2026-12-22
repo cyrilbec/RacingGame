@@ -21,7 +21,8 @@ internal struct TireSurfaceContact
 internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> surfaces, float normalLoad, float longitudinalSpeed,
     float lateralSpeed, float treadSpeed, float slipVelocity, float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt,
     float wheelRadius, float tireRateNPerMeter, bool hasSteering, float pressureRatio = 0f, float widthMeters = 0f, float patchYawRate = 0f,
-    ReadOnlySpan<float> laneTemperaturesC = default, TireModelSettings tire = default)
+    ReadOnlySpan<float> laneTemperaturesC = default, TireModelSettings tire = default, ReadOnlySpan<float> bandGround = default,
+    ReadOnlySpan<float> bandSurfaces = default)
 {
     public readonly ReadOnlySpan<TireSurfaceContact> Surfaces = surfaces;
     public readonly float NormalLoad = normalLoad, LongitudinalSpeed = longitudinalSpeed, LateralSpeed = lateralSpeed, TreadSpeed = treadSpeed,
@@ -38,4 +39,8 @@ internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> s
     public readonly ReadOnlySpan<float> LaneTemperaturesC = laneTemperaturesC;
     /// <summary>Réglages du pneu de l'essieu (fenêtre de température, pertes à froid et à chaud) pour l'adhérence locale.</summary>
     public readonly TireModelSettings Tire = tire;
+    /// <summary>Part de l'appui vertical de chaque bande (hauteur de sol par bande, somme 1, bande 0 du côté +Y) ; vide = appui réparti par le carrossage et la pression seuls.</summary>
+    public readonly ReadOnlySpan<float> BandGround = bandGround;
+    /// <summary>Poids de chaque surface sous chaque bande (une ligne de <c>Surfaces.Length</c> poids par bande, somme 1) ; vide = surfaces de l'empreinte communes à toutes les bandes.</summary>
+    public readonly ReadOnlySpan<float> BandSurfaces = bandSurfaces;
 }

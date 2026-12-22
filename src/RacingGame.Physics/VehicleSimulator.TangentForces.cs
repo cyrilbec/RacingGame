@@ -42,10 +42,14 @@ public sealed partial class VehicleSimulator
         if (localFriction)
             for (int lane = 0; lane < _laneContactTemperatures.Length; lane++)
                 _laneContactTemperatures[lane] = _tireSpatial.LaneContactTemperature(wheel, lane);
+        // Hauteur de sol par bande : part de l'appui et poids des surfaces de chaque bande (vide hors zone de vibreur : brosse inchangée).
+        int ribs = _ribGround.Count[wheel];
         TireTangentInput input = new(_tangentSurfaces.AsSpan(0, patch.Length), normalLoad, longitudinalSpeed, lateralSpeed, treadSpeed,
             slipVelocity, inwardCamber, thermalGrip, lift, twistDelta, dt, _specs.WheelRadius(front),
             _radialRate[wheel], _specs.Steering.HasValue, PressureRatioOf(wheel), tireSettings.WidthMeters, patchYawRate,
-            localFriction ? _laneContactTemperatures : default, tireSettings);
+            localFriction ? _laneContactTemperatures : default, tireSettings,
+            ribs > 0 ? _ribGround.Share.AsSpan(wheel * RibMax, ribs) : default,
+            ribs > 0 ? _ribGround.Weights.AsSpan(wheel * RibMax * SurfaceCount, ribs * SurfaceCount) : default);
         return _discreteBrush.Step(wheel, in input, axle);
     }
 }

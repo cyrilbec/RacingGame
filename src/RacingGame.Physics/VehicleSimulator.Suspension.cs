@@ -17,7 +17,10 @@ public sealed partial class VehicleSimulator
     private BodyResponseData _bodyResponse;
 
     private readonly record struct WheelContact(Vector3 BaseOffset, Vector3 HubOffset, Vector3 HubVelocity,
-        Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad);
+        Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad,
+        float CenterShift = 0f, float TireTangentScale = 1f);
+    // CenterShift : décalage latéral (m, + à gauche) du centre de poussée de la charge verticale, par les hauteurs de sol par bande (SampleRibGround) ; il donne
+    // le moment de renversement de la roue. TireTangentScale : part de bandes qui touchent, facteur de la raideur radiale tangente. 0 et 1 : sol plan, ancien calcul.
 
     private readonly float[] _radialRate = new float[4];
 
@@ -140,7 +143,9 @@ public sealed partial class VehicleSimulator
                 settings.TireDampingNsPerMeter * Vector3.Dot(contactVelocity, normal))
             : 0f;
         return new WheelContact(baseOffset, hubOffset, hubVelocity, normal, contactArm,
-            support.TreadWeight, compressionSpeed, deflection, normalLoad);
+            support.TreadWeight, compressionSpeed, deflection, normalLoad,
+            _ribGround.Count[wheel] > 0 ? _ribGround.Shift[wheel] * support.TreadWeight : 0f,
+            _ribGround.Count[wheel] > 0 ? _ribGround.Touch[wheel] : 1f);
     }
 
     private float ComputeSuspensionForce(int wheel, float compressionSpeed, float dt)
@@ -260,7 +265,7 @@ public sealed partial class VehicleSimulator
         {
             float alongNormal = Vector3.Dot(contact.Normal, guide);
             UnsprungWheelSpecs tire = _specs.GetUnsprungWheel(wheel < 2)!.Value;
-            stiffness += _radialRate[wheel] * alongNormal * alongNormal;
+            stiffness += _radialRate[wheel] * contact.TireTangentScale * alongNormal * alongNormal;
             damping += tire.TireDampingNsPerMeter * alongNormal * alongNormal;
         }
     }
