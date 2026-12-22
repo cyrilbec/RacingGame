@@ -181,8 +181,11 @@ public sealed partial class FfbPhysicsScenarios
         }
         Console.WriteLine($"  contre-braquage spontané {side} : +1° de dérive arrière à {F(crossedAt, "F0")} ms ; 300 ms après, rappel du couple physique {F(physical)} N·m, du mélange {F(mixed)} N·m");
         Require(crossedAt >= 0f, $"{side} : l’arrière ne gagne pas 1° de dérive");
-        // Guard around the measured value of the Porsche (19,5 N·m of physical pull 300 ms after +1 degree).
-        Require(physical >= 10f && mixed >= 2f, $"{side} : le couple physique seul doit déjà tirer vers le contre-braquage ({F(physical)} N·m physiques, {F(mixed)} N·m au mélange ; attendu 10 et 2)");
+        // Guard around the measured value of the Porsche. Player level: 3,7 N·m at the mixer 300 ms after +1 degree before the campaign (19,5 N·m
+        // physical x 0,19), 4,1 N·m now (8,4 N·m physical x 0,49 of the manifest, read by the trial like the game does), guard 2 N·m. The physical
+        // guard follows the decided lightening of the column (mechanical trail 58 -> 40 mm, assistance 1/1,35, docs/force-feedback.md): 10 N·m
+        // of the unassisted column is 7,4 N·m with the 1/1,35 assistance ; measured 8,4 N·m, guard 7 N·m.
+        Require(physical >= 7f && mixed >= 2f, $"{side} : le couple physique seul doit déjà tirer vers le contre-braquage ({F(physical)} N·m physiques, {F(mixed)} N·m au mélange ; attendu 7 et 2)");
     }
 
     /// <summary>
