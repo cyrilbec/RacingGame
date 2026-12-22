@@ -205,7 +205,7 @@ public sealed partial class VehicleSimulator
             float deflection = SampleTireSupport(wheel, hub, Vector3.Transform(chassisAxle, _orientation), forward, [], out Vector3 normal, out _);
             Vector3 guide = Vector3.Transform(pose.WheelCenterPerTravel, _orientation);
             float tireForce = _radialRate[wheel] * MathF.Max(0f, deflection);
-            float supported = axle.SpringTravelForce(in pose) + unsprung.MassKg * Gravity * guide.Z;
+            float supported = axle.SpringTravelForce(in pose, middle) + unsprung.MassKg * Gravity * guide.Z;
             if (tireForce * Vector3.Dot(normal, guide) > supported) low = middle;
             else high = middle;
         }
@@ -216,7 +216,7 @@ public sealed partial class VehicleSimulator
     {
         int opposite = wheel ^ 1;
         return SuspensionForceModel.GuidedForce(axle, in _kinematicWheels[wheel].Pose, _suspensionCompression[wheel], in _kinematicWheels[opposite].Pose,
-            _suspensionCompression[opposite], compressionSpeed);
+            _suspensionCompression[opposite], compressionSpeed, _wheelCompressionSpeeds[opposite]);
     }
 
     /// <summary>Forces of a guided wheel on the chassis. The wheel is a particle on the hub path; the linkage and the upright are
@@ -313,7 +313,8 @@ public sealed partial class VehicleSimulator
                 offset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation);
                 guide = _kinematicWheels[wheel].GuideWorld;
                 ref readonly KinematicPose pose = ref _kinematicWheels[wheel].Pose;
-                spring = axle.SpringEnergy(axle.DroopLengthMeters - pose.SpringLengthMeters);
+                spring = axle.SpringEnergy(axle.DroopLengthMeters - pose.SpringLengthMeters) +
+                    .5 * axle.HeaveEnergy(.5f * (compression + opposite));
                 double link = pose.AntiRollRatio * (compression - axle.ReferenceCompressionMeters) -
                     _kinematicWheels[wheel ^ 1].Pose.AntiRollRatio * (opposite - axle.ReferenceCompressionMeters);
                 bar = .25 * axle.CoilOver.AntiRollRateNPerMeter * link * link + (axle.Linked is { } linked ? .5 * linked.TorsionEnergy(compression, opposite) : 0.0);

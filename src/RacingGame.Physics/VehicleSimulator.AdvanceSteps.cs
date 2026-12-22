@@ -52,6 +52,7 @@ public sealed partial class VehicleSimulator
             wheels[wheel] = SampleWheel(wheel, up, steering[wheel].Axle, steering[wheel].Forward,
                 dt, patches.Slice(wheel * SurfaceCount, SurfaceCount));
         }
+        for (int wheel = 0; wheel < wheels.Length; wheel++) _wheelCompressionSpeeds[wheel] = wheels[wheel].CompressionSpeed;
         _bodyResponse = BuildBodyResponse();
 
         for (int wheel = 0; wheel < wheels.Length; wheel++)

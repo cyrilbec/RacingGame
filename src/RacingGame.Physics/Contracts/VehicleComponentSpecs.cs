@@ -205,15 +205,54 @@ public readonly record struct HydraulicDamperSpecs(
     }
 }
 
+/// <summary>
+/// Third spring of an axle (« heave », <c>suspension.&lt;axle&gt;.heaveSpring</c>), optional. It acts on the mean of the two wheel travels
+/// <c>z = (c_L + c_R) / 2</c> (m from full droop, as the springs): nil in pure roll, equal on both wheels. Its force on the axle is
+/// <c>k (z - gap) + c dz/dt</c> once <c>z</c> exceeds <see cref="GapMeters"/>; the virtual work gives each wheel half of it. Rates are
+/// at the wheel (the axle total per metre of mean travel), like the anti-roll bar of an axle without tables. Internal, outside the
+/// public surface of the manifests.
+/// </summary>
+internal readonly record struct HeaveSpringSpecs
+{
+    /// <summary>Axle rate per metre of mean wheel travel (N/m, &gt; 0).</summary>
+    public float RateNPerMeter { get; init; }
+    /// <summary>Axle damping per m/s of mean wheel travel speed (N·s/m, &gt;= 0), engaged with the spring.</summary>
+    public float DampingNsPerMeter { get; init; }
+    /// <summary>Mean wheel travel from full droop below which the spring is free (m, &gt;= 0); 0 = always engaged.</summary>
+    public float GapMeters { get; init; }
+
+    internal bool IsValid => float.IsFinite(RateNPerMeter) && RateNPerMeter > 0f && float.IsFinite(DampingNsPerMeter) && DampingNsPerMeter >= 0f &&
+        float.IsFinite(GapMeters) && GapMeters >= 0f && GapMeters < 0.5f;
+
+    /// <summary>Force on one wheel (N, positive in compression): half of the axle force.</summary>
+    internal float WheelForce(float meanTravelMeters, float meanTravelSpeed) =>
+        meanTravelMeters > GapMeters ? 0.5f * (RateNPerMeter * (meanTravelMeters - GapMeters) + DampingNsPerMeter * meanTravelSpeed) : 0f;
+
+    /// <summary>Tangent stiffness on one wheel of its own travel (N/m): <c>k / 4</c> once engaged.</summary>
+    internal float WheelStiffness(float meanTravelMeters) => meanTravelMeters > GapMeters ? 0.25f * RateNPerMeter : 0f;
+
+    /// <summary>Tangent damping on one wheel of its own speed (N·s/m): <c>c / 4</c> once engaged.</summary>
+    internal float WheelDamping(float meanTravelMeters) => meanTravelMeters > GapMeters ? 0.25f * DampingNsPerMeter : 0f;
+
+    /// <summary>Energy stored by the axle spring (J).</summary>
+    internal double Energy(float meanTravelMeters) =>
+        meanTravelMeters > GapMeters ? 0.5 * RateNPerMeter * (double)(meanTravelMeters - GapMeters) * (meanTravelMeters - GapMeters) : 0.0;
+}
+
 /// <summary>Spring, damper and anti-roll bar settings shared by the two wheels on one axle.</summary>
 public readonly record struct AxleSuspensionSpecs(
     float TravelMeters, float SpringRateNPerMeter, float DampingNsPerMeter,
     HydraulicDamperSpecs HydraulicDampers, float AntiRollRateNPerMeter = 0f, SuspensionKinematicsSpecs? Kinematics = null)
 {
+    /// <summary>Third (heave) spring of the axle; null = none, bit-identical to a manifest without the key. Tables axles only (the
+    /// loader refuses it elsewhere). Internal: outside the public surface of the manifests.</summary>
+    internal HeaveSpringSpecs? HeaveSpring { get; init; }
+
     internal bool IsValid => float.IsFinite(TravelMeters) && TravelMeters > 0f &&
         float.IsFinite(SpringRateNPerMeter) && SpringRateNPerMeter > 0f &&
         float.IsFinite(DampingNsPerMeter) && DampingNsPerMeter >= 0f &&
-        float.IsFinite(AntiRollRateNPerMeter) && AntiRollRateNPerMeter >= 0f;
+        float.IsFinite(AntiRollRateNPerMeter) && AntiRollRateNPerMeter >= 0f &&
+        (HeaveSpring is not { } heave || heave.IsValid);
 
     public float EstimateStaticCompressionMeters(float wheelLoadNewtons)
     {
@@ -222,7 +261,9 @@ public readonly record struct AxleSuspensionSpecs(
         for (int i = 0; i < 16; i++)
         {
             float middle = (low + high) * 0.5f;
-            if (GetSpringForce(middle) < wheelLoadNewtons) low = middle;
+            float supported = GetSpringForce(middle);
+            if (HeaveSpring is { } heave) supported += heave.WheelForce(middle, 0f);
+            if (supported < wheelLoadNewtons) low = middle;
             else high = middle;
         }
         return (low + high) * 0.5f;

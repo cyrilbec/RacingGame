@@ -79,6 +79,20 @@ public sealed partial class VehicleConfiguration
                 throw new InvalidDataException($"physics.tires.compounds '{variant.Name}' has invalid tire model, profile or tread settings.");
     }
 
+    /// <summary>Third spring (<c>heaveSpring</c>): positive rate, damping and gap in range, on an axle with <c>kinematics</c> only (the
+    /// sliding wheel does not carry it).</summary>
+    private void ValidateHeaveSprings()
+    {
+        foreach ((string name, AxleSuspensionConfiguration? axle) in new (string, AxleSuspensionConfiguration?)[] { ("front", Suspension.Front), ("rear", Suspension.Rear) })
+        {
+            if (axle?.HeaveSpring is not { } heave) continue;
+            if (axle.Kinematics is null)
+                throw new InvalidDataException($"physics.suspension.{name}.heaveSpring requires physics.suspension.{name}.kinematics: the third spring is only carried by an axle with tables (the sliding wheel does not support it).");
+            if (!heave.IsValid)
+                throw new InvalidDataException($"physics.suspension.{name}.heaveSpring requires rateNPerMeter > 0, dampingNsPerMeter >= 0 and gapMeters between 0 and 0.5 m (all finite).");
+        }
+    }
+
     /// <summary>Solves the tables of the <c>kinematics</c> blocks: a geometry the linkage cannot follow is a load error.</summary>
     private void ValidateSuspensionKinematics()
     {
@@ -150,6 +164,7 @@ public sealed partial class VehicleConfiguration
         ValidateRampLsd();
         if (DriverAids?.Abs?.Cycle is { IsValid: false })
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
+        ValidateHeaveSprings();
         if (!ToVehicleSpecs().IsValid)
             throw new InvalidDataException("Vehicle configuration has invalid dimensions, mass properties or solver settings.");
         ValidateSuspensionKinematics();

@@ -146,11 +146,14 @@ public sealed class AxleSuspensionConfiguration
     public float AntiRollRateNPerMeter { get; init; }
     /// <summary>Anchor points of the suspension; absent = wheel sliding on the vertical axis of the chassis.</summary>
     public SuspensionKinematicsConfiguration? Kinematics { get; init; }
+    /// <summary>Third (heave) spring of the axle (<c>rateNPerMeter</c>, <c>dampingNsPerMeter</c>, <c>gapMeters</c>); absent = none. Requires
+    /// <c>kinematics</c>. Internal: outside the public fingerprint of the manifests.</summary>
+    [JsonInclude] internal HeaveSpringSpecs? HeaveSpring { get; init; }
 
     internal AxleSuspensionSpecs ToSpec(SuspensionConfiguration shared) => new(
         TravelMeters ?? shared.TravelMeters, SpringRateNPerMeter ?? shared.SpringRateNPerMeter,
         DampingNsPerMeter ?? shared.DampingNsPerMeter, HydraulicDampers ?? shared.HydraulicDampers, AntiRollRateNPerMeter,
-        Kinematics?.ToSpec());
+        Kinematics?.ToSpec()) { HeaveSpring = HeaveSpring };
 }
 public sealed class TireConfiguration
 {
