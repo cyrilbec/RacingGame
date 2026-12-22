@@ -181,6 +181,7 @@ public sealed partial class OptionCatalog
         _vehicleIndex = index;
         _fuelLiters = null;
         _driverKg = null;
+        _setupName = "";
         if (_settings.Weather.Compound != Compound) WriteWeather(w => w with { Compound = Compound });
         RefreshVehicleDescriptors();
         BindCockpit();

@@ -220,3 +220,7 @@ Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour
 ## Chauffe des pneus
 
 `heatCapacityJPerC` ×2 par rapport à l'origine (avant 11 500 → 23 000 J/°C, arrière 14 600 → 29 200) : les pneus montent en température environ deux fois plus lentement, à température d'équilibre inchangée. Empreintes `solver-m1.json` régénérées pour `PhysicsModelRevision` 18. Réglage non mesuré en jeu ni sur un tour de référence de l'IndyCar.
+
+## Réglages du garage
+
+Bloc `setup` du manifeste : bornes et pas des réglages proposés dans la page **Réglages** du launcher (pression à froid, ressorts, barres antiroulis, amortisseurs, carrossage, pincement, hauteur de caisse aéro, aileron arrière, précharge du différentiel, répartition de freinage de base, rapport final, troisième ressort). Les **plages sont des estimations** : aucune source publique vérifiée, centrées autour de la valeur d'origine du manifeste (±10 à ±40 % selon le réglage). Les valeurs d'origine ne changent pas. Les amortisseurs à quatre pentes et le troisième ressort n'apparaissent dans le garage que lorsque le manifeste porte ces données physiques (blocs `hydraulicDampers` et `heaveSpring`). La hauteur de caisse décale la hauteur lue par la carte aéro, pas la géométrie de suspension ni le centre de gravité. À mesurer : effet réel de chaque plage au volant, plages jugées trop larges ou trop étroites.
