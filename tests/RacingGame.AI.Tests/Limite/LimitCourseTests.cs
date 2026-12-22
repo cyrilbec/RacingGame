@@ -47,6 +47,19 @@ public sealed class LimitCourseTests
         Assert.True(LimitProfile.LapSeconds(LimitProfile.Compute(path, Envelope, use, default, late), path.StepMeters) < lap);
     }
 
+    [Fact(DisplayName = "Profil : une bosse coûte plus de vitesse en virage qu'un creux de même rayon n'en rend")]
+    public void Crests_cost_more_than_dips_give()
+    {
+        float Corner(float vertical)
+        {
+            LimitProfile.Course course = new([1 / 90f], [2f], [0f], [0f], [vertical]);
+            return LimitProfile.CornerSpeed(in course, 0, Envelope, 1f);
+        }
+        float flat = Corner(0f), dip = Corner(1 / 400f), crest = Corner(-1 / 400f);
+        Assert.True(dip > flat && crest < flat);
+        Assert.True(flat - crest > 1.2f * (dip - flat), $"bosse {crest}, plat {flat}, creux {dip}");
+    }
+
     [Fact(DisplayName = "Recherche de ligne : plus rapide que l'axe, dans le couloir, déterministe")]
     public void Optimizer_gains_time_inside_the_corridor()
     {

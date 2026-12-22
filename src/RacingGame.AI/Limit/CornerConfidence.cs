@@ -50,7 +50,7 @@ public sealed class CornerConfidence
         int n = speed.Length, start = 0;
         for (int i = 1; i < n; i++) if (speed[i] > speed[start]) start = i;
         int[] corners = new int[n];
-        int corner = 0, top = start;
+        int corner = -1, top = start;
         float low = float.PositiveInfinity;
         bool braking = false;
         for (int k = 1; k <= n; k++)
@@ -65,13 +65,13 @@ public sealed class CornerConfidence
             else if (speed[i] < speed[top] - LeastDropMps)
             {
                 // From the top on, the stations belong to the corner that comes.
-                if (top != start) corner++;
+                corner++;
                 for (int j = top; j != i; j = (j + 1) % n) corners[j] = corner;
                 (braking, low) = (true, speed[i]);
             }
-            if (i != start) corners[i] = corner;
+            if (i != start) corners[i] = Math.Max(corner, 0);
         }
-        count = corner + 1;
+        count = Math.Max(corner + 1, 1);
         return corners;
     }
 }

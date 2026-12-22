@@ -68,6 +68,23 @@ public sealed class LimitControlTests
         Assert.True(Hold(control, On(control, straight, slow), Rolling(in specs, slow, .4f)).Throttle < .6f * throttle);
     }
 
+    [Fact(DisplayName = "Pilote : des freins qui ne répondent plus avancent le point de freinage")]
+    public void Weak_brakes_move_the_braking_point_back()
+    {
+        VehicleSpecs specs = TestVehicles.Specs(Car);
+        LimitControl control = NewControl(in specs, new LimitUse(.7f, .9f, .8f));
+        int braking = Enumerable.Range(0, control.Path.Count).MaxBy(i => control.SpeedProfile[i] - control.SpeedProfile[(i + 5) % control.Path.Count]);
+        float speed = control.SpeedProfile[braking] + 8f;
+        DriverKinematics body = On(control, braking, speed);
+        DriverObservation observation = Rolling(in specs, speed);
+        control.GetCommand(Dt, in body, in observation, 16f);
+        float fresh = control.TargetSpeedMps;
+        // La vitesse ne baisse pas malgré la pédale : le pilote en demande plus, puis freine plus tôt.
+        for (int i = 0; i < 1500; i++) control.GetCommand(Dt, in body, in observation, 16f);
+        Assert.True(control.BrakeGain > 1.5f, $"pédale x{control.BrakeGain}");
+        Assert.True(control.TargetSpeedMps < fresh - 1f, $"{control.TargetSpeedMps} contre {fresh} m/s");
+    }
+
     [Fact(DisplayName = "Pilote : volant vers la ligne, et vers l'intérieur du virage au-delà de l'angle cinématique")]
     public void Steering_points_to_the_line()
     {
