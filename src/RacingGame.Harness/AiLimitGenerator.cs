@@ -281,6 +281,7 @@ public static class AiLimitGenerator
         private Relay Drive(DrivableCorridor corridor, LimitTuning tuning, LimitUse use, float slip, int laps, bool hot)
         {
             LimitControl control = tuning.CreateControl(in _specs, corridor, _envelope, use, Gains(slip));
+            control.StartTires(Conditions(hot).TireStart);
             AiDriver driver = NewDriver(corridor, control);
             LimitLapWatch watch = new(_specs, _job.Stage, control, driver, 8);
             StintRun run = LapSimulation.RunStint(_job.Stage, in _specs, driver, 1, laps, Conditions(hot, watch.See));

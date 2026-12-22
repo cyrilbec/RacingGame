@@ -18,7 +18,8 @@ public sealed partial class AiDriver
         HeadingErrorRad = -limit.CourseErrorRad;
         YawErrorRadPerSec = limit.YawErrorRadPerSec;
         TargetSpeedMps = limit.TargetSpeedMps;
-        return UpdateRecovery(dt, observation.ForwardSpeedMps, speed, limit.TargetSpeedMps, HeadingErrorRad, observation.EngineRpm, out DriverInputs recovery)
-            ? recovery : command;
+        if (!UpdateRecovery(dt, observation.ForwardSpeedMps, speed, limit.TargetSpeedMps, HeadingErrorRad, observation.EngineRpm, out DriverInputs recovery)) return command;
+        limit.Interrupt();
+        return recovery;
     }
 }

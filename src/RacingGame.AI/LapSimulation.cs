@@ -27,6 +27,8 @@ public sealed record LapRunOptions
     public bool OpponentModel { get; init; }
     /// <summary>Called with every published step of the run (diagnostic tools); null: nothing is called.</summary>
     public Action<PublishedStep>? StepObserver { get; init; }
+    /// <summary>Pose of the car at the start of the run (null: the spawn of the stage). The driver places itself on its line from that pose.</summary>
+    public VehicleSpawn? Spawn { get; init; }
 }
 
 /// <summary>A stint: laps timed back to back by one driver after warm-up laps (<see cref="LapSimulation.RunStint"/>).</summary>
@@ -136,7 +138,7 @@ public static class LapSimulation
         int warm = loop ? Math.Max(0, warmupLaps) : 0;
 
         (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, source, options, rubber, water);
-        VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
+        VehicleSpawn spawn = options.Spawn ?? stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
 
         StageTiming timing = new(stage.Course);
@@ -228,6 +230,27 @@ public static class LapSimulation
         };
     }
 
+    /// <summary>Drives <paramref name="driver"/> from <see cref="LapRunOptions.Spawn"/> (or the spawn of the stage) until <paramref name="until"/> answers true for a published
+    /// step or <see cref="LapRunOptions.MaxSimulatedSeconds"/> is spent; no failure rule applies. Returns the simulated seconds.</summary>
+    public static float Drive(StageSetup stage, in VehicleSpecs specs, AiDriver driver, LapRunOptions options, Func<PublishedStep, bool> until,
+        TrackRubberState? rubber = null, TrackWaterState? water = null)
+    {
+        (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, null, options, rubber, water);
+        VehicleSpawn spawn = options.Spawn ?? stage.GetSpawn(in specs, out _);
+        session.Reset(in spawn);
+        long limit = (long)(options.MaxSimulatedSeconds * rateHz), steps = 0;
+        while (steps < limit)
+        {
+            PublishedStep step = session.Advance();
+            steps++;
+            options.StepObserver?.Invoke(step);
+            if (until(step)) break;
+        }
+        session.Dispose();
+        _ = simulator;
+        return steps / (float)rateHz;
+    }
+
     /// <summary>
     /// Drives <paramref name="driver"/> through <paramref name="warmupLaps"/> warm-up laps, then times <paramref name="laps"/> laps back to back
     /// (the timing is re-armed at each finish line). The stint stops at the first loss, with the same rules as <see cref="Run"/>.
@@ -240,7 +263,7 @@ public static class LapSimulation
         int count = corridor.Count;
         int warm = corridor.IsLoop ? Math.Max(0, warmupLaps) : 0;
         (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, null, options, rubber, water);
-        VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
+        VehicleSpawn spawn = options.Spawn ?? stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
 
         StageTiming timing = new(stage.Course);

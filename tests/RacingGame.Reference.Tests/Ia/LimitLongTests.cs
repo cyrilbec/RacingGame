@@ -15,8 +15,9 @@ namespace RacingGame.Reference.Tests;
 public sealed class LimitLongTests
 {
     private const string Car = "porsche_992_gt3_cup";
-    /// <summary>Empreinte (FNV-1a) des positions et pédales d'un tour d'ovale avec l'ancien constructeur, relevée avant l'ajout de LimitCourse.</summary>
-    private const uint OvalLapHash = 2400731239;
+    /// <summary>Empreinte (FNV-1a) des positions et pédales d'un tour d'ovale avec l'ancien constructeur. Relevée avant l'ajout de LimitCourse (2400731239), puis à la
+    /// révision 3 du pilote : au départ arrêté, le glissement des roues ne coupe plus les gaz sous 3 m/s (plan 143, prompt 05).</summary>
+    private const uint OvalLapHash = 413055042;
     private static readonly StageSetup Oval = SyntheticStage.Oval();
     private static readonly DrivableCorridor Corridor = new(Oval, new CorridorOptions { EdgeMarginMeters = 1f });
     private static readonly LimitUse Use = new(.7f, .6f, .8f);

@@ -22,7 +22,8 @@ public sealed partial class AiDriver : IDriverCommandSource
     private int _index, _gear = 1;
     private float _shiftCooldown, _filteredLateralG, _throttle, _brake, _wheel, _filteredYawError;
     private bool _hasWheel;
-    private float _stuckSeconds, _recoverySeconds;
+    private float _stuckSeconds, _recoverySeconds, _sinceRecoveryMeters = float.PositiveInfinity;
+    private int _recoveryRank;
     private bool _recovering;
     private WetGripField? _wetGrip;
     private float _wetClock = WetGripField.RefreshSeconds;
@@ -108,6 +109,8 @@ public sealed partial class AiDriver : IDriverCommandSource
     public float BrakeCommand => Limit?.BrakeCommand ?? _brake;
     /// <summary>True while the driver restarts a stalled engine or backs out of a spot it cannot leave forward.</summary>
     public bool IsRecovering => _recovering;
+    /// <summary>Number of back-outs (<see cref="UpdateRecovery"/>) since the last <see cref="Reset"/>: tools and tests.</summary>
+    public int RecoveryCount { get; private set; }
     public IReadOnlyList<float> TargetSpeeds => _target;
     /// <summary>Node of the line the vehicle is currently closest to.</summary>
     public int NodeIndex => _index;
@@ -127,6 +130,8 @@ public sealed partial class AiDriver : IDriverCommandSource
         _hasWheel = false;
         _stuckSeconds = _recoverySeconds = 0;
         _recovering = false;
+        RecoveryCount = _recoveryRank = 0;
+        _sinceRecoveryMeters = float.PositiveInfinity;
         LoopsCompleted = 0;
         Limit?.Reset();
         _wetClock = WetGripField.RefreshSeconds;
@@ -335,19 +340,27 @@ public sealed partial class AiDriver : IDriverCommandSource
         inputs = default;
         if (!_recovering)
         {
+            _sinceRecoveryMeters += speed * dt;
             _stuckSeconds = speed < 1f && targetSpeed > 8f ? _stuckSeconds + dt : 0f;
             if (_stuckSeconds < StuckSeconds) return false;
             _recovering = true;
             _recoverySeconds = 0f;
+            RecoveryCount++;
+            // Rank of the back-out: it counts from the last time the car drove 100 m without one.
+            _recoveryRank = _sinceRecoveryMeters >= 100f ? 1 : _recoveryRank + 1;
+            _sinceRecoveryMeters = 0f;
         }
         _recoverySeconds += dt;
         bool running = engineRpm > _specs.EngineIdleRpm * .6f;
-        bool aligned = running && _recoverySeconds > 1f && (MathF.Abs(headingError) < .5f || _recoverySeconds > MaxRecoverySeconds);
+        // The driver at the limit backs out for longer each time it is stuck again within 100 m: 4, 8, then 12 s at most.
+        float longest = Limit is null ? MaxRecoverySeconds : MaxRecoverySeconds * MathF.Min(_recoveryRank, 3);
+        bool aligned = running && _recoverySeconds > 1f && (MathF.Abs(headingError) < .5f || _recoverySeconds > longest);
         if (aligned && MathF.Abs(forwardSpeed) > .5f)
         {
             // The gearbox refuses a forward gear while the car still rolls backwards: stop first.
             _wheel = Approach(_wheel, 0f, MaxWheelRateRadPerSec * dt);
-            inputs = new DriverInputs { RequestedGear = -1, SteeringWheelAngleRad = _wheel, Brake = 1f };
+            // The driver at the limit brakes in neutral: with the reverse engaged the wheels would drag the engine to a stall.
+            inputs = new DriverInputs { RequestedGear = Limit is null ? -1 : 0, SteeringWheelAngleRad = _wheel, Brake = 1f };
             return true;
         }
         if (aligned)
@@ -365,7 +378,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         if (MaxWheelRateRadPerSec > 0f && _hasWheel) wheel = Approach(_wheel, wheel, MaxWheelRateRadPerSec * dt);
         _wheel = wheel;
         inputs = running
-            ? new DriverInputs { RequestedGear = -1, SteeringWheelAngleRad = wheel, Throttle = .4f }
+            ? new DriverInputs { RequestedGear = -1, SteeringWheelAngleRad = wheel, Throttle = Limit is null ? .4f : Math.Clamp(.3f * (4f - MathF.Abs(forwardSpeed)), 0f, 1f) }
             : new DriverInputs { RequestedGear = 0, SteeringWheelAngleRad = wheel, RestartEngine = true };
         return true;
     }

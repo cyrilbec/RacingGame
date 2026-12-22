@@ -80,7 +80,7 @@ public sealed record LimitEnvelopeRecord
 |---|---|
 | `Probe` | `LimitEnvelopeProbe`, `LimitEnvelope`, `SlipRegulator`, `GearSelector` |
 | `Optimizer` | `LimitLineOptimizer`, `LimitPath`, `LimitProfile`, `DrivableCorridor` |
-| `Pilot` | `LimitControl`, `HybridPlan`, `LimitCourse`, `CornerConfidence`, `LimitTuning`, `AiDriver.Limit.cs`, `SlipRegulator`, `GearSelector` |
+| `Pilot` | `LimitControl`, `LimitControl.Recovery.cs`, `HybridPlan`, `LimitCourse`, `CornerConfidence`, `LimitTuning`, `AiDriver.Limit.cs`, `SlipRegulator`, `GearSelector` |
 
 - **Garde contre l'oubli.** `tests/RacingGame.Architecture.Tests/LimitRevisionTests.cs` calcule, par révision, le SHA-256 des sources couvertes (fins de ligne ramenées à `\n`) et le compare à `tests/RacingGame.Architecture.Tests/Data/limit-revisions.json` (révision et empreinte). Écart : échec, avec le message « résultat changé : augmenter la révision et régénérer ; résultat identique : mettre à jour l'empreinte seule ». Une source pas encore créée s'ajoute par le prompt qui la crée.
 - Avant la génération finale (prompts 03 à 07), un changement qui modifie le résultat augmente la révision concernée. Le prompt régénère alors les données livrées qu'elle couvre : `--ai-envelopes` pour `Probe`, puis, dès que le prompt 04 est fait, `--ai-limit --import` pour les deux couples de test.

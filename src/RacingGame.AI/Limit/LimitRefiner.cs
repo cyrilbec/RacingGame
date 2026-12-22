@@ -188,6 +188,8 @@ public sealed class LimitRefiner
     private Outcome Evaluate(LimitTuning tuning)
     {
         LimitControl control = tuning.CreateControl(in _specs, _corridor, _envelope, _use, _gains);
+        // The tyres start as the run says: cold in the conditions of the game, in their window with blankets.
+        control.StartTires(_options.Run.TireStart);
         AiDriver driver = _driver(control);
         LimitLapWatch watch = new(_specs, _stage, control, driver, _zones);
         StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = watch.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });
