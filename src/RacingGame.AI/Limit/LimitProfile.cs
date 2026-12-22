@@ -1,8 +1,12 @@
 namespace RacingGame.AI.Limit;
 
 /// <summary>Shares of the measured envelope a driver asks for, one being the limit held on the bench.</summary>
-public readonly record struct LimitUse(float Lateral, float Brake, float Drive)
+/// <param name="Brake">Braking on a straight road.</param>
+/// <param name="Trail">Braking left while the car turns at its limit; <paramref name="Brake"/> goes to it with the lateral acceleration.</param>
+public readonly record struct LimitUse(float Lateral, float Brake, float Drive, float Trail)
 {
+    public LimitUse(float lateral, float brake, float drive) : this(lateral, brake, drive, brake) { }
+
     public static readonly LimitUse Full = new(1f, 1f, 1f);
 }
 
@@ -73,7 +77,7 @@ public static class LimitProfile
         {
             int next = (slowest + n) % count, i = (slowest + n - 1) % count;
             if (speed[i] <= speed[next]) continue;
-            float a = Longitudinal(in course, next, speed[next], envelope, brake.IsEmpty ? use : use with { Brake = use.Brake * brake[next] }, braking: true);
+            float a = Longitudinal(in course, next, speed[next], envelope, brake.IsEmpty ? use : use with { Brake = MathF.Min(1f, use.Brake * brake[next]), Trail = MathF.Min(1f, use.Trail * brake[next]) }, braking: true);
             speed[i] = MathF.Min(speed[i], MathF.Sqrt(MathF.Max(1f, speed[next] * speed[next] - 2f * Step(in course, i) * a)));
         }
         for (int n = 0; n < count; n++)
@@ -91,8 +95,10 @@ public static class LimitProfile
     private static float Longitudinal(in Course course, int i, float speed, LimitEnvelope envelope, LimitUse use, bool braking)
     {
         float load = Load(in course, i, speed);
-        envelope.LongitudinalRange(speed, LateralDemand(course.Curvature[i], course.Bank[i], speed) / (use.Lateral * load), out float brake, out float drive);
-        float a = braking ? MathF.Min(brake * use.Brake * load, 0f) : MathF.Max(drive * use.Drive * MathF.Min(load, 1f), 0f);
+        float lateral = LateralDemand(course.Curvature[i], course.Bank[i], speed) / (use.Lateral * load);
+        envelope.LongitudinalRange(speed, lateral, out float brake, out float drive);
+        float share = braking ? float.Lerp(use.Brake, use.Trail, Math.Clamp(lateral / envelope.LateralLimit(speed, 0f), 0f, 1f)) : 0f;
+        float a = braking ? MathF.Min(brake * share * load, 0f) : MathF.Max(drive * use.Drive * MathF.Min(load, 1f), 0f);
         return a - G * course.Grade[i];
     }
 

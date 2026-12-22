@@ -21,7 +21,9 @@ public sealed class LimitCourseTests
         Assert.Equal(Corridor.LengthMeters, path.LengthMeters, 1f);
         for (int i = 0; i < Corridor.Count; i++) Assert.InRange(path.NodeOffsets[i], -.05f, .05f);
         for (int i = 0; i < path.Count; i++) Assert.Equal(1f, path.Tangents[i].Length(), 3);
-        Assert.InRange(path.Curvature.Max(), 1 / 95f, 1 / 85f);
+        // La spline lisse le passage de la droite à l'arc : la courbure y dépasse un peu celle du cercle, qu'elle tient partout ailleurs.
+        Assert.InRange(path.Curvature.Max(), 1 / 90f, 1 / 78f);
+        Assert.True(path.Curvature.Count(k => k > 1 / 92f && k < 1 / 88f) * path.StepMeters > .8f * MathF.Tau * 90f);
         Assert.InRange(path.Curvature.Min(MathF.Abs), 0f, 1e-4f);
     }
 
@@ -31,7 +33,7 @@ public sealed class LimitCourseTests
         LimitPath path = new(RacingLine.Constant(Corridor, 0f));
         LimitUse use = new(.9f, .8f, 1f);
         float[] v = LimitProfile.Compute(path, Envelope, use);
-        Assert.InRange(v.Min(), MathF.Sqrt(.9f * LimitFixtures.Lateral * 85f), MathF.Sqrt(.9f * LimitFixtures.Lateral * 95f));
+        Assert.InRange(v.Min(), MathF.Sqrt(.9f * LimitFixtures.Lateral * 78f), MathF.Sqrt(.9f * LimitFixtures.Lateral * 91f));
         for (int i = 0; i < v.Length; i++)
         {
             float next = v[(i + 1) % v.Length], a = (next * next - v[i] * v[i]) / (2f * path.StepMeters);

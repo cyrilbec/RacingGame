@@ -53,7 +53,7 @@ internal static class LimitLabTool
         // La configuration (gomme, carburant) entre dans le nom des caches : l'enveloppe et la ligne sont celles de la voiture qui roule.
         string configured = vehicle + (AiPaceLabTool.Option(args, "--compound") is { } c1 ? "-" + c1 : "") + (AiPaceLabTool.Option(args, "--fuel") is { } f1 ? "-" + f1 + "kg" : "");
         StageSetup stage = Stage(content, stageId);
-        LimitUse use = new(F("--lat", .95f), F("--brk", .9f), F("--drv", 1f));
+        LimitUse use = new(F("--lat", .95f), F("--brk", .9f), F("--drv", 1f), F("--trl", F("--brk", .9f)));
         LimitEnvelope envelope = Envelope(cache, configured, specs, F("--slip", .08f), F("--bias", 0f));
         float margin = TrackLimitsExtensions.CarHalfWidthMeters(in specs) + F("--inset", .2f);
         bool strict = args.Contains("--strict");
@@ -90,7 +90,7 @@ internal static class LimitLabTool
         AiDriver driver = new(in specs, line, new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = F("--wheel", 16f) };
         Watch watch = new(specs, stage, control, driver, AiPaceLabTool.Option(args, "--trace") is not null, (int)F("--tracelap", 1f));
         StintRun run = LapSimulation.RunStint(stage, in specs, driver, 1, (int)F("--check", F("--laps", 2f)), conditions with { StepObserver = watch.See });
-        string text = FormattableString.Invariant($"{configured} {stageId} {kind} lat {use.Lateral:F3} brk {use.Brake:F2} drv {use.Drive:F2} {AiPaceLabTool.Option(args, "--gains")} | profil {control.ProfileSeconds:F2} | tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} | {(run.Lost ? $"PERDU {run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "ok")} | écart max {run.MaxOffLineMeters:F2} m | murs {string.Join(",", watch.Contacts.Skip(1))}{watch.Walls} | talonnages {string.Join(",", watch.Scrapes.Skip(1))} | sorties jeu {string.Join(",", watch.Offences.Skip(1))} | g max {watch.MaxG:F1} | hors Curbs {watch.CurbsLaps}");
+        string text = FormattableString.Invariant($"{configured} {stageId} {kind} lat {use.Lateral:F3} brk {use.Brake:F2} trl {use.Trail:F2} drv {use.Drive:F2} {AiPaceLabTool.Option(args, "--gains")} | profil {control.ProfileSeconds:F2} | tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} | {(run.Lost ? $"PERDU {run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "ok")} | écart max {run.MaxOffLineMeters:F2} m | murs {string.Join(",", watch.Contacts.Skip(1))}{watch.Walls} | talonnages {string.Join(",", watch.Scrapes.Skip(1))} | sorties jeu {string.Join(",", watch.Offences.Skip(1))} | g max {watch.MaxG:F1} | hors Curbs {watch.CurbsLaps}");
         if (AiPaceLabTool.Option(args, "--trace") is { } trace) File.WriteAllText(trace, watch.Trace.ToString());
         if (args.Contains("--tires")) text += "\n  pneus en fin de tour :" + watch.Tires;
         return args.Contains("--zones") ? text + "\n" + watch.Zones() : text;
@@ -107,8 +107,7 @@ internal static class LimitLabTool
             {
                 "c" => g with { Course = v }, "la" => g with { LookAheadMeters = v }, "ls" => g with { LookAheadSeconds = v }, "yd" => g with { YawDamping = v },
                 "sl" => g with { SteerLeadSeconds = v }, "vl" => g with { SpeedLeadSeconds = v }, "kv" => g with { Speed = v }, "sm" => g with { SlipMargin = v },
-                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "wl" => g with { WideLift = v }, "wf" => g with { WideFreeMeters = v },
-                "ms" => g with { MeasuredSideslip = v }, "du" => g with { DriveUse = v }, "ts" => g with { TrailShare = v },
+                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "du" => g with { DriveUse = v }, "ts" => g with { TrailShare = v },
                 _ => throw new ArgumentException($"Gain inconnu : {kv[0]}"),
             };
         }

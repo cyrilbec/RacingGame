@@ -14,12 +14,12 @@ namespace RacingGame.DevTools;
 /// <c>--ai-pace-lab &lt;fichier.md&gt;</c> (chantier IA, rythme réel) : un tour de l'IA sur une ligne et des réglages donnés, ventilé par zone contre le tour
 /// quasi-statique (QSS) du pilote de référence <see cref="LapDriver"/> et contre le profil de vitesse de sa propre ligne.
 /// Options : <c>--vehicle</c>, <c>--stage</c>, <c>--line learned|centre|opt|qss</c>, <c>--blend</c>, <c>--pace</c>, <c>--scale learned|none</c>, <c>--brake</c>, <c>--model opponent|player</c>,
-/// <c>--laps</c>, <c>--corridor curbs|free</c>, <c>--csv</c>, <c>--sections</c> (tableau par zone) et les options d'expérience de <see cref="PaceLabOptions"/>.
+/// <c>--laps</c>, <c>--corridor curbs|free</c>, <c>--csv</c>, <c>--sections</c> (tableau par zone).
 /// </summary>
 internal static class AiPaceLabTool
 {
     public const string Flag = "--ai-pace-lab";
-    public const string Usage = "         RacingGame.DevTools --ai-pace-lab <fichier.md> [--vehicle id] [--stage id] [--line learned|centre|opt|qss] [--blend b] [--pace p] [--scale learned|none] [--brake f] [--model opponent|player] [--laps n] [--corridor curbs|free] [--csv fichier] [--sections] [--tag texte] [--exp ...]";
+    public const string Usage = "         RacingGame.DevTools --ai-pace-lab <fichier.md> [--vehicle id] [--stage id] [--line learned|centre|opt|qss] [--blend b] [--pace p] [--scale learned|none] [--brake f] [--model opponent|player] [--laps n] [--corridor curbs|free] [--csv fichier] [--sections] [--tag texte]";
 
     private sealed class Nodes(int count)
     {
@@ -66,10 +66,9 @@ internal static class AiPaceLabTool
         float pace = Float(args, "--pace", learned is not null && lineKind == "learned" ? learned.Pace : .85f);
         IReadOnlyList<float>? scale = scaleKind == "learned" && learned is not null ? learned.SpeedScale : null;
         float brake = Float(args, "--brake", SpeedProfile.RobustBrakeFraction);
-        PaceLabOptions experiment = PaceLabOptions.Parse(args);
-        AiDriver driver = experiment.CreateDriver(in specs, line, capability, pace, scale, brake);
+        AiDriver driver = new(in specs, line, capability, pace, scale, brakeFraction: brake);
 
-        if (args.Contains("--learn")) return Learn(args, output, vehicleId, stageId, in specs, stage, capability, experiment: PaceLabOptions.Parse(args), pace, brake, corridorOptions, laps);
+        if (args.Contains("--learn")) return Learn(args, output, vehicleId, stageId, in specs, stage, capability, pace, brake, corridorOptions, laps);
         int warm = 1;
         Nodes nodes = new(corridor.Count);
         long previousTick = -1;
@@ -102,7 +101,7 @@ internal static class AiPaceLabTool
                 if (++ringTick % 50 == 0)
                 {
                     PhysicsTelemetry? tel = step.Telemetry;
-                    ring.Enqueue(F($"| {step.SimulationTimeSeconds:F2} | {driver.NodeIndex} | {velocity.Length() * 3.6f:F0} | {driver.TargetSpeedMps * 3.6f:F0} | {driver.OffLineMeters:F2} | {step.SteeringWheelAngleRad:F2} | {step.Throttle01:F2} | {driver.BrakeCommand:F2} | {Math.Abs(step.Vehicle.State.AngularVelocityRadPerSec.Z) * velocity.Length() / DriverCapability.Gravity:F2} | {driver.FrontSlipRad * 57.3f:F1} | {driver.UndersteerFactor:F2} | {(tel is { } q ? MathF.Max(q.FrontLeft.TireSaturation, q.FrontRight.TireSaturation) : 0):F2} | {(tel is { } r ? MathF.Max(r.RearLeft.TireSaturation, r.RearRight.TireSaturation) : 0):F2} | {driver.HeadingErrorRad * 57.3f:F1} | {driver.YawErrorRadPerSec:F2} |"));
+                    ring.Enqueue(F($"| {step.SimulationTimeSeconds:F2} | {driver.NodeIndex} | {velocity.Length() * 3.6f:F0} | {driver.TargetSpeedMps * 3.6f:F0} | {driver.OffLineMeters:F2} | {step.SteeringWheelAngleRad:F2} | {step.Throttle01:F2} | {driver.BrakeCommand:F2} | {Math.Abs(step.Vehicle.State.AngularVelocityRadPerSec.Z) * velocity.Length() / DriverCapability.Gravity:F2} | {(tel is { } q ? MathF.Max(q.FrontLeft.TireSaturation, q.FrontRight.TireSaturation) : 0):F2} | {(tel is { } r ? MathF.Max(r.RearLeft.TireSaturation, r.RearRight.TireSaturation) : 0):F2} | {driver.HeadingErrorRad * 57.3f:F1} | {driver.YawErrorRadPerSec:F2} |"));
                     if (ring.Count > 100) ring.Dequeue();
                 }
                 if (driver.LoopsCompleted != warm + 1) return;
@@ -140,17 +139,17 @@ internal static class AiPaceLabTool
         double ai = run.LapSeconds.Count > 0 ? run.LapSeconds[0] : double.NaN;
 
         StringBuilder md = new();
-        md.AppendLine(F($"# Rythme : {vehicleId} à {stageId}, ligne {lineKind}{(lineKind is "opt" or "qss" ? $" ×{blend:F2}" : "")}, rythme {pace:F3}, échelle {scaleKind}, freinage {brake:F2}, modèle {model}, couloir {corridorKind}{(experiment.Any ? $", expérience {experiment.Describe()}" : "")}")).AppendLine();
+        md.AppendLine(F($"# Rythme : {vehicleId} à {stageId}, ligne {lineKind}{(lineKind is "opt" or "qss" ? $" ×{blend:F2}" : "")}, rythme {pace:F3}, échelle {scaleKind}, freinage {brake:F2}, modèle {model}, couloir {corridorKind}")).AppendLine();
         string tag = Option(args, "--tag") ?? "";
         md.AppendLine(F($"- Tour de {lapLength:F0} m ({corridor.Count} nœuds). Tours chronométrés : {string.Join(" ; ", run.LapSeconds.Select(t => t.ToString("F3", CultureInfo.InvariantCulture)))} s ; perte : {(run.Lost ? $"{run.LossReason} nœud {run.LostAtNode} tour {run.LostAtLap}" : "aucune")} ; écart max à la ligne {run.MaxOffLineMeters:F2} m ; hors limites {run.LimitExcessLaps}."));
         md.AppendLine(F($"- QSS du pilote de référence (ligne de courbure minimale, bord à 0 m) : {reference.QuasiSteadySeconds:F3} s. QSS de la ligne de l'IA (rythme 1, freinage 1) : {qssAiSeconds:F3} s ; freinage 0,85 : {qssLineSeconds:F3} s."));
         md.AppendLine(F($"- Écart du premier tour : {ai - reference.QuasiSteadySeconds:+0.000;-0.000} s contre le QSS de référence ({(ai / reference.QuasiSteadySeconds - 1):P1}), {ai - qssAiSeconds:+0.000;-0.000} s contre le QSS de sa ligne ({(ai / qssAiSeconds - 1):P1}). {tag}")).AppendLine();
-        Console.WriteLine(F($"LAB {vehicleId} {stageId} {lineKind}x{blend:F1} p={pace:F3} b={brake:F2} {scaleKind} {corridorKind}m{corridorOptions.EdgeMarginMeters:F2}{(corridorOptions.KeepPinches ? "P" : "")} {experiment.Describe()} {tag} : tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))} perte {(run.Lost ? $"{run.LossReason}@{run.LostAtNode}" : "non")} horsLimites {run.LimitExcessLaps} QSS {reference.QuasiSteadySeconds:F2} QSSligne {qssAiSeconds:F2} écartQSS {(ai / reference.QuasiSteadySeconds - 1):P1}"));
+        Console.WriteLine(F($"LAB {vehicleId} {stageId} {lineKind}x{blend:F1} p={pace:F3} b={brake:F2} {scaleKind} {corridorKind}m{corridorOptions.EdgeMarginMeters:F2}{(corridorOptions.KeepPinches ? "P" : "")} {tag} : tours {string.Join(" ", run.LapSeconds.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))} perte {(run.Lost ? $"{run.LossReason}@{run.LostAtNode}" : "non")} horsLimites {run.LimitExcessLaps} QSS {reference.QuasiSteadySeconds:F2} QSSligne {qssAiSeconds:F2} écartQSS {(ai / reference.QuasiSteadySeconds - 1):P1}"));
 
         if (run.Lost)
         {
             md.AppendLine("## Dernières secondes avant la perte (un relevé tous les 50 pas)").AppendLine();
-            md.AppendLine("| t | nœud | km/h | cible | écart ligne | volant | gaz | frein | a_y (g) | dérive AV (°) | facteur sous-vir. | sat. AV | sat. AR | cap err (°) | lacet err |").AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+            md.AppendLine("| t | nœud | km/h | cible | écart ligne | volant | gaz | frein | a_y (g) | sat. AV | sat. AR | cap err (°) | lacet err |").AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (string row in ring) md.AppendLine(row);
             md.AppendLine();
         }
@@ -167,7 +166,7 @@ internal static class AiPaceLabTool
 
     /// <summary>Apprentissage de la ligne et des coefficients par <see cref="OptimalLapSearch"/> avec le pilote réglé, puis relais de tours du pilote appris.</summary>
     private static int Learn(string[] args, string output, string vehicleId, string stageId, in VehicleSpecs specs, StageSetup stage, DriverCapability capability,
-        PaceLabOptions experiment, float pace, float brake, CorridorOptions corridorOptions, int laps)
+        float pace, float brake, CorridorOptions corridorOptions, int laps)
     {
         int iterations = (int)Float(args, "--learn", 20f);
         float[] blends = Option(args, "--blends") is { } list ? [.. list.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture))] : [];
@@ -175,12 +174,12 @@ internal static class AiPaceLabTool
         {
             Method = OptimalLapMethod.Learning, MaxIterations = iterations, MaxSeconds = double.PositiveInfinity, Seed = 0, Limits = args.Contains("--free") ? TrackLimits.Free : TrackLimits.Curbs,
             Run = new LapRunOptions { OpponentModel = true }, BrakeFraction = brake, StartPace = pace, RegularPace = pace, Corridor = new CorridorOptions { KeepPinches = corridorOptions.KeepPinches },
-            LineBlends = blends, Tuning = experiment.Tuning, GrowthPerIteration = Float(args, "--growth", .03f), SpeedCeiling = Float(args, "--ceiling", 1.04f),
+            LineBlends = blends, GrowthPerIteration = Float(args, "--growth", .03f), SpeedCeiling = Float(args, "--ceiling", 1.04f),
         });
         string steps = string.Join(" ", result.History.Select(h => F($"{h.Iteration}:{h.Kind}:{(h.Valid ? h.Seconds.ToString("F1", CultureInfo.InvariantCulture) : "x")}")));
         StintRun stint = LapSimulation.RunStint(stage, in specs, result.CreateDriver(stage, in specs), result.WarmupLaps, laps,
             new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) });
-        string text = F($"LEARN {vehicleId} {stageId} p={pace:F2} b={brake:F2} {experiment.Describe()} blends={string.Join(",", blends)} : recherche valide {result.Valid} {result.LapSeconds:F2} s (régulier {result.RegularSeconds:F2}), {result.Iterations} it., échelle moyenne {result.SpeedScale.Average():F3}, ")
+        string text = F($"LEARN {vehicleId} {stageId} p={pace:F2} b={brake:F2} blends={string.Join(",", blends)} : recherche valide {result.Valid} {result.LapSeconds:F2} s (régulier {result.RegularSeconds:F2}), {result.Iterations} it., échelle moyenne {result.SpeedScale.Average():F3}, ")
             + F($"relais {string.Join(" ", stint.LapSeconds.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))} perte {(stint.Lost ? $"{stint.LossReason}@{stint.LostAtNode}" : "non")}");
         Console.WriteLine(text);
         File.WriteAllText(output, text + "\n" + steps + "\n");
@@ -317,55 +316,4 @@ internal static class AiPaceLabTool
             }
         return null;
     }
-}
-
-/// <summary>Options d'expérience du banc : <c>--exp clé=valeur,...</c> (voir <see cref="AiDriverTuning"/>) ; sans elle le pilote reste celui du contenu.</summary>
-internal sealed record PaceLabOptions(AiDriverTuning? Tuning, string Text)
-{
-    public bool Any => Tuning is not null;
-
-    public static PaceLabOptions Parse(string[] args)
-    {
-        string? text = AiPaceLabTool.Option(args, "--exp");
-        if (string.IsNullOrWhiteSpace(text)) return new PaceLabOptions(null, "");
-        AiDriverTuning t = new();
-        foreach (string pair in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            string[] kv = pair.Split('=');
-            float v = kv.Length > 1 ? float.Parse(kv[1], CultureInfo.InvariantCulture) : 1f;
-            t = kv[0] switch
-            {
-                "hg" => t with { HeadingGain = v },
-                "yg" => t with { YawGain = v },
-                "cp" => t with { CurvaturePreviewSeconds = v },
-                "sp" => t with { SpeedPreviewSeconds = v },
-                "us" => t with { UndersteerRadPerMps2 = v },
-                "ig" => t with { LateralIntegralGain = v },
-                "igl" => t with { LateralIntegralLeakSeconds = v },
-                "slip" => t with { SlipGuardMarginDegrees = v },
-                "lift" => t with { UndersteerLiftPerSecond = v },
-                "rec" => t with { UndersteerRecoverPerSecond = v },
-                "floor" => t with { UndersteerLiftFloor = v },
-                "wsp" => t with { WheelspinTolerance = v },
-                "wsg" => t with { WheelspinGain = v },
-                "trail" => t with { TrailBraking = true, TrailBrakingExponent = kv.Length > 1 ? v : 1f },
-                "ell" => t with { ThrottleEllipse = v != 0f },
-                "ytc" => t with { YawThrottleCut = v },
-                "ytt" => t with { YawThrottleThreshold = v },
-                "ybc" => t with { YawBrakeCut = v },
-                "ybt" => t with { YawBrakeThreshold = v },
-                "rsl" => t with { RearSlipLimitDegrees = v },
-                "rsg" => t with { RearSlipGain = v },
-                "usl" => t with { UndersteerLearnSeconds = v },
-                "none" => t,
-                _ => throw new ArgumentException($"Option d'expérience inconnue : {kv[0]}"),
-            };
-        }
-        return new PaceLabOptions(t, text);
-    }
-
-    public string Describe() => Text;
-
-    public AiDriver CreateDriver(in VehicleSpecs specs, RacingLine line, DriverCapability capability, float pace, IReadOnlyList<float>? scale, float brake) =>
-        new(in specs, line, capability, pace, scale, brakeFraction: brake) { Tuning = Tuning };
 }

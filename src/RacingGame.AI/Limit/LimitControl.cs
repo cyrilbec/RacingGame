@@ -8,29 +8,24 @@ namespace RacingGame.AI.Limit;
 public sealed record LimitGains
 {
     /// <summary>Steering per radian of course error (heading plus steady sideslip against the line).</summary>
-    public float Course { get; init; } = .8f;
+    public float Course { get; init; } = 1.6f;
     /// <summary>Distance over which a lateral error is steered out, in metres: base and growth per m/s.</summary>
     public float LookAheadMeters { get; init; } = 8f;
     public float LookAheadSeconds { get; init; } = .3f;
     /// <summary>Steering per rad/s of yaw rate in excess of the line.</summary>
     public float YawDamping { get; init; } = .12f;
     /// <summary>Lead of the steering feedforward and of the speed reading, in seconds: the time the tyres and the pedals take to act.</summary>
-    public float SteerLeadSeconds { get; init; } = .08f;
-    public float SpeedLeadSeconds { get; init; } = .06f;
+    public float SteerLeadSeconds { get; init; } = .1f;
+    public float SpeedLeadSeconds { get; init; } = .04f;
     /// <summary>Acceleration asked per m/s of speed error, in 1/s.</summary>
-    public float Speed { get; init; } = 2.5f;
+    public float Speed { get; init; } = 3f;
     /// <summary>Front and rear slip angles allowed over those of the steady limit, as a ratio, plus a constant (radians).</summary>
     public float SlipMargin { get; init; } = 1.15f;
     public float SlipMarginRad { get; init; } = .006f;
     /// <summary>Slip ratio held by the driver on the brakes and on the throttle.</summary>
     public float SlipTarget { get; init; } = .08f;
-    /// <summary>Deceleration added per metre the car runs wide of the line in a corner, in 1/s², past <see cref="WideFreeMeters"/>.</summary>
-    public float WideLift { get; init; } = 4f;
-    public float WideFreeMeters { get; init; } = .25f;
-    /// <summary>Weight of the measured sideslip against the steady one in the course error (0: steady only, robust; 1: the true course).</summary>
-    public float MeasuredSideslip { get; init; }
-    /// <summary>Share of the drive left by the envelope at the lateral acceleration in use.</summary>
-    public float DriveUse { get; init; } = 1f;
+    /// <summary>Drive asked over what the envelope leaves at the lateral acceleration in use: the slip regulation finds the rest.</summary>
+    public float DriveUse { get; init; } = 1.2f;
     /// <summary>Highest share of the lateral limit the brakes make room for when the car enters a corner too fast.</summary>
     public float TrailShare { get; init; } = .9f;
 }
@@ -131,17 +126,14 @@ public sealed class LimitControl
         float planned = (after * after - target * target) / (2f * step);
         TargetSpeedMps = target;
 
-        // Longitudinal demand: the plan, the speed error, and a lift when the car runs wide of a corner it is already loaded in.
+        // Longitudinal demand: the plan and the speed error.
         float demand = speed * speed * curvature - G * Read(_path.Bank, ahead), load = MathF.Abs(demand);
         _lateral += (MathF.Abs(speed * body.YawRateRadPerSec) - _lateral) * MathF.Min(1f, dt / .08f);
-        float wide = here > 0f ? -e : e;
-        float lift = MathF.Abs(here) > .002f && speed > 6f ? _gains.WideLift * Math.Clamp(wide - _gains.WideFreeMeters, 0f, 1.5f) : 0f;
-        float wanted = planned + _gains.Speed * (target - speed) - lift + G * Read(_path.Grade, reading);
+        float wanted = planned + _gains.Speed * (target - speed) + G * Read(_path.Grade, reading);
 
         // Steering: steady state of the car at this load, then the look-ahead error on the direction of travel.
         _envelope.SteadyState(speed, Math.Clamp(planned, -30f, 30f), demand, out float extra, out float steadySlip);
-        float slipReference = float.Lerp(steadySlip, beta, _gains.MeasuredSideslip);
-        float course = MathF.IEEERemainder(yaw + slipReference - pathYaw, MathF.Tau) + MathF.Atan(e / (_gains.LookAheadMeters + _gains.LookAheadSeconds * speed));
+        float course = MathF.IEEERemainder(yaw + steadySlip - pathYaw, MathF.Tau) + MathF.Atan(e / (_gains.LookAheadMeters + _gains.LookAheadSeconds * speed));
         float yawError = body.YawRateRadPerSec - speed * here;
         CourseErrorRad = MathF.IEEERemainder(yaw - pathYaw, MathF.Tau);
         YawErrorRadPerSec = yawError;
