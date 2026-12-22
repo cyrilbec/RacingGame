@@ -59,7 +59,9 @@
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
-      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
+      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.104 },
+      "localFriction": { "referenceSlipSpeedMps": 2.0, "flashScale": 1.0 }
     },
     "rear": {
       "brushStiffnessLongitudinalNPerM2": 6600000,
@@ -73,7 +75,9 @@
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
-      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
+      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.09 },
+      "localFriction": { "referenceSlipSpeedMps": 2.0, "flashScale": 1.0 }
     },
     "suspension": { "producer": "tables" }
   },

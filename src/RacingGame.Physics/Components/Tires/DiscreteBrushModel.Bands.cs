@@ -250,8 +250,11 @@ internal sealed partial class DiscreteBrushModel
             starY = oldEy + (vsy - vsby) * dt;
             double residualX = cx * starX - sumX, residualY = cy * starY - sumY;
             double a00 = cx * dt + j00, a11 = cy * dt + j11, determinant = a00 * a11 - j01 * j10;
-            vsbx += (a11 * residualX - j01 * residualY) / determinant;
-            vsby += (a00 * residualY - j10 * residualX) / determinant;
+            double stepX = (a11 * residualX - j01 * residualY) / determinant, stepY = (a00 * residualY - j10 * residualX) / determinant;
+            vsbx += stepX;
+            vsby += stepY;
+            // Les classes sont fixées : le système est linéaire par morceaux, Newton y converge en trois ou quatre itérations ; on s'arrête dès que le pas est sous le bruit.
+            if (Math.Abs(stepX) + Math.Abs(stepY) < 1e-9) break;
         }
         starX = oldEx + (vsx - vsbx) * dt;
         starY = oldEy + (vsy - vsby) * dt;
