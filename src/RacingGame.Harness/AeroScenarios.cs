@@ -49,12 +49,12 @@ public static class AeroScenarios
             TotalLoad(loaded) > TotalLoad(unloaded) + 2000f && grip > baselineGrip + 1f &&
             MathF.Abs(torque - baselineTorque) > .5f,
             $"appui GT3 : Δcourse {compressionGain * 1000:F1} mm, Δcharge {TotalLoad(loaded) - TotalLoad(unloaded):F0} N, " +
-            $"accélération latérale {baselineGrip:F2} → {grip:F2} m/s²");
+            $"accélération latérale {baselineGrip:F2} → {grip:F2} m/s², couple de direction {baselineTorque:F2} → {torque:F2} N·m");
         Console.WriteLine($"  GT3 à assiette fixe : {Downforce(slow):F0} → {Downforce(fast):F0} N. À 200 km/h : " +
             $"Δcourse {compressionGain * 1000:F1} mm, Δcharge {TotalLoad(loaded) - TotalLoad(unloaded):F0} N, " +
             $"{baselineGrip:F2} → {grip:F2} m/s² et couple de direction {baselineTorque:F2} → {torque:F2} N·m.");
 
-        (PhysicsTelemetry Straight, float PeakAcceleration, float PeakColumnTorque) Cornering(float downforce)
+        (PhysicsTelemetry Straight, float PeakAcceleration, float SettledColumnTorque) Cornering(float downforce)
         {
             Seed(car, specs, spawn, new(Speed200, 0, 0));
             AeroWake wake = new(1f, downforce);
@@ -64,7 +64,7 @@ public static class AeroScenarios
                 car.Step(Dt, default, wake);
             }
             PhysicsTelemetry straight = car.ReadTelemetry();
-            float peak = 0f, peakTorque = 0f;
+            float peak = 0f, settledTorque = 0f;
             for (int i = 0; i < 200; i++)
             {
                 Velocity(car).X = Speed200;
@@ -72,9 +72,12 @@ public static class AeroScenarios
                 float steering = MathF.Min(i / 100f, 1f) * .10f * specs.SteeringRatio;
                 VehicleFrame frame = car.Step(Dt, new DriverInputs { SteeringWheelAngleRad = steering }, wake);
                 peak = MathF.Max(peak, (Velocity(car).Y - previous) / Dt);
-                peakTorque = MathF.Max(peakTorque, MathF.Abs(frame.ForceFeedback!.Value.SteeringWheelTorqueNm));
+                // Couple établi (moyenne des 50 derniers pas) et non son pic : le pic tombe au début du braquage (pas 41 à 49 sur 200), pendant le
+                // transitoire de la brosse, à 21,7 N·m avec ou sans appui (21,85 avec) parce qu'il ne dépend pas de la charge ; le couple établi, lui,
+                // suit la charge (11,7 → 13,1 N·m, +12 % pour +10 % d'accélération latérale).
+                if (i >= 150) settledTorque += MathF.Abs(frame.ForceFeedback!.Value.SteeringWheelTorqueNm) / 50f;
             }
-            return (straight, peak, peakTorque);
+            return (straight, peak, settledTorque);
         }
     }
 

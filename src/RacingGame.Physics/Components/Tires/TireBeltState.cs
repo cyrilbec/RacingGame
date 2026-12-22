@@ -10,7 +10,7 @@ namespace RacingGame.Physics.Components.Tires;
 internal sealed class TireBeltState
 {
     /// <summary>Flottants par roue.</summary>
-    internal const int Stride = 11;
+    internal const int Stride = 12;
     /// <summary>Enroulement <c>φ = θ_jante − θ_ceinture</c> (rad).</summary>
     internal const int Windup = 0;
     /// <summary>Vitesse de rotation de la ceinture (rad/s, absolue).</summary>
@@ -19,6 +19,8 @@ internal sealed class TireBeltState
     internal const int FirstMode = 2;
     /// <summary>1 si les modes de translation suivent l'effort de contact (amorcés), 0 sinon : le premier pas de contact les pose à l'équilibre statique.</summary>
     internal const int Primed = 10;
+    /// <summary>1 si la ceinture a pris la vitesse de la jante au premier pas (roue lancée avant le premier pas : jeu d'essai, reprise), 0 sinon.</summary>
+    internal const int RotationPrimed = 11;
 
     /// <summary>Octets écrits par <see cref="Save"/>.</summary>
     internal const int SizeBytes = 4 * Stride * sizeof(float);

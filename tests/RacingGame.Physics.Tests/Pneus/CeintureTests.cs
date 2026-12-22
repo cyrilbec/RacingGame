@@ -186,6 +186,50 @@ public sealed class CeintureTests
         return bytes;
     }
 
+    [Fact(DisplayName = "ceinture : sans roue non suspendue (solide unique), la ceinture reste inactive ; avec une masse nulle, l'erreur reste claire")]
+    public void Configure_WithoutUnsprungWheel_IsInactive()
+    {
+        VehicleSpecs specs = TestVehicles.Specs(Id);
+        UnsprungWheelSpecs massless = specs.GetUnsprungWheel(true)!.Value with { MassKg = 0f };
+        specs.FrontUnsprungWheel = specs.RearUnsprungWheel = null;
+        TireBeltModel model = new();
+        model.Configure(new TireBeltState(), in specs, out float frontScale, out float rearScale);
+        Assert.False(model.AnyActive);
+        Assert.Equal(1f, frontScale);
+        Assert.Equal(1f, rearScale);
+        specs.FrontUnsprungWheel = specs.RearUnsprungWheel = massless;
+        ArgumentException error = Assert.Throws<ArgumentException>(() => model.Configure(new TireBeltState(), in specs, out _, out _));
+        Assert.Contains("masse non suspendue", error.Message);
+    }
+
+    [Fact(DisplayName = "ceinture : voiture arrêtée freinée, volant braqué et tenu, le couple de colonne ne vibre pas (sens de défilement de la brosse)")]
+    public void Standstill_HeldSteering_TorqueDoesNotRing()
+    {
+        // Jante tenue à zéro par le frein, la ceinture n'a qu'un enroulement de quelques µrad/s dont le signe basculait à chaque demi-période : la brosse
+        // inversait le sens de défilement de ses éléments et le couple de colonne vibrait de 15,7 mN·m efficaces (0,6 mN·m sans la clé belt).
+        VehicleSpecs specs = TestVehicles.Specs(Id);
+        VehicleSimulator car = RacingGame.Harness.CalibrationBenchSetup.NewSim(specs, null);
+        List<float> torque = [];
+        for (int tick = 0; tick < 6000; tick++)
+        {
+            car.SetDriverInputs(new DriverInputs { SteeringWheelAngleRad = .03f * MathF.Min(tick / 1000f, 1f), Brake = 1f });
+            car.Step(Dt);
+            if (tick >= 4000) torque.Add(car.ReadSnapshot().ForceFeedback!.Value.SteeringWheelTorqueNm);
+        }
+        // Ondulation : écart à la moyenne glissante sur 0,2 s (le relâchement lent de la gomme n'en fait pas partie).
+        double sum = 0;
+        int count = 0;
+        for (int i = 100; i < torque.Count - 100; i++)
+        {
+            float average = 0f;
+            for (int j = -100; j <= 100; j++) average += torque[i + j];
+            average /= 201f;
+            sum += (torque[i] - average) * (torque[i] - average);
+            count++;
+        }
+        Assert.InRange(MathF.Sqrt((float)(sum / count)), 0f, .003f);
+    }
+
     [Fact(DisplayName = "ceinture : clé absente, aucun état de ceinture et deux courses identiques au bit près")]
     public void AbsentKey_LeavesNoTraceAndIsDeterministic()
     {

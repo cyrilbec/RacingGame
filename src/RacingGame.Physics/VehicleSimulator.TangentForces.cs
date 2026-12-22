@@ -49,7 +49,8 @@ public sealed partial class VehicleSimulator
             _radialRate[wheel], _specs.Steering.HasValue, PressureRatioOf(wheel), tireSettings.WidthMeters, patchYawRate,
             localFriction ? _laneContactTemperatures : default, tireSettings,
             ribs > 0 ? _ribGround.Share.AsSpan(wheel * RibMax, ribs) : default,
-            ribs > 0 ? _ribGround.Weights.AsSpan(wheel * RibMax * SurfaceCount, ribs * SurfaceCount) : default);
+            ribs > 0 ? _ribGround.Weights.AsSpan(wheel * RibMax * SurfaceCount, ribs * SurfaceCount) : default,
+            _belt.RotationActive(wheel) ? _wheelAngularSpeed[wheel] * _specs.WheelRadius(front) : float.NaN);
         return _discreteBrush.Step(wheel, in input, axle);
     }
 }

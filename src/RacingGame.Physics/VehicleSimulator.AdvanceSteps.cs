@@ -56,6 +56,7 @@ public sealed partial class VehicleSimulator
         _bodyResponse = BuildBodyResponse();
 
         BeginTorsionStep();
+        if (_belt.AnyActive) _belt.PrimeRotation(_wheelAngularSpeed);
         for (int wheel = 0; wheel < wheels.Length; wheel++)
         {
             resistanceTorques[wheel] = StepWheel(wheel, in wheels[wheel], patches.Slice(wheel * SurfaceCount, SurfaceCount),

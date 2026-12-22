@@ -64,6 +64,33 @@ internal sealed class TireBeltModel
     /// <summary>Inertie de la jante (kg·m²) : le couple moteur et le frein s'y appliquent.</summary>
     internal float RimInertia(int wheel) => _rotation[wheel < 2 ? 0 : 1].RimInertia;
 
+    /// <summary>
+    /// Premier pas d'une roue à ceinture : la ceinture prend la vitesse de la jante (enroulement nul). Une roue lancée avant le premier pas n'a pas
+    /// de ceinture à l'arrêt, qui absorberait aussitôt une part de son moment cinétique ; sans effet quand la roue part de zéro.
+    /// </summary>
+    internal void PrimeRotation(ReadOnlySpan<float> rimSpeeds)
+    {
+        float[] data = _state.Data;
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            int offset = wheel * TireBeltState.Stride;
+            if (!_rotation[wheel < 2 ? 0 : 1].Present || data[offset + TireBeltState.RotationPrimed] > 0f) continue;
+            data[offset + TireBeltState.RotationPrimed] = 1f;
+            data[offset + TireBeltState.BeltSpeed] = rimSpeeds[wheel];
+            data[offset + TireBeltState.Windup] = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Vitesse de rotation de la roue pour son moment cinétique (rad/s) : moyenne de la jante et de la ceinture pondérée par leurs inerties, que le
+    /// moment gyroscopique multiplie par l'inertie de roue du véhicule. Égale à la vitesse de jante quand la ceinture tourne avec elle.
+    /// </summary>
+    internal float MomentumSpeed(int wheel, float rimSpeed)
+    {
+        ref readonly Rotation rotation = ref _rotation[wheel < 2 ? 0 : 1];
+        return (rotation.RimInertia * rimSpeed + rotation.BeltInertia * BeltSpeed(wheel)) / (rotation.RimInertia + rotation.BeltInertia);
+    }
+
     internal float BeltSpeed(int wheel) => _state.Data[wheel * TireBeltState.Stride + TireBeltState.BeltSpeed];
 
     /// <summary>Effort longitudinal du contact (côté ceinture, N) du pas : c'est lui qui freine la ceinture.</summary>
@@ -110,7 +137,10 @@ internal sealed class TireBeltModel
     private float ConfigureAxle(int axle, in VehicleSpecs specs, PhysicsModelAxleSpecs model, bool front)
     {
         if (model.Belt is not { } belt) return 1f;
-        float unsprung = specs.GetUnsprungWheel(front)?.MassKg ?? 0f;
+        // Un manifeste réel porte toujours unsprungWheel (le chargeur l'exige dès qu'un bloc physicsModel existe). Une fiche sans roue non suspendue est
+        // un solide unique construit par un essai (collisions) : pas de masse de ceinture à prélever, la ceinture reste inactive.
+        if (specs.GetUnsprungWheel(front) is not { } unsprungWheel) return 1f;
+        float unsprung = unsprungWheel.MassKg;
         float wheelInertia = specs.GetTireModel(front).InertiaKgM2;
         if (!(unsprung > 0f) || !(wheelInertia > 0f))
             throw new ArgumentException("physicsModel.belt exige une masse non suspendue et une inertie de roue.");
