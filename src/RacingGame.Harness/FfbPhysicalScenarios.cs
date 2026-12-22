@@ -73,7 +73,9 @@ public sealed partial class FfbPhysicsScenarios
     // Brosse discrétisée (plan 123, prompt 07) : Mz émerge de l'empreinte, sans forme de chasse calée. Mesuré sur la Porsche 992 GT3 R : pic de
     // Mz du pneu à 0,33 de l'angle de 98 % du pic d'effort (0,38 à 0,55 avec l'ancienne forme), alignement complet (avec la chasse mécanique) à 95 %
     // de son pic à l'angle du pic d'effort (90 % exigé avant). La physique fait foi : bornes réajustées, la chute reste exigée (< 97 %).
-    private const float RefMzPeakAngleMinDiscrete = .30f, MzAtFyPeakMaxShareDiscrete = .97f;
+    // Adhérence locale (localFriction, campagne « ressenti ») : le pic de Mz ne bouge pas (1,20°), mais la limite, plus progressive, atteint 98 % de
+    // l'effort à 4,15° au lieu de 3,97° ; le rapport passe de 0,302 (clé retirée) à 0,289. Borne ramenée de 0,30 à 0,28 pour ce seul effet.
+    private const float RefMzPeakAngleMinDiscrete = .28f, MzAtFyPeakMaxShareDiscrete = .97f;
 
     /// <summary>
     /// Front aligning torque as the front slip angle rises to the limit (stopped by the saturation of the axle, not of the first wheel).

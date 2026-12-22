@@ -12,7 +12,6 @@ using RacingGame.Frontend.Track;
 using RacingGame.Host.Features;
 using RacingGame.Host.Presentation;
 using RacingGame.Host.Multiplayer;
-using RacingGame.Host.Presentation;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;

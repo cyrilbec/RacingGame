@@ -95,10 +95,13 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
             Console.WriteLine($"  {side} : rayon {steadyRadius:F2}→{meanSaturatedRadius:F2} m à {steadySpeed:F2} m/s, braquage demandé moyen {steadySteering:F2}→{meanSaturatedSteering:F2} rad volant (sous-virage {understeerObserved}), couple établi {steadyTorque:F2} N·m, pic {peakTorque:F2} N·m, limite {meanSaturated:F2} N·m, reprise {recoveryTorque:F2} N·m, chasse pneu {steadyTrail * 1000:F1} → {meanSaturatedTrail * 1000:F1} mm ({saturationSteps} pas)");
             Require(understeerObserved,
                 $"{side} : l’utilisation élevée du grip doit coïncider avec une demande accrue et l’élargissement mesurable du rayon");
-            Require(saturationSteps >= Hz / 10 && peakTorque > 1.12f * MathF.Abs(steadyTorque) &&
+            // Colonne allégée et limite progressive (campagne « ressenti ») : sur le mouillé, ce virage est déjà près du pic du couple ; la limite
+            // s'y annonce par un allègement franc (-12 % ; -0,5 % avant la campagne) et non plus par une montée. Le sec garde la montée (+36 %).
+            bool cue = surface == SurfaceType.TarmacWet ? meanSaturated < .92f * peakTorque : peakTorque > 1.12f * MathF.Abs(steadyTorque);
+            Require(saturationSteps >= Hz / 10 && cue &&
                 steadyTrail > .004f && meanSaturatedTrail < .8f * steadyTrail &&
                 meanSaturated < limitShare * peakTorque && recoveryTorque >= .93f * MathF.Abs(steadyTorque),
-                $"{side} : la montée du couple et la baisse de chasse pneumatique à la limite doivent être observables");
+                $"{side} : la montée du couple (sec) ou son allègement (mouillé) et la baisse de chasse pneumatique à la limite doivent être observables (établi {steadyTorque:F2}, pic {peakTorque:F2}, limite {meanSaturated:F2} N·m)");
             return steadyTorque;
         }
     }

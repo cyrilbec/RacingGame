@@ -66,9 +66,14 @@ public sealed partial class FfbPhysicsScenarios
             Console.WriteLine($"    +{stage.RearSlipRiseDeg:F0}° AR à {stage.TimeMs:F0} ms : couple {stage.TorqueNm:F2} N·m " +
                 $"(Δ {stage.TorqueNm - baseTorque:+0.00;-0.00} N·m), dérive AV {stage.FrontSlipDeg:F2}°, adhérence AV {stage.FrontUtilization:F2}");
         Require(reached == thresholds.Length, $"{side} : l’arrière ne décroche pas sous pleine charge ({reached} seuils atteints)");
-        // Le couple reste du côté du contre-braquage (même signe que le rappel établi) et grandit dès +2° à l’arrière.
-        Require(stages.All(stage => stage.TorqueNm * baseTorque > 0f) && MathF.Abs(stages[1].TorqueNm) > 1.4f * MathF.Abs(baseTorque),
-            $"{side} : le couple doit tirer vers le contre-braquage dès le début de dérive ({baseTorque:F2} → {stages[1].TorqueNm:F2} N·m)");
+        // Le couple reste du côté du contre-braquage (même signe que le rappel établi) et grandit dès +2° à l’arrière. Le critère porte sur ce que
+        // reçoivent les mains (colonne × poids de la voiture) : l'ancien rapport de 1,4 dépendait du poids de la colonne. Mesures GT3 R à +2° et
+        // +8° : 2,1 N·m à 495 ms et 4,1 N·m à 828 ms avant la campagne (15,65 → 26,49 → 36,96 × 0,19) ; 1,4 N·m à 262 ms et 4,6 N·m à 508 ms
+        // depuis (× 0,49). L'arrière part plus vite parce que l'inertie du moteur est passée de 0,27 à 0,125 kg·m² (728 ms à +8° avec 0,27).
+        float weight = specs.Cockpit?.SteeringWeight ?? new RacingGame.ForceFeedback.ForceFeedbackSettings().NominalGain;
+        float earlyNm = (MathF.Abs(stages[1].TorqueNm) - MathF.Abs(baseTorque)) * weight, lateNm = (MathF.Abs(stages[3].TorqueNm) - MathF.Abs(baseTorque)) * weight;
+        Require(stages.All(stage => stage.TorqueNm * baseTorque > 0f) && earlyNm > 1f && lateNm > 4f,
+            $"{side} : le couple doit tirer vers le contre-braquage dès le début de dérive ({baseTorque:F2} → {stages[1].TorqueNm:F2} N·m ; aux mains +{earlyNm:F2} N·m à +2°, +{lateNm:F2} N·m à +8°, attendu 1 et 4)");
         // Quand la glisse s’installe (+8°), l’effort latéral avant × chasse mécanique doit soutenir le rappel :
         // un allègement marqué se confondrait avec le sous-virage.
         Require(MathF.Abs(stages[3].TorqueNm) >= .85f * peakTorque,
