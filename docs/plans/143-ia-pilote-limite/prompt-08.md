@@ -6,6 +6,7 @@ Contrats à lire : [contrat-generation.md](contrat-generation.md).
 
 - **Condition d'entrée.** La branche `feature/ia-indycar-rythme` est terminée et fusionnée ici : `git merge-base --is-ancestor feature/ia-indycar-rythme HEAD` rend 0, et l'index porte la ligne « Fusion IndyCar faite ». Sinon : `Bloqué (information manquante : fusion de feature/ia-indycar-rythme)`. Ne pas fusionner soi-même.
 - Objectif et périmètre : enveloppes et lignes de tous les couples du contenu, avec le tableau final. Aucun changement du pilote.
+- IndyCar à Long Beach : ses parts (0,92 ; 0,72) avaient été baissées à cause de pneus qui surchauffaient, défaut corrigé depuis. Repartir aussi de celles de la qualification (1 ; 0,85, `.tune` `-qualification`) et livrer le meilleur des deux relais valides.
 - Fichiers de départ : `src/RacingGame.AI/Limit/LimitRevisions.cs` (`LimitRevisions.Current`), `src/RacingGame.DevTools/AiLimitTool.cs`, `docs/mesures/ia-lignes.md`.
 - Étapes :
   1. `./tools/test.ps1 -Palier architecture -Only LimitRevision`. La fusion a pu changer la sonde, l'optimiseur ou le pilote : augmenter chaque révision dont les sources ont changé, puis mettre à jour le test de garde.

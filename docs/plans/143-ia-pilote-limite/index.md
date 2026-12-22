@@ -52,7 +52,7 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Fusion IndyCar faite (910e244c) : réglages `.tune` avec l'hybride (245 kJ par tour).
 - Prompt 05 : `LimitControl.Impose`, états `Drive`/`Slide`/`Turn` (demi-tour en plusieurs manœuvres, `TurnReversals`), moteur calé relancé au point mort, `LapRunOptions.Spawn`, `AiDriver.RecoveryCount`, `HybridKilojoules` dans `LimitLine` ; révision `Pilot` 3. H1 à H6 passent (reprise : 26,1 s au plus).
 - Prompt 05 : `D_f` = 6 400 m ; Cup 121,351 / 122,309 s, IndyCar 71,822 / 74,133 s. Pilote historique inchangé : `ai-lap` et `contact-race` de `--determinism-report` identiques.
-- Chauffe des pneus de l'IndyCar : décidée par l'utilisateur (oui) et faite sur `feature/indycar-chauffe-pneus`, avec `PhysicsModelRevision` 19. À fusionner avant le prompt 06, puis réimporter les deux couples.
+- Pneus de l'IndyCar fusionnés (chauffe réduite, `PhysicsModelRevision` 19) et les deux couples réimportés : Cup 121,351 / 122,309 s, IndyCar 71,787 / 71,873 s (stable sur 10 tours). La ligne historique de l'IndyCar à Road Atlanta est périmée et ne se régénère plus (sortie au tour 4).
 
 ## Prompts
 
