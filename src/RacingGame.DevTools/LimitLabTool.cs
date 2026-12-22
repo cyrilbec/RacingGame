@@ -108,7 +108,7 @@ internal static class LimitLabTool
             {
                 "c" => g with { Course = v }, "la" => g with { LookAheadMeters = v }, "ls" => g with { LookAheadSeconds = v }, "yd" => g with { YawDamping = v },
                 "sl" => g with { SteerLeadSeconds = v }, "vl" => g with { SpeedLeadSeconds = v }, "kv" => g with { Speed = v }, "sm" => g with { SlipMargin = v },
-                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "du" => g with { DriveUse = v }, "ca" => g with { Caution = v }, "cs" => g with { CautionShared = v }, "cr" => g with { CautionReturn = v }, "wm" => g with { WideMeters = v }, "ts" => g with { TrailShare = v },
+                "smr" => g with { SlipMarginRad = v }, "st" => g with { SlipTarget = v }, "du" => g with { DriveUse = v }, "ca" => g with { Caution = v }, "wl" => g with { WideLift = v }, "we" => g with { WideLesson = v }, "cs" => g with { CautionShared = v }, "cr" => g with { CautionReturn = v }, "wm" => g with { WideMeters = v }, "ts" => g with { TrailShare = v },
                 _ => throw new ArgumentException($"Gain inconnu : {kv[0]}"),
             };
         }

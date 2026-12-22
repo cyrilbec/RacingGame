@@ -42,8 +42,15 @@ public static class LimitProfile
         Propagate(speed, in course, envelope, use, brake);
     }
 
-    /// <summary>Load on the tyres over the static one, from the vertical curvature of the road.</summary>
-    private static float Load(in Course course, int i, float speed) => Math.Clamp(1f + speed * speed * course.Vertical[i] / G, .4f, 1.8f);
+    /// <summary>Share of the load of a dip that turns into grip: the tyres give less per newton, and the suspension takes its time. A crest takes all of its own.</summary>
+    private const float DipShare = .5f;
+
+    /// <summary>Grip over the one of a flat road, from the vertical curvature.</summary>
+    private static float Load(in Course course, int i, float speed)
+    {
+        float extra = speed * speed * course.Vertical[i] / G;
+        return Math.Clamp(1f + (extra > 0f ? DipShare * extra : extra), .4f, 1.4f);
+    }
 
     /// <summary>Lateral acceleration the tyres have to give at a station (absolute value).</summary>
     public static float LateralDemand(float curvature, float bank, float speed) => MathF.Abs(speed * speed * curvature - G * bank);

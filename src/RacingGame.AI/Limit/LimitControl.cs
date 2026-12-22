@@ -28,11 +28,14 @@ public sealed record LimitGains
     public float DriveUse { get; init; } = 1.2f;
     /// <summary>What the driver takes off its speed in a corner, per second of slide past the limit of an axle or outside the line, the share of it taken off the
     /// other corners and what it gives back per second without a slide: see <see cref="CornerConfidence"/>.</summary>
-    public float Caution { get; init; } = .015f;
+    public float Caution { get; init; } = .008f;
     public float CautionShared { get; init; } = .05f;
-    public float CautionReturn { get; init; } = .0005f;
+    public float CautionReturn { get; init; } = .003f;
     /// <summary>Distance outside the line past which the car is running wide, in metres.</summary>
     public float WideMeters { get; init; } = 1.2f;
+    /// <summary>Deceleration taken by a driver whose front axle slides wide, in m/s², and how much faster it learns from it.</summary>
+    public float WideLift { get; init; } = 4f;
+    public float WideLesson { get; init; } = 5f;
     /// <summary>Highest share of the lateral limit the brakes make room for when the car enters a corner too fast.</summary>
     public float TrailShare { get; init; } = .9f;
 }
@@ -165,6 +168,9 @@ public sealed class LimitControl
         _envelope.SteadyState(speed, Math.Clamp(planned, -30f, 30f), demand, out float extra, out float steadySlip);
         float course = MathF.IEEERemainder(yaw + steadySlip - pathYaw, MathF.Tau) + MathF.Atan(e / (_gains.LookAheadMeters + _gains.LookAheadSeconds * speed));
         float yawError = body.YawRateRadPerSec - speed * here;
+        // The front axle washes out: only less speed brings the car back to its line.
+        float outside = here > 0f ? -e : e, washing = _sliding * Math.Clamp((outside - .4f * _gains.WideMeters) / _gains.WideMeters, 0f, 1f);
+        wanted = MathF.Min(wanted, float.Lerp(wanted, -_gains.WideLift, washing));
         CourseErrorRad = MathF.IEEERemainder(yaw - pathYaw, MathF.Tau);
         YawErrorRadPerSec = yawError;
         float steer = _specs.WheelbaseMeters * curvature + extra - _gains.Course * course - _gains.YawDamping * yawError;
@@ -186,9 +192,9 @@ public sealed class LimitControl
             steer = held;
         }
         FrontSlipRad = steer - frontFlow;
-        bool loaded = load > .6f * _envelope.LateralLimit(speed, 0f), sliding = FrontLimited || MathF.Abs(RearSlipRad) > rearLimit || (here > 0f ? -e : e) > _gains.WideMeters;
+        bool loaded = load > .6f * _envelope.LateralLimit(speed, 0f), sliding = FrontLimited || MathF.Abs(RearSlipRad) > rearLimit || outside > _gains.WideMeters;
         _sliding += ((loaded && sliding ? 1f : 0f) - _sliding) * MathF.Min(1f, dt / .25f);
-        Confidence.Learn(_station, _sliding > .6f, dt);
+        Confidence.Learn(_station, _sliding > .6f, dt * (1f + _gains.WideLesson * washing));
         float lockAngle = _specs.EffectiveMaximumRoadWheelAngleRadians;
         steer = Math.Clamp(steer, -lockAngle, lockAngle);
 
