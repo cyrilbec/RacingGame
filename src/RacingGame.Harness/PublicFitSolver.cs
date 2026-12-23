@@ -16,8 +16,8 @@ public sealed record FitSettings
 {
     public int MaxIterations { get; init; } = 15;
 
-    /// <summary>Pas des dérivées finies, en fraction de l'écart type a priori.</summary>
-    public double StepFraction { get; init; } = 0.05;
+    /// <summary>Demi-pas des dérivées finies centrées, en fraction de l'écart type a priori.</summary>
+    public double StepFraction { get; init; } = 0.3;
 
     /// <summary>Un paramètre dont les données retirent moins de cette part de la variance a priori n'est pas identifiable.</summary>
     public double IdentifiabilityThreshold { get; init; } = 0.05;
@@ -63,7 +63,7 @@ public sealed record FitResult(IReadOnlyList<FitParameterResult> Parameters, IRe
 }
 
 /// <summary>
-/// Moindres carrés pondérés régularisés par l'a priori (Levenberg-Marquardt, dérivées finies avant). Variables réduites u = (θ - θ0) / s :
+/// Moindres carrés pondérés régularisés par l'a priori (Levenberg-Marquardt, dérivées finies centrées). Variables réduites u = (θ - θ0) / s :
 /// résidus (mesure - cible) / incertitude pour chaque cible, plus u pour chaque paramètre. Le résultat est déterministe et indépendant du nombre
 /// de fils : les évaluations parallèles sont indépendantes et rangées par indice. Les incertitudes a posteriori sont celles de Laplace,
 /// l'inverse de J^T J (données et a priori). Un paramètre que les cibles ne déterminent pas est FIGÉ à sa valeur initiale : on ne l'ajuste jamais,
@@ -196,32 +196,64 @@ public static class PublicFitSolver
             return 0.5 * sum;
         }
 
-        /// <summary>Jacobien des résidus de données en variables réduites (lignes : cibles, colonnes : paramètres), colonnes de <paramref name="columns"/> (toutes si <c>null</c>) évaluées en parallèle ; les autres sont nulles.</summary>
+        /// <summary>
+        /// Jacobien des résidus de données en variables réduites (lignes : cibles, colonnes : paramètres), par différences centrées de pas <see cref="FitSettings.StepFraction"/>
+        /// (ramené à la borne la plus proche). Les mesures de simulation sont en escalier à petite échelle (enveloppe d'adhérence mesurée à 1 000 Hz, seuils de
+        /// régime) : un pas de 1 % de σ ne voit parfois aucune variation, ou une variation trois fois trop forte. Colonnes de <paramref name="columns"/>
+        /// (toutes si <c>null</c>) évaluées en parallèle ; les autres sont nulles. Le jacobien au point de départ est gardé en cache.
+        /// </summary>
         public double[][] DataJacobian(double[] u, double[] measures, bool[]? columns)
         {
             int n = u.Length, m = measures.Length;
+            bool atStart = u.All(value => value == 0.0);
+            if (atStart && _startJacobian is { } cached)
+                return cached.Select(row => row.Select((value, j) => columns is null || columns[j] ? value : 0.0).ToArray()).ToArray();
             double[][] columnValues = new double[n][];
-            Parallel.For(0, n, _parallel, j =>
+            double[][] plus = new double[n][], minus = new double[n][];
+            double[] stepUp = new double[n], stepDown = new double[n];
+            List<int> work = [];
+            for (int j = 0; j < n; j++)
             {
-                double[] column = new double[m];
-                columnValues[j] = column;
-                if (columns is not null && !columns[j]) return;
+                columnValues[j] = new double[m];
+                if (columns is not null && !columns[j]) continue;
                 double h = Math.Min(_settings.StepFraction, 0.5 * (High[j] - Low[j]));
-                if (u[j] + h > High[j]) h = -h;
+                stepUp[j] = Math.Min(h, High[j] - u[j]);
+                stepDown[j] = Math.Min(h, u[j] - Low[j]);
+                if (stepUp[j] + stepDown[j] <= 0.0) continue;
+                work.Add(2 * j);
+                work.Add(2 * j + 1);
+            }
+            Parallel.For(0, work.Count, _parallel, k =>
+            {
+                int j = work[k] / 2;
+                bool up = work[k] % 2 == 0;
                 double[] shifted = (double[])u.Clone();
-                shifted[j] += h;
+                shifted[j] += up ? stepUp[j] : -stepDown[j];
+                if ((up ? stepUp[j] : stepDown[j]) <= 0.0) return;
                 double[] other = Evaluate(shifted);
-                for (int i = 0; i < m; i++)
-                    column[i] = double.IsFinite(other[i]) ? (other[i] - measures[i]) / (h * _targets[i].Sigma) : 0.0;
+                if (up) plus[j] = other; else minus[j] = other;
             });
+            for (int j = 0; j < n; j++)
+            {
+                double width = (plus[j] is null ? 0.0 : stepUp[j]) + (minus[j] is null ? 0.0 : stepDown[j]);
+                if (width <= 0.0) continue;
+                for (int i = 0; i < m; i++)
+                {
+                    double high = plus[j] is null ? measures[i] : plus[j][i], low = minus[j] is null ? measures[i] : minus[j][i];
+                    columnValues[j][i] = double.IsFinite(high) && double.IsFinite(low) ? (high - low) / (width * _targets[i].Sigma) : 0.0;
+                }
+            }
             double[][] jacobian = new double[m][];
             for (int i = 0; i < m; i++)
             {
                 jacobian[i] = new double[n];
                 for (int j = 0; j < n; j++) jacobian[i][j] = columnValues[j][i];
             }
+            if (atStart && columns is null) _startJacobian = jacobian;
             return jacobian;
         }
+
+        private double[][]? _startJacobian;
 
         private double[][] InformationOf(double[][] jacobian)
         {

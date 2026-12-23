@@ -133,6 +133,25 @@ public sealed class PublicFitTests
         Assert.Equal(0.0, result.Sensitivity[2][0]);
     }
 
+    [Fact(DisplayName = "calage : une mesure en escalier ne trompe pas le jacobien (différences centrées à pas large)")]
+    public void Staircase_measure_does_not_blind_the_jacobian()
+    {
+        FitParameter[] parameters = [new("a", 1.0, 0.0, 5.0, 1.0)];
+        FitTarget[] targets = [new("t", 2.0, 0.05, false)];
+        FitResult result = PublicFitSolver.Solve(parameters, targets, theta => [Math.Round(theta[0] * 4.0) / 4.0], new FitSettings());
+        Assert.True(result.Parameters[0].Identifiable);
+        Assert.InRange(result.Parameters[0].After, 1.85, 2.15);
+        Assert.InRange(result.Targets[0].ZAfter, 0.0, 0.5);
+    }
+
+    [Fact(DisplayName = "calage : le jacobien du point de départ est évalué une seule fois")]
+    public void Start_point_jacobian_is_computed_once()
+    {
+        (IReadOnlyList<FitParameter> parameters, IReadOnlyList<FitTarget> targets) = Problem();
+        FitResult result = PublicFitSolver.Solve(parameters, targets, Model, new FitSettings { MaxIterations = 0 });
+        Assert.Equal(1 + 2 * parameters.Count, result.Evaluations);
+    }
+
     [Fact(DisplayName = "calage : fils par défaut au plus 4, valeur du fichier ou de la ligne de commande prioritaire")]
     public void Default_threads_are_capped_and_overridable()
     {

@@ -90,9 +90,7 @@ internal static class PublicFitTool
             return 2;
         }
 
-        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         FitResult result = PublicFitReport.Run(problem, manifest, loaded);
-        Console.Error.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Durée du calcul : {clock.Elapsed.TotalSeconds:F0} s ({result.Evaluations} évaluations, {problem.Settings.Threads} fils)."));
         Console.Write(PublicFitReport.Text(problem, result));
         if (output is not null)
         {

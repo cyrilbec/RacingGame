@@ -55,7 +55,7 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
         FitSettings settings = new()
         {
             MaxIterations = maxIterations ?? Int(settingsNode, "maxIterations", 15),
-            StepFraction = Number(settingsNode, "stepFraction", 0.05),
+            StepFraction = Number(settingsNode, "stepFraction", 0.3),
             IdentifiabilityThreshold = Number(settingsNode, "identifiabilityThreshold", 0.05),
             SourcedToleranceSigma = Number(settingsNode, "sourcedToleranceSigma", 0.1),
             Starts = Int(settingsNode, "starts", 1),
