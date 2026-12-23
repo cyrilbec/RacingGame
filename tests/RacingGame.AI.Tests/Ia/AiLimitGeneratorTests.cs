@@ -247,6 +247,35 @@ public sealed class AiLimitGeneratorTests
         Assert.DoesNotContain(log, l => l.Contains("pluie", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "Génération : une ligne affinée qui perd sa validation est reprise avec un peu de marge avant la ligne optimisée")]
+    public void Refined_line_is_retried_with_a_margin()
+    {
+        float full = float.NaN;
+        Fake fake = new("a")
+        {
+            Valid = r =>
+            {
+                if (r.Kind != AiLimitRelayKind.Dry || r.Laps != Small.ValidationLaps) return true;
+                if (float.IsNaN(full)) full = r.Use.Lateral;
+                return r.Use.Lateral < full;
+            },
+        };
+        List<string> log = [];
+        AiLimitResult result = Run(Job("a", fake, Small), new MemoryStore(), log);
+        Assert.Equal(LimitKind.Refined, result.Line!.Limit!.Kind);
+        Assert.Equal(.985f * full, result.Line.Limit.Use.Lateral, 4);
+    }
+
+    [Fact(DisplayName = "Génération : une panne sèche après huit tours sur dix valide le relais, plus tôt non")]
+    public void Empty_tank_is_not_a_driving_fault()
+    {
+        static AiLimitRelay Relay(int laps, string reason) => new(new StintRun { LapSeconds = [.. Enumerable.Repeat(70d, laps)], Lost = true, LossReason = reason, LostAtLap = laps + 1, LostAtNode = 1, MaxOffLineMeters = 0f, LimitExcessLaps = 0 }, 0, 0, 10);
+        Assert.True(Relay(9, "fuel").Valid);
+        Assert.True(Relay(8, "fuel").Valid);
+        Assert.False(Relay(7, "fuel").Valid);
+        Assert.False(Relay(9, "timeout").Valid);
+    }
+
     // Couples de front.
 
     private static AiLimitJob[] Jobs(Func<string, int, IAiLimitEngine> engine, params string[] ids) => [.. ids.Select((id, i) => Job(id, engine(id, i)))];

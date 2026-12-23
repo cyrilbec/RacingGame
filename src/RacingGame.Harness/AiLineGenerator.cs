@@ -10,7 +10,8 @@ namespace RacingGame.Harness;
 /// <summary>Recherche puis validation de la ligne apprise d'un couple circuit et véhicule, sans entrée-sortie (plan 141, prompt 02) : cœur de l'outil <c>--ai-lines</c>.</summary>
 public static class AiLineGenerator
 {
-    public const int MaxValidationAttempts = 4;
+    /// <summary>Essais de validation, chacun 1 % plus lent : jusqu'à 10 % de moins. Une ligne sûre un peu lente vaut mieux que pas de ligne (IndyCar à Long Beach).</summary>
+    public const int MaxValidationAttempts = 12;
     public const float StartPace = .6f, ValidationPaceStep = .99f;
 
     public sealed record Outcome(LearnedLine? Line, string? Reason, OptimalLapResult? Search);

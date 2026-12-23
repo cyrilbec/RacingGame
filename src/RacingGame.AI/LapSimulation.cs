@@ -47,7 +47,7 @@ public sealed record StintRun
     public bool Lost { get; init; }
     /// <summary>Index of the lap lost, warm-up laps included; -1 without a loss.</summary>
     public int LostAtLap { get; init; } = -1;
-    /// <summary>"offline", "spin" or "timeout"; null without a loss.</summary>
+    /// <summary>"offline", "spin", "fuel" (stopped, tank empty) or "timeout"; null without a loss.</summary>
     public string? LossReason { get; init; }
     /// <summary>Node of the line the car was closest to when the stint was lost; -1 without a loss.</summary>
     public int LostAtNode { get; init; } = -1;
@@ -332,10 +332,12 @@ public static class LapSimulation
                 }
             }
             previous = sample;
+            // Une voiture arrêtée réservoir vide n'ira pas plus loin : le dire, sans dépenser le reste du temps simulé.
+            if (specs.Fuel is not null && steps % rateHz == 0 && step.Vehicle.State.LinearVelocityMps.LengthSquared() < 1f && driver.ProgressMeters > options.FailureGraceMeters
+                && simulator.ReadTelemetry().FuelLevelKg <= 0f) { reason = "fuel"; lostAt = driver.LoopsCompleted; lostNode = driver.NodeIndex; break; }
         }
         if (reason is null && times.Count < laps) { reason = "timeout"; lostAt = driver.LoopsCompleted; lostNode = driver.NodeIndex; }
         session.Dispose();
-        _ = simulator;
         return new StintRun
         {
             LapSeconds = times, Lost = reason is not null, LostAtLap = lostAt, LossReason = reason, LostAtNode = lostNode,

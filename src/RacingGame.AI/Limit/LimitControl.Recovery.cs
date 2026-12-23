@@ -14,8 +14,8 @@ public sealed partial class LimitControl
     public const float FreeReturnMeters = 1.5f, ReturnSlope = .09f;
     /// <summary>Distance from its station beyond which the car is looked for again around it, and how far in each direction, in metres.</summary>
     public const float LostMeters = 15f, SearchMeters = 150f;
-    /// <summary>Distance driven by cold tyres before the four are in their window, in metres (measured on Sebring at 20 °C without blankets, the longest of the four cars of the content: about 6 335 m for the Cup, <c>IaLimiteScenarios.WarmUpDistance</c>).</summary>
-    public const float ColdTireMeters = 6400f;
+    /// <summary>Distance driven by cold tyres before the four are in their window, in metres (measured on Sebring at 20 °C without blankets, the longest of the four cars of the content: about 8 790 m for the GT3 R, 8 330 m for the Cup at physics revision 22, <c>IaLimiteScenarios.WarmUpDistance</c>).</summary>
+    public const float ColdTireMeters = 9000f;
     /// <summary>Acceleration asked per m/s over a speed cap imposed from outside, in 1/s.</summary>
     public const float CapGain = 10f;
     /// <summary>How far under an imposed cap the car aims, in m/s.</summary>
