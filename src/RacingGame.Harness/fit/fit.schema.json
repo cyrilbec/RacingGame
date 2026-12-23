@@ -10,14 +10,15 @@
     "settings": {
       "type": "object",
       "properties": {
-        "maxIterations": { "type": "integer", "minimum": 1 },
+        "maxIterations": { "type": "integer", "minimum": 0, "description": "0 : sensibilités seules, aucun ajustement." },
         "stepFraction": { "type": "number", "exclusiveMinimum": 0, "description": "Pas des dérivées finies, en fraction de l'écart type a priori." },
         "identifiabilityThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Part minimale de la variance a priori que les cibles doivent retirer pour qu'un paramètre soit dit identifiable." },
         "sourcedToleranceSigma": { "type": "number", "minimum": 0, "description": "Une cible sourced est dégradée si son écart augmente de plus que ceci, en écarts types." },
         "starts": { "type": "integer", "minimum": 1 },
         "seed": { "type": "integer" },
         "threads": { "type": "integer", "minimum": 1 },
-        "tolerance": { "type": "number", "exclusiveMinimum": 0 }
+        "tolerance": { "type": "number", "exclusiveMinimum": 0 },
+        "heldOutToleranceSigma": { "type": "number", "minimum": 0, "description": "Une cible de contrôle (heldOut) est dégradée si son écart augmente de plus que ceci, en écarts types, et dépasse 1 écart type." }
       },
       "additionalProperties": false
     },
@@ -54,6 +55,7 @@
           "sigma": { "type": "number", "exclusiveMinimum": 0, "description": "Incertitude (écart type) de la cible." },
           "kind": { "enum": ["sourced", "derived", "estimate"], "description": "sourced : source publique lue (jamais dégradée) ; derived : calculée ou source secondaire ; estimate : estimation." },
           "unit": { "type": "string" },
+          "heldOut": { "type": "boolean", "description": "Cible de contrôle : mesurée et rapportée, mais hors du coût et de l'information ; la proposition est rejetée si le calage l'éloigne. Chaque voiture en garde au moins une." },
           "scaleBy": { "type": "string", "description": "Identifiant d'un paramètre nuisance qui multiplie la mesure." },
           "source": { "type": "string", "description": "Source exacte : organisme, document, URL, valeur citée ; renvoi à donnees-publiques.md." },
           "note": { "type": "string" }

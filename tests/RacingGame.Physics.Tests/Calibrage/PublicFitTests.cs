@@ -85,6 +85,80 @@ public sealed class PublicFitTests
         Assert.Equal("max", result.Parameters[0].Bound);
     }
 
+    /// <summary>Le paramètre d agit si peu (fraction de variance retirée de 2 %, sous le seuil de 5 %) qu une régularisation seule le déplacerait.</summary>
+    private static double[] WeakModel(double[] theta) => [theta[0] + 2.0 * theta[1], theta[0] * theta[1], theta[0] - theta[1], 0.0005 * theta[2]];
+
+    [Fact(DisplayName = "calage : un paramètre faiblement déterminé est figé à sa valeur initiale et le rapport évalue l'état écrit")]
+    public void Weakly_determined_parameter_is_frozen_and_the_reported_state_is_the_written_one()
+    {
+        FitParameter[] parameters = [new("a", 1.5, 0.0, 5.0, 10.0), new("b", 1.5, 0.0, 5.0, 10.0), new("d", 1.0, 0.0, 9.0, 3.0)];
+        FitTarget[] targets = [new("t0", 4.0, 0.01, false), new("t1", 2.0, 0.01, false), new("t2", 1.0, 0.01, false), new("t3", 0.004, 0.01, false)];
+        FitResult result = PublicFitSolver.Solve(parameters, targets, WeakModel, new FitSettings());
+        FitParameterResult d = result.Parameters[2];
+        Assert.False(d.Identifiable);
+        Assert.Equal(1.0, d.After);
+        Assert.InRange(d.InformationFraction, 0.001, 0.05);
+        double[] written = WeakModel([result.Parameters[0].After, result.Parameters[1].After, d.After]);
+        for (int i = 0; i < written.Length; i++) Assert.Equal(written[i], result.Targets[i].MeasureAfter, 9);
+        Assert.InRange(result.Parameters[0].After, 1.995, 2.005);
+    }
+
+    [Fact(DisplayName = "calage : une cible de contrôle hors calage n'entre pas dans l'ajustement mais fait rejeter une dérive")]
+    public void Held_out_target_is_excluded_from_the_fit_and_guards_against_drift()
+    {
+        FitParameter[] parameters = [new("a", 1.0, 0.0, 5.0, 10.0)];
+        FitTarget[] fitOnly = [new("fit", 3.0, 0.01, false)];
+        FitTarget[] withControl = [new("fit", 3.0, 0.01, false), new("control", 1.0, 0.1, false, HeldOut: true)];
+        FitResult alone = PublicFitSolver.Solve(parameters, fitOnly, theta => [theta[0]], new FitSettings());
+        FitResult controlled = PublicFitSolver.Solve(parameters, withControl, theta => [theta[0], theta[0]], new FitSettings());
+        Assert.Equal(alone.Parameters[0].After, controlled.Parameters[0].After, 9);
+        Assert.Equal(alone.CostAfter, controlled.CostAfter, 9);
+        Assert.True(controlled.Targets[1].HeldOut);
+        Assert.True(controlled.Targets[1].Degraded);
+        Assert.False(controlled.Accepted);
+        Assert.Contains(controlled.Violations, v => v.Contains("contrôle", StringComparison.Ordinal));
+        FitResult consistent = PublicFitSolver.Solve(parameters, [new("fit", 3.0, 0.01, false), new("control", 3.0, 0.1, false, HeldOut: true)], theta => [theta[0], theta[0]], new FitSettings());
+        Assert.True(consistent.Accepted, string.Join(" ; ", consistent.Violations));
+    }
+
+    [Fact(DisplayName = "calage : zéro itération donne les sensibilités sans rien ajuster")]
+    public void Zero_iterations_report_sensitivities_without_adjusting()
+    {
+        (IReadOnlyList<FitParameter> parameters, IReadOnlyList<FitTarget> targets) = Problem();
+        FitResult result = PublicFitSolver.Solve(parameters, targets, Model, new FitSettings { MaxIterations = 0 });
+        Assert.All(result.Parameters, p => Assert.Equal(p.Before, p.After));
+        Assert.Equal(parameters.Count, result.Sensitivity.Count);
+        Assert.Equal(targets.Count, result.Sensitivity[0].Count);
+        Assert.NotEqual(0.0, result.Sensitivity[0][0]);
+        Assert.Equal(0.0, result.Sensitivity[2][0]);
+    }
+
+    [Fact(DisplayName = "calage : fils par défaut au plus 4, valeur du fichier ou de la ligne de commande prioritaire")]
+    public void Default_threads_are_capped_and_overridable()
+    {
+        string json = "{\"vehicle\":\"v\",\"parameters\":[{\"id\":\"p\",\"paths\":[\"p\"],\"initial\":1,\"min\":0,\"max\":2,\"sigma\":1,\"source\":\"estimation\"}],"
+            + "\"targets\":[{\"id\":\"t\",\"measure\":\"mass.totalKg\",\"value\":1,\"sigma\":1,\"kind\":\"estimate\",\"heldOut\":true,\"source\":\"x\"}]%S}";
+        Assert.InRange(PublicFitProblem.Parse(json.Replace("%S", "")).Settings.Threads, 1, 4);
+        Assert.Equal(2, PublicFitProblem.Parse(json.Replace("%S", ",\"settings\":{\"threads\":2}")).Settings.Threads);
+        Assert.Equal(3, PublicFitProblem.Parse(json.Replace("%S", ",\"settings\":{\"threads\":2}"), threads: 3).Settings.Threads);
+        PublicFitProblem parsed = PublicFitProblem.Parse(json.Replace("%S", ",\"settings\":{\"maxIterations\":0}"));
+        Assert.Equal(0, parsed.Settings.MaxIterations);
+        Assert.True(parsed.Targets[0].HeldOut);
+    }
+
+    [Fact(DisplayName = "calage : le rapport nomme les paramètres figés, les cibles de contrôle et les sensibilités")]
+    public void Report_names_frozen_parameters_and_control_targets()
+    {
+        string json = "{\"vehicle\":\"v\",\"parameters\":[{\"id\":\"a\",\"paths\":[\"a\"],\"initial\":1,\"min\":0,\"max\":5,\"sigma\":10,\"source\":\"estimation\"},{\"id\":\"c\",\"paths\":[\"c\"],\"initial\":7,\"min\":0,\"max\":20,\"sigma\":3,\"source\":\"estimation\"}],"
+            + "\"targets\":[{\"id\":\"t\",\"measure\":\"mass.totalKg\",\"value\":3,\"sigma\":0.01,\"kind\":\"estimate\",\"source\":\"x\"},{\"id\":\"k\",\"measure\":\"mass.totalKg\",\"value\":3,\"sigma\":0.1,\"kind\":\"estimate\",\"heldOut\":true,\"source\":\"x\"}]}";
+        PublicFitProblem problem = PublicFitProblem.Parse(json);
+        FitResult result = PublicFitSolver.Solve(problem.SolverParameters(), problem.SolverTargets(), theta => [theta[0], theta[0]], problem.Settings);
+        string text = PublicFitReport.Text(problem, result);
+        Assert.Contains("FIGÉ", text, StringComparison.Ordinal);
+        Assert.Contains("CONTRÔLE hors calage", text, StringComparison.Ordinal);
+        Assert.Contains("Sensibilités", text, StringComparison.Ordinal);
+    }
+
     [Fact(DisplayName = "calage : le manifeste est édité en texte, mise en forme et autres clés intactes, jokers étendus")]
     public void Manifest_is_patched_textually()
     {
