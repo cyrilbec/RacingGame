@@ -9,6 +9,7 @@ RacingGame.DevTools;RacingGame.DevTools.ReferenceRecordTool;outil hors suite : d
 RacingGame.Bench;*;banc : projet de tests de banc (plan 127), machine au repos, rien d'autre en parallèle
 RacingGame.DevTools;RacingGame.DevTools.FfbPhysicsBenchmark;banc : coût du retour de force
 RacingGame.DevTools;RacingGame.DevTools.FfbRealtimeCadenceBenchmark;banc : cadence FFB en temps réel
+RacingGame.Harness;RacingGame.Harness.PairTimer;outil hors suite : durée propre de chaque couple affichée (--ai-limit), jamais jugée
 RacingGame.Harness;RacingGame.Harness.InfoTimingBench;banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée
 RacingGame.EndToEnd.Tests;RacingGame.EndToEnd.Tests.HoteReferenceBench;banc : durée de Tick de la séquence de référence de l'hôte, jamais jugée
 RacingGame.Audio.Fmod;*;production : adaptateur FMOD
