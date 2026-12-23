@@ -25,7 +25,7 @@ internal static class SessionCompositionScenarios
         injected.Session.Reset(in expectedSpawn);
         Require(injected.Session.Advance().SameAs(NewSession(expectedSpawn).Advance()), "commande injectée transmise au solveur");
         VehicleSpawn replaySpawn = expectedSpawn with { PositionMeters = expectedSpawn.PositionMeters + new Vector3(0f, 0f, .1f) };
-        PublishedStep recorded = NewSession(replaySpawn).Advance();
+        PublishedStep recorded = NewSession(replaySpawn, withRubber: false).Advance(); // le fichier de rejeu ne porte pas de grille de gomme
         ReplayFile original = new(new ReplayHeader { VehicleId = "test", StageId = "test", PhysicsHz = 400 }, replaySpawn, [command]);
         using MemoryStream stream = new();
         original.Write(stream);
@@ -53,12 +53,19 @@ internal static class SessionCompositionScenarios
         catch (InvalidOperationException e) when (e.Message == "The simulation factory returned no solver.") { return; }
         throw new InvalidOperationException("La fabrique sans solveur doit être refusée.");
 
-        PhysicsSession NewSession(VehicleSpawn spawn)
+        PhysicsSession NewSession(VehicleSpawn spawn, bool withRubber = true)
         {
-            PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph)),
-                new ScriptedDriver([command]), stage.Course, stage.Terrain, rate);
+            // Mêmes entrées que le compositeur : la gomme, la température des pneus et celle de la route agissent sur l'adhérence locale dès le premier pas.
+            RubberGrid? initial = withRubber ? stage.RubberBaseline?.Clone() : null;
+            initial?.Scale(Math.Clamp(request.RubberLevel, 0f, 1f));
+            TrackRubberState? rubber = initial is null ? null : new(stage.Course.Road, initial, stage.RubberSettings);
+            TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
+            PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph,
+                Rubber: rubber, Damage: request.Damage, Tires: tires)), new ScriptedDriver([command]), stage.Course, stage.Terrain, rate);
+            if (rubber is not null) session.ConfigureTrackRubber(rubber, null);
             if (stage.TireBarriers.Length > 0) session.ConfigureTireBarriers(stage.TireBarriers);
             if (stage.MobileObjects.Length > 0) session.ConfigureMobileObjects(stage.MobileObjects, stage.Terrain);
+            session.ConfigureTireAmbient(stage.Weather);
             session.Reset(in spawn);
             return session;
         }
