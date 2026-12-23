@@ -50,7 +50,9 @@ public sealed partial class VehicleSimulator
             localFriction ? _laneContactTemperatures : default, tireSettings,
             ribs > 0 ? _ribGround.Share.AsSpan(wheel * RibMax, ribs) : default,
             ribs > 0 ? _ribGround.Weights.AsSpan(wheel * RibMax * SurfaceCount, ribs * SurfaceCount) : default,
-            _belt.RotationActive(wheel) ? _wheelAngularSpeed[wheel] * _specs.WheelRadius(front) : float.NaN);
+            _belt.RotationActive(wheel) ? _wheelAngularSpeed[wheel] * _specs.WheelRadius(front) : float.NaN,
+            tireSettings.FlatSpotDepthMmPerMJ > 0f && _tireFlatSpot.IsLocalActive(wheel) ? _tireFlatSpot : null,
+            -_wheelSpinAngle[wheel] + _wheelSpinDelta[wheel], -_wheelSpinAngle[wheel], _flatSpotDeficit[wheel], _tireTempC[wheel]);
         return _discreteBrush.Step(wheel, in input, axle);
     }
 }

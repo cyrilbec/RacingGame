@@ -141,10 +141,14 @@ internal sealed partial class DiscreteBrushModel
         // 3. Répartition de la charge sur la longueur (parabole, coupée par la lame d'eau au bord d'attaque), commune aux bandes.
         double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
+        bool flat = SampleFlatSpot(wheel, in input, halfLength, n);
         for (int i = 0; i < n; i++)
         {
             double h = Math.Clamp((xiW - sigma * _xi[i]) * n / 2d + .5d, 0d, 1d);
-            _weight[i] = (1d - _xi[i] * _xi[i]) * h;
+            // Plat sous l'empreinte : l'écrasement local suit le rayon local (parabole plus écart au déficit moyen), nul où le plat décolle la gomme.
+            double parabola = 1d - _xi[i] * _xi[i];
+            if (flat) parabola = Math.Max(0d, parabola + _flatRelief[i] / compression);
+            _weight[i] = parabola * h;
             weightSum += _weight[i];
         }
         if (!(weightSum > 0d))
@@ -263,6 +267,7 @@ internal sealed partial class DiscreteBrushModel
                 if (local is not null)
                 {
                     double temperature = bandTemperature;
+                    if (flat) temperature += Math.Min(_flatExcess[i], TireFlatSpotState.MaxGripExcessC);
                     if (heat > 0d)
                     {
                         double contactTime = Math.Min((1d - sigma * _xi[i]) * a / absSpeedAlong, MaxContactSeconds);

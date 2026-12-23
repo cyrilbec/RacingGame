@@ -148,6 +148,25 @@ public sealed class TireStateTests
     }
 }
 
+/// <summary>Effets locaux d'un plat profond : lecture sous l'empreinte, chaleur, brosse, roulage, instantané (ampleur, fréquence de roue, énergie, neutralité).</summary>
+public sealed class TireFlatSpotLocalTests
+{
+    [Fact(DisplayName = "plat profond : lecture sous l'empreinte, sens, ampleur croissante, aucun repliement à 300 km/h")]
+    public void Sampling() => TireFlatSpotLocalScenarios.Sampling();
+
+    [Fact(DisplayName = "plat profond : chaleur locale, énergie conservée, refroidissement, indépendance du pas")]
+    public void Heat() => TireFlatSpotLocalScenarios.Heat();
+
+    [Fact(DisplayName = "plat profond : brosse sur un tour, ampleur selon la profondeur, neutralité sans plat, adhérence à chaud")]
+    public void Brush() => TireFlatSpotLocalScenarios.Brush();
+
+    [Fact(DisplayName = "plat profond : roulage à 1 000 Hz, efforts et couple à la fréquence de roue (Porsche 992)")]
+    public void Rolling() => TireFlatSpotLocalScenarios.Rolling(TestVehicles.Specs(TestVehicles.ReferenceId), 1000);
+
+    [Fact(DisplayName = "plat profond : blocage réel, instantané identique, zéro allocation, arrêt stable (Porsche 992)")]
+    public void Snapshot() => TireFlatSpotLocalScenarios.Snapshot(TestVehicles.Specs(TestVehicles.ReferenceId));
+}
+
 /// <summary>Contrôles à mesure d'allocation de Registres/TireStateChecks.cs (plan 126), jamais en parallèle.</summary>
 [Collection("Allocations")]
 public sealed class TireStateAllocationsTests

@@ -5,6 +5,9 @@ using RacingGame.Physics.Components.Tires;
 
 public sealed partial class TireSpatialState
 {
+    /// <summary>Part de l'énergie de glissement qui chauffe le pneu (le reste part dans la route et l'air) ; un plat en détourne une partie, jamais plus.</summary>
+    internal const double SlipHeatShare = .85;
+
     /// <summary>Pose la masse de gomme et la jante d'une roue à la température de sa carcasse (début de course).</summary>
     internal void ResetMass(int wheel, Span<float> mass, Span<float> rim)
     {
@@ -33,7 +36,7 @@ public sealed partial class TireSpatialState
         double dt = accumulated[TireAccumulator.Time];
         if (!(dt > 0d)) return;
         int start = wheel * CellsPerWheel;
-        double slipPower = Math.Clamp(accumulated[TireAccumulator.SlipJoules] / dt, 0d, 200_000d) * .85;
+        double slipPower = Math.Clamp(accumulated[TireAccumulator.SlipJoules] / dt, 0d, 200_000d) * SlipHeatShare;
         double hysteresisPower = accumulated[TireAccumulator.HysteresisJoules] / dt;
         float speed = MathF.Min((float)(accumulated[TireAccumulator.SpeedTime] / dt), 70f);
         float water = (float)(accumulated[TireAccumulator.WaterTime] / dt);

@@ -18,6 +18,8 @@ internal sealed partial class DiscreteBrushModel
 
     private readonly float[] _carcassDeflection, _carcassTwist, _brushDeflection;
     private readonly int[] _slidingMask;
+    // Plat sous l'empreinte : relief (m) et surchauffe (°C) de chaque élément, réécrits à chaque pas avant lecture (ni état ni instantané).
+    private readonly double[] _flatRelief = new double[MaxElements], _flatExcess = new double[MaxElements];
 
     // Working buffers (contract: allocated once). Index = element.
     private readonly double[] _xi = new double[MaxElements], _weight = new double[MaxElements], _load = new double[MaxElements],
@@ -121,10 +123,15 @@ internal sealed partial class DiscreteBrushModel
         // 3. Load distribution (parabolic, cut by the water lift at the leading edge).
         double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
+        bool flat = SampleFlatSpot(wheel, in input, halfLength, n);
+        double flatTemperatureGrip = flat ? Math.Max(TireGripMath.TemperatureGrip(input.MeanTemperatureC, input.Tire), 1e-3f) : 1d;
         for (int i = 0; i < n; i++)
         {
             double h = Math.Clamp((xiW - sigma * _xi[i]) * n / 2d + .5d, 0d, 1d);
-            _weight[i] = (1d - _xi[i] * _xi[i]) * h;
+            // Plat sous l'empreinte : l'écrasement local suit le rayon local (parabole de l'empreinte plus l'écart au déficit moyen), nul où le plat décolle la gomme.
+            double parabola = 1d - _xi[i] * _xi[i];
+            if (flat) parabola = Math.Max(0d, parabola + _flatRelief[i] / compression);
+            _weight[i] = parabola * h;
             weightSum += _weight[i];
         }
         if (!(weightSum > 0d))
@@ -168,6 +175,13 @@ internal sealed partial class DiscreteBrushModel
         {
             if (!(_load[i] > 0d)) continue;
             double mx = muX * _load[i], my = muY * _load[i];
+            if (flat && _flatExcess[i] > 0d)
+            {
+                // Gomme plus mince et plus chaude : l'adhérence locale suit la température du pneu relevée de la surchauffe du plat.
+                double grip = TireGripMath.TemperatureGrip((float)(input.MeanTemperatureC + Math.Min(_flatExcess[i], TireFlatSpotState.MaxGripExcessC)), input.Tire) / flatTemperatureGrip;
+                mx *= grip;
+                my *= grip;
+            }
             cells.Tau[count] = _tau[i]; cells.D0X[count] = _d0X[i]; cells.D0Y[count] = _d0Y[i]; cells.Mx[count] = mx; cells.My[count] = my;
             cells.Ratio[count] = mx / my; cells.InvRatio[count] = my / mx; cells.Xh[count] = _xi[i] * halfLength; cells.Index[count] = i;
             count++;
@@ -242,6 +256,11 @@ internal sealed partial class DiscreteBrushModel
         return new TangentResult(forceX, forceY, (float)(brushMoment + camberMoment) + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
             limitX, limitY, (float)cx, (float)cy, (float)rolling);
     }
+
+    /// <summary>Relief et surchauffe du plat sous l'empreinte, élément par élément (voir <see cref="TireFlatSpotState.SampleElements"/>) ; faux sans plat utile.</summary>
+    private bool SampleFlatSpot(int wheel, in TireTangentInput input, double halfLength, int n) =>
+        input.FlatSpots is { } flatSpots && flatSpots.SampleElements(wheel, input.FlatSpinFrom, input.FlatSpinTo, input.FlatMeanDeficit,
+            (float)(halfLength / input.WheelRadius), _xi, n, _flatRelief, _flatExcess);
 
     /// <summary>Linear interpolation of the old fields (X and Y share the position) at a fractional element position; zero at the leading edge (cell centre + half a cell).</summary>
     private static void Interpolate(double[] fieldX, double[] fieldY, int n, double position, double sigma, out double x, out double y)
