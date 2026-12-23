@@ -209,6 +209,11 @@ public sealed partial class FfbPhysicsScenarios
             WheelTelemetry l = trial.Telemetry.FrontLeft, r = trial.Telemetry.FrontRight;
             float vertical = l.NormalForcePivotMomentNm * l.WheelToColumnRatio + r.NormalForcePivotMomentNm * r.WheelToColumnRatio;
             float longitudinal = l.LongitudinalForcePivotMomentNm * l.WheelToColumnRatio + r.LongitudinalForcePivotMomentNm * r.WheelToColumnRatio;
+            // Direction assistée : la partition suit le couple senti au volant, l'assistance porte la même part de chaque source d'effort.
+            float column = l.SteeringPivotMomentNm * l.WheelToColumnRatio + r.SteeringPivotMomentNm * r.WheelToColumnRatio;
+            float share = MathF.Abs(column) > 1e-3f ? o.SteeringWheelTorqueNm / column : 1f;
+            vertical *= share;
+            longitudinal *= share;
             residual = MathF.Max(residual, MathF.Abs(o.LateralNm + o.VerticalNm + o.LongitudinalNm - o.SteeringWheelTorqueNm));
             definition = MathF.Max(definition, MathF.Max(MathF.Abs(o.VerticalNm - vertical), MathF.Abs(o.LongitudinalNm - longitudinal)));
             lateralMax = MathF.Max(lateralMax, MathF.Abs(o.LateralNm));
@@ -217,7 +222,7 @@ public sealed partial class FfbPhysicsScenarios
         }
         Console.WriteLine($"  partition : résidu max {residual:E1} N·m, écart à la définition {definition:E1} N·m ; crêtes latéral {F(lateralMax)}, vertical {F(verticalMax)}, longitudinal {F(longitudinalMax)} N·m");
         Require(residual <= 1e-4f, $"LateralNm + VerticalNm + LongitudinalNm doit valoir le couple physique à 1e-4 N·m ({residual:E2})");
-        Require(definition <= 1e-3f, $"VerticalNm et LongitudinalNm doivent être les sommes des moments de pivot x WheelPerColumn ({definition:E2})");
+        Require(definition <= 1e-3f, $"VerticalNm et LongitudinalNm doivent être les sommes des moments de pivot x WheelPerColumn, réduites par l'assistance ({definition:E2})");
         Require(lateralMax > 5f && verticalMax > .05f && longitudinalMax > .05f, "les trois composantes doivent être actives sur ce parcours");
     }
 }
