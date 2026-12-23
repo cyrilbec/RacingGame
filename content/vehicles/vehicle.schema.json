@@ -1455,6 +1455,24 @@
               "maximum": 2,
               "exclusiveMinimum": 0.3,
               "default": 0.745
+            },
+            "slosh": {
+              "type": "object",
+              "description": "Optional sloshing of the fuel: damped mobile mass in the tank, none when full or empty, largest at half level, bounded by the walls (a quarter of each dimension).",
+              "properties": {
+                "lengthMeters": { "type": "number", "description": "Inner dimension along X (m, 0.1 to 3).", "minimum": 0.1, "maximum": 3 },
+                "widthMeters": { "type": "number", "description": "Inner dimension along Y (m, 0.1 to 3).", "minimum": 0.1, "maximum": 3 },
+                "heightMeters": { "type": "number", "description": "Inner height (m, 0.05 to 1).", "minimum": 0.05, "maximum": 1 },
+                "mobileFractionAtHalf": { "type": "number", "description": "Share of the fuel mass that is mobile at half level (0 to 0.5).", "minimum": 0, "maximum": 0.5 },
+                "dampingRatio": { "type": "number", "description": "Damping ratio of the mobile mass (0.2 to 1.5).", "minimum": 0.2, "maximum": 1.5, "default": 0.8 }
+              },
+              "additionalProperties": false,
+              "required": [
+                "lengthMeters",
+                "widthMeters",
+                "heightMeters",
+                "mobileFractionAtHalf"
+              ]
             }
           },
           "additionalProperties": false,

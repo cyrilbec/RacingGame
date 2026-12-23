@@ -608,6 +608,7 @@
     },
     "fuel": {
       "capacityKg": 80.85,
+      "slosh": { "lengthMeters": 0.8, "widthMeters": 0.6, "heightMeters": 0.24, "mobileFractionAtHalf": 0.08, "dampingRatio": 0.85 },
       "specificConsumptionGPerKwh": 270,
       "idleFlowGramsPerSecond": 0.4,
       "densityKgPerLiter": 0.735,

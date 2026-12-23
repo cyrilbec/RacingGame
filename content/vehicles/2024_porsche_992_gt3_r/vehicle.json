@@ -213,7 +213,7 @@
       }
     },
     "pitLimiter": { "speedLimitKph": 60, "fadeBandMps": 2, "releaseSeconds": 0.6 },
-    "fuel": { "capacityKg": 86, "specificConsumptionGPerKwh": 270, "idleFlowGramsPerSecond": 0.4, "densityKgPerLiter": 0.735, "lowFuelLiters": 8 },
+    "fuel": { "capacityKg": 86, "specificConsumptionGPerKwh": 270, "idleFlowGramsPerSecond": 0.4, "densityKgPerLiter": 0.735, "lowFuelLiters": 8, "slosh": { "lengthMeters": 0.8, "widthMeters": 0.62, "heightMeters": 0.25, "mobileFractionAtHalf": 0.08, "dampingRatio": 0.85 } },
     "engineThermal": { "thermostatC": 88, "waterAlarmC": 112, "oilAlarmC": 145 },
     "upshift": { "enabled": true },
     "driverAids": {

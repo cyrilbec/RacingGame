@@ -47,6 +47,7 @@ public sealed partial class VehicleSimulator
     private void ResetSystems()
     {
         _systems.Reset(in _specs);
+        _fuelSlosh.Reset();
         _dashboardGear = 1;
         _absLatch = _tcLatch = _limiterLatch = 0f;
     }
