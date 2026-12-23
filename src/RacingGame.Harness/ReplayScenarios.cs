@@ -59,7 +59,7 @@ public static class ReplayScenarios
                 !ReplayCommand.AreIdentical(commands[12], commands[13]),
             "AreIdentical doit distinguer un champ du cockpit à zéro d'un champ absent");
         ReplayHeader h = read.Header;
-        Require(h.FormatVersion == 8 && h.PhysicsModelSignature == "legacy" && h.LiveryId == header.LiveryId && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
+        Require(h.FormatVersion == 9 && h.PhysicsModelSignature == "legacy" && h.LiveryId == header.LiveryId && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
                 h.VehicleConfigSha256 == header.VehicleConfigSha256 && h.StageConfigSha256 == header.StageConfigSha256 &&
                 h.SolverVersion == header.SolverVersion && h.PhysicsHz == 400 && h.Origin == ReplayOrigin.VirtualDriver,
             "l'en-tête a changé à l'aller-retour");

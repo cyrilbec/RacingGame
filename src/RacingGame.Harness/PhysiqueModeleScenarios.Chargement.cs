@@ -31,7 +31,7 @@ public static partial class PhysiqueModeleScenarios
 
     public static void H2()
     {
-        Require(ReplayFile.CurrentFormatVersion == 8, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 8");
+        Require(ReplayFile.CurrentFormatVersion == 9, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 9");
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());
         ReplayHeader header = new()
         {
@@ -43,7 +43,7 @@ public static partial class PhysiqueModeleScenarios
         byte[] current = Bytes(new ReplayFile(header, default, commands));
 
         ReplayFile read4 = ReplayFile.Read(new MemoryStream(current));
-        Require(read4.Header.FormatVersion == 8 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 8 et legacy");
+        Require(read4.Header.FormatVersion == 9 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 9 et legacy");
         string mixed = "m7|opp=550|a:1,b:0";
         ReplayFile signed = ReplayFile.Read(new MemoryStream(Bytes(new ReplayFile(header with { PhysicsModelSignature = mixed }, default, commands))));
         Require(signed.Header.PhysicsModelSignature == mixed, "H2 : la signature ne survit pas à l'aller-retour");

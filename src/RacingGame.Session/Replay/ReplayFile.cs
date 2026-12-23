@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 8;
+    public const int CurrentFormatVersion = 9;
     /// <summary>Plus ancienne version encore lue : la 3, sans signature du mode de calcul (lue <c>legacy</c>).</summary>
     public const int OldestReadableFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
@@ -338,7 +338,10 @@ public sealed class ReplayFile
             ReadOnlySpan<byte> wakes = hybridRace ? r.Take(r.Int7Bit()) : default;
             // Format 8 : la section des corrections du joueur (bascules du rollback) suit toujours.
             ReadOnlySpan<byte> corrections = version >= 8 ? r.Take(r.Int7Bit()) : default;
-            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, wakes, corrections, hz);
+            // Format 9 : les objets mobiles et les barrières de pneus sur lesquels les autres voitures ont agi, toujours présents eux aussi.
+            ReadOnlySpan<byte> mobiles = version >= 9 ? r.Take(r.Int7Bit()) : default;
+            ReadOnlySpan<byte> barriers = version >= 9 ? r.Take(r.Int7Bit()) : default;
+            hybrid = HybridReplayCodec.Read(participants, states, contacts, effects, wakes, corrections, mobiles, barriers, hz);
         }
         if (!r.AtEnd) throw Inconsistent("octets en trop après les commandes");
         return new ReplayFile(header, new VehicleSpawn(spawnPosition, spawnOrientation, spawnGear), commands) { Hybrid = hybrid };

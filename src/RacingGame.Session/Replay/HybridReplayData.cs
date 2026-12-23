@@ -130,9 +130,22 @@ public readonly record struct HybridWakeEntry(long Step, AeroWake Wake);
 /// <summary>The state of the solver of the player, after a rollback switch at the start of the step <see cref="Step"/> (loaded, waiting contact rewritten): the replay loads it there, before the step.</summary>
 public readonly record struct HybridCorrectionEntry(long Step, byte[] State);
 
+/// <summary>
+/// A mobile object the other cars touched at <see cref="Step"/>, as it stands after their contacts and before the update of the world (format 9): the velocities and the
+/// normal impulse the contacts of every car added up. The pose does not change in a contact; the body is awake, its rest time zero.
+/// </summary>
+public readonly record struct HybridMobileEntry(long Step, int Index, Vector3 Velocity, Vector3 AngularVelocity, float NormalImpulse);
+
+/// <summary>
+/// A tire barrier resolved at <see cref="Step"/> with the contact of another car (format 9): the compression and the peak it ends with and, when the player took part in the
+/// support, the impulse it received at <see cref="Point"/>. The replay applies them instead of resolving the barrier. Entries are in the order of the resolution.
+/// </summary>
+public readonly record struct HybridBarrierEntry(long Step, int Index, float Compression, float Peak, bool HasPlayerImpulse, Vector3 Point, Vector3 Impulse);
+
 /// <summary>What a hybrid replay holds besides the commands of the player: participants, sampled states, contacts of the player, effects on the track, wake of the player.</summary>
 public sealed class HybridReplayData(int stateIntervalSteps, IReadOnlyList<HybridParticipant> participants, HybridStateSample[] states,
-    HybridContactEntry[] contacts, HybridEffectEntry[] effects, HybridWakeEntry[]? wakes = null, HybridCorrectionEntry[]? corrections = null)
+    HybridContactEntry[] contacts, HybridEffectEntry[] effects, HybridWakeEntry[]? wakes = null, HybridCorrectionEntry[]? corrections = null,
+    HybridMobileEntry[]? mobiles = null, HybridBarrierEntry[]? barriers = null)
 {
     public int StateIntervalSteps { get; } = stateIntervalSteps;
     public IReadOnlyList<HybridParticipant> Participants { get; } = participants;
@@ -142,8 +155,12 @@ public sealed class HybridReplayData(int stateIntervalSteps, IReadOnlyList<Hybri
     public HybridWakeEntry[] Wakes { get; } = wakes ?? [];
     /// <summary>Format 8: the rollback switches of the player, in step order.</summary>
     public HybridCorrectionEntry[] Corrections { get; } = corrections ?? [];
+    /// <summary>Format 9: the mobile objects the other cars touched, in step order.</summary>
+    public HybridMobileEntry[] Mobiles { get; } = mobiles ?? [];
+    /// <summary>Format 9: the tire barriers the other cars took part in, in step then resolution order.</summary>
+    public HybridBarrierEntry[] Barriers { get; } = barriers ?? [];
 
-    public bool IsEmpty => Participants.Count == 0 && States.Length == 0 && Contacts.Length == 0 && Effects.Length == 0 && Wakes.Length == 0 && Corrections.Length == 0;
+    public bool IsEmpty => Participants.Count == 0 && States.Length == 0 && Contacts.Length == 0 && Effects.Length == 0 && Wakes.Length == 0 && Corrections.Length == 0 && Mobiles.Length == 0 && Barriers.Length == 0;
 
     /// <summary>One sample every round(Hz / 60) steps.</summary>
     public static int IntervalFor(int hz) => Math.Max(1, (int)MathF.Round(hz / 60f));

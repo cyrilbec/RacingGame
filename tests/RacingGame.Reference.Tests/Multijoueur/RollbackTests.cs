@@ -138,7 +138,7 @@ public sealed class RollbackTests(ITestOutputHelper output)
         RollbackLissageScenarios.ReplayResult r = RollbackLissageScenarios.Replay(hz, 200);
         output.WriteLine($"{hz} Hz, D = {r.Depth} : bascule au pas {r.SwitchStep}, {r.Steps} pas, corrections enregistrées {r.Corrections} lues {r.CorrectionsRead}, "
             + $"fichier {r.FileBytes} octets, format {r.FormatVersion}, premier écart {r.FirstMismatchStep}");
-        Assert.Equal(8, r.FormatVersion);
+        Assert.Equal(9, r.FormatVersion);
         Assert.Equal(1, r.Corrections);
         Assert.Equal(1, r.CorrectionsRead);
         Assert.Equal(-1, r.FirstMismatchStep);

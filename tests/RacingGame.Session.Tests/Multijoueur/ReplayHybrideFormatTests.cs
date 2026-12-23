@@ -9,7 +9,7 @@ using Xunit;
 
 namespace RacingGame.Session.Tests;
 
-/// <summary>Plan 136, prompt 07 : aller-retour du format 7 (sections hybrides), quantification et lecture d'un en-tête v6.</summary>
+/// <summary>Plan 136, prompt 07 : aller-retour du format 9 (sections hybrides, objets mobiles et barrières de pneus), quantification et lecture des en-têtes v6 et v8.</summary>
 public sealed class ReplayHybrideFormatTests
 {
     private static ReplayHeader Header() => new()
@@ -31,7 +31,7 @@ public sealed class ReplayHybrideFormatTests
         };
     }
 
-    private static ReplayFile Build(bool hybrid)
+    private static ReplayFile Build(bool hybrid, bool obstacles = true)
     {
         DriverInputs[] commands = new DriverInputs[300];
         for (int i = 0; i < commands.Length; i++) commands[i] = new DriverInputs { Throttle = i % 50 / 50f };
@@ -48,7 +48,11 @@ public sealed class ReplayHybrideFormatTests
             [new HybridContactEntry(51, new PendingContactState(new Vector3(.1f, -.2f, 0), new Vector3(0, 0, .3f), new Vector3(0, .01f, 0), true)),
              new HybridContactEntry(52, default)],
             [new HybridEffectEntry(250, [3, 4, 9], [new RubberCell(.1f, .02f, 0), new RubberCell(.2f, 0, 0), new RubberCell(.3f, 0, .5f)], [7], [new WaterCell(.004f)]),
-             new HybridEffectEntry(500, [3], [new RubberCell(.15f, .02f, 0)], [], [])]);
+             new HybridEffectEntry(500, [3], [new RubberCell(.15f, .02f, 0)], [], [])],
+            mobiles: obstacles ? [new HybridMobileEntry(60, 2, new Vector3(1.5f, -.25f, 0), new Vector3(0, .5f, -3f), 12.5f), new HybridMobileEntry(61, 2, new Vector3(1.4f, -.2f, 0), default, 3f),
+                                  new HybridMobileEntry(61, 7, default, new Vector3(0, 0, 1f), 0f)] : null,
+            barriers: obstacles ? [new HybridBarrierEntry(80, 1, .31f, .4f, false, default, default),
+                                   new HybridBarrierEntry(81, 0, .35f, 0f, true, new Vector3(10.5f, -1f, .6f), new Vector3(-2400f, 0, 15f))] : null);
         return file;
     }
 
@@ -61,11 +65,11 @@ public sealed class ReplayHybrideFormatTests
     }
 
     [Fact]
-    public void Aller_retour_v8_identique()
+    public void Aller_retour_v9_identique()
     {
         ReplayFile file = Build(hybrid: true);
         ReplayFile read = RoundTrip(file);
-        Assert.Equal(8, read.Header.FormatVersion);
+        Assert.Equal(9, read.Header.FormatVersion);
         Assert.Equal(file.Commands.Count, read.Commands.Count);
         HybridReplayData a = file.Hybrid!, b = read.Hybrid!;
         Assert.Equal(a.StateIntervalSteps, b.StateIntervalSteps);
@@ -94,8 +98,41 @@ public sealed class ReplayHybrideFormatTests
             Assert.Equal(a.Effects[i].WaterCells, b.Effects[i].WaterCells);
             Assert.Equal(a.Effects[i].Water, b.Effects[i].Water);
         }
+        Assert.Equal(3, b.Mobiles.Length);
+        Assert.Equal(a.Mobiles, b.Mobiles);
+        Assert.Equal(2, b.Barriers.Length);
+        Assert.Equal(a.Barriers, b.Barriers);
         CarDescription description = HybridParticipant.FromBytes(b.Participants[0].CarDescription);
         Assert.Equal(1, description.SphereCount);
+    }
+
+    [Fact]
+    public void Sections_d_obstacles_corrompues_refusees()
+    {
+        HybridReplayData data = Build(hybrid: true).Hybrid!;
+        // Impulsion négative d'objet mobile et pas à rebours : refusés à la lecture.
+        HybridReplayData negative = new(data.StateIntervalSteps, data.Participants, data.States, data.Contacts, data.Effects,
+            mobiles: [new HybridMobileEntry(5, 0, default, default, -1f)]);
+        ReplayFile file = Build(hybrid: true);
+        file.Hybrid = negative;
+        Assert.Throws<InvalidDataException>(() => RoundTrip(file));
+        file.Hybrid = new HybridReplayData(data.StateIntervalSteps, data.Participants, data.States, data.Contacts, data.Effects,
+            barriers: [new HybridBarrierEntry(9, 0, .1f, 0, false, default, default), new HybridBarrierEntry(8, 0, .1f, 0, false, default, default)]);
+        Assert.Throws<InvalidDataException>(() => RoundTrip(file));
+    }
+
+    [Fact]
+    public void Version_8_toujours_lue_sans_obstacles()
+    {
+        // Une charge utile v8 est la charge v9 sans les deux longueurs des sections d'obstacles (deux octets nuls en fin de fichier).
+        ReplayFile read = ReadAs(Build(hybrid: true, obstacles: false), 8, 2);
+        Assert.Equal(8, read.Header.FormatVersion);
+        Assert.NotNull(read.Hybrid);
+        Assert.Equal(2, read.Hybrid!.Contacts.Length);
+        Assert.Equal(2, read.Hybrid.Effects.Length);
+        Assert.Empty(read.Hybrid.Mobiles);
+        Assert.Empty(read.Hybrid.Barriers);
+        Assert.Equal(300, read.StepCount);
     }
 
     [Fact]
@@ -103,7 +140,7 @@ public sealed class ReplayHybrideFormatTests
     {
         ReplayFile read = RoundTrip(Build(hybrid: false));
         Assert.Null(read.Hybrid);
-        Assert.Equal(8, read.Header.FormatVersion);
+        Assert.Equal(9, read.Header.FormatVersion);
     }
 
     [Fact]
@@ -156,28 +193,34 @@ public sealed class ReplayHybrideFormatTests
     [Fact]
     public void En_tete_v6_toujours_lu()
     {
-        // Une charge utile v6 est la charge v8 sans les cinq longueurs de sections (cinq octets nuls : quatre hybrides et les corrections).
+        // Une charge utile v6 est la charge v9 sans les sept longueurs de sections (sept octets nuls : quatre hybrides, les corrections, les objets mobiles et les barrières).
+        ReplayFile read = ReadAs(Build(hybrid: false), 6, 7);
+        Assert.Equal(6, read.Header.FormatVersion);
+        Assert.Null(read.Hybrid);
+        Assert.Equal(300, read.StepCount);
+        Assert.Equal("l1", read.Header.LiveryId);
+    }
+
+    // Le fichier écrit, privé des <paramref name="dropped"/> derniers octets de sa charge utile, sous l'en-tête d'une version plus ancienne.
+    private static ReplayFile ReadAs(ReplayFile file, int version, int dropped)
+    {
         using MemoryStream written = new();
-        Build(hybrid: false).Write(written);
+        file.Write(written);
         byte[] container = written.ToArray();
         int payloadLength = (int)BinaryPrimitives.ReadUInt32LittleEndian(container.AsSpan(8));
         byte[] payload = new byte[payloadLength];
         using (BrotliStream brotli = new(new MemoryStream(container, 48, container.Length - 48), CompressionMode.Decompress))
             brotli.ReadExactly(payload);
-        byte[] v6 = payload[..^5];
+        byte[] older = payload[..^dropped];
         using MemoryStream packed = new();
-        using (BrotliStream brotli = new(packed, CompressionLevel.Optimal, leaveOpen: true)) brotli.Write(v6);
+        using (BrotliStream brotli = new(packed, CompressionLevel.Optimal, leaveOpen: true)) brotli.Write(older);
         byte[] compressed = packed.ToArray();
         byte[] head = container[..48];
-        BinaryPrimitives.WriteUInt16LittleEndian(head.AsSpan(4), 6);
-        BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(8), (uint)v6.Length);
+        BinaryPrimitives.WriteUInt16LittleEndian(head.AsSpan(4), (ushort)version);
+        BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(8), (uint)older.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(12), (uint)compressed.Length);
-        SHA256.HashData(v6).CopyTo(head.AsSpan(16));
-        ReplayFile read = ReplayFile.Read(new MemoryStream([.. head, .. compressed]));
-        Assert.Equal(6, read.Header.FormatVersion);
-        Assert.Null(read.Hybrid);
-        Assert.Equal(300, read.StepCount);
-        Assert.Equal("l1", read.Header.LiveryId);
+        SHA256.HashData(older).CopyTo(head.AsSpan(16));
+        return ReplayFile.Read(new MemoryStream([.. head, .. compressed]));
     }
 
     [Fact]
