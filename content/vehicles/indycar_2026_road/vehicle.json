@@ -197,7 +197,7 @@
       "coolingDrag": { "ductOpening": 0.25, "dragCoefficient": 0.02, "frontBalanceOffset": 0 },
       "frontReferenceHeightMeters": 0.045,
       "rearReferenceHeightMeters": 0.065,
-      "aeroMap": { "wakeSensitivityFront": 1.6, "wakeSensitivityRear": 1.3,
+      "aeroMap": { "wakeSensitivityFront": 1.6, "wakeSensitivityRear": 1.3, "flowLagLengthMeters": 3.5,
         "frontHeightsMeters": [0.015, 0.045, 0.085],
         "rearHeightsMeters": [0.025, 0.065, 0.105],
         "yawStallAngleDeg": 30,

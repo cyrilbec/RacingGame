@@ -160,6 +160,7 @@ public static class SnapshotScenarios
         "DiscreteBrushModel._aCx",
         "DiscreteBrushModel._aCy",
         "DiscreteBrushModel._aLimit",
+        "DiscreteBrushModel._aLimitSq",
         "DiscreteBrushModel._aRatio",
         "DiscreteBrushModel._aInvRatio",
         "DiscreteBrushModel._aLoad",

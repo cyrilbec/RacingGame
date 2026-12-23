@@ -9,13 +9,16 @@ namespace RacingGame.Harness;
 public sealed record PublicFitParameterDef(string Id, string Mode, IReadOnlyList<string> Paths, double Initial, double Min, double Max,
     double PriorSigma, string Source, string Note);
 
-/// <summary>Cible du fichier d'entrée ; <see cref="Kind"/> : <c>sourced</c> (source publique lue), <c>derived</c> (calculée ou source secondaire), <c>estimate</c>.</summary>
-public sealed record PublicFitTargetDef(string Id, string Measure, double Value, double Sigma, string Kind, string Unit, string Source, string Note, string ScaleBy = "");
+/// <summary>Cible du fichier d'entrée ; <see cref="Kind"/> : <c>sourced</c> (source publique lue), <c>derived</c> (calculée ou source secondaire), <c>estimate</c> ; <see cref="HeldOut"/> : cible de contrôle, mesurée mais hors du calage.</summary>
+public sealed record PublicFitTargetDef(string Id, string Measure, double Value, double Sigma, string Kind, string Unit, string Source, string Note, string ScaleBy = "", bool HeldOut = false);
 
 /// <summary>Problème de calage d'une voiture, lu de <c>fit/&lt;véhicule&gt;.json</c> (schéma <c>fit/fit.schema.json</c>).</summary>
 public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IReadOnlyList<PublicFitParameterDef> Parameters, IReadOnlyList<PublicFitTargetDef> Targets)
 {
     public static readonly string[] Kinds = ["sourced", "derived", "estimate"];
+
+    /// <summary>Fils par défaut : la moitié des cœurs, au plus 4 (la machine de calcul est partagée) ; <c>--threads</c> ou <c>settings.threads</c> le remplacent.</summary>
+    public static int DefaultThreads => Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
 
     /// <summary>Chemin d'un fichier de <c>fit/</c>, résolu comme <see cref="CalibrationTargets.TargetsPath"/>.</summary>
     public static string InputPath(string file, [CallerFilePath] string source = "")
@@ -52,13 +55,15 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
         FitSettings settings = new()
         {
             MaxIterations = maxIterations ?? Int(settingsNode, "maxIterations", 15),
-            StepFraction = Number(settingsNode, "stepFraction", 0.05),
-            IdentifiabilityThreshold = Number(settingsNode, "identifiabilityThreshold", 0.05),
+            StepFraction = Number(settingsNode, "stepFraction", 0.3),
+            IdentifiabilityThreshold = Number(settingsNode, "identifiabilityThreshold", 0.25),
             SourcedToleranceSigma = Number(settingsNode, "sourcedToleranceSigma", 0.1),
             Starts = Int(settingsNode, "starts", 1),
             Seed = seed ?? Int(settingsNode, "seed", 1),
-            Threads = threads ?? Int(settingsNode, "threads", 1),
+            Threads = threads ?? Int(settingsNode, "threads", DefaultThreads),
             Tolerance = Number(settingsNode, "tolerance", 1e-8),
+            SourcedFloorSigma = Number(settingsNode, "sourcedFloorSigma", 0.5),
+            HeldOutToleranceSigma = Number(settingsNode, "heldOutToleranceSigma", 0.5),
         };
         List<PublicFitParameterDef> parameters = [];
         foreach (JsonNode? node in (root["parameters"] as JsonArray) ?? throw new InvalidDataException("parameters manquant."))
@@ -86,7 +91,7 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
             if (targets.Any(t => t.Id == id)) throw new InvalidDataException($"Cible {id} en double.");
             string source = Text(node, "source");
             if (kind != "estimate" && source.Trim().Length < 10) throw new InvalidDataException($"Cible {id} : une cible {kind} cite sa source.");
-            targets.Add(new PublicFitTargetDef(id, Text(node, "measure"), value, sigma, kind, (string?)node?["unit"] ?? "", source, (string?)node?["note"] ?? "", (string?)node?["scaleBy"] ?? ""));
+            targets.Add(new PublicFitTargetDef(id, Text(node, "measure"), value, sigma, kind, (string?)node?["unit"] ?? "", source, (string?)node?["note"] ?? "", (string?)node?["scaleBy"] ?? "", node?["heldOut"]?.GetValue<bool>() ?? false));
         }
         if (parameters.Count == 0 || targets.Count == 0) throw new InvalidDataException("Au moins un paramètre et une cible sont requis.");
         foreach (PublicFitTargetDef target in targets.Where(t => t.ScaleBy.Length > 0))
@@ -107,7 +112,7 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
     /// <summary>Les paramètres du solveur, dans l'ordre du fichier.</summary>
     public IReadOnlyList<FitParameter> SolverParameters() => Parameters.Select(p => new FitParameter(p.Id, p.Initial, p.Min, p.Max, p.PriorSigma)).ToList();
 
-    public IReadOnlyList<FitTarget> SolverTargets() => Targets.Select(t => new FitTarget(t.Id, t.Value, t.Sigma, t.Kind == "sourced")).ToList();
+    public IReadOnlyList<FitTarget> SolverTargets() => Targets.Select(t => new FitTarget(t.Id, t.Value, t.Sigma, t.Kind == "sourced", t.HeldOut)).ToList();
 
     public static string Format(double value) => value.ToString("G7", CultureInfo.InvariantCulture);
 }

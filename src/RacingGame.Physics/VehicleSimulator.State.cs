@@ -120,6 +120,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         TireEmission.Save(ref w);
         _tireContamination.Save(ref w);
         _aerodynamics.Save(ref w);
+        if (HasFuelSlosh) _fuelSlosh.Save(ref w);
         _powertrain.Save(ref w);
         _aids.Save(ref w);
         w.Write(_pendingLinearVelocity); w.Write(_pendingAngularVelocity); w.Write(_pendingPositionShift);
@@ -161,6 +162,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         TireEmission.Load(ref r);
         _tireContamination.Load(ref r);
         _aerodynamics.Load(ref r);
+        if (HasFuelSlosh) _fuelSlosh.Load(ref r);
         _powertrain.Load(ref r);
         _aids.Load(ref r);
         _pendingLinearVelocity = r.ReadVector3(); _pendingAngularVelocity = r.ReadVector3(); _pendingPositionShift = r.ReadVector3();

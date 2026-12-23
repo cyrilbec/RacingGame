@@ -85,4 +85,48 @@ public sealed class AeroTests
     {
         AeroInterpolationScenarios.Yaw();
     }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, même état permanent, réponse en distance L, indépendante du pas (GT3 R)")]
+    public void AeroFlowLagScenarios_Response_Gt3()
+    {
+        AeroFlowLagScenarios.Response(TestVehicles.Specs(TestVehicles.ReferenceId), 3f);
+    }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, même réponse sur l'IndyCar")]
+    public void AeroFlowLagScenarios_Response_Indycar()
+    {
+        AeroFlowLagScenarios.Response(TestVehicles.Specs("indycar_2026_road"), 3.5f);
+    }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, déclaré dans les quatre manifestes")]
+    public void AeroFlowLagScenarios_Manifests()
+    {
+        AeroFlowLagScenarios.Manifests(TestVehicles.Specs);
+    }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, sortie de sillage sans saut d'appui")]
+    public void AeroFlowLagScenarios_WakeExit()
+    {
+        AeroFlowLagScenarios.WakeExit(TestVehicles.Specs(TestVehicles.ReferenceId));
+    }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, arrêt et basse vitesse")]
+    public void AeroFlowLagScenarios_Standstill()
+    {
+        AeroFlowLagScenarios.Standstill(TestVehicles.Specs(TestVehicles.ReferenceId));
+    }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, état dans l'instantané")]
+    public void AeroFlowLagScenarios_Snapshot()
+    {
+        AeroFlowLagScenarios.Snapshot(TestVehicles.Specs(TestVehicles.ReferenceId));
+    }
+
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, aucune oscillation entretenue à grande vitesse")]
+    public void AeroFlowLagScenarios_NoSustainedOscillation()
+    {
+        AeroFlowLagScenarios.NoSustainedOscillation(TestVehicles.Specs(TestVehicles.ReferenceId), 3f, 290f / 3.6f);
+        AeroFlowLagScenarios.NoSustainedOscillation(TestVehicles.Specs("porsche_992_gt3_cup"), 3f, 260f / 3.6f);
+        AeroFlowLagScenarios.NoSustainedOscillation(TestVehicles.Specs("indycar_2026_road"), 3.5f, 300f / 3.6f);
+    }
 }

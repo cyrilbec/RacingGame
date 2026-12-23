@@ -106,6 +106,79 @@ Non trouvé malgré la recherche :
 
 Gomme chargée de noir (Persson et Xu, arXiv:2507.18782) : masse volumique environ 1 500 kg/m3, capacité thermique environ 1 500 J/(kg·K), conductivité environ 0,3 W/(m·K), donc diffusivité environ 1,3 x 10^-7 m2/s et effusivité environ 820 W·s^0,5/(m2·K) (calculée). Le pic de la courbe maîtresse de frottement se situe à quelques m/s vers 50 °C.
 
+### Cibles du calage, une par une (consultées le 2026-12-23)
+
+Les fichiers `src/RacingGame.Harness/fit/<véhicule>.json` portent la source exacte (URL, citation, date) de chaque cible ; un test le vérifie. Une cible `sourced` est une valeur de fiche constructeur lue ; une cible `derived` est un résultat officiel ou une valeur calculée ; aucune cible ne vient d'un simulateur. Un temps au tour dont la masse de course, la gomme, le carburant et le pilote sont inconnus a un σ d'au moins 3 % du chrono, et le facteur de nuisance `realOverQss` (1,00 à 1,12) absorbe l'écart entre le temps quasi statique et le chrono réel.
+
+| Voiture | Cible (dans le calage) | σ | Source lue le 2026-12-23 |
+|---|---|---|---|
+| GT3 R | masse 1 250 kg (M01) | 3 % (ambiguë : constructeur ou BoP, pilote compris ou non) | stuttcars.com et ultimatecarpage.com (fiche Porsche) |
+| GT3 R | puissance 416 kW (G1) | 2 % | idem |
+| GT3 R | Sebring 1:59.397 (T01), Long Beach 1:17.937 (T06), Daytona 1:46.634 (T11, pole GTD, frais, crachin) | 4,5 %, 3 %, 4 % | motorsport.com (résultats de qualification, classes non étiquetées), speedsport.com |
+| GT3 R | **contrôle** : Road Atlanta 1:18.797 (T15) | 3 % | motorsport.com, Petit Le Mans 2025 |
+| AMG GT3 | masse 1 285 kg (M01), 550 ch = 404 kW (G1), couple 650 N·m (G2) | 3 %, 2 %, 2 % | more-cars.net (550 PS, kW calculé : la page client AMG est refusée en 403) |
+| AMG GT3 | Sebring 1:59.684 (T02), Long Beach 1:18.378 (T07), Daytona 1:46.652 (T12) | 4,5 %, 3 %, 4 % | motorsport.com ; speedwaymedia.com (T12, relu : n'est plus « calculé » depuis la pole) |
+| AMG GT3 | **contrôle** : Road Atlanta 1:18.831 (T16) | 3 % | motorsport.com |
+| Cup | masse 1 260 kg (C01), puissance 375 kW (C05a) | 1,5 %, 2 % | stuttcars.com (fiche Porsche) |
+| Cup | **contrôle** : couple 470 N·m (C05b) | 2 % | idem |
+| IndyCar | masse du châssis 810 kg = 1 785 lb (I01), puissance 700 ch = 522 kW (I02) | 3,5 %, 8 % | résultat de recherche du site INDYCAR (page « Anatomy of an INDYCAR » introuvable le 2026-12-23, valeur non relue), Chevrolet (403, non relu), Wikipédia « Dallara DW12 » (1 690 lb avec aeroscreen, 650 ch) |
+| IndyCar | pole Long Beach 2025 1:06.1921, Kirkwood (I03) | 3 % | indycar.com/news/2025/04/04-12-lb-quals ; air 62 °F, piste 82 °F |
+| IndyCar | **contrôle** : pole Long Beach 2024 1:06.0172, Rosenqvist (I04) | 3 % | indycar.com/news/2024/04/04-20-longbeach-quals ; même circuit que I03 : contrôle de cohérence, pas d'un autre régime |
+
+Corrigé à la relecture : le chrono T11 (Daytona) est la pole de la classe GTD (Skeer), pas de la GTD Pro (1:45.523, Ford) ; la classe et le niveau de pilote des chronos de Sebring, Long Beach et Road Atlanta ne sont pas étiquetés dans les pages de résultats. L'IndyCar n'a qu'un circuit public dans le jeu (Long Beach). Aucun relevé public de vitesse de pointe, de masse de course réelle, de rapport de boîte ou de voie n'a été trouvé : ces valeurs restent des estimations, jamais `sourced`.
+
+### Commandes et durées
+
+Depuis la racine du dépôt, sur la physique du jour, machine déjà chargée (4 fils ; le résultat ne dépend pas du nombre de fils : même graine, proposition identique au bit près, vérifié à 2 et 4 fils sur l'IndyCar et la GT3 R). Une seule voiture à la fois ; la proposition s'écrit sous `artifacts/calage/` sans toucher `vehicle.json`.
+
+```
+dotnet build src/RacingGame.DevTools -c Release
+dotnet run --no-build -c Release --project src/RacingGame.DevTools -- --fit-public <véhicule> --seed 1 --threads 4 --out artifacts/calage/<véhicule>.json
+dotnet run --no-build -c Release --project src/RacingGame.DevTools -- --fit-public <véhicule> --apply artifacts/calage/<véhicule>.json
+```
+
+| Véhicule | Durée mesurée (4 fils) | Évaluations | Lecture |
+|---|---|---|---|
+| `porsche_992_gt3_cup` | 2 s | 63 | mesures statiques seulement (masse, puissance, couple) : aucune simulation |
+| `indycar_2026_road` | 2 min 30 | 145 | pas de 25 µs : environ 4 s par évaluation (2 fils : 1,7 fois plus long) |
+| `mercedes_amg_gt3` | 4 min 10 | 71 | 10 à 35 s par évaluation (enveloppe d'adhérence simulée à 1 000 Hz) |
+| `2024_porsche_992_gt3_r` | 6 min 30 | 161 | idem ; 8 min 40 avec 2 fils, même proposition |
+
+`--max-iter 0` ne mesure que les sensibilités (2 x paramètres + 1 évaluations : environ 1 min 20 sur l'IndyCar, 3 à 4 min sur une GT3) : à lancer d'abord après tout changement de pneu, d'aérodynamique ou de châssis, pour voir si un levier a changé d'effet avant de calculer la proposition.
+
+### Ce que les cibles publiques contraignent, voiture par voiture
+
+Mesuré par `--max-iter 0` puis par le calage complet (variance a priori retirée) ; seuil d'identifiabilité 25 %.
+
+- **Contraint (ajusté)** : la masse du composant `chassis` (34 à 71 % de la variance retirée, σ a posteriori 16 à 24 kg contre 20 à 30 a priori), l'échelle de la courbe de couple `torqueScale` (70 à 80 % : la puissance est publiée à 2 %), le facteur de nuisance `realOverQss` (70 %). Les écarts proposés sont petits : masse du châssis GT3 R -14 kg, AMG -12 kg, Cup -1 kg, IndyCar -2,5 kg ; échelle de couple moins de 1 %. La masse est tirée vers la valeur constructeur (1 250 / 1 285 kg) alors que les masses de BoP de course sont plus élevées : une décision de réglage, pas une mesure.
+- **Jamais contraint, donc figé** : adhérence latérale et longitudinale (au mieux 1 à 11 % : un chrono de qualification ne la sépare pas du pilote), traînée et appui arrière (moins de 1 %), rendement de transmission, couples de freinage, pression nominale. Leurs valeurs sont des estimations ; l'outil ne les touche pas et le rapport le dit (« FIGÉ »).
+- **Retiré du calage** : le rapport de pont (GT3 R, AMG). L'équipe le choisit par circuit : aucune cible publique ne le détermine, et un chrono par circuit l'« identifiait » seulement par corrélation avec le facteur de nuisance.
+- **Contrôle hors calage** : T15 et T16 (Road Atlanta) restent à 1,6 σ (GT3 R) et 1,4 σ (AMG) d'écart après calage : le chrono simulé (temps quasi statique x facteur de nuisance) est 4,8 % et 4,3 % plus lent que le chrono réel, et le temps quasi statique seul dépasse déjà le chrono de la GT3 R de 3 % ; IndyCar : le temps quasi statique de Long Beach reste 2,4 % plus lent que la pole alors que le facteur de nuisance est à sa borne 1,00 (AVERTISSEMENT). Ce n'est pas une erreur de l'outil : aucun levier mesuré (adhérence, appui) n'est déterminé par ces données, mais l'écart indique plutôt une adhérence ou un appui sous-estimés qu'un pilote qui fait mieux que le temps théorique.
+
+Valeurs estimées qui pèsent le plus (GT3 R, `--max-iter 0` avec 27 leviers de ±5 %, banc plat et quasi-statique ; l'élasticité est la variation en % de la mesure pour +1 % du paramètre ; AMG et Cup ont la même structure, non remesurés) :
+
+| Valeur estimée | Long Beach | Daytona | 0-100 | 0-200 | vmax | freinage 200 | cercle 40 m | cercle 160 m | Public ? |
+|---|---|---|---|---|---|---|---|---|---|
+| masse du châssis | +0,19 | +0,27 | +0,89 | +0,99 | -0,31 | +0,52 | -0,10 | -0,59 | oui (±3 %, ambigu) |
+| adhérence latérale du slick | -0,22 | -0,14 | 0 | 0 | 0 | 0 | +0,88 | +0,46 | non |
+| adhérence longitudinale | -0,03 | -0,03 | -0,47 | -0,19 | 0 | -0,51 | -0,03 | +0,13 | non |
+| couple moteur / rendement transmission | -0,12 | -0,15 | -0,5 | -0,9 | +0,27 | 0 | 0 | 0 | couple oui, rendement non |
+| rapport de pont | +0,01 | 0 | -0,46 | -0,08 | -0,19 | 0 | -0,02 | -0,01 | non (choisi par circuit) |
+| raideur de ressort arrière | -0,03 | -0,11 | -0,42 | -0,36 | +0,16 | 0 | -0,16 | +0,36 | non |
+| hauteur du centre de gravité | +0,03 | +0,07 | +0,09 | +0,07 | 0 | +0,05 | 0 | -0,34 | non |
+| couple de freinage arrière / avant | 0 | 0 | 0 | 0 | 0 | -0,18 / -0,11 | 0 | 0 | non |
+| appui (cellules de la carte) / traînée de carrosserie | 0 / +0,02 | +0,01 / +0,04 | 0 | +0,04 / +0,09 | -0,15 / -0,12 | -0,03 | 0 | +0,08 | non |
+
+Sans aucun effet mesuré sur ces bancs (à ne pas régler par calage) : angle de glissement au pic (`peakSlipAngleDegrees`), sensibilité à la charge (`loadSensitivity`), raideur de brosse latérale, raideur de torsion du châssis, barre antiroulis arrière, résistance au roulement (moins de 0,1). Ces bancs sont à plat et en ligne droite ou en cercle stabilisé : les ressorts, barres et la torsion agissent surtout en transitoire, hors de portée de ces cibles.
+
+### Garde-fous
+
+- Bornes physiques sur chaque paramètre (`min`, `max`, `sigma` a priori dans le fichier) ; une valeur que le chargeur du manifeste refuse écarte le pas.
+- Un paramètre non identifiable (moins de 25 % de variance retirée, au départ ou à l'arrivée) est figé à sa valeur initiale : « après » est l'état écrit par `--apply`.
+- Au moins une cible par voiture (`heldOut`) n'entre ni dans le coût ni dans l'information : la proposition est rejetée si le calage l'éloigne de plus de 0,5 σ en la portant au-delà de 1 σ. Un paramètre ajusté qui finit à une borne est signalé (AVERTISSEMENT).
+- Une cible `sourced` n'est pas dégradée (de plus de 0,1 σ et au-delà de 0,5 σ).
+- La proposition n'est appliquée qu'à la main, avec `--apply`, et jamais avant le calage définitif sur la physique finale (pneu, aérodynamique, carburant, plat de pneu).
+
 ## Écarts connus
 
 - L10 (angle de volant à 2·α_pic, [10-60] °, `estimate`) : 134 / 147 / 156 ° (GT3 R / AMG / Cup), hors bande, contestée : aucune source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; rapport 14,2:1 au centre à 11,2:1 de la GT3 routière 992, hors voiture de course), bande inchangée.

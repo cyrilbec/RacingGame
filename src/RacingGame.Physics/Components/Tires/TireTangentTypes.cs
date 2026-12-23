@@ -22,7 +22,8 @@ internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> s
     float lateralSpeed, float treadSpeed, float slipVelocity, float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt,
     float wheelRadius, float tireRateNPerMeter, bool hasSteering, float pressureRatio = 0f, float widthMeters = 0f, float patchYawRate = 0f,
     ReadOnlySpan<float> laneTemperaturesC = default, TireModelSettings tire = default, ReadOnlySpan<float> bandGround = default,
-    ReadOnlySpan<float> bandSurfaces = default, float directionSpeed = float.NaN)
+    ReadOnlySpan<float> bandSurfaces = default, float directionSpeed = float.NaN, TireFlatSpotState? flatSpots = null, float flatSpinFrom = 0f,
+    float flatSpinTo = 0f, float flatMeanDeficit = 0f, float meanTemperatureC = 0f)
 {
     public readonly ReadOnlySpan<TireSurfaceContact> Surfaces = surfaces;
     public readonly float NormalLoad = normalLoad, LongitudinalSpeed = longitudinalSpeed, LateralSpeed = lateralSpeed, TreadSpeed = treadSpeed,
@@ -45,4 +46,12 @@ internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> s
     public readonly ReadOnlySpan<float> BandGround = bandGround;
     /// <summary>Poids de chaque surface sous chaque bande (une ligne de <c>Surfaces.Length</c> poids par bande, somme 1) ; vide = surfaces de l'empreinte communes à toutes les bandes.</summary>
     public readonly ReadOnlySpan<float> BandSurfaces = bandSurfaces;
+    /// <summary>Plats de la voiture (null = aucun) : la brosse y lit, sous l'empreinte, le profil de rayon et la surchauffe de la gomme amincie ; rien n'est lu sous 0,02 mm de profondeur.</summary>
+    public readonly TireFlatSpotState? FlatSpots = flatSpots;
+    /// <summary>Angle matière balayé pendant le pas, de <c>FlatSpinFrom</c> à <c>FlatSpinTo</c> (rad) : l'empreinte y est lue en moyenne sur l'arc.</summary>
+    public readonly float FlatSpinFrom = flatSpinFrom, FlatSpinTo = flatSpinTo;
+    /// <summary>Déficit de rayon moyen sous l'empreinte (m), déjà retiré de l'écrasement par le solveur ; la brosse n'en répartit que l'écart local.</summary>
+    public readonly float FlatMeanDeficit = flatMeanDeficit;
+    /// <summary>Température moyenne du pneu (°C) : référence de la surchauffe d'un plat quand l'adhérence n'est pas locale par élément.</summary>
+    public readonly float MeanTemperatureC = meanTemperatureC;
 }

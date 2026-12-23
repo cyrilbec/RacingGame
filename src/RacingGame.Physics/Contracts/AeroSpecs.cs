@@ -156,7 +156,14 @@ public sealed record AeroMapSpec : AeroFlowSpec
     public float DragScale { get; set; } = 1f;
     public float WakeSensitivityFront { get; init; }
     public float WakeSensitivityRear { get; init; }
+    /// <summary>
+    /// Distance of air travelled for the downforce to follow a change of attitude, yaw or wake (m, 0 to <see cref="MaxFlowLagMeters"/>).
+    /// The coefficient, the balance and the wake factors follow their steady value with a time constant L / V, not the dynamic pressure; 0 = instant.
+    /// </summary>
+    public float FlowLagLengthMeters { get; init; }
     public AeroMapYawPoint[] YawPolar { get; set; } = [];
+
+    public const float MaxFlowLagMeters = 20f;
 
     internal bool IsValid => IsFlowValid && IsHeightAxis(FrontHeightsMeters) && IsHeightAxis(RearHeightsMeters) &&
         Cells is not null && Cells.Length == FrontHeightsMeters.Length &&
@@ -168,7 +175,8 @@ public sealed record AeroMapSpec : AeroFlowSpec
         AeroValidation.Nonnegative(RollLossPerRadian) && AeroValidation.Nonnegative(RollSplitPerRadian) &&
         AeroValidation.Nonnegative(SteeringLossPerRadian) && AeroValidation.Nonnegative(RearDownforceScale) &&
         AeroValidation.Nonnegative(DragScale) && AeroValidation.Sensitivity(WakeSensitivityFront) &&
-        AeroValidation.Sensitivity(WakeSensitivityRear) && YawPolar is not null && (YawPolar.Length == 0 ||
+        AeroValidation.Sensitivity(WakeSensitivityRear) && FlowLagLengthMeters is >= 0f and <= MaxFlowLagMeters &&
+        YawPolar is not null && (YawPolar.Length == 0 ||
             (YawPolar[0].AngleDeg == 0f && YawPolar[^1].AngleDeg == 180f &&
             YawPolar.All(point => point.IsValid) && AeroValidation.Increasing(YawPolar.Select(point => point.AngleDeg))));
 

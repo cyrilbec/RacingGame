@@ -21,12 +21,18 @@ internal sealed partial class DiscreteBrushModel
     private const double RoadEffusivity = 1300d;
     /// <summary>Durée de contact maximale d'un élément pour la diffusion (s) : même borne que <c>TireEmissionModel.DefaultMaxContactSeconds</c>.</summary>
     private const double MaxContactSeconds = .2d;
+    /// <summary>
+    /// Marge des raccourcis d'un élément adhérent : un élément dont la norme au carré est sous <c>(limite · marge)²</c> a sa norme sous sa limite (la racine carrée arrondie
+    /// est monotone), sans calculer la racine carrée ni, pour la classe, l'exponentielle. Le résultat est celui du calcul complet, au bit près ; la marge couvre les arrondis
+    /// de la norme et de la limite, et seuls les éléments à moins de 2·10⁻⁹ de leur limite passent par le calcul complet.
+    /// </summary>
+    private const double AdherentMargin = 1d - 1e-9;
 
     // Tampons de travail par bande (indice = bande) puis par élément actif compact (indice = rang), réécrits à chaque pas : ni état ni instantané.
     private readonly double[] _bandY = new double[MaxBands], _bandHalf = new double[MaxBands], _bandShare = new double[MaxBands],
         _bandSens = new double[MaxBands], _bandPower = new double[MaxBands];
     private readonly double[] _aKx = new double[MaxCells], _aKy = new double[MaxCells], _aKxm = new double[MaxCells], _aKym = new double[MaxCells],
-        _aTau = new double[MaxCells], _aCx = new double[MaxCells], _aCy = new double[MaxCells], _aLimit = new double[MaxCells],
+        _aTau = new double[MaxCells], _aCx = new double[MaxCells], _aCy = new double[MaxCells], _aLimit = new double[MaxCells], _aLimitSq = new double[MaxCells],
         _aRatio = new double[MaxCells], _aInvRatio = new double[MaxCells], _aLoad = new double[MaxCells], _aMx = new double[MaxCells],
         _aMy = new double[MaxCells], _aPvx = new double[MaxCells], _aPvy = new double[MaxCells];
     private readonly int[] _aBand = new int[MaxCells], _aIndex = new int[MaxCells];
@@ -135,10 +141,14 @@ internal sealed partial class DiscreteBrushModel
         // 3. Répartition de la charge sur la longueur (parabole, coupée par la lame d'eau au bord d'attaque), commune aux bandes.
         double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
+        bool flat = SampleFlatSpot(wheel, in input, halfLength, n);
         for (int i = 0; i < n; i++)
         {
             double h = Math.Clamp((xiW - sigma * _xi[i]) * n / 2d + .5d, 0d, 1d);
-            _weight[i] = (1d - _xi[i] * _xi[i]) * h;
+            // Plat sous l'empreinte : l'écrasement local suit le rayon local (parabole plus écart au déficit moyen), nul où le plat décolle la gomme.
+            double parabola = 1d - _xi[i] * _xi[i];
+            if (flat) parabola = Math.Max(0d, parabola + _flatRelief[i] / compression);
+            _weight[i] = parabola * h;
             weightSum += _weight[i];
         }
         if (!(weightSum > 0d))
@@ -187,6 +197,11 @@ internal sealed partial class DiscreteBrushModel
             maxFlash = local.MaxFlashKelvin;
             meanTemperatureGrip = 0d;
         }
+        // Fenêtre de température : tant que la température de l'élément, décalée au plus de ce que le glissement permet, reste dans la fenêtre optimale du pneu,
+        // le facteur vaut 1 sans calculer ni logarithme ni décalage. Le décalage WLF est dans [0, maxShift] et croît avec la vitesse de glissement, la chaleur
+        // éclair ne fait que monter la température et la conversion en float est monotone.
+        bool windowSafe = _vector && local is not null && wlfC2 >= 0d && wlfC1 > 0d && maxShift >= 0d && flashGain >= 0d && maxFlash >= 0d;
+        float optimalMin = input.Tire.OptimalMinC, optimalMax = input.Tire.OptimalMaxC;
         int count = 0;
         int bandStateBase = wheel * _ribStride * MaxElements * 2;
         for (int b = 0; b < bands; b++)
@@ -195,6 +210,9 @@ internal sealed partial class DiscreteBrushModel
             if (!(a > 1e-6) || !(share > 0d)) continue;
             double bandMuX = _bandMuX[b], bandMuY = _bandMuY[b], bandKineticY = _bandKineticY[b], bandKineticX = _bandKineticX[b], bandVelocity = _bandVelocity[b];
             if (!(bandMuX > 1e-9) || !(bandMuY > 1e-9)) continue;
+            // Classe : sous kappa · marge, la limite locale (kappa + (1 - kappa) e^(-v/v0), kappa dans [min, max] des fractions glissantes) est au moins la norme.
+            double lowKinetic = Math.Min(bandKineticY, bandKineticX), highKinetic = Math.Max(bandKineticY, bandKineticX);
+            double adherentBelow = _vector && lowKinetic > .001d && highKinetic <= 1d && bandVelocity > 0d ? lowKinetic * AdherentMargin * (lowKinetic * AdherentMargin) : -1d;
             double elementLength = 2d * a / n, kx = axle.BrushStiffnessLongitudinalNPerM2 * elementLength / bands,
                 ky = axle.BrushStiffnessLateralNPerM2 * elementLength / bands, shift = speedAlong * dt / a;
             int baseIndex = bandStateBase + b * MaxElements * 2;
@@ -216,8 +234,7 @@ internal sealed partial class DiscreteBrushModel
                 {
                     double position = (xiDeparture + 1d) * n / 2d - .5d;
                     _tau[i] = dt;
-                    _d0X[i] = Interpolate(_oldX, n, position, sigma);
-                    _d0Y[i] = Interpolate(_oldY, n, position, sigma);
+                    Interpolate(_oldX, _oldY, n, position, sigma, out _d0X[i], out _d0Y[i]);
                 }
             }
             double bandTemperature = .5d * (input.Tire.OptimalMinC + input.Tire.OptimalMaxC), bandGrip = 1d;
@@ -229,6 +246,13 @@ internal sealed partial class DiscreteBrushModel
                 bandGrip = TireGripMath.TemperatureGrip((float)bandTemperature, input.Tire);
             }
             meanTemperatureGrip += share * bandGrip;
+            double safeSpeed = -1d;
+            if (windowSafe)
+            {
+                // Vitesse de glissement sous laquelle le décalage reste sous (température de la bande - minimum de la fenêtre), à 10⁻⁶ près.
+                double room = bandTemperature - optimalMin - 1e-3;
+                if (room > 0d) safeSpeed = referenceSpeed * Math.Pow(10d, wlfC1 * room / (wlfC2 + room) * (1d - 1e-6));
+            }
             double heat = 0d, sensitivityScale = _bandSens[b];
             // Du bord d'attaque vers l'arrière : l'échauffement éclair d'un élément vient de la chaleur déposée par ceux qui le précèdent.
             for (int step = 0; step < n; step++)
@@ -242,21 +266,35 @@ internal sealed partial class DiscreteBrushModel
                 double temperatureGrip = 1d;
                 if (local is not null)
                 {
-                    double contactTime = Math.Min((1d - sigma * _xi[i]) * a / absSpeedAlong, MaxContactSeconds);
-                    double temperature = bandTemperature + (heat > 0d ? Math.Min(flashGain * heat / Math.Sqrt(Math.Max(contactTime, 1e-4)), maxFlash) : 0d);
-                    // Courbe maîtresse décalée (WLF) : glisser vite déplace la fenêtre de température optimale vers le haut de C2 L / (C1 - L), L = log10(v / v0).
-                    double decades = localSpeed > referenceSpeed ? Math.Min(Math.Log(localSpeed / referenceSpeed) / Ln10, .9d * wlfC1) : 0d;
-                    temperatureGrip = TireGripMath.TemperatureGrip((float)(temperature - Math.Min(wlfC2 * decades / (wlfC1 - decades), maxShift)), input.Tire);
+                    double temperature = bandTemperature;
+                    if (flat) temperature += Math.Min(_flatExcess[i], TireFlatSpotState.MaxGripExcessC);
+                    if (heat > 0d)
+                    {
+                        double contactTime = Math.Min((1d - sigma * _xi[i]) * a / absSpeedAlong, MaxContactSeconds);
+                        temperature += Math.Min(flashGain * heat / Math.Sqrt(Math.Max(contactTime, 1e-4)), maxFlash);
+                    }
+                    if (!(windowSafe && (float)temperature <= optimalMax && (localSpeed <= safeSpeed || (float)(temperature - maxShift) >= optimalMin)))
+                    {
+                        // Courbe maîtresse décalée (WLF) : glisser vite déplace la fenêtre de température optimale vers le haut de C2 L / (C1 - L), L = log10(v / v0).
+                        double decades = localSpeed > referenceSpeed ? Math.Min(Math.Log(localSpeed / referenceSpeed) / Ln10, .9d * wlfC1) : 0d;
+                        temperatureGrip = TireGripMath.TemperatureGrip((float)(temperature - Math.Min(wlfC2 * decades / (wlfC1 - decades), maxShift)), input.Tire);
+                    }
                 }
                 double mx = bandMuX * temperatureGrip * sensitivityScale * load, my = bandMuY * temperatureGrip * sensitivityScale * load;
                 double nx = kx * (offsetX + vsx * tau) / mx, ny = ky * (offsetY + vsy * tau) / my;
-                double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
-                double kappa = u > 0d ? bandKineticY + (bandKineticX - bandKineticY) * nx * nx / u2 : bandKineticY;
-                double limit = kappa + (1d - kappa) * Math.Exp(-localSpeed / bandVelocity);
-                bool slides = u > limit;
-                if (local is not null && slides) heat += limit * .5d * (mx + my) * localSpeed / (bandWidth * absSpeedAlong);
+                double u2 = nx * nx + ny * ny, limit = 1d;
+                bool slides = false;
+                if (!(u2 <= adherentBelow))
+                {
+                    double u = Math.Sqrt(u2);
+                    double kappa = u > 0d ? bandKineticY + (bandKineticX - bandKineticY) * nx * nx / u2 : bandKineticY;
+                    limit = kappa + (1d - kappa) * Math.Exp(-localSpeed / bandVelocity);
+                    slides = u > limit;
+                    if (local is not null && slides) heat += limit * .5d * (mx + my) * localSpeed / (bandWidth * absSpeedAlong);
+                    if (!slides) limit = 1d;
+                }
                 _aKx[count] = kx; _aKy[count] = ky; _aKxm[count] = kx / mx; _aKym[count] = ky / my;
-                _aTau[count] = tau; _aCx[count] = offsetX; _aCy[count] = offsetY; _aLimit[count] = slides ? limit : 1d;
+                _aTau[count] = tau; _aCx[count] = offsetX; _aCy[count] = offsetY; _aLimit[count] = limit; _aLimitSq[count] = _vector ? limit * AdherentMargin * (limit * AdherentMargin) : -1d;
                 _aRatio[count] = mx / my; _aInvRatio[count] = my / mx; _aLoad[count] = load; _aMx[count] = mx; _aMy[count] = my;
                 _aPvx[count] = pvx; _aPvy[count] = pvy; _aBand[count] = b; _aIndex[count] = i; _aSliding[count] = slides;
                 count++;
@@ -273,8 +311,9 @@ internal sealed partial class DiscreteBrushModel
             for (int k = 0; k < count; k++)
             {
                 double tau = _aTau[k], dx = _aCx[k] + vsbx * tau, dy = _aCy[k] + vsby * tau, kx = _aKx[k], ky = _aKy[k];
-                double nx = _aKxm[k] * dx, ny = _aKym[k] * dy, u = Math.Sqrt(nx * nx + ny * ny), limit = _aLimit[k];
-                if (u > limit)
+                double nx = _aKxm[k] * dx, ny = _aKym[k] * dy, q = nx * nx + ny * ny, limit = _aLimit[k], u = 0d;
+                // Sous la marge de sa limite, l'élément est adhérent : pas de racine carrée (même résultat au bit près).
+                if (!(q <= _aLimitSq[k]) && (u = Math.Sqrt(q)) > limit)
                 {
                     double inverse = 1d / u, scale = limit * inverse, hx = nx * inverse, hy = ny * inverse, cross = -scale * hx * hy;
                     sumX += kx * dx * scale;
@@ -317,16 +356,29 @@ internal sealed partial class DiscreteBrushModel
         for (int k = 0; k < count; k++)
         {
             double tau = _aTau[k], dx = _aCx[k] + vsbx * tau, dy = _aCy[k] + vsby * tau;
-            double nx = _aKxm[k] * dx, ny = _aKym[k] * dy, u = Math.Sqrt(nx * nx + ny * ny);
+            double nx = _aKxm[k] * dx, ny = _aKym[k] * dy, q = nx * nx + ny * ny;
             int band = _aBand[k], index = _aIndex[k];
             double deltaX = 0d, deltaY = 0d, kx = _aKx[k], ky = _aKy[k];
+            bool positive;
             limitXSum += _aMx[k];
             limitYSum += _aMy[k];
-            if (u > 0d)
+            if (q <= _aLimitSq[k] && q > 0d)
             {
-                double scale = Math.Min(1d, _aLimit[k] / u);
-                deltaX = dx * scale;
-                deltaY = dy * scale;
+                // Sous la limite : limite / norme >= 1, donc l'échelle vaut exactement 1.
+                deltaX = dx;
+                deltaY = dy;
+                positive = true;
+            }
+            else
+            {
+                double u = Math.Sqrt(q);
+                positive = u > 0d;
+                if (positive)
+                {
+                    double scale = Math.Min(1d, _aLimit[k] / u);
+                    deltaX = dx * scale;
+                    deltaY = dy * scale;
+                }
             }
             int slot = bandStateBase + band * MaxElements * 2 + 2 * index;
             _brushDeflection[slot] = (float)deltaX;
@@ -335,7 +387,7 @@ internal sealed partial class DiscreteBrushModel
             forceXSum += fx;
             forceYSum += fy;
             brushMoment += _xi[index] * _bandHalf[band] * fy - (_bandY[band] + starY + deltaY) * fx;
-            if (_aSliding[k] && u > 0d)
+            if (_aSliding[k] && positive)
             {
                 _slidingMask[wheel * _ribStride + band] |= 1 << index;
                 slidingLoad += _aLoad[k];

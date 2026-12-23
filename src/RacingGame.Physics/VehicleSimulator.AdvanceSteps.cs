@@ -68,6 +68,7 @@ public sealed partial class VehicleSimulator
         UpdateSteeringTorque(in steering[0], in steering[1], dt);
         if (_damageFull && _specs.Steering.HasValue) PublishDamagedAngles(steering);
 
+        StepFuelSlosh(dt, ref totalForce, ref totalMoment);
         IntegrateBody(wheels, up, inverseOrientation, dt, externalForce, totalForce, totalMoment, rotorReaction);
 
         if (_powertrain.BackfireTriggered) _backfireSnapshotRemaining = BackfireSnapshotSeconds;
@@ -354,6 +355,7 @@ public sealed partial class VehicleSimulator
         var (localAcceleration, localAngularAcceleration) = _bodyResponse.Solve(Vector3.Transform(totalForce, inverseOrientation),
             localMoment - Vector3.Cross(localAngularVelocity, _bodyResponse.ApplyInertia(localAngularVelocity)) - rotorReaction);
         _aerodynamics.RecordLateralAcceleration(localAcceleration.Y);
+        ObserveFuelSlosh(localAcceleration, localAngularVelocity, localAngularAcceleration, inverseOrientation);
         Vector3 previousVelocity = _velocity;
         _velocity += Vector3.Transform(localAcceleration, _orientation) * dt;
         Vector3 linearKick = _velocity - previousVelocity;

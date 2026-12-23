@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics;
 using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Physics.Components.Tires;
@@ -17,12 +18,17 @@ internal sealed partial class DiscreteBrushModel
 
     private readonly float[] _carcassDeflection, _carcassTwist, _brushDeflection;
     private readonly int[] _slidingMask;
+    // Plat sous l'empreinte : relief (m) et surchauffe (°C) de chaque élément, réécrits à chaque pas avant lecture (ni état ni instantané).
+    private readonly double[] _flatRelief = new double[MaxElements], _flatExcess = new double[MaxElements];
 
     // Working buffers (contract: allocated once). Index = element.
     private readonly double[] _xi = new double[MaxElements], _weight = new double[MaxElements], _load = new double[MaxElements],
-        _tau = new double[MaxElements], _d0X = new double[MaxElements], _d0Y = new double[MaxElements], _g0 = new double[MaxElements],
+        _tau = new double[MaxElements], _d0X = new double[MaxElements], _d0Y = new double[MaxElements],
         _oldX = new double[MaxElements], _oldY = new double[MaxElements];
-    private readonly bool[] _sliding = new bool[MaxElements];
+    // Éléments chargés de la brosse d'une ligne, compactés, et noyaux qui les traitent par blocs de BrushKernels.Lanes voies (résultat identique au bit au calcul scalaire).
+    private readonly StepCells _cells = new(MaxElements);
+    /// <summary>Noyaux rapides : calcul par blocs de voies fixes et raccourcis d'éléments adhérents, au bit près le calcul de référence (faux = calcul de référence élément par élément, sans raccourci).</summary>
+    private readonly bool _vector;
 
     // Bandes : l'état d'une roue porte _ribStride bandes de MaxElements éléments (la bande b à partir de b × 2 × MaxElements) ; une seule
     // bande (_ribStride = 1) reproduit la disposition d'origine. _bandsEnabled : faux pour un adversaire, qui garde une ligne sans adhérence locale.
@@ -30,8 +36,9 @@ internal sealed partial class DiscreteBrushModel
     private readonly bool _bandsEnabled;
 
     internal DiscreteBrushModel(float[] carcassDeflection, float[] carcassTwist, float[] brushDeflection, int[] slidingMask, int elementCount,
-        int ribStride = 1, bool bandsEnabled = false)
+        int ribStride = 1, bool bandsEnabled = false, bool? fastKernels = null)
     {
+        _vector = fastKernels ?? Vector256.IsHardwareAccelerated;
         ArgumentOutOfRangeException.ThrowIfLessThan(ribStride, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(ribStride, PhysicsModelContactPatchSpecs.MaxRibs);
         _ribStride = ribStride;
@@ -116,10 +123,15 @@ internal sealed partial class DiscreteBrushModel
         // 3. Load distribution (parabolic, cut by the water lift at the leading edge).
         double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
+        bool flat = SampleFlatSpot(wheel, in input, halfLength, n);
+        double flatTemperatureGrip = flat ? Math.Max(TireGripMath.TemperatureGrip(input.MeanTemperatureC, input.Tire), 1e-3f) : 1d;
         for (int i = 0; i < n; i++)
         {
             double h = Math.Clamp((xiW - sigma * _xi[i]) * n / 2d + .5d, 0d, 1d);
-            _weight[i] = (1d - _xi[i] * _xi[i]) * h;
+            // Plat sous l'empreinte : l'écrasement local suit le rayon local (parabole de l'empreinte plus l'écart au déficit moyen), nul où le plat décolle la gomme.
+            double parabola = 1d - _xi[i] * _xi[i];
+            if (flat) parabola = Math.Max(0d, parabola + _flatRelief[i] / compression);
+            _weight[i] = parabola * h;
             weightSum += _weight[i];
         }
         if (!(weightSum > 0d))
@@ -150,63 +162,46 @@ internal sealed partial class DiscreteBrushModel
             {
                 double position = (xiDeparture + 1d) * n / 2d - .5d;
                 _tau[i] = dt;
-                _d0X[i] = Interpolate(_oldX, n, position, sigma);
-                _d0Y[i] = Interpolate(_oldY, n, position, sigma);
+                Interpolate(_oldX, _oldY, n, position, sigma, out _d0X[i], out _d0Y[i]);
             }
         }
 
         // 5. Carcass equilibrium: classes fixed once from the trial at v_s (sliding: limit g0, adherent: limit 1), then Newton on the base slip v_sb
         // of c e* = sum f_i(v_sb), e* = e + (v_s - v_sb) dt. The elements are projections on their limit ellipse (monotone map), so the
-        // Jacobian c dt I + sum J_i is positive definite and the solve is unique.
+        // Jacobian c dt I + sum J_i is positive definite and the solve is unique. Only the loaded elements are kept (the others add nothing).
+        StepCells cells = _cells;
+        int count = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (!(_load[i] > 0d)) continue;
+            double mx = muX * _load[i], my = muY * _load[i];
+            if (flat && _flatExcess[i] > 0d)
+            {
+                // Gomme plus mince et plus chaude : l'adhérence locale suit la température du pneu relevée de la surchauffe du plat.
+                double grip = TireGripMath.TemperatureGrip((float)(input.MeanTemperatureC + Math.Min(_flatExcess[i], TireFlatSpotState.MaxGripExcessC)), input.Tire) / flatTemperatureGrip;
+                mx *= grip;
+                my *= grip;
+            }
+            cells.Tau[count] = _tau[i]; cells.D0X[count] = _d0X[i]; cells.D0Y[count] = _d0Y[i]; cells.Mx[count] = mx; cells.My[count] = my;
+            cells.Ratio[count] = mx / my; cells.InvRatio[count] = my / mx; cells.Xh[count] = _xi[i] * halfLength; cells.Index[count] = i;
+            count++;
+        }
         double vsx = slipVelocity, vsy = -(double)lateralSpeed;
         double slideSpeed = Math.Sqrt(vsx * vsx + vsy * vsy), velocityReference = velocityScale / totalWeight;
         double kappaY = sliding / totalWeight, kappaX = slidingX / totalWeight, expSlide = Math.Exp(-slideSpeed / velocityReference);
-        for (int i = 0; i < n; i++)
-        {
-            _sliding[i] = false;
-            _g0[i] = kappaY + (1d - kappaY) * expSlide;
-            if (!(_load[i] > 0d)) continue;
-            double nx = kx * (_d0X[i] + vsx * _tau[i]) / (muX * _load[i]), ny = ky * (_d0Y[i] + vsy * _tau[i]) / (muY * _load[i]);
-            double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
-            double kappa = u > 0d ? kappaY + (kappaX - kappaY) * nx * nx / u2 : kappaY;
-            _g0[i] = kappa + (1d - kappa) * expSlide;
-            if (u > _g0[i]) _sliding[i] = true;
-        }
+        BrushKernels.StepClassify(cells, count, kx, ky, vsx, vsy, kappaY, kappaX, expSlide, _vector);
+        for (int k = 0; k < count; k++) cells.Limit[k] = cells.Sliding[k] ? cells.G0[k] : 1d;
         double oldEx = _carcassDeflection[2 * wheel], oldEy = _carcassDeflection[2 * wheel + 1];
         double vsbx = vsx, vsby = vsy, starX = oldEx, starY = oldEy;
         for (int iteration = 0; iteration < NewtonIterations; iteration++)
         {
-            double sumX = 0d, sumY = 0d, j00 = 0d, j01 = 0d, j10 = 0d, j11 = 0d;
-            for (int i = 0; i < n; i++)
-            {
-                if (!(_load[i] > 0d)) continue;
-                double dx = _d0X[i] + vsbx * _tau[i], dy = _d0Y[i] + vsby * _tau[i];
-                double mx = muX * _load[i], my = muY * _load[i], nx = kx * dx / mx, ny = ky * dy / my;
-                double u = Math.Sqrt(nx * nx + ny * ny), limit = _sliding[i] ? _g0[i] : 1d, tau = _tau[i];
-                if (u > limit)
-                {
-                    double scale = limit / u, hx = nx / u, hy = ny / u, cross = -scale * hx * hy;
-                    sumX += kx * dx * scale;
-                    sumY += ky * dy * scale;
-                    j00 += tau * kx * scale * (1d - hx * hx);
-                    j11 += tau * ky * scale * (1d - hy * hy);
-                    j01 += tau * (mx / my) * cross * ky;
-                    j10 += tau * (my / mx) * cross * kx;
-                }
-                else
-                {
-                    sumX += kx * dx;
-                    sumY += ky * dy;
-                    j00 += tau * kx;
-                    j11 += tau * ky;
-                }
-            }
+            NewtonSums sums = BrushKernels.StepNewton(cells, count, kx, ky, vsbx, vsby, _vector);
             starX = oldEx + (vsx - vsbx) * dt;
             starY = oldEy + (vsy - vsby) * dt;
-            double residualX = cx * starX - sumX, residualY = cy * starY - sumY;
-            double a00 = cx * dt + j00, a11 = cy * dt + j11, determinant = a00 * a11 - j01 * j10;
-            vsbx += (a11 * residualX - j01 * residualY) / determinant;
-            vsby += (a00 * residualY - j10 * residualX) / determinant;
+            double residualX = cx * starX - sums.SumX, residualY = cy * starY - sums.SumY;
+            double a00 = cx * dt + sums.J00, a11 = cy * dt + sums.J11, determinant = a00 * a11 - sums.J01 * sums.J10;
+            vsbx += (a11 * residualX - sums.J01 * residualY) / determinant;
+            vsby += (a00 * residualY - sums.J10 * residualX) / determinant;
         }
         starX = oldEx + (vsx - vsbx) * dt;
         starY = oldEy + (vsy - vsby) * dt;
@@ -214,37 +209,21 @@ internal sealed partial class DiscreteBrushModel
         // 6 and 7. Elements at the final v_sb (class of step 5 kept), sums and aligning moment.
         double forceXSum = 0d, forceYSum = 0d, brushMoment = 0d, slidingLoad = 0d;
         int mask = 0;
-        for (int i = 0; i < n; i++)
+        BrushKernels.StepFinal(cells, count, kx, ky, vsbx, vsby, starY, _vector);
+        Array.Clear(_brushDeflection, baseIndex, 2 * MaxElements);
+        for (int k = 0; k < count; k++)
         {
-            double deltaX = 0d, deltaY = 0d;
-            if (_load[i] > 0d)
+            int index = cells.Index[k];
+            _brushDeflection[baseIndex + 2 * index] = (float)cells.DeltaX[k];
+            _brushDeflection[baseIndex + 2 * index + 1] = (float)cells.DeltaY[k];
+            forceXSum += cells.Fx[k];
+            forceYSum += cells.Fy[k];
+            brushMoment += cells.Moment[k];
+            if (cells.Sliding[k] && cells.U[k] > 0d)
             {
-                double dx = _d0X[i] + vsbx * _tau[i], dy = _d0Y[i] + vsby * _tau[i];
-                double nx = kx * dx / (muX * _load[i]), ny = ky * dy / (muY * _load[i]);
-                double u = Math.Sqrt(nx * nx + ny * ny);
-                if (u > 0d)
-                {
-                    double scale = Math.Min(1d, (_sliding[i] ? _g0[i] : 1d) / u);
-                    deltaX = dx * scale;
-                    deltaY = dy * scale;
-                    if (_sliding[i])
-                    {
-                        mask |= 1 << i;
-                        slidingLoad += _load[i];
-                    }
-                }
+                mask |= 1 << index;
+                slidingLoad += _load[index];
             }
-            _brushDeflection[baseIndex + 2 * i] = (float)deltaX;
-            _brushDeflection[baseIndex + 2 * i + 1] = (float)deltaY;
-            double fx = kx * deltaX, fy = ky * deltaY;
-            forceXSum += fx;
-            forceYSum += fy;
-            brushMoment += _xi[i] * halfLength * fy - (starY + deltaY) * fx;
-        }
-        for (int i = n; i < MaxElements; i++)
-        {
-            _brushDeflection[baseIndex + 2 * i] = 0f;
-            _brushDeflection[baseIndex + 2 * i + 1] = 0f;
         }
         _slidingMask[wheel * _ribStride] = mask;
         _carcassDeflection[2 * wheel] = (float)(forceXSum / cx);
@@ -278,24 +257,40 @@ internal sealed partial class DiscreteBrushModel
             limitX, limitY, (float)cx, (float)cy, (float)rolling);
     }
 
-    /// <summary>Linear interpolation of the old field at a fractional element position; zero at the leading edge (cell centre + half a cell).</summary>
-    private static double Interpolate(double[] field, int n, double position, double sigma)
+    /// <summary>Relief et surchauffe du plat sous l'empreinte, élément par élément (voir <see cref="TireFlatSpotState.SampleElements"/>) ; faux sans plat utile.</summary>
+    private bool SampleFlatSpot(int wheel, in TireTangentInput input, double halfLength, int n) =>
+        input.FlatSpots is { } flatSpots && flatSpots.SampleElements(wheel, input.FlatSpinFrom, input.FlatSpinTo, input.FlatMeanDeficit,
+            (float)(halfLength / input.WheelRadius), _xi, n, _flatRelief, _flatExcess);
+
+    /// <summary>Linear interpolation of the old fields (X and Y share the position) at a fractional element position; zero at the leading edge (cell centre + half a cell).</summary>
+    private static void Interpolate(double[] fieldX, double[] fieldY, int n, double position, double sigma, out double x, out double y)
     {
         if (sigma > 0d)
         {
-            if (position <= 0d) return field[0];
-            if (position >= n - .5d) return 0d;
-            if (position >= n - 1d) return field[n - 1] * (1d - (position - (n - 1d)) / .5d);
+            if (position <= 0d) { x = fieldX[0]; y = fieldY[0]; return; }
+            if (position >= n - .5d) { x = 0d; y = 0d; return; }
+            if (position >= n - 1d)
+            {
+                double edge = 1d - (position - (n - 1d)) / .5d;
+                x = fieldX[n - 1] * edge; y = fieldY[n - 1] * edge;
+                return;
+            }
         }
         else
         {
-            if (position <= -.5d) return 0d;
-            if (position <= 0d) return field[0] * ((position + .5d) / .5d);
-            if (position >= n - 1d) return field[n - 1];
+            if (position <= -.5d) { x = 0d; y = 0d; return; }
+            if (position <= 0d)
+            {
+                double edge = (position + .5d) / .5d;
+                x = fieldX[0] * edge; y = fieldY[0] * edge;
+                return;
+            }
+            if (position >= n - 1d) { x = fieldX[n - 1]; y = fieldY[n - 1]; return; }
         }
         int index = (int)position;
         double fraction = position - index;
-        return field[index] + (field[index + 1] - field[index]) * fraction;
+        x = fieldX[index] + (fieldX[index + 1] - fieldX[index]) * fraction;
+        y = fieldY[index] + (fieldY[index + 1] - fieldY[index]) * fraction;
     }
 
     internal void ReleaseCarcass(int wheel, float dt)
