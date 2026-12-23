@@ -360,6 +360,10 @@ Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans sourc
 | `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
 | `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |
 
+## Effets transitoires (campagne « physique 4 », 23 décembre 2026)
+
+- **Retard d'écoulement de l'appui** : `aeroMap.flowLagLengthMeters` 3,0 m (longueur du fond plat et du diffuseur, de l’ordre de l’empattement de 2,51 m). Le coefficient de la carte, la balance et les facteurs de sillage rejoignent leur valeur permanente avec une constante L / V (exponentielle exacte, vitesse plancher 10 m/s) ; la pression dynamique n'est pas retardée, et l'état permanent, donc les appuis et la vitesse de pointe, ne change pas. Valeur **estimation** : aucune mesure publique du temps de réponse de l'appui à l'assiette.
+
 ## Réglages du garage
 
 Bloc `setup` du manifeste : bornes et pas des réglages proposés dans la page **Réglages** du launcher (pression à froid, ressorts, barres antiroulis, amortisseurs, carrossage, pincement, hauteur de caisse aéro, aileron arrière, précharge du différentiel, répartition de freinage de base, rapport final, troisième ressort). Les **plages sont des estimations** : aucune source publique vérifiée, centrées autour de la valeur d'origine du manifeste (±10 à ±40 % selon le réglage). Les valeurs d'origine ne changent pas. Les amortisseurs à quatre pentes et le troisième ressort n'apparaissent dans le garage que lorsque le manifeste porte ces données physiques (blocs `hydraulicDampers` et `heaveSpring`). La hauteur de caisse décale la hauteur lue par la carte aéro, pas la géométrie de suspension ni le centre de gravité. À mesurer : effet réel de chaque plage au volant, plages jugées trop larges ou trop étroites.

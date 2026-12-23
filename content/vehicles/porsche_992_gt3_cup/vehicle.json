@@ -285,7 +285,7 @@
         "dragCoefficient": 0.025,
         "frontBalanceOffset": 0.012
       },
-      "aeroMap": { "wakeSensitivityFront": 1.5, "wakeSensitivityRear": 1.0,
+      "aeroMap": { "wakeSensitivityFront": 1.5, "wakeSensitivityRear": 1.0, "flowLagLengthMeters": 3.0,
         "frontHeightsMeters": [
           0.02,
           0.04,

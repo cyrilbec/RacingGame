@@ -56,6 +56,9 @@ internal sealed class AerodynamicsModel
     private Vector3 _aeroBodyArm, _aeroDamping, _aeroMapDragArm, _aeroPlanformArm;
     private readonly Vector3[] _aeroCornerArms = new Vector3[4];
     private float _aeroMapStall, _aeroPreviousLateralAcceleration;
+    // Lagged shape of the map (coefficient, front balance, front and rear wake factor); valid once _aeroFlowLagReady.
+    private Vector4 _aeroFlowLag;
+    private bool _aeroFlowLagReady;
     private int _aeroMapGroup;
     private readonly AeroMapInterpolator _mapInterpolator = new();
     private AeroTelemetry? _aeroTelemetry;
@@ -156,6 +159,8 @@ internal sealed class AerodynamicsModel
         Array.Clear(_aeroElementStall);
         Array.Clear(_aeroOpenings);
         _aeroMapStall = _aeroPreviousLateralAcceleration = 0f;
+        _aeroFlowLag = default;
+        _aeroFlowLagReady = false;
         _aeroTelemetry = null;
     }
 
@@ -165,6 +170,7 @@ internal sealed class AerodynamicsModel
     {
         w.WriteArray(_aeroElementStall); w.WriteArray(_aeroOpenings);
         w.Write(_aeroMapStall); w.Write(_aeroPreviousLateralAcceleration);
+        w.WriteStruct(_aeroFlowLag); w.Write(_aeroFlowLagReady);
         w.WriteNullable(_aeroTelemetry);
     }
 
@@ -172,6 +178,7 @@ internal sealed class AerodynamicsModel
     {
         r.ReadArray(_aeroElementStall); r.ReadArray(_aeroOpenings);
         _aeroMapStall = r.ReadSingle(); _aeroPreviousLateralAcceleration = r.ReadSingle();
+        _aeroFlowLag = r.ReadStruct<Vector4>(); _aeroFlowLagReady = r.ReadBoolean();
         _aeroTelemetry = r.ReadNullable<AeroTelemetry>();
     }
 
@@ -316,8 +323,24 @@ internal sealed class AerodynamicsModel
         float roll = (frontRoll + rearRoll) * .5f;
         float grip = 1f / (1f + map.RollLossPerRadian * MathF.Abs(roll) +
             map.SteeringLossPerRadian * steering);
-        float liftCoefficient = float.Lerp(map.AirborneDownforceCoefficient, cell.DownforceCoefficient * grip, ground) *
-            float.Lerp(1f, yaw.DownforceRetention, flow.YawWeight) * retained;
+        float shape = float.Lerp(map.AirborneDownforceCoefficient, cell.DownforceCoefficient * grip, ground) *
+            float.Lerp(1f, yaw.DownforceRetention, flow.YawWeight);
+        float frontWake = 1f, rearWake = 1f;
+        if (wakeDeficit)
+        {
+            frontWake = WakePressure(wake.FrontDeficit) * WakeTurbulence(map.WakeSensitivityFront, wake.FrontDeficit);
+            rearWake = WakePressure(wake.RearDeficit) * WakeTurbulence(map.WakeSensitivityRear, wake.RearDeficit);
+        }
+        if (map.FlowLagLengthMeters > 0f)
+        {
+            Vector4 target = new(shape, balance, frontWake, rearWake);
+            LagFlow(target, (velocity + Vector3.Cross(rotation, _aeroMapDragArm)).Length(), map.FlowLagLengthMeters, dt);
+            shape = _aeroFlowLag.X;
+            balance = _aeroFlowLag.Y;
+            frontWake = _aeroFlowLag.Z;
+            rearWake = _aeroFlowLag.W;
+        }
+        float liftCoefficient = shape * retained;
         float leftFront = Math.Clamp(.5f - ground * frontRoll * map.RollSplitPerRadian, 0f, 1f);
         float leftRear = Math.Clamp(.5f - ground * rearRoll * map.RollSplitPerRadian, 0f, 1f);
         float scale = aero.Body.AreaM2 * liftCoefficient * activeLift * wake.DownforceScale;
@@ -332,14 +355,28 @@ internal sealed class AerodynamicsModel
             float localFlex = FlexFactor(map, localFlow.Pressure);
             loads.Flex = MathF.Min(loads.Flex, localFlex);
             float downforce = localFlow.Pressure * scale * share * localFlex * (front ? damage.FrontDownforceScale : damage.RearDownforceScale);
-            if (wakeDeficit)
-            {
-                float deficit = front ? wake.FrontDeficit : wake.RearDeficit;
-                downforce *= WakePressure(deficit) * WakeTurbulence(front ? map.WakeSensitivityFront : map.WakeSensitivityRear, deficit);
-            }
+            if (wakeDeficit) downforce *= front ? frontWake : rearWake;
             loads.Add(arm, -downforce * localFlow.LiftDirection, 0f, front ? 1f : 0f);
         }
     }
+
+    /// <summary>
+    /// Lag of the map shape in distance: exact exponential of constant L / V, V floored so that the lag stays finite at a standstill (where the
+    /// pressure is nil anyway). A steady target leaves the state at the target; the first call after a reset starts on it.
+    /// </summary>
+    private void LagFlow(Vector4 target, float airSpeed, float lengthMeters, float dt)
+    {
+        if (!_aeroFlowLagReady)
+        {
+            _aeroFlowLag = target;
+            _aeroFlowLagReady = true;
+            return;
+        }
+        float travelled = MathF.Max(airSpeed, FlowLagMinimumSpeedMps) * dt;
+        _aeroFlowLag = target + (_aeroFlowLag - target) * MathF.Exp(-travelled / lengthMeters);
+    }
+
+    private const float FlowLagMinimumSpeedMps = 10f;
 
     /// <summary>Downforce scale of an element: the front scale at the front axle, the rear scale at the rear axle (exactly 1 when intact).</summary>
     private static float ElementDamageScale(in AeroDamageFactors damage, float frontShare) =>

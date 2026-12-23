@@ -1085,6 +1085,13 @@
                   "maximum": 20,
                   "default": 0
                 },
+                "flowLagLengthMeters": {
+                  "type": "number",
+                  "description": "Air distance travelled for the downforce to follow a change of attitude, yaw or wake (m, 0 to 20): time constant L / V on the coefficient, the balance and the wake factors, not on the dynamic pressure. 0 = instant.",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
+                },
                 "yawPolar": {
                   "type": "array",
                   "description": "Yaw polar; empty = none.",
