@@ -173,7 +173,8 @@ public static partial class FrontiereClientScenarios
         IDriverCommandSource driver = new RaceDriver(new LateDriver(() =>
         {
             VehicleSpecs specs = created!.Specs;
-            RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
+            // À 5 m du milieu de la route : sur la trajectoire de l'adversaire, celui-ci le pousse au lieu de le doubler.
+            RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 5f);
             return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .1f);
         }));
         HostOptions options = Options(clientRoot, userData, pace, driver) with

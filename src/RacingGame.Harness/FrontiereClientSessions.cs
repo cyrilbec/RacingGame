@@ -234,7 +234,8 @@ public static partial class FrontiereClientScenarios
         {
             VehicleSpecs specs = created!.Specs;
             RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
-            return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .85f);
+            // Sans la correction de sous-virage : avec elle, ce pilote sur la ligne du milieu sort à Sebring et ne boucle pas son tour (défaut d'AiDriver à corriger).
+            return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .85f) { UnderSteerLearnRate = 0f };
         });
         // Fantôme du meilleur tour : le second essai le montre.
         HostOptions options = Options(clientRoot, userData, pace, ai) with { Ghost = true };
