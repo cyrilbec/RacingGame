@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
@@ -66,28 +67,60 @@ internal sealed class OpponentCadenceSource(IDriverCommandSource inner, Opponent
     }
 }
 
-/// <summary>Solver that advances by the ticks elapsed since its last step and holds its frame in between.</summary>
-internal sealed class OpponentCadenceSolver(IVehicleSimulation inner, OpponentCadence cadence) : IVehicleSimulation, IPhysicsTelemetrySource, ITireAmbientReceiver, IWindReceiver
+/// <summary>Solver that advances by the ticks elapsed since its last step and holds its frame in between. It offers the light step to the session (<see cref="IVehicleStepSource"/>):
+/// the frame is read on demand, once per solver step (<c>presentation</c>), or reduced to the state, the force feedback and the gear change (the step result carries them) when
+/// nobody reads the presentation, which saves the heavy snapshot of the solver.</summary>
+internal sealed class OpponentCadenceSolver(VehicleSimulator inner, OpponentCadence cadence, bool presentation = true) : IVehicleSimulation, IVehicleStepSource, IPhysicsTelemetrySource, ITireAmbientReceiver, IWindReceiver
 {
     private VehicleFrame _frame;
+    private VehicleStepResult _step;
+    private bool _stale;
 
-    public VehicleFrame Reset(in VehicleSpawn spawn) { cadence.Reset(); return _frame = inner.Reset(in spawn); }
+    public VehicleFrame Reset(in VehicleSpawn spawn)
+    {
+        cadence.Reset();
+        _frame = inner.Reset(in spawn);
+        _step = VehicleStepResult.From(in _frame);
+        _stale = false;
+        return _frame;
+    }
 
     public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command)
     {
         int ticks = cadence.CurrentTicks;
-        if (ticks > 0) _frame = inner.Step(ticks * fixedDeltaSeconds, in command);
+        if (ticks > 0)
+        {
+            _frame = inner.Step(ticks * fixedDeltaSeconds, in command);
+            _step = VehicleStepResult.From(in _frame);
+            _stale = false;
+        }
         return _frame;
     }
 
-    public bool TryReadTelemetry(out PhysicsTelemetry telemetry)
+    public VehicleStepResult Advance(float fixedDeltaSeconds, in DriverInputs command)
     {
-        if (inner is IPhysicsTelemetrySource source) return source.TryReadTelemetry(out telemetry);
-        telemetry = default;
-        return false;
+        int ticks = cadence.CurrentTicks;
+        if (ticks > 0)
+        {
+            _step = inner.Advance(ticks * fixedDeltaSeconds, in command);
+            _stale = true;
+        }
+        return _step;
     }
 
-    public void SetTireAmbient(float airC, float roadC) { if (inner is ITireAmbientReceiver r) r.SetTireAmbient(airC, roadC); }
-    public void SetTireSubRatePhase(int gridIndex, int playerHz) { if (inner is ITireAmbientReceiver r) r.SetTireSubRatePhase(gridIndex, playerHz); }
-    public void SetWind(Vector3 velocityMps) { if (inner is IWindReceiver r) r.SetWind(velocityMps); }
+    public VehicleFrame ReadFrame()
+    {
+        if (!_stale) return _frame;
+        _frame = presentation ? inner.ReadFrame() : new VehicleFrame(_step.State) { ForceFeedback = _step.ForceFeedback, GearChange = _step.GearChange };
+        _stale = false;
+        return _frame;
+    }
+
+    public void ReadFootprint(out WheelFootprint footprint) => inner.ReadFootprint(out footprint);
+
+    public bool TryReadTelemetry(out PhysicsTelemetry telemetry) => ((IPhysicsTelemetrySource)inner).TryReadTelemetry(out telemetry);
+
+    public void SetTireAmbient(float airC, float roadC) => inner.SetTireAmbient(airC, roadC);
+    public void SetTireSubRatePhase(int gridIndex, int playerHz) => inner.SetTireSubRatePhase(gridIndex, playerHz);
+    public void SetWind(Vector3 velocityMps) => inner.SetWind(velocityMps);
 }

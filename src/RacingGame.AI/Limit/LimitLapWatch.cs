@@ -9,7 +9,7 @@ namespace RacingGame.AI.Limit;
 /// What a stint of the driver at the limit looks like zone by zone (evenly spaced along the corridor): time spent, and faults of the driving, in seconds
 /// of penalty: a wall touched or grazed, the four wheels past the track limits (the rule the game applies to the player), a car far from its line.
 /// </summary>
-public sealed class LimitLapWatch(VehicleSpecs specs, StageSetup stage, LimitControl control, AiDriver driver, int zones, float wallMargin = .15f)
+public sealed class LimitLapWatch(VehicleSpecs specs, StageSetup stage, LimitControl control, AiDriver driver, int zones, float wallMargin = .15f) : IPresentationFreeObserver
 {
     /// <summary>Time with the four wheels off that the game sanctions, in seconds.</summary>
     public const double OffenceSeconds = .2;

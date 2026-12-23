@@ -37,6 +37,7 @@ RacingGame.DevTools;RacingGame.DevTools.AiRhythmReportTool;outil hors suite : du
 RacingGame.DevTools;RacingGame.DevTools.AiLinesTool;outil hors suite : durées de recherche affichées (--ai-lines)
 RacingGame.DevTools;RacingGame.DevTools.AiEnvelopesTool;outil hors suite : durées de mesure affichées (--ai-envelopes)
 RacingGame.DevTools;RacingGame.DevTools.AiLimitTool;outil hors suite : durées de génération affichées (--ai-limit)
+RacingGame.DevTools;RacingGame.DevTools.LimitCostProbe;outil hors suite : coût d'un relais du pilote à la limite (--limit-lab --stint-cost)
 RacingGame.Tests.Support;RacingGame.Tests.Support.SeededOrder;test : graine aléatoire tirée quand RG_TEST_SEED est absente, écrite pour rejouer l'ordre
 RacingGame.Session;RacingGame.Session.Rollback.RollbackWorker;production : thread du rollback, attente active bornée puis sommeil
 RacingGame.Harness;RacingGame.Harness.RollbackPacer;banc : pas des scénarios de rollback cadencés à la période, pour que le thread de travail rattrape comme en temps réel
