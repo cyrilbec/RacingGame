@@ -146,7 +146,7 @@
   "targets": [
     {
       "id": "M01",
-      "measure": "mass.totalKg",
+      "measure": "mass.withoutFuelKg",
       "value": 1250,
       "sigma": 37.5,
       "kind": "sourced",
