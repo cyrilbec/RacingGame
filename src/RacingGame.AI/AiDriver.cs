@@ -21,7 +21,7 @@ public sealed partial class AiDriver : IDriverCommandSource
     private readonly Vector2[] _tangent;
     private bool _placed;
     private int _index, _gear = 1;
-    private float _shiftCooldown, _filteredLateralG, _throttle, _brake, _wheel, _filteredYawError;
+    private float _shiftCooldown, _filteredLateralG, _throttle, _brake, _wheel, _filteredYawError, _understeer;
     private bool _hasWheel;
     private float _stuckSeconds, _recoverySeconds, _sinceRecoveryMeters = float.PositiveInfinity;
     private int _recoveryRank;
@@ -67,6 +67,13 @@ public sealed partial class AiDriver : IDriverCommandSource
     public float MaxWheelRateRadPerSec { get; init; } = 16f;
     /// <summary>Time constant of the filter on the yaw-rate error that feeds the steering damping, in seconds.</summary>
     public float YawDampingFilterSeconds { get; init; } = .04f;
+    /// <summary>Learning rate of the understeer allowance, in 1/s (see <see cref="UnderSteerMetersPerMps2"/>); zero keeps the proportional-only loop.</summary>
+    public float UnderSteerLearnRate { get; init; } = .4f;
+    /// <summary>Allowance the driver learns for the offset a proportional loop leaves in a corner, in metres per m/s² of lateral acceleration
+    /// (positive: the car runs wide of the line, as an understeering car does). It is added to the lateral error the steering reads, so the
+    /// wheel anticipates the extra angle the car needs instead of waiting for a lateral error that grows until the loop pushes it back.</summary>
+    public float UnderSteerMetersPerMps2 => _understeer;
+    private const float MaxUnderSteerMetersPerMps2 = .25f, MinUnderSteerMetersPerMps2 = -.05f, MaxUnderSteerShiftMeters = .3f;
     public float Pace { get; }
     /// <summary>Style du pilote (niveau, régularité, erreurs) ; null : le pilote reste identique au bit près. Avec un style, le rythme
     /// change à chaque tour (<see cref="LapFactor"/>) et le tirage d'erreur a lieu à l'entrée de chaque zone de freinage.</summary>
@@ -132,7 +139,7 @@ public sealed partial class AiDriver : IDriverCommandSource
     {
         _placed = false;
         _gear = 1;
-        _shiftCooldown = _filteredLateralG = _throttle = _brake = _wheel = _filteredYawError = 0;
+        _shiftCooldown = _filteredLateralG = _throttle = _brake = _wheel = _filteredYawError = _understeer = 0;
         _hasWheel = false;
         _stuckSeconds = _recoverySeconds = 0;
         _recovering = false;
@@ -268,6 +275,21 @@ public sealed partial class AiDriver : IDriverCommandSource
         // Line tracking with a short preview: curvature feed-forward, heading and lateral-offset feedback, and yaw
         // damping. A far pure-pursuit target reacts too slowly for a car rotating on the brakes.
         float pathCurvature = Interpolate(_line.Curvature, s + 1f + speed * .12f / corridor.SpacingMeters);
+        // A loop that only reacts to the lateral error leaves, in a corner, an offset proportional to the lateral acceleration whenever the car needs
+        // more wheel angle than the kinematic feed-forward gives (understeer: tyre, compliance, load transfer). The offset has the sign of the
+        // acceleration whatever the side of the corner, so one coefficient learns it (gradient of the squared error, normalised) and the steering
+        // reads the error plus that allowance, capped so that it never pulls the car far from its line. Nothing is learnt off the line (recovery, spin) nor at low speed.
+        float lateralAcceleration = speed * speed * pathCurvature;
+        float understeerShift = _understeer * lateralAcceleration;
+        if (UnderSteerLearnRate > 0f && speed > 8f && MathF.Abs(lateralError) < 2f)
+        {
+            float learn = UnderSteerLearnRate * dt * lateralError * lateralAcceleration / (lateralAcceleration * lateralAcceleration + 16f);
+            // No winding up: once the allowance has reached its cap, it only unwinds.
+            if (MathF.Abs(understeerShift) < MaxUnderSteerShiftMeters || learn * understeerShift < 0f)
+                _understeer = Math.Clamp(_understeer + learn, MinUnderSteerMetersPerMps2, MaxUnderSteerMetersPerMps2);
+            understeerShift = _understeer * lateralAcceleration;
+        }
+        lateralError += Math.Clamp(understeerShift, -MaxUnderSteerShiftMeters, MaxUnderSteerShiftMeters);
         float desiredYaw = MathF.Atan2(along.Y, along.X) + MathF.Atan(lateralError / (8f + .3f * speed));
         float headingError = MathF.IEEERemainder(desiredYaw - MathF.Atan2(heading.Y, heading.X), MathF.Tau);
         float steer = MathF.Atan(_specs.WheelbaseMeters * pathCurvature) + .8f * headingError;
