@@ -31,6 +31,15 @@ public sealed record LimitRefineOptions
     public ulong Seed { get; init; } = 1;
     public int Threads { get; init; } = Environment.ProcessorCount - 1;
     public LapRunOptions Run { get; init; } = new();
+    /// <summary>
+    /// Generations of stagnation after which the search reacts (0: never, the default). It reacts when the best score gained less than <see cref="MinGainSeconds"/> over that many generations:
+    /// with the draws still wide, the tightening towards <see cref="FinalSpread"/> is brought forward by as many generations; with the draws already fine, the search stops.
+    /// </summary>
+    public int PatienceGenerations { get; init; }
+    /// <summary>Gain of the best score, in seconds, over <see cref="PatienceGenerations"/> generations, below which the search stagnates.</summary>
+    public double MinGainSeconds { get; init; } = .02;
+    /// <summary>Scheduler of the parallel draws; null for the default one. Searches that share one lend it the same budget of threads.</summary>
+    public TaskScheduler? Scheduler { get; init; }
 }
 
 /// <summary>State of the search after a generation.</summary>
@@ -39,8 +48,10 @@ public readonly record struct LimitRefineProgress(int Generation, double MeanSec
 /// <summary>
 /// What a search needs to go on from a generation: the centre of the draws, the best point and its score, the best tuning, and the number of the next generation.
 /// Read after each generation, given back to <see cref="LimitRefiner.Run"/> to resume: the draws depend on the seed and the generation only, so the result is the same as in one go.
+/// <paramref name="History"/>, <paramref name="Shift"/> and <paramref name="Stopped"/> belong to the stagnation rule (<see cref="LimitRefineOptions.PatienceGenerations"/>): best scores of the last generations,
+/// generations by which the tightening was brought forward, search ended on stagnation. Their defaults read a state saved without them.
 /// </summary>
-public sealed record LimitRefineState(int Generation, float[] Mean, float[] BestPoint, double BestScore, LimitTuning Best);
+public sealed record LimitRefineState(int Generation, float[] Mean, float[] BestPoint, double BestScore, LimitTuning Best, double[]? History = null, int Shift = 0, bool Stopped = false);
 
 /// <summary>
 /// Learns a course in the real simulation, offline: line, cornering speed and braking are drawn around the current ones at every control point at
@@ -82,7 +93,8 @@ public sealed class LimitRefiner
         LimitTuning best = start, current = start;
         float[] bestPoint = (float[])mean.Clone();
         double bestScore = double.PositiveInfinity;
-        int first = 0;
+        int first = 0, shift = 0;
+        double[] history = [];
         if (resume is not null)
         {
             if (resume.Mean.Length != mean.Length || resume.BestPoint.Length != mean.Length) throw new ArgumentException("The state does not fit this search.", nameof(resume));
@@ -90,10 +102,15 @@ public sealed class LimitRefiner
             resume.Mean.CopyTo(mean, 0);
             resume.BestPoint.CopyTo(bestPoint, 0);
             current = best;
+            history = resume.History ?? [];
+            shift = resume.Shift;
+            if (resume.Stopped) return best;
         }
+        ParallelOptions parallel = new() { MaxDegreeOfParallelism = _options.Threads };
+        if (_options.Scheduler is { } scheduler) parallel.TaskScheduler = scheduler;
         for (int generation = first; generation < _options.Generations; generation++)
         {
-            float progress = generation / MathF.Max(1f, _options.Generations - 1), shrink = MathF.Pow(_options.FinalSpread, progress);
+            float progress = LimitStagnation.Progress(generation, shift, _options.Generations), shrink = MathF.Pow(_options.FinalSpread, progress);
             float[][] draws = new float[population][];
             LimitTuning[] candidates = new LimitTuning[population];
             for (int c = 0; c < population; c++)
@@ -107,7 +124,7 @@ public sealed class LimitRefiner
             }
             current = candidates[0];
             Outcome[] outcomes = new Outcome[population];
-            Parallel.For(0, population, new ParallelOptions { MaxDegreeOfParallelism = _options.Threads }, c => outcomes[c] = Evaluate(candidates[c]));
+            Parallel.For(0, population, parallel, c => outcomes[c] = Evaluate(candidates[c]));
             for (int c = 0; c < population; c++)
                 if (!outcomes[c].Lost && outcomes[c].Score < bestScore)
                 {
@@ -119,7 +136,11 @@ public sealed class LimitRefiner
             Move(mean, draws, outcomes);
             if (astray) for (int j = 0; j < mean.Length; j++) mean[j] = .5f * (mean[j] + bestPoint[j]);
             report?.Invoke(new LimitRefineProgress(generation, outcomes[0].Lost ? double.NaN : outcomes[0].Score, bestScore, outcomes.Count(o => o.Lost), current, best));
-            checkpoint?.Invoke(new LimitRefineState(generation + 1, (float[])mean.Clone(), (float[])bestPoint.Clone(), bestScore, best));
+            // With draws still wide a stagnation brings the tightening forward rather than stopping: stopping there would lose the fine gain the narrow draws find.
+            LimitStagnation.Verdict verdict = LimitStagnation.After(history, shift, bestScore, generation, _options.Generations, _options.PatienceGenerations, _options.MinGainSeconds);
+            (history, shift) = (verdict.History, verdict.Shift);
+            checkpoint?.Invoke(new LimitRefineState(generation + 1, (float[])mean.Clone(), (float[])bestPoint.Clone(), bestScore, best, _options.PatienceGenerations > 0 ? history : null, shift, verdict.Stop));
+            if (verdict.Stop) break;
         }
         return best;
     }
