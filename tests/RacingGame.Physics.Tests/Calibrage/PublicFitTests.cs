@@ -8,7 +8,7 @@ namespace RacingGame.Physics.Tests;
 /// <summary>Calage sur données publiques (<c>--fit-public</c>) : problème synthétique à solution connue, paramètre non identifiable, déterminisme, garde-fous et fichiers livrés. Aucune simulation.</summary>
 public sealed class PublicFitTests
 {
-    private static readonly string[] Shipped = ["2024_porsche_992_gt3_r", "mercedes_amg_gt3", "porsche_992_gt3_cup"];
+    private static readonly string[] Shipped = ["2024_porsche_992_gt3_r", "indycar_2026_road", "mercedes_amg_gt3", "porsche_992_gt3_cup"];
 
     /// <summary>Trois mesures de (a, b) et un paramètre c que rien ne mesure ; solution connue a = 2, b = 1.</summary>
     private static double[] Model(double[] theta) => [theta[0] + 2.0 * theta[1], theta[0] * theta[1], theta[0] - theta[1]];
@@ -73,6 +73,17 @@ public sealed class PublicFitTests
         Assert.False(result.Accepted);
         Assert.Contains(result.Violations, v => v.Contains("sourced", StringComparison.Ordinal));
         Assert.True(result.Targets[0].Degraded);
+    }
+
+    [Fact(DisplayName = "calage : un déplacement d'une cible sourced dans son incertitude n'est pas une dégradation")]
+    public void Sourced_target_moving_inside_its_uncertainty_is_not_degraded()
+    {
+        FitParameter[] parameters = [new("a", 1.0, 0.0, 5.0, 10.0)];
+        FitTarget[] targets = [new("sourced", 1.0, 1.0, true), new("derived", 1.4, 0.01, false)];
+        FitResult result = PublicFitSolver.Solve(parameters, targets, theta => [theta[0], theta[0]], new FitSettings());
+        Assert.False(result.Targets[0].Degraded);
+        Assert.InRange(result.Targets[0].ZAfter, 0.1, 0.5);
+        Assert.True(result.Accepted, string.Join(" ; ", result.Violations));
     }
 
     [Fact(DisplayName = "calage : la solution reste dans les bornes physiques")]
@@ -152,6 +163,16 @@ public sealed class PublicFitTests
         Assert.Equal(1 + 2 * parameters.Count, result.Evaluations);
     }
 
+    [Fact(DisplayName = "calage : la masse de la voiture sans pilote ni carburant est mesurable (IndyCar : châssis et ballast)")]
+    public void Car_mass_without_driver_and_fuel_is_a_measure()
+    {
+        Assert.Null(PublicFitMeasures.Validate("mass.carWithoutDriverFuelKg"));
+        var configuration = RacingGame.Physics.Configuration.VehicleConfigLoader.LoadPackage(TestPaths.VehicleManifest("indycar_2026_road")).Physics;
+        double[] values = PublicFitMeasures.Evaluate(configuration, ["mass.carWithoutDriverFuelKg", "mass.totalKg"], new Dictionary<string, RacingGame.Session.StageSetup>());
+        Assert.Equal(809.6624 + 3.9146, values[0], 2);
+        Assert.Equal(values[0] + 80.0 + 27.662, values[1], 2);
+    }
+
     [Fact(DisplayName = "calage : fils par défaut au plus 4, valeur du fichier ou de la ligne de commande prioritaire")]
     public void Default_threads_are_capped_and_overridable()
     {
@@ -209,7 +230,13 @@ public sealed class PublicFitTests
             Assert.Equal(vehicle, problem.Vehicle);
             Assert.All(problem.Targets, t => Assert.Null(PublicFitMeasures.Validate(t.Measure)));
             Assert.All(problem.Targets.Where(t => t.Kind != "estimate"), t => Assert.True(t.Source.Length >= 10, $"{vehicle} {t.Id} : source"));
-            Assert.Contains(problem.Targets, t => t.Kind == "sourced");
+            Assert.Contains(problem.Targets, t => t.Kind == "sourced" || vehicle == "indycar_2026_road");
+            Assert.Contains(problem.Targets, t => t.HeldOut);
+            Assert.Contains(problem.Targets, t => !t.HeldOut);
+            Assert.All(problem.Targets.Where(t => t.Kind != "estimate"), t => Assert.True(t.Source.Contains("https://", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(t.Source, @"20\d\d-\d\d-\d\d"),
+                $"{vehicle} {t.Id} : URL et date de consultation"));
+            Assert.All(problem.Targets.Where(t => PublicFitMeasures.StageOf(t.Measure) is not null), t => Assert.True(t.Sigma >= 0.03 * t.Value * 0.99, $"{vehicle} {t.Id} : σ d'au moins 3 % du chrono (conditions de course inconnues)"));
+            Assert.All(problem.Parameters, p => Assert.True(p.Min < p.Max && p.Min <= p.Initial && p.Initial <= p.Max && p.Source.Length > 0));
             _ = new PublicFitManifest(File.ReadAllBytes(Path.Combine(TestPaths.Vehicles, vehicle, "vehicle.json")), problem.Parameters);
         }
     }

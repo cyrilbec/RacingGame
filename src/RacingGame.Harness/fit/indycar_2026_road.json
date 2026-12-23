@@ -1,0 +1,177 @@
+{
+  "$schema": "fit.schema.json",
+  "vehicle": "indycar_2026_road",
+  "description": "IndyCar 2026 (spéciale routière) : masse du châssis, puissance, pole 2025 de Long Beach dans le calage, pole 2024 de Long Beach gardée hors calage pour le contrôle (même circuit : cohérence seulement) ; une seule spéciale de la série existe dans le jeu.",
+  "settings": {
+    "maxIterations": 10,
+    "stepFraction": 0.3,
+    "identifiabilityThreshold": 0.05,
+    "sourcedToleranceSigma": 0.1,
+    "starts": 1,
+    "seed": 1,
+    "threads": 4
+  },
+  "parameters": [
+    {
+      "id": "gripLateralScale",
+      "mode": "scale",
+      "paths": [
+        "physics/tires/compounds/list/0/compound/*/lateralGrip"
+      ],
+      "initial": 1.0,
+      "min": 0.85,
+      "max": 1.15,
+      "sigma": 0.06,
+      "source": "estimation : adhérence du primaire Firestone à calibrer ; aucune mesure publique",
+      "note": "facteur sur lateralGrip de chaque essieu du composé slick (primaire)"
+    },
+    {
+      "id": "gripLongitudinalScale",
+      "mode": "scale",
+      "paths": [
+        "physics/tires/compounds/list/0/compound/*/longitudinalGrip"
+      ],
+      "initial": 1.0,
+      "min": 0.85,
+      "max": 1.15,
+      "sigma": 0.06,
+      "source": "estimation : adhérence longitudinale du primaire ; aucune mesure publique",
+      "note": "facteur sur longitudinalGrip de chaque essieu du composé slick"
+    },
+    {
+      "id": "dragScale",
+      "mode": "scale",
+      "paths": [
+        "physics/aerodynamics/aeroMap/cells/*/*/dragCoefficient"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.06,
+      "source": "estimation : aucune soufflerie publiée ; kit aéro route/rue sans valeur publique",
+      "note": "facteur sur la traînée de chaque cellule de la carte aéro"
+    },
+    {
+      "id": "downforceScale",
+      "mode": "scale",
+      "paths": [
+        "physics/aerodynamics/aeroMap/cells/*/*/downforceCoefficient"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.08,
+      "source": "estimation : aucun appui publié",
+      "note": "facteur sur l'appui de chaque cellule de la carte aéro (avant et arrière)"
+    },
+    {
+      "id": "torqueScale",
+      "mode": "scale",
+      "paths": [
+        "physics/engine/torqueCurve/*/1"
+      ],
+      "initial": 1.0,
+      "min": 0.9,
+      "max": 1.1,
+      "sigma": 0.05,
+      "source": "puissance « environ 700 ch » (cible I02) mais 650 à 750 selon les sources, la pression de suralimentation (1,5 bar sur route) règle le reste : σ 5 %",
+      "note": "facteur sur tous les points de la courbe de couple"
+    },
+    {
+      "id": "drivetrainEfficiency",
+      "mode": "set",
+      "paths": [
+        "physics/gearbox/efficiency"
+      ],
+      "initial": 0.92,
+      "min": 0.88,
+      "max": 0.96,
+      "sigma": 0.02,
+      "source": "estimation : boîte séquentielle à crabots, rendement non publié",
+      "note": "rendement de la transmission"
+    },
+    {
+      "id": "chassisMassKg",
+      "mode": "set",
+      "paths": [
+        "physics/massComponents/0/massKg"
+      ],
+      "initial": 809.6624,
+      "min": 760.0,
+      "max": 860.0,
+      "sigma": 20.0,
+      "source": "estimation : composant « chassis » (810 kg = 1 785 lb, cible I01) ; ballast, pilote et carburant inchangés",
+      "note": "masse du composant « chassis »"
+    },
+    {
+      "id": "brakeTorqueScale",
+      "mode": "scale",
+      "paths": [
+        "physics/frontBrakeTorqueNm",
+        "physics/rearBrakeTorqueNm"
+      ],
+      "initial": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "sigma": 0.08,
+      "source": "estimation : couples de freinage non publiés",
+      "note": "facteur sur les couples de freinage avant et arrière"
+    },
+    {
+      "id": "realOverQss",
+      "mode": "nuisance",
+      "paths": [],
+      "initial": 1.03,
+      "min": 1.0,
+      "max": 1.12,
+      "sigma": 0.04,
+      "source": "estimation : le temps quasi statique est un minimum théorique sous le chrono d'un pilote réel ; facteur sans source publique",
+      "note": "facteur de nuisance : chrono réel = temps quasi statique x ce facteur"
+    }
+  ],
+  "targets": [
+    {
+      "id": "I01",
+      "measure": "mass.carWithoutDriverFuelKg",
+      "value": 809.7,
+      "sigma": 28.0,
+      "kind": "derived",
+      "unit": "kg",
+      "source": "INDYCAR, fiche « Anatomy of an INDYCAR » : « 1 785 lb » sur route et rue, hors carburant, pilote, bouteille et équivalence de pilote (résultat de recherche du 2026-12-23 : la page https://www.indycar.com/Fan-Info/INDYCAR-101/Introduction-To-INDYCAR/Anatomy-Of-An-INDYCAR répond « introuvable » ce jour, valeur non relue) ; Wikipédia, https://en.wikipedia.org/wiki/Dallara_DW12 : 1 690 lb (767 kg) sur route et rue avec l'aeroscreen (consulté le 2026-12-23) ; donnees-publiques.md I01",
+      "note": "Deux sources en désaccord de 5 % : 810 kg (1 785 lb = 809,7) et 767 kg ; σ 3,5 % les couvre. Le manifeste (chassis + ballast) vaut 813,6 kg."
+    },
+    {
+      "id": "I02",
+      "measure": "engine.peakPowerKw",
+      "value": 522.0,
+      "sigma": 42.0,
+      "kind": "derived",
+      "unit": "kW",
+      "source": "Chevrolet, page IndyCar : « environ 700 ch » pour le V6 2,2 L biturbo (résultat de recherche du 2026-12-23, page https://www.chevrolet.com/motorsports/indycar refusée en 403, non relue) ; Wikipédia, https://en.wikipedia.org/wiki/Dallara_DW12 : 650 ch (485 kW) sur route et rue, +50 ch de push-to-pass (consulté le 2026-12-23) ; autres résumés : 725 à 750 ch ; donnees-publiques.md I02",
+      "note": "700 ch = 522 kW ; la fourchette publique 650 à 750 ch (485 à 560 kW) donne σ 8 % ; le moteur seul, sans le complément hybride d'environ 60 ch (non modélisé)."
+    },
+    {
+      "id": "I03",
+      "measure": "lap.qssSeconds:long_beach",
+      "value": 66.1921,
+      "sigma": 2.0,
+      "kind": "derived",
+      "scaleBy": "realOverQss",
+      "unit": "s",
+      "source": "INDYCAR, Grand Prix de Long Beach 2025, qualifications, pole de Kyle Kirkwood (Honda, Andretti Global) : 1:06.1921, circuit de 1,968 mi (https://www.indycar.com/news/2025/04/04-12-lb-quals ; consulté le 2026-12-23) ; donnees-publiques.md I03",
+      "note": "σ 3 %. Conditions : qualification (Fast Six), gomme alternate probable mais non confirmée (le banc roule le primaire), air 62 °F et piste 82 °F, carburant et masse de course inconnus ; la spéciale fait 3 192 m, le circuit 1,968 mi = 3 167 m ; le facteur de nuisance absorbe l'écart au temps théorique et σ vaut 3 % du chrono."
+    },
+    {
+      "id": "I04",
+      "measure": "lap.qssSeconds:long_beach",
+      "value": 66.0172,
+      "sigma": 2.0,
+      "kind": "derived",
+      "scaleBy": "realOverQss",
+      "unit": "s",
+      "heldOut": true,
+      "source": "INDYCAR, Grand Prix de Long Beach 2024, qualifications, pole de Felix Rosenqvist (Honda, Meyer Shank) : 1:06.0172 (https://www.indycar.com/news/2024/04/04-20-longbeach-quals ; consulté le 2026-12-23) ; 107,317 mi/h selon racing-reference.info (résultat de recherche) ; donnees-publiques.md I04",
+      "note": "CIBLE DE CONTRÔLE hors calage (σ 3 %) : même circuit que I03, donc un contrôle de cohérence seulement, pas d'un autre régime de circuit. Conditions : qualification (Fast Six), gomme alternate probable mais non confirmée (le banc roule le primaire), air 62 °F et piste 82 °F, carburant et masse de course inconnus ; la spéciale fait 3 192 m, le circuit 1,968 mi = 3 167 m ; le facteur de nuisance absorbe l'écart au temps théorique et σ vaut 3 % du chrono."
+    }
+  ]
+}

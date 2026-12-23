@@ -62,6 +62,7 @@ public sealed record PublicFitProblem(string Vehicle, FitSettings Settings, IRea
             Seed = seed ?? Int(settingsNode, "seed", 1),
             Threads = threads ?? Int(settingsNode, "threads", DefaultThreads),
             Tolerance = Number(settingsNode, "tolerance", 1e-8),
+            SourcedFloorSigma = Number(settingsNode, "sourcedFloorSigma", 0.5),
             HeldOutToleranceSigma = Number(settingsNode, "heldOutToleranceSigma", 0.5),
         };
         List<PublicFitParameterDef> parameters = [];

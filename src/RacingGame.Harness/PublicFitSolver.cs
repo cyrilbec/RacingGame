@@ -22,8 +22,11 @@ public sealed record FitSettings
     /// <summary>Un paramètre dont les données retirent moins de cette part de la variance a priori n'est pas identifiable.</summary>
     public double IdentifiabilityThreshold { get; init; } = 0.05;
 
-    /// <summary>Une cible sourced est dégradée si son écart normalisé augmente de plus que ceci (en écarts types).</summary>
+    /// <summary>Une cible sourced est dégradée si son écart normalisé augmente de plus que ceci (en écarts types) et dépasse <see cref="SourcedFloorSigma"/>.</summary>
     public double SourcedToleranceSigma { get; init; } = 0.1;
+
+    /// <summary>Un écart de cible sourced sous ce seuil (en écarts types) reste dans son incertitude déclarée : jamais une dégradation (une cible exacte avant le calage n'est pas intouchable).</summary>
+    public double SourcedFloorSigma { get; init; } = 0.5;
 
     /// <summary>Départs : le premier est la valeur initiale, les suivants la perturbent d'une loi normale semée par <see cref="Seed"/>.</summary>
     public int Starts { get; init; } = 1;
@@ -394,7 +397,7 @@ public static class PublicFitSolver
                 FitTarget t = _targets[i];
                 double zBefore = Math.Abs(measuresBefore[i] - t.Value) / t.Sigma, zAfter = Math.Abs(run.Measures[i] - t.Value) / t.Sigma;
                 bool degraded = t.HeldOut ? zAfter > zBefore + _settings.HeldOutToleranceSigma && zAfter > 1.0
-                    : t.Sourced && zAfter > zBefore + _settings.SourcedToleranceSigma;
+                    : t.Sourced && zAfter > zBefore + _settings.SourcedToleranceSigma && zAfter > _settings.SourcedFloorSigma;
                 if (degraded)
                     violations.Add(string.Create(CultureInfo.InvariantCulture, $"cible {(t.HeldOut ? "de contrôle (hors calage)" : "sourced")} {t.Id} dégradée : écart {zBefore:F2} σ avant, {zAfter:F2} σ après"));
                 targetResults.Add(new FitTargetResult(t.Id, t.Value, t.Sigma, t.Sourced, measuresBefore[i], run.Measures[i], zBefore, zAfter, degraded, t.HeldOut));

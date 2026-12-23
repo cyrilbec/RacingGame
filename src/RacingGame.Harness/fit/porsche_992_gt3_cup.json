@@ -1,14 +1,15 @@
 {
   "$schema": "fit.schema.json",
   "vehicle": "porsche_992_gt3_cup",
-  "description": "Porsche 911 GT3 Cup (992) : masse, puissance et couple publiés. Aucun chrono public de Cup sur les circuits du jeu : les paramètres de grip, d'aéro et de freinage sont attendus non identifiables.",
+  "description": "Porsche 911 GT3 Cup (992) : masse, puissance publiées dans le calage, couple maximal gardé hors calage pour le contrôle. Aucun chrono public de Cup sur les circuits du jeu : grip, aéro et freinage sont non identifiables et restent figés.",
   "settings": {
-    "maxIterations": 12,
-    "stepFraction": 0.05,
+    "maxIterations": 10,
+    "stepFraction": 0.3,
     "identifiabilityThreshold": 0.05,
     "sourcedToleranceSigma": 0.1,
     "starts": 1,
-    "seed": 1
+    "seed": 1,
+    "threads": 4
   },
   "parameters": [
     {
@@ -73,7 +74,7 @@
       "min": 0.94,
       "max": 1.06,
       "sigma": 0.03,
-      "source": "la puissance maximale est publiée (cible G1) mais la BoP la règle par événement : écart type 3 %",
+      "source": "estimation : la puissance maximale est publiée (cible C05a, σ 2 %) ; le couple (C05b) sert de contrôle",
       "note": "facteur sur tous les points de la courbe de couple"
     },
     {
@@ -99,7 +100,7 @@
       "min": 1085,
       "max": 1225,
       "sigma": 30,
-      "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible M)",
+      "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible C01)",
       "note": "masse du composant « chassis » ; carburant et pilote inchangés"
     },
     {
@@ -127,7 +128,7 @@
       "min": 1.9,
       "max": 2.3,
       "sigma": 0.1,
-      "source": "Michelin, recommandations Pilot Sport Cup N3 / GT P2L du 2 janvier 2025 : pression minimale à chaud 1,9 à 2,3 bar (borne) ; valeur choisie par la voiture non publiée",
+      "source": "Michelin, « Technical recommendations N3 N3R 2025 » (https://porsche-carrera-cup-france.fr/wp-content/uploads/2025/02/Michelin_Porsche-Technical-recommendations-N3_N3R_2025.pdf, lu le 2026-12-22), recommandations Pilot Sport Cup N3 / GT P2L du 2 janvier 2025 : pression minimale à chaud 1,9 à 2,3 bar (borne) ; valeur choisie par la voiture non publiée",
       "note": "pression nominale à chaud, les deux essieux"
     }
   ],
@@ -139,7 +140,7 @@
       "sigma": 19,
       "kind": "sourced",
       "unit": "kg",
-      "source": "Porsche, fiche technique 911 GT3 Cup (992) reprise par stuttcars.com : « Total weight: approx. 1,260 kg » ; donnees-publiques.md C01",
+      "source": "Porsche, fiche technique 911 GT3 Cup (992) reprise par https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/ : « Total weight: approx. 1,260 kg (2,778 lbs) » ; consulté le 2026-12-23 ; donnees-publiques.md C01",
       "note": "masse constructeur ; ± 1,5 %"
     },
     {
@@ -149,8 +150,8 @@
       "sigma": 7.5,
       "kind": "sourced",
       "unit": "kW",
-      "source": "Porsche, fiche technique 911 GT3 Cup (992) : 375 kW (510 ch) à 8 400 tr/min ; donnees-publiques.md C05",
-      "note": "± 2 %"
+      "source": "Porsche, fiche technique 911 GT3 Cup (992) reprise par https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/ : « 375 kW (510 PS) at 8,400 rpm » ; consulté le 2026-12-23 ; donnees-publiques.md C05",
+      "note": "Puissance maximale constructeur, σ 2 % (la Cup n'a pas de BoP)."
     },
     {
       "id": "C05b",
@@ -159,8 +160,9 @@
       "sigma": 9.4,
       "kind": "sourced",
       "unit": "N·m",
-      "source": "Porsche, fiche technique 911 GT3 Cup (992) : 470 N·m à 6 150 tr/min ; donnees-publiques.md C05",
-      "note": "± 2 %"
+      "source": "Porsche, fiche technique 911 GT3 Cup (992) reprise par https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/ : « 470 Nm at 6,150 rpm » ; consulté le 2026-12-23 ; donnees-publiques.md C05",
+      "note": "CIBLE DE CONTRÔLE hors calage, σ 2 % : le calage de la puissance ne doit pas éloigner le couple.",
+      "heldOut": true
     }
   ]
 }

@@ -14,6 +14,7 @@
         "stepFraction": { "type": "number", "exclusiveMinimum": 0, "description": "Demi-pas des dérivées finies centrées, en fraction de l'écart type a priori." },
         "identifiabilityThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Part minimale de la variance a priori que les cibles doivent retirer pour qu'un paramètre soit dit identifiable." },
         "sourcedToleranceSigma": { "type": "number", "minimum": 0, "description": "Une cible sourced est dégradée si son écart augmente de plus que ceci, en écarts types." },
+        "sourcedFloorSigma": { "type": "number", "minimum": 0, "description": "Un écart de cible sourced sous ce seuil (en écarts types) n'est jamais une dégradation." },
         "starts": { "type": "integer", "minimum": 1 },
         "seed": { "type": "integer" },
         "threads": { "type": "integer", "minimum": 1 },
