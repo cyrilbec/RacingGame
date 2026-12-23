@@ -111,7 +111,9 @@ public static class LocalRaceComposer
     {
         if (!ai.World.WantsRaceView) return;
         RoadAlignment road = context.Stage.Course.Road;
-        RaceView view = new(road.Length, road.IsLoop);
+        // La boucle de la vue est le tour, pas la route : le tracé importé déborde de la ligne, et deux voitures de part et d'autre du départ se croiraient à un tour d'écart.
+        bool loop = context.Stage.Course.TryGetLapLength(out double lap);
+        RaceView view = new((float)lap, loop);
         int stepsPerBuild = Math.Max(context.Rate.SubStepsPerBatch, context.Rate.FrequencyHz / 100);
         RaceViewBuilder builder = new(view, road, stepsPerBuild, context.Rate.StepDeltaSeconds);
         ai.World.UseRaceView(view);

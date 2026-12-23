@@ -14,6 +14,15 @@ public sealed record RacecraftSettings
     /// <summary>Largest position uncertainty counted in a clearance: past it the position of the other car is unknown anyway.</summary>
     public float MaxSigmaMeters { get; init; } = 1f;
 
+    /// <summary>How far ahead in time the drift of another car across the line is carried on, and the drift under which it is only the noise of a car on its line.</summary>
+    public float DriftSeconds { get; init; } = 1f;
+    public float DriftMinMps { get; init; } = 1f;
+    /// <summary>Mean drift over which a car is taken to drive a line of its own, and the time of that mean.</summary>
+    public float StrayMps { get; init; } = 1.2f;
+    public float StraySeconds { get; init; } = 3f;
+    /// <summary>Speed at which a shift is given back to an edge that comes closer.</summary>
+    public float EdgeReturnMps { get; init; } = 1.2f;
+
     public float RejoinOffLineMeters { get; init; } = 4f;
     public float RejoinSpeedShare { get; init; } = .6f;
     public float RejoinSpeedMps { get; init; } = 15f;
@@ -26,6 +35,8 @@ public sealed record RacecraftSettings
     public float CautionGapFactor { get; init; } = 2f;
     /// <summary>Under a yellow flag, only a car slower than this share of the line may be passed.</summary>
     public float CautionObstacleShare { get; init; } = .4f;
+    /// <summary>Under a yellow flag, a slow car this close behind another one is waiting for it, centre to centre.</summary>
+    public float QueueMeters { get; init; } = 25f;
 
     public float YieldSpeedShare { get; init; } = .97f;
 
@@ -37,6 +48,8 @@ public sealed record RacecraftSettings
     public float AttackSlowerShare { get; init; } = .015f;
     public float AttackSlowerSeconds { get; init; } = 3f;
     public float AttackOutsideMps { get; init; } = 3f;
+    /// <summary>Time over which the side of an attack must stay free, up to the braking point: the one a pass takes.</summary>
+    public float AttackRoomSeconds { get; init; } = 3f;
     public float AttackMinSpeedMps { get; init; } = 15f;
     /// <summary>Time left before the braking point under which no attack starts: the car could not even leave the line.</summary>
     public float AttackMinSeconds { get; init; } = 1f;
@@ -69,9 +82,15 @@ public sealed record RacecraftSettings
 
     /// <summary>Under this speed a car ahead is an obstacle to drive round, whatever the own speed.</summary>
     public float StoppedMps { get; init; } = 3f;
+    /// <summary>Distance kept behind a stopped car: at walking pace a car needs about ten metres to move across by its own width, and closer it can only back out.</summary>
+    public float StoppedGapMeters { get; init; } = 10f;
     /// <summary>Speed allowed to a car held at a standstill behind an obstacle, after <see cref="CrawlAfterSeconds"/>.</summary>
     public float CrawlMps { get; init; } = 3f;
     public float CrawlAfterSeconds { get; init; } = 1.5f;
-    /// <summary>After this time at a standstill the cap goes away: the driver then finds itself stuck and backs out.</summary>
-    public float ReleaseAfterSeconds { get; init; } = 5f;
+    /// <summary>Distance between the sides of two cars that is enough to go by a stopped one at that speed.</summary>
+    public float CrawlClearanceMeters { get; init; } = .1f;
+    /// <summary>The same wait when no side is free: the first of a queue takes about fifteen seconds to go round, and the next one needs its run-up.</summary>
+    public float CrawlWithoutSideSeconds { get; init; } = 30f;
+    /// <summary>Time allowed to creep without moving, after which the cap goes away: the driver then finds itself stuck and backs out.</summary>
+    public float ReleaseAfterSeconds { get; init; } = 3f;
 }

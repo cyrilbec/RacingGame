@@ -77,13 +77,14 @@ public sealed partial class RacecraftPlanner
         return (_base, float.PositiveInfinity);
     }
 
-    // Straight line only: away from the inside of the next corner, which the faster car takes.
+    // Straight line only: away from the inside of the next corner, which the faster car takes, unless that car has already chosen its side: never move across it.
     private void PlanYield(in Situation now, in Room room, ref float shift, ref float cap)
     {
         if (_track.StraightMeters(now.Node) < MathF.Max(15f, .5f * now.Speed)) return;
         int turn = _track.Turn(now.Node), behind = NearestBehind();
         float side = turn != 0 ? -turn : room.Left > -room.Right ? 1f : -1f;
-        float clearance = behind < 0 ? 2.5f : _cars[behind].Clearance;
+        float clearance = behind < 0 ? 2.5f : _cars[behind].Clearance, taken = behind < 0 ? 0f : _cars[behind].Offset - _applied;
+        if (behind >= 0 && MathF.Abs(taken) > .5f * _cars[behind].Width) side = -MathF.Sign(taken);
         shift = side * (clearance + Settings.ExtraClearanceMeters);
         cap = Settings.YieldSpeedShare * now.LineSpeed;
     }
@@ -113,7 +114,7 @@ public sealed partial class RacecraftPlanner
         bool gains = closing > Settings.AttackMinClosingMps &&
             o.Gap < closing * seconds + Settings.AttackGapMeters + Settings.AttackAggressionMeters * _aggression;
         if (!gains && _slower < Settings.AttackSlowerShare) return false;
-        Room room = RoomOver(view, selfId, now.Node, MathF.Min(Math.Clamp(1.5f * now.Speed, 20f, 120f), now.BrakeMeters), now.Deceleration);
+        Room room = RoomOver(view, selfId, now.Node, MathF.Min(Math.Clamp(Settings.AttackRoomSeconds * now.Speed, 20f, 200f), now.BrakeMeters), now.Deceleration);
         int inside = _track.Turn(now.Node);
         if (inside == 0) inside = NearestSide(in o);
         if (SideIsFree(in o, inside, in room, now.Speed)) side = inside;
@@ -176,7 +177,9 @@ public sealed partial class RacecraftPlanner
         ref readonly Neighbour o = ref _cars[now.Blocker];
         if (o.Id != _bypassId) (_bypassId, _bypassSide) = (o.Id, 0);
         if (_bypassSide == 0 && tactics.LateralShiftMeters != 0f) _bypassSide = tactics.LateralShiftMeters > o.Offset ? 1 : -1;
-        Room room = RoomOver(view, selfId, now.Node, MathF.Min(o.Distance + 10f, 120f), now.Deceleration);
+        // Room until the car is passed, not only up to where it is now: giving the shift back at its tail leaves no distance to brake. Ten metres past it at speed, its length at walking pace.
+        float reach = o.Distance + MathF.Min(10f, o.Distance - o.Gap + 1f + .3f * now.Speed), pass = reach * now.Speed / MathF.Max(now.Speed - o.Speed, 1f);
+        Room room = RoomOver(view, selfId, now.Node, MathF.Min(MathF.Max(reach, pass), 200f), now.Deceleration);
         int first = _bypassSide != 0 ? _bypassSide : NearestSide(in o);
         if (SideIsFree(in o, first, in room, now.Speed)) _bypassSide = first;
         else if (SideIsFree(in o, -first, in room, now.Speed)) _bypassSide = -first;
@@ -195,11 +198,26 @@ public sealed partial class RacecraftPlanner
     /// <summary>A car to drive round rather than to follow: stopped, or slow for the own speed and for the place. A car at the normal speed of a hairpin is not one for a car that still brakes.</summary>
     private bool IsObstacle(in Neighbour o, float speed)
     {
+        // Only for a car that can still stop behind it: a pass under way when the flag comes out is finished, not cut short onto the queue.
+        if (_yellow && speed * speed < 1.6f * _deceleration * MathF.Max(o.Gap - 2f, 0f) + 1f && Queues(in o)) return false;
         if (o.Speed < Settings.StoppedMps) return !_laneHeld || _startSeconds >= Settings.StartGraceSeconds;
         float line = LineSpeedAt(in o);
         if (_yellow) return o.Speed < Settings.CautionObstacleShare * line;
         float share = Tactics.Settings.SlowRatio;
         return o.Speed < share * speed && o.Speed < share * line;
+    }
+
+    /// <summary>Under a yellow flag, a slow car right behind another slow one waits for its turn to go round it: it keeps its place, unless the wait has lasted too long to be one.</summary>
+    private bool Queues(in Neighbour o)
+    {
+        if (_blockedSeconds >= Settings.CrawlWithoutSideSeconds) return false;
+        for (int i = 0; i < _count; i++)
+        {
+            ref readonly Neighbour next = ref _cars[i];
+            float apart = next.Distance - o.Distance;
+            if (next.Id != o.Id && next.Ahead && apart > 0f && apart < Settings.QueueMeters && next.Speed < Settings.CautionObstacleShare * LineSpeedAt(in next)) return true;
+        }
+        return false;
     }
 
     // A free side holds the clearance within the edges, and no other car is there or about to be.
@@ -212,7 +230,10 @@ public sealed partial class RacecraftPlanner
         {
             ref readonly Neighbour o = ref _cars[i];
             if (o.Id == target.Id || o.Distance > target.Distance + 10f) continue;
-            if (!o.Ahead && o.Gap > 4f + MathF.Max(0f, o.Speed - speed)) continue;
+            // Four metres at speed, next to none between two cars at a standstill: the first of a queue goes, the others wait for it.
+            if (!o.Ahead && o.Gap > MathF.Min(4f, .5f + MathF.Max(o.Speed, speed)) + MathF.Max(0f, o.Speed - speed)) continue;
+            // A car that follows in the same path is on neither side: a queue behind a stopped car would hold itself for ever.
+            if (!o.Ahead && o.Gap > 0f && MathF.Abs(o.Lateral) < .5f * o.Width && o.Speed - speed < 1f) continue;
             if (MathF.Abs(o.Offset - shift) < o.Clearance) return false;
         }
         return true;

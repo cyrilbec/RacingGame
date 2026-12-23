@@ -164,11 +164,12 @@ public static partial class FrontiereClientScenarios
     {
         SteppedHost pace = new();
         GameHost? created = null;
-        // Joueur plus lent que l'adversaire (allure .2) : celui-ci le double, d'où l'écart à la voiture de devant.
+        // Joueur plus lent que l'adversaire (allure .2) : celui-ci le double, d'où l'écart à la voiture de devant. L'adversaire part derrière lui, sur l'axe et sans perception :
+        // le joueur roule 3 m à côté pour lui laisser le passage.
         IDriverCommandSource driver = new RaceDriver(new LateDriver(() =>
         {
             VehicleSpecs specs = created!.Specs;
-            RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
+            RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 3f);
             return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .2f);
         }));
         HostOptions options = Options(clientRoot, userData, pace, driver) with

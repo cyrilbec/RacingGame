@@ -134,6 +134,20 @@ public sealed class RacecraftPlannerTests
         Assert.Equal(48.9f, plan.SpeedCapMps, 1);
     }
 
+    [Fact(DisplayName = "Course : une voiture dégagée devant ne retient personne, sauf si elle vient en travers du chemin")]
+    public void A_car_that_comes_across_is_followed()
+    {
+        Scene steady = new(0f), across = new(0f);
+        Assert.Equal(float.PositiveInfinity, steady.Decide((14f, 5f, 40f)).SpeedCapMps);
+        across.Decide((14f, 5f, 40f));
+        across.View.Clear();
+        across.View.Set(Me, new RaceViewCar(true, false, across.Station, 0f, across.Speed, 0f, 2.2f, .95f, 0f, 0f));
+        across.View.Set(Other, new RaceViewCar(true, true, across.Station + 14f, 5f, 40f, -4f, 2.2f, .95f, 0f, 0f));
+        across.View.Seal();
+        // Plafond de suivi : 40 + 0,5 × (9,6 m d'écart − 3 m − 0,45 s × 40 m/s).
+        Assert.Equal(34.3f, across.Again().SpeedCapMps, 1);
+    }
+
     [Theory(DisplayName = "Course : attaque à l'intérieur du prochain virage, plafond de suivi tant que les voitures se recouvrent")]
     [InlineData(1)]
     [InlineData(-1)]
@@ -268,6 +282,16 @@ public sealed class RacecraftPlannerTests
         Assert.Equal(0f, plan.LateralShiftMeters, 2);
     }
 
+    [Theory(DisplayName = "Course : drapeau bleu, ne pas se ranger du côté que la voiture plus rapide a déjà pris")]
+    [InlineData(2.8f)]
+    [InlineData(-2.8f)]
+    public void Blue_flag_leaves_the_side_already_taken(float taken)
+    {
+        RacecraftPlan plan = new Scene(1f) { Speed = 52f, Flags = RaceFlags.Blue }.Decide((-12f, taken, 58f));
+        Assert.Equal(RacecraftMode.Yield, plan.Mode);
+        Assert.True(plan.LateralShiftMeters * taken < 0f, $"décalage {plan.LateralShiftMeters}");
+    }
+
     [Fact(DisplayName = "Course : drapeau jaune, 80 % de la ligne, pas d'attaque ni de dépassement, mais une voiture arrêtée se contourne")]
     public void Yellow_flag_holds_the_order()
     {
@@ -354,6 +378,46 @@ public sealed class RacecraftPlannerTests
         Assert.True(plan.SpeedCapMps >= 3f && float.IsFinite(plan.SpeedCapMps));
         Assert.True(MathF.Abs(plan.LateralShiftMeters) >= Clearance);
         Assert.Equal(float.PositiveInfinity, scene.DecideFor(3f, stopped).SpeedCapMps);
+    }
+
+    [Fact(DisplayName = "Course : arrêt assez loin d'une voiture immobile pour pouvoir la contourner")]
+    public void Room_is_kept_to_go_round_a_stopped_car()
+    {
+        Assert.True(new Scene(.5f) { Speed = 5f }.Decide((13f, 0f, 0f)).SpeedCapMps < 1f);
+        Assert.True(new Scene(.5f) { Speed = 5f }.Decide((25f, 0f, 0f)).SpeedCapMps > 5f);
+    }
+
+    [Fact(DisplayName = "Course : une voiture calée sur la grille se contourne même avec une voisine de rangée à côté")]
+    public void A_neighbour_does_not_hold_the_car_behind_a_stalled_one()
+    {
+        RacecraftPlan plan = new Scene(.5f) { Speed = 0f, Lateral = 2f }.DecideFor(4.5f, (8f, 0f, 0f), (0f, -2f, 0f));
+        Assert.True(plan.SpeedCapMps >= 3f, $"plafond {plan.SpeedCapMps}");
+        Assert.True(plan.LateralShiftMeters >= Clearance, $"décalage {plan.LateralShiftMeters}");
+    }
+
+    [Fact(DisplayName = "Course : drapeau jaune, la file qui attend derrière une voiture arrêtée ne se double pas, la voiture arrêtée se contourne")]
+    public void Yellow_flag_queue_is_not_passed()
+    {
+        RacecraftPlan plan = new Scene(.5f) { Speed = 10f, Flags = RaceFlags.Yellow }.Decide((20f, 0f, 0f), (35f, 0f, 0f));
+        Assert.Equal(0f, plan.LateralShiftMeters, 2);
+        // Déjà sur une autre trajectoire, elle s'arrête quand même derrière la file.
+        plan = new Scene(.5f) { Speed = 10f, Lateral = 3f, Flags = RaceFlags.Yellow }.Decide((12f, 0f, 0f), (27f, 0f, 0f));
+        Assert.True(plan.SpeedCapMps < 6f, $"plafond {plan.SpeedCapMps}");
+        plan = new Scene(.5f) { Speed = 10f, Flags = RaceFlags.Yellow }.Decide((20f, 0f, 0f));
+        Assert.True(MathF.Abs(plan.LateralShiftMeters) >= Clearance);
+    }
+
+    [Fact(DisplayName = "Course : une file arrêtée se dégage, la voiture qui suit de près n'occupe aucun côté")]
+    public void A_queue_does_not_hold_itself()
+    {
+        Scene scene = new(.5f) { Speed = 0f };
+        RacecraftPlan plan = scene.DecideFor(3f, (10f, 0f, 0f), (-5f, 0f, 0f));
+        Assert.True(MathF.Abs(plan.LateralShiftMeters) >= Clearance, $"décalage {plan.LateralShiftMeters}");
+        // Arrêtée elle aussi, à 2,6 m derrière et déjà décalée, une voiture n'occupe pas non plus ce côté ; lancée, si.
+        plan = new Scene(.5f) { Speed = 0f }.DecideFor(3f, (10f, 0f, 0f), (-7f, 2.6f, 0f));
+        Assert.True(plan.LateralShiftMeters >= Clearance, $"décalage {plan.LateralShiftMeters}");
+        plan = new Scene(.5f) { Speed = 0f }.DecideFor(3f, (10f, 0f, 0f), (-10f, 2.6f, 10f));
+        Assert.True(plan.LateralShiftMeters <= -Clearance, $"décalage {plan.LateralShiftMeters}");
     }
 
     [Theory(DisplayName = "Course : air perturbé derrière une voiture alignée, à grande vitesse seulement")]

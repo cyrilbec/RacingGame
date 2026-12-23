@@ -13,7 +13,7 @@ Lu par les prompts 01, 02, 04, 05, 06, 07 et 08. Le prompt 01 écrit les scénar
 - **Perte de contrôle.** Une voiture (IA ou joueur) est perdue quand `|OffLineMeters − LateralShiftMeters| > 4` ou `IsRecovering` est vrai. Pour le joueur et pour une IA sans `Tactics`, `LateralShiftMeters` vaut 0. `Losses` compte les voitures perdues au moins une fois. (`LateralShiftMeters` n'existe qu'au prompt 05 : avant lui, la mesure utilise `OffLineMeters` seul.)
 - **Voiture immobilisée.** Vitesse sous 2 m/s pendant plus de 3 s consécutives, à partir de 10 s après l'extinction des feux. `Stopped` compte ces voitures.
 - **Fenêtre du premier virage.** De l'extinction des feux à `W` secondes après. `W` = temps que met la dernière voiture de la grille à dépasser le premier virage (premier nœud de la ligne où la vitesse cible de la voiture de tête passe sous 60 % de la vitesse maximale du tour), plus 3 s. Le prompt 01 le mesure et l'écrit au § 3.
-- **Rythme.** `LapMedian` = médiane des tours 2 à 5 de toutes les voitures de la grille d'IA (le tour 1 part de l'arrêt). `T_seul` = médiane des meilleurs tours de 4 relais seuls (`IaRythmeScenarios.Stint`, emplacements 0 à 3, niveau 80, 1 tour d'échauffement, 2 tours lancés).
+- **Rythme.** `LapMedian` = médiane des tours 2 à 5 de toutes les voitures de la grille d'IA (le tour 1 part de l'arrêt). `T_seul` = médiane des meilleurs tours de 4 relais seuls (`IaCourseScenarios.SoloLapSeconds` : pilotes d'`AiRoster` de la grille, sans perception, emplacements 0 à 3, niveau 80, 1 tour d'échauffement, 2 tours lancés).
 - **Emplacement.** Harnais : `src/RacingGame.Harness/IaCourseScenarios.cs` (briques et mesures). Tests : `tests/RacingGame.Reference.Tests/Ia/IaCourseTests.cs` (palier `reference`), bancs dans `tests/RacingGame.Bench/Ports/RealtimeAdversaireTests.cs`.
 - **Coût.** Une course de 5 tours est longue : le prompt 01 note sa durée réelle. Les prompts d'itération n'exécutent que `PremierVirage` (un seul tour) ; `CourseSeizeIa` ne tourne qu'à la revue et à la finalisation, en arrière-plan.
 
@@ -39,12 +39,12 @@ Le prompt 01 mesure la référence avec les IA du plan 141 (sans `Tactics`), y c
 
 | Seuil | Formule | Valeur fixée |
 |---|---|---|
-| `W` | voir § 1 | à fixer |
-| `C_max` | max(1, min(4, ⌈`R5` / 3⌉)) | à fixer |
-| `V_max` | min(2, ⌈`Rv` / 3⌉) | à fixer |
-| `L_max` | 0 si `Rl` ≤ 2, sinon 1 | à fixer |
+| `W` | voir § 1 | 26,4 à 28,1 s |
+| `C_max` | max(1, min(4, ⌈`R5` / 3⌉)) | 1 (mesuré : 0) |
+| `V_max` | min(2, ⌈`Rv` / 3⌉) | 0 (mesuré : 0 sur 4 graines) |
+| `L_max` | 0 si `Rl` ≤ 2, sinon 1 | 0 (mesuré : 0) |
 | `P_max` | 1,05 | 1,05 |
-| `T_seul` | mesuré | à fixer |
+| `T_seul` | mesuré | 124,78 s |
 
 - Si `R5` = 0 et `Rv` = 0 : ne pas bloquer ; `C_max` = 1, `V_max` = 0, et le dire dans les Acquis (la référence ne montre aucune amélioration à chiffrer, les scénarios servent alors de garde).
 - Si la course de 5 tours dépasse 25 min réelles : `C1` passe sur 3 tours (`C_max` recalculé sur 3 tours) et le dire dans les Acquis.

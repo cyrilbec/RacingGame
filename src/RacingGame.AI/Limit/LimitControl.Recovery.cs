@@ -22,8 +22,8 @@ public sealed partial class LimitControl
     public const float CapMarginMps = 1f;
     /// <summary>Speed over a cap above which the brakes are fully pressed, in m/s.</summary>
     public const float CapBandMps = 2f;
-    /// <summary>Share of the shift seen from the look-ahead point: the shifted line is steered to over a shorter distance than an error against the line (the shift is a decision, not a drift).</summary>
-    public const float ShiftReach = .7f;
+    /// <summary>Share of the look-ahead distance kept at walking pace, up to 3 m/s, to reach a shift; the whole of it from 10 m/s.</summary>
+    private const float ManoeuvreReach = .4f;
 
     /// <summary>Safeguard of the shifted curvature: the radius of the line followed is at least half of the one of the line.</summary>
     private const float MinShiftRadius = .5f;

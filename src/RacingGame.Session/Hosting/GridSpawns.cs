@@ -12,13 +12,13 @@ public static class GridSpawns
 
     /// <summary>
     /// <paramref name="count"/> poses derrière le joueur le long du parcours : rangées de 2 voitures espacées de 8 m,
-    /// colonnes à ±2 m de l'axe (gauche puis droite). Sur un circuit fermé, une rangée avant le point 0 repasse par la fin du tracé.
+    /// colonnes à ±2 m de l'axe (gauche puis droite). Sur un circuit, une rangée avant le point 0 est reculée d'un tour (et non de la longueur de la route, qui déborde de la ligne : la grille passerait devant le joueur).
     /// </summary>
     public static VehicleSpawn[] Behind(StageSetup stage, VehicleSpawn player, int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         RoadAlignment road = stage.Course.Road;
-        float length = road.Length;
+        float length = road.Length, lap = stage.Course.TryGetLapLength(out double lapLength) ? (float)lapLength : length;
         RoadProjection projection = road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y));
         RoadFrame reference = road.At(projection.Station);
         float heightAboveRoad = player.PositionMeters.Z - reference.Center.Z;
@@ -27,7 +27,7 @@ public static class GridSpawns
         for (int i = 0; i < count; i++)
         {
             float station = projection.Station - RowSpacingMeters * (i / 2 + 1);
-            if (station < 0) station += length;
+            if (station < 0) station += lap;
             station = Math.Clamp(station, 0f, length);
             RoadFrame frame = road.At(station);
             float lateral = (i % 2 == 0 ? 1f : -1f) * ColumnOffsetMeters;

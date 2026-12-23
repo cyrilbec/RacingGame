@@ -65,4 +65,35 @@ public sealed class AiDriverSansVueTests
         Assert.Equal(RacecraftMode.Free, driver.RaceMode);
         Assert.Equal(1f, driver.AirGripShare);
     }
+
+    [Fact(DisplayName = "AiDriver : le décalage part, s'arrête et repart en sens inverse sans saut de sa vitesse")]
+    public void Le_decalage_n_a_pas_de_saut_de_vitesse()
+    {
+        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
+        StageSetup stage = SyntheticStage.Oval();
+        RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
+        AiDriver driver = new(in specs, line, AiDriverScenarios.CapabilityOf(TestVehicles.ReferenceId, in specs), .9f) { Tactics = new TacticalPlanner(stage.Course.Road, line, .5f) };
+        RaceView view = new(line.Corridor.LengthMeters, true);
+        driver.BindRaceView(view, 5);
+        driver.Reset();
+        const float Dt = .001f;
+        float last = 0f, rate = 0f, reached = 0f;
+        for (int step = 0; step < 4000; step++)
+        {
+            // Une voiture à côté, à droite puis à gauche : elle pousse le décalage d'un bord vers l'autre.
+            float station = step / 20 % line.Corridor.Count * line.Corridor.SpacingMeters, side = step < 2000 ? -1f : 1f;
+            view.Clear();
+            view.Set(5, new RaceViewCar(true, false, station, .4f, 35f, 0f, 2.2f, .95f, 0f, 0f));
+            view.Set(6, new RaceViewCar(true, false, station, .4f + side * 1.6f, 35f, 0f, 2.2f, .95f, 0f, 0f));
+            view.Seal();
+            Command(driver, line, step);
+            float now = (driver.LateralShiftMeters - last) / Dt;
+            // 0,1 m/s : le dernier pas finit sur la consigne, à moins de 0,1 mm ; un départ ou un demi-tour sans borne sauterait de 2,5 à 5 m/s.
+            Assert.True(MathF.Abs(now - rate) <= AiDriver.ShiftAccelerationMps2 * Dt + .1f, $"pas {step} : {rate} puis {now} m/s");
+            Assert.InRange(MathF.Abs(now), 0f, AiDriver.ShiftRateMps + .01f);
+            (last, rate) = (driver.LateralShiftMeters, now);
+            reached = MathF.Max(reached, MathF.Abs(last));
+        }
+        Assert.True(reached > .5f, $"décalage au plus {reached} m");
+    }
 }
