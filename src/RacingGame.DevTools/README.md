@@ -17,7 +17,7 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--ffb-benchmark cpu|realtime [--stage id]` : banc du retour de force (`FfbPhysicsBenchmark`, `FfbRealtimeCadenceBenchmark`).
 - `--ffb-replay …` : rejeu FFB (`FfbReplay`).
 - `--ai-diagnose --vehicle <id> --stage <id>` : diagnostic de l'IA sur un circuit.
-- `--ai-lines [--content dossier] [--stage id] [--vehicle id] [--iterations N] [--parallel N]` : cherche puis valide les lignes apprises des couples circuit et véhicule (`AiLinesTool` ; cœur `Harness.AiLineGenerator`). Au moins 17 itérations par couple.
+- `--ai-lines [--content dossier] [--stage id] [--vehicle id] [--iterations N] [--parallel N] [--pairs N] [--force] [--work dossier]` : cherche puis valide les lignes apprises des couples circuit et véhicule (`AiLinesTool` ; cœur `Harness.AiLineGenerator`). Au moins 17 itérations par couple. Calcule `--pairs` couples de front (autant que de processeurs par défaut) ; saute les lignes à jour et les échecs déjà constatés (`artifacts/ia-lignes/echecs/`), sauf avec `--force`, nécessaire après un changement du code de l'IA.
 - `--ai-rhythm-report` : rapport du rythme des IA (`AiRhythmReportTool`). `--ai-rhythm-diagnostic` : diagnostic du rythme et du repli (`AiRhythmDiagnosticTool`). `--ai-race-report` : course entre IA, scénarios C1 à C5 et R1 à R8 ou course choisie ; sans argument, aide (`AiRaceReportTool`).
 - `--lap <véhicule> --stage <id>` : rapport de tour (`LapDriverReport`).
 - `--build-rubber-map --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` : écrit `rubber.bin` et la section `rubber` du `stage.json` (`RubberBaselineTool`).
