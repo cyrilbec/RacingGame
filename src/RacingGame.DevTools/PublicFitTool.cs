@@ -12,7 +12,7 @@ namespace RacingGame.DevTools;
 internal static class PublicFitTool
 {
     public const string Flag = "--fit-public";
-    public const string Usage = "         RacingGame.DevTools --fit-public vehicule [--input fit.json] [--threads n] [--seed n] [--max-iter n] [--out proposition.json] [--stages dossier] [--vehicles dossier]\n"
+    public const string Usage = "         RacingGame.DevTools --fit-public vehicule [--input fit.json] [--threads n] [--seed n] [--max-iter n (0 : sensibilités seules)] [--out proposition.json] [--stages dossier] [--vehicles dossier]\n"
         + "         RacingGame.DevTools --fit-public vehicule --apply proposition.json [--vehicles dossier]";
 
     public static int Run(string[] args)
@@ -33,7 +33,7 @@ internal static class PublicFitTool
                     threads = t; i++; break;
                 case "--seed" when seed is null && i + 1 < args.Length && int.TryParse(args[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int s):
                     seed = s; i++; break;
-                case "--max-iter" when maxIterations is null && i + 1 < args.Length && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int m) && m >= 1:
+                case "--max-iter" when maxIterations is null && i + 1 < args.Length && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int m):
                     maxIterations = m; i++; break;
                 default:
                     Console.Error.WriteLine($"Argument inattendu « {args[i]} ».\n{Usage}");
@@ -69,7 +69,7 @@ internal static class PublicFitTool
         PublicFitManifest manifest;
         try
         {
-            problem = PublicFitProblem.Parse(File.ReadAllText(inputPath), threads ?? Math.Max(1, Environment.ProcessorCount / 2), seed, maxIterations);
+            problem = PublicFitProblem.Parse(File.ReadAllText(inputPath), threads, seed, maxIterations);
             if (problem.Vehicle != vehicle) throw new InvalidDataException($"le fichier est pour « {problem.Vehicle} », pas pour « {vehicle} »");
             foreach (PublicFitTargetDef target in problem.Targets)
                 if (PublicFitMeasures.Validate(target.Measure) is { } error) throw new InvalidDataException($"cible {target.Id} : {error}");

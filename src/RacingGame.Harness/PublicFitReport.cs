@@ -41,31 +41,39 @@ public static class PublicFitReport
     public static string Text(PublicFitProblem problem, FitResult result)
     {
         StringBuilder text = new();
-        int sourced = problem.Targets.Count(t => t.Kind == "sourced"), derived = problem.Targets.Count(t => t.Kind == "derived");
+        int sourced = problem.Targets.Count(t => t.Kind == "sourced"), derived = problem.Targets.Count(t => t.Kind == "derived"), heldOut = problem.Targets.Count(t => t.HeldOut);
         text.AppendLine(string.Create(C, $"Calage sur données publiques : {problem.Vehicle}"));
-        text.AppendLine(string.Create(C, $"Paramètres libres {problem.Parameters.Count}, cibles {problem.Targets.Count} (sourced {sourced}, derived {derived}, estimate {problem.Targets.Count - sourced - derived})."));
+        text.AppendLine(string.Create(C, $"Paramètres libres {problem.Parameters.Count}, cibles {problem.Targets.Count} (sourced {sourced}, derived {derived}, estimate {problem.Targets.Count - sourced - derived}) dont {heldOut} de contrôle hors calage."));
         text.AppendLine(string.Create(C, $"Graine {problem.Settings.Seed}, fils {problem.Settings.Threads}, départs {problem.Settings.Starts}, itérations {result.Iterations}, évaluations {result.Evaluations}, convergé {(result.Converged ? "oui" : "non")}."));
         text.AppendLine(string.Create(C, $"Coût (demi-somme des carrés, a priori compris) : {result.CostBefore:F3} avant, {result.CostAfter:F3} après."));
         text.AppendLine();
-        text.AppendLine("Paramètres (valeur écrite dans le manifeste ; « choix » = la donnée publique ne la détermine pas, ne pas la présenter comme une mesure)");
+        text.AppendLine("Paramètres (valeur écrite dans le manifeste ; un paramètre que les cibles ne déterminent pas est FIGÉ à sa valeur initiale, jamais ajusté ni présenté comme une mesure)");
         text.AppendLine("id | avant | après | σ a priori | σ a posteriori | variance retirée | statut");
         for (int j = 0; j < result.Parameters.Count; j++)
         {
             FitParameterResult p = result.Parameters[j];
             PublicFitParameterDef def = problem.Parameters[j];
-            string status = p.Identifiable ? "MESURÉ par les cibles" : "NON IDENTIFIABLE : choix, pas une mesure";
+            string status = p.Identifiable ? "AJUSTÉ (déterminé par les cibles)" : "FIGÉ : non identifiable, valeur initiale conservée";
             if (def.Mode == "nuisance") status += " (facteur de nuisance, pas une valeur du manifeste)";
             if (p.Bound.Length > 0) status += $" ; à la borne {p.Bound}";
             text.AppendLine(string.Create(C, $"{p.Id} ({def.Mode}) | {p.Before:G6} | {p.After:G6} | {p.PriorSigma:G3} | {p.PosteriorSigma:G3} | {p.InformationFraction:P0} | {status}"));
         }
         text.AppendLine();
         text.AppendLine("Cibles");
-        text.AppendLine("id | mesure | cible ± σ | avant (écart en σ) | après (écart en σ) | nature | verdict");
+        text.AppendLine("id mesure | cible ± σ | avant (écart en σ) | après (écart en σ) | nature | verdict");
         for (int i = 0; i < result.Targets.Count; i++)
         {
             FitTargetResult t = result.Targets[i];
             PublicFitTargetDef def = problem.Targets[i];
-            text.AppendLine(string.Create(C, $"{t.Id} {def.Measure} | {t.MeasureAfter:G6} {def.Unit} | {t.Value:G6} ± {t.Sigma:G3} | {t.MeasureBefore:G6} ({t.ZBefore:F2}) | {t.MeasureAfter:G6} ({t.ZAfter:F2}) | {def.Kind} | {(t.Degraded ? "DÉGRADÉE" : "ok")}"));
+            text.AppendLine(string.Create(C, $"{t.Id} {def.Measure} | {t.Value:G6} ± {t.Sigma:G3} {def.Unit} | {t.MeasureBefore:G6} ({t.ZBefore:F2}) | {t.MeasureAfter:G6} ({t.ZAfter:F2}) | {def.Kind}{(t.HeldOut ? " CONTRÔLE hors calage" : "")} | {(t.Degraded ? "DÉGRADÉE" : "ok")}"));
+        }
+        if (result.Sensitivity.Count == result.Parameters.Count && result.Sensitivity.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine("Sensibilités : effet d'un σ a priori du paramètre (ligne) sur chaque cible (colonne), en σ de la cible, au point final");
+            text.AppendLine("paramètre | " + string.Join(" | ", problem.Targets.Select(t => t.Id)));
+            for (int j = 0; j < result.Parameters.Count; j++)
+                text.AppendLine(result.Parameters[j].Id + " | " + string.Join(" | ", result.Sensitivity[j].Select(v => v.ToString("+0.00;-0.00;0.00", C))));
         }
         if (result.WeakDirections.Count > 0)
         {
@@ -74,8 +82,9 @@ public static class PublicFitReport
             foreach (FitDirection direction in result.WeakDirections)
                 text.AppendLine(string.Create(C, $"- information {direction.Eigenvalue:G3} (variance retirée {direction.InformationFraction:P1}) : {string.Join(" ", direction.Loadings.Select(l => string.Create(C, $"{l.Value:+0.00;-0.00} {l.Key}")))}"));
         }
+        foreach (string warning in result.Warnings) text.AppendLine("AVERTISSEMENT : " + warning);
         text.AppendLine();
-        text.AppendLine(result.Accepted ? "Verdict : proposition ACCEPTÉE (aucun garde-fou violé). Seuls les paramètres identifiables sont appliqués par --apply."
+        text.AppendLine(result.Accepted ? "Verdict : proposition ACCEPTÉE (aucun garde-fou violé). --apply écrit les seuls paramètres AJUSTÉS ; les figés gardent leur valeur, et les cibles « après » sont celles de cet état."
             : "Verdict : proposition REJETÉE : " + string.Join(" ; ", result.Violations));
         return text.ToString();
     }

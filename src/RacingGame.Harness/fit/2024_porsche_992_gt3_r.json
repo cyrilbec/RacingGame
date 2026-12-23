@@ -1,14 +1,15 @@
 {
   "$schema": "fit.schema.json",
   "vehicle": "2024_porsche_992_gt3_r",
-  "description": "Porsche 911 GT3 R (992) : masse, puissance publiées et quatre chronos de qualification IMSA 2025 ; le reste est a priori.",
+  "description": "Porsche 911 GT3 R (992) : masse et puissance publiées, trois chronos de qualification IMSA 2025 dans le calage, un quatrième (Road Atlanta) gardé hors calage pour le contrôle ; le reste est a priori.",
   "settings": {
-    "maxIterations": 12,
-    "stepFraction": 0.05,
-    "identifiabilityThreshold": 0.05,
+    "maxIterations": 14,
+    "stepFraction": 0.3,
+    "identifiabilityThreshold": 0.25,
     "sourcedToleranceSigma": 0.1,
     "starts": 1,
-    "seed": 1
+    "seed": 1,
+    "threads": 4
   },
   "parameters": [
     {
@@ -73,7 +74,7 @@
       "min": 0.94,
       "max": 1.06,
       "sigma": 0.03,
-      "source": "la puissance maximale est publiée (cible G1) mais la BoP la règle par événement : écart type 3 %",
+      "source": "la puissance maximale est publiée (cible G1, σ 2 %) mais la BoP la règle par événement : écart type 3 %",
       "note": "facteur sur tous les points de la courbe de couple"
     },
     {
@@ -127,21 +128,8 @@
       "min": 1.9,
       "max": 2.3,
       "sigma": 0.1,
-      "source": "Michelin, recommandations Pilot Sport Cup N3 / GT P2L du 2 janvier 2025 : pression minimale à chaud 1,9 à 2,3 bar (borne) ; valeur choisie par la voiture non publiée",
+      "source": "Michelin, « Technical recommendations N3 N3R 2025 » (https://porsche-carrera-cup-france.fr/wp-content/uploads/2025/02/Michelin_Porsche-Technical-recommendations-N3_N3R_2025.pdf, lu le 2026-12-22), recommandations Pilot Sport Cup N3 / GT P2L du 2 janvier 2025 : pression minimale à chaud 1,9 à 2,3 bar (borne) ; valeur choisie par la voiture non publiée",
       "note": "pression nominale à chaud, les deux essieux"
-    },
-    {
-      "id": "finalDriveRatio",
-      "mode": "set",
-      "paths": [
-        "physics/gearbox/finalDriveRatio"
-      ],
-      "initial": 4.0,
-      "min": 3.6,
-      "max": 4.4,
-      "sigma": 0.16,
-      "source": "estimation : rapports et couple conique non publiés ; l'équipe choisit la finale par circuit",
-      "note": "rapport de pont, tous rapports"
     },
     {
       "id": "realOverQss",
@@ -160,11 +148,11 @@
       "id": "M01",
       "measure": "mass.totalKg",
       "value": 1250,
-      "sigma": 19,
+      "sigma": 37.5,
       "kind": "sourced",
       "unit": "kg",
-      "source": "Porsche Motorsport, fiche de la 911 GT3 R (992) reprise par stuttcars.com et ultimatecarpage.com : « approx. 1250 kg (subject to BoP) » ; donnees-publiques.md P01",
-      "note": "masse constructeur ; les masses minimales de la BoP (WEC Imola 2025 : 1 336 kg, IMSA 2025-2026 : 1 356 à 1 384 kg) sont de 7 à 11 % au-dessus ; ambiguïté non levée (pilote compris ou non)"
+      "source": "Porsche Motorsport, fiche reprise par https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/ : « Total weight: approx. 1250 kg (subject to BoP) » ; idem https://www.ultimatecarpage.com/spec/8340/Porsche-911-GT3-R.html (1 250 kg) ; consulté le 2026-12-23 ; donnees-publiques.md P01",
+      "note": "masse constructeur  ; définition ambiguë (à vide ou prête à rouler, pilote compris ou non) : σ 3 %, qui couvre la masse constructeur et les masses de BoP."
     },
     {
       "id": "G1",
@@ -173,52 +161,53 @@
       "sigma": 8.3,
       "kind": "sourced",
       "unit": "kW",
-      "source": "Porsche Motorsport : « 416 kW/565 HP subject to FIA BoP classification » (stuttcars.com, ultimatecarpage.com) ; donnees-publiques.md P07",
+      "source": "Porsche Motorsport, fiche reprise par https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/ : « Power: 416 kW/565 HP subject to FIA BoP classification » ; ultimatecarpage.com : 557 bhp / 416 kW ; consulté le 2026-12-23 ; donnees-publiques.md P07",
       "note": "puissance maximale à la BoP du constructeur ; ± 2 %"
     },
     {
       "id": "T01",
       "measure": "lap.qssSeconds:sebring",
       "value": 119.397,
-      "sigma": 5.0,
+      "sigma": 5.4,
       "kind": "derived",
       "unit": "s",
       "scaleBy": "realOverQss",
-      "source": "IMSA 12 Heures de Sebring 2025, qualifications, Porsche 911 GT3 R (992) AO Racing n° 77 : 1:59.397 (https://www.motorsport.com/imsa/results/2025/sebring-12-hours-656860/?st=Q) ; donnees-publiques.md T01",
-      "note": "la spéciale fait 5 843 m, le circuit IMSA 6 019 m environ (3 % de moins) : écart type élargi à 4 %"
+      "source": "IMSA 12 Heures de Sebring 2025, qualifications, Porsche 911 GT3 R (992) AO Racing n° 77 : 1:59.397 (https://www.motorsport.com/imsa/results/2025/sebring-12-hours-656860/?st=Q ; consulté le 2026-12-23) ; donnees-publiques.md T01",
+      "note": "La spéciale fait 5 843 m, le circuit IMSA environ 6 019 m (3 % de moins) : σ 4,5 %. Conditions : qualification, gomme neuve, carburant et masse de BoP de l'épreuve inconnus (la masse de course dépasse de 6 à 8 % celle du manifeste), niveau du pilote de la classe non étiqueté ; le facteur de nuisance absorbe l'écart au temps théorique et σ vaut 3 % du chrono ou plus."
     },
     {
       "id": "T06",
       "measure": "lap.qssSeconds:long_beach",
       "value": 77.937,
-      "sigma": 1.4,
+      "sigma": 2.34,
       "kind": "derived",
       "unit": "s",
       "scaleBy": "realOverQss",
-      "source": "IMSA Long Beach 2025, qualifications, Porsche 911 GT3 R (992) AO Racing n° 177 : 1:17.937 (https://www.motorsport.com/imsa/results/2025/long-beach-656863/?st=Q) ; donnees-publiques.md T06",
-      "note": "pilote professionnel, BoP de l'épreuve, écart type 1,8 %"
+      "source": "IMSA Long Beach 2025, qualifications, Porsche 911 GT3 R (992) AO Racing n° 177 (Vanthoor / Edgar) : 1:17.937 (https://www.motorsport.com/imsa/results/2025/long-beach-656863/?st=Q ; consulté le 2026-12-23) ; donnees-publiques.md T06",
+      "note": "σ 3 %. Conditions : qualification, gomme neuve, carburant et masse de BoP de l'épreuve inconnus (la masse de course dépasse de 6 à 8 % celle du manifeste), niveau du pilote de la classe non étiqueté ; le facteur de nuisance absorbe l'écart au temps théorique et σ vaut 3 % du chrono ou plus."
     },
     {
       "id": "T11",
       "measure": "lap.qssSeconds:daytona",
       "value": 106.634,
-      "sigma": 2.7,
+      "sigma": 4.3,
       "kind": "derived",
       "unit": "s",
       "scaleBy": "realOverQss",
-      "source": "IMSA Rolex 24 de Daytona 2025, qualifications du 23 janvier, Porsche 911 GT3 R (992) Wright n° 120 : 1:46.634 (https://speedsport.com/sports-cars/imsa/rockenfellers-fast-ford-sets-the-pace-in-gtd-pro/) ; donnees-publiques.md T11",
-      "note": "frais (50 °F) et crachin : écart type 2,5 %"
+      "source": "IMSA Rolex 24 de Daytona 2025, qualifications du 23 janvier, pole GTD, Porsche 911 GT3 R (992) Wright n° 120 (Skeer) : 1:46.634, 120,187 mi/h (https://speedsport.com/sports-cars/imsa/rockenfellers-fast-ford-sets-the-pace-in-gtd-pro/ ; consulté le 2026-12-23) ; donnees-publiques.md T11",
+      "note": "Temps frais (basses 50 °F), vent et léger crachin : adhérence réduite, σ 4 %. Conditions : qualification, gomme neuve, carburant et masse de BoP de l'épreuve inconnus (la masse de course dépasse de 6 à 8 % celle du manifeste), niveau du pilote de la classe non étiqueté ; le facteur de nuisance absorbe l'écart au temps théorique et σ vaut 3 % du chrono ou plus."
     },
     {
       "id": "T15",
       "measure": "lap.qssSeconds:road_atlanta",
       "value": 78.797,
-      "sigma": 1.4,
+      "sigma": 2.4,
       "kind": "derived",
       "unit": "s",
       "scaleBy": "realOverQss",
-      "source": "IMSA Petit Le Mans 2025 (Road Atlanta), qualifications, Porsche 911 GT3 R (992) AO Racing n° 77 : 1:18.797 (https://www.motorsport.com/imsa/results/2025/petit-le-mans-656887/?st=Q) ; donnees-publiques.md T15",
-      "note": "écart type 1,8 %"
+      "source": "IMSA Petit Le Mans 2025 (Road Atlanta), qualifications, Porsche 911 GT3 R (992) AO Racing n° 77 : 1:18.797 (https://www.motorsport.com/imsa/results/2025/petit-le-mans-656887/?st=Q ; consulté le 2026-12-23) ; donnees-publiques.md T15",
+      "note": "CIBLE DE CONTRÔLE hors calage (σ 3 %) : le calage ne s'y ajuste pas, il est rejeté s'il l'éloigne. Conditions : qualification, gomme neuve, carburant et masse de BoP de l'épreuve inconnus (la masse de course dépasse de 6 à 8 % celle du manifeste), niveau du pilote de la classe non étiqueté ; le facteur de nuisance absorbe l'écart au temps théorique et σ vaut 3 % du chrono ou plus.",
+      "heldOut": true
     }
   ]
 }

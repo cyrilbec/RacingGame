@@ -15,7 +15,7 @@ public static class PublicFitMeasures
 
     private static readonly string[] Static =
     [
-        "mass.totalKg", "geometry.wheelbaseMeters", "geometry.frontTrackMeters", "geometry.rearTrackMeters",
+        "mass.totalKg", "mass.carWithoutDriverFuelKg", "geometry.wheelbaseMeters", "geometry.frontTrackMeters", "geometry.rearTrackMeters",
         "engine.peakPowerKw", "engine.peakPowerRpm", "engine.peakTorqueNm", "engine.peakTorqueRpm", "engine.redlineRpm",
     ];
 
@@ -72,6 +72,7 @@ public static class PublicFitMeasures
             values[i] = measure switch
             {
                 "mass.totalKg" => specs.MassKg,
+                "mass.carWithoutDriverFuelKg" => specs.MassKg - configuration.DefaultDriverMassKg - configuration.DefaultFuelLoadKg,
                 "geometry.wheelbaseMeters" => specs.WheelbaseMeters,
                 "geometry.frontTrackMeters" => specs.FrontTrackMeters,
                 "geometry.rearTrackMeters" => specs.RearTrackMeters,
