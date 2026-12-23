@@ -11,7 +11,12 @@ namespace RacingGame.Harness;
 public sealed record AiLimitRelay(StintRun Run, int Contacts, int Offences, int Laps)
 {
     /// <summary>Sans perte, tous les tours, sans contact ni sortie (<c>contrat-generation.md</c>, § 3).</summary>
-    public bool Valid => !Run.Lost && Run.LapSeconds.Count == Laps && Contacts == 0 && Offences == 0;
+    public bool Valid => (!Run.Lost && Run.LapSeconds.Count == Laps || OutOfFuel) && Contacts == 0 && Offences == 0;
+
+    /// <summary>Le réservoir du manifeste ne couvre pas le relais : ce n'est pas une faute de conduite, et huit tours sur dix au moins ont été jugés.</summary>
+    private bool OutOfFuel => Run.LossReason == "fuel" && Run.LapSeconds.Count >= Math.Max(1, (int)Math.Ceiling(.8 * Laps));
+
+
     public double Mean => Run.LapSeconds.Count == 0 ? double.PositiveInfinity : Run.LapSeconds.Average();
     public double Best => Run.LapSeconds.Count == 0 ? double.PositiveInfinity : Run.LapSeconds.Min();
 

@@ -15,6 +15,12 @@ public static partial class AiLimitGenerator
     /// <summary>Rapport minimal du meilleur tour sous la pluie à son meilleur tour sec (L8).</summary>
     private const float WetSlowerThan = 1.02f;
 
+    /// <summary>
+    /// Parts essayées quand le réglage affiné perd son relais de validation : il est réglé sur <see cref="AiLimitOptions.FineLaps"/> tours, au ras de la limite, et peut
+    /// déborder plus tard. Un peu de marge garde l'essentiel de son temps, la ligne optimisée en rend plusieurs secondes.
+    /// </summary>
+    private static readonly float[] RefinedMargins = [.985f, .97f];
+
     /// <summary>Un couple en cours : un seul fil l'anime ; il ne lance de calcul parallèle que par <see cref="ForAll"/>, qui rend la main une fois tous les corps finis.</summary>
     private sealed class Pair
     {
@@ -89,6 +95,11 @@ public static partial class AiLimitGenerator
                 {
                     if (_state.Step < 4) Refine(_o.FineGenerations, _o.FineLaps, _o.FineLineSpreadMeters, _o.FineSpeedSpread, _o.FineBrakeSpread, attempt, hot: false, step: 4);
                     if (Validated(_state.Tuning!, _state.Use, LimitKind.Refined) is { } delivered) return delivered;
+                    foreach (float margin in RefinedMargins)
+                    {
+                        Log(string.Create(CultureInfo.InvariantCulture, $"ligne affinée reprise à {margin:P1} des parts"));
+                        if (Validated(_state.Tuning!, _state.Use with { Lateral = _state.Use.Lateral * margin, Brake = _state.Use.Brake * margin, Trail = _state.Use.Trail * margin }, LimitKind.Refined) is { } calmer) return calmer;
+                    }
                     if (_state.PreFine is { } before && !ReferenceEquals(before, _state.Tuning) && Validated(before, _state.PreFineUse, LimitKind.Refined) is { } fallback) return fallback;
                     _state = _state with { Step = 3, Attempt = attempt + 1, Refine = null, Tuning = _state.PreFine, Use = _state.PreFineUse };
                     Save();

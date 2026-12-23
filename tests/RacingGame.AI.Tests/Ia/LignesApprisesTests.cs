@@ -21,8 +21,9 @@ public sealed class LignesApprisesTests
         {
             LearnedLine line = LearnedLineFile.Load(path);
             Assert.True(line.SchemaVersion is 1 or 2, $"{path} : version {line.SchemaVersion}");
-            Assert.True(line.Learned, $"{path} : ligne de repli, non apprise");
-            Assert.Equal(5, line.ValidationLapSeconds.Length);
+            // Un repli n'est admis que sous un bloc « pilote à la limite » validé au sec et sous la pluie : c'est lui qui conduit, jamais la ligne de base.
+            Assert.True(line.Learned || line.Limit is { WetValidated: true }, $"{path} : ligne de repli, non apprise");
+            if (line.Learned) Assert.Equal(5, line.ValidationLapSeconds.Length);
 
             StageSetup stage = HarnessLoader.LoadStage(Stages, line.StageId);
             VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(Path.Combine(TestPaths.Vehicles, line.VehicleId, "vehicle.json")).Physics;

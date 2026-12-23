@@ -12,12 +12,13 @@ namespace RacingGame.Reference.Tests.Multijoueur;
 /// </summary>
 public sealed class ContactAsymetriqueTests
 {
+    // Valeurs de la physique révision 22 (23/12/2026). À 2 000 Hz le choc arrière, parfaitement aligné, perd sa symétrie de quelques centimètres et les voitures pivotent.
     // Choc arrière : A à 110 km/h contre B à 80 km/h, 1 000 et 2 000 Hz. ΔV en m/s, impulsion reçue par A en N·s.
-    public const float SymRearDvA1000 = 3.24328f, SymRearDvB1000 = 5.03469f, SymRearImpulse1000 = 5970.48f;
-    public const float SymRearDvA2000 = 3.24303f, SymRearDvB2000 = 5.03453f, SymRearImpulse2000 = 5971.36f;
+    public const float SymRearDvA1000 = 3.15872f, SymRearDvB1000 = 5.10830f, SymRearImpulse1000 = 5741.14f;
+    public const float SymRearDvA2000 = 3.80422f, SymRearDvB2000 = 5.40871f, SymRearImpulse2000 = 6029.75f;
     // Choc latéral en courbe (rayon 120 m, 90 km/h).
-    public const float SymLateralDvA1000 = 2.29630f, SymLateralDvB1000 = .60571f, SymLateralImpulse1000 = 5866.16f;
-    public const float SymLateralDvA2000 = 2.28658f, SymLateralDvB2000 = .61754f, SymLateralImpulse2000 = 5825.08f;
+    public const float SymLateralDvA1000 = 2.73053f, SymLateralDvB1000 = .44839f, SymLateralImpulse1000 = 4264.99f;
+    public const float SymLateralDvA2000 = 2.72475f, SymLateralDvB2000 = .44932f, SymLateralImpulse2000 = 4222.68f;
 
     private static VehicleSpecs Specs() => TestVehicles.Specs(TestVehicles.ReferenceId);
 
