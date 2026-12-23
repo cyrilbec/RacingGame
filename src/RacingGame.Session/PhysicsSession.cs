@@ -462,13 +462,16 @@ public sealed partial class PhysicsSession(
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
         if (_hoodMount is { } publishedHood)
             frame = frame with { Presentation = frame.Presentation with { HoodMount = publishedHood.Presentation() } };
-        return PublishTrackside(new PublishedStep(Attempt, _tick, time, frame, stage)
+        // The step is large (10 kB): built once, never passed by value nor cloned; the opponent states (5 kB) are written only with opponents (zero otherwise).
+        PublishedStep completed = new(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             Brake01 = Pedal01(command.Brake), Clutch01 = Pedal01(command.Clutch),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
-            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace
-        });
+            OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace,
+            TracksideBuffer = CaptureTracksideBuffer(), TracksideObjectCount = _tracksideWork.Length
+        };
+        return _remote is { Count: > 0 } ? completed with { Opponents = CollectOpponents() } : completed;
     }
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>

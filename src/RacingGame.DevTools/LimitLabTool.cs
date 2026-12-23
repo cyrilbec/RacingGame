@@ -88,6 +88,7 @@ internal static class LimitLabTool
         }
         if (AiPaceLabTool.Option(args, "--corridor") is { } table) return Corridor(table, stage, corridor, new RacingLine(corridor, tuning.OffsetsMeters));
         if (AiPaceLabTool.Option(args, "--ground") is { } nodes) return Ground(stage, corridor, searched, tuning, nodes);
+        if (AiPaceLabTool.Option(args, "--stint-cost") is not null) return LimitCostProbe.Run(stage, in specs, vehicle, corridor, envelope, use, gains, tuning, conditions, args);
         LimitControl control = tuning.CreateControl(in specs, corridor, envelope, use, gains);
         line = new RacingLine(corridor, tuning.OffsetsMeters);
         if (AiPaceLabTool.Option(args, "--profile") is { } profile)
