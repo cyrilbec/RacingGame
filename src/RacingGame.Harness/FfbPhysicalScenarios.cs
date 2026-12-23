@@ -198,7 +198,7 @@ public sealed partial class FfbPhysicsScenarios
     {
         Trial trial = OnFlat(SurfaceType.TarmacDry, "partition_couple");
         trial.Accelerate(16f, gear: 2);
-        float residual = 0f, definition = 0f, lateralMax = 0f, verticalMax = 0f, longitudinalMax = 0f;
+        float share = 1f, residual = 0f, definition = 0f, lateralMax = 0f, verticalMax = 0f, longitudinalMax = 0f;
         for (int tick = 0; tick < 6 * Hz; tick++)
         {
             float t = tick / (float)Hz;
@@ -211,7 +211,8 @@ public sealed partial class FfbPhysicsScenarios
             float longitudinal = l.LongitudinalForcePivotMomentNm * l.WheelToColumnRatio + r.LongitudinalForcePivotMomentNm * r.WheelToColumnRatio;
             // Direction assistée : la partition suit le couple senti au volant, l'assistance porte la même part de chaque source d'effort.
             float column = l.SteeringPivotMomentNm * l.WheelToColumnRatio + r.SteeringPivotMomentNm * r.WheelToColumnRatio;
-            float share = MathF.Abs(column) > 1e-3f ? o.SteeringWheelTorqueNm / column : 1f;
+            // Le rapport n'est pas mesurable quand le couple passe par zéro (voiture arrêtée) : la dernière part mesurée vaut encore.
+            if (MathF.Abs(column) > 1e-3f) share = o.SteeringWheelTorqueNm / column;
             vertical *= share;
             longitudinal *= share;
             residual = MathF.Max(residual, MathF.Abs(o.LateralNm + o.VerticalNm + o.LongitudinalNm - o.SteeringWheelTorqueNm));
