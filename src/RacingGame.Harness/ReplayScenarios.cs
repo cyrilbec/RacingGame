@@ -224,7 +224,7 @@ public static class ReplayScenarios
         byte[] wrongMagic = (byte[])bytes.Clone();
         wrongMagic[0] = (byte)'X';
         ExpectInvalid(wrongMagic, "signature fausse", "RGRP");
-        foreach (ushort version in new ushort[] { 0, 9, 999, ushort.MaxValue })
+        foreach (ushort version in new ushort[] { 0, 10, 999, ushort.MaxValue })
         {
             byte[] wrongVersion = (byte[])bytes.Clone();
             BitConverter.TryWriteBytes(wrongVersion.AsSpan(4), version);

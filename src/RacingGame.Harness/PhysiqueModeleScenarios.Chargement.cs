@@ -58,7 +58,7 @@ public static partial class PhysiqueModeleScenarios
         ReplayVerdict verdict = ReplayCompatibility.Check(read3.Header, ReplayEnvironment.Current("v", "s", sha, stageSha, 1000));
         Require(verdict.Kind == ReplayVerdictKind.Exact, $"H2 : le rejeu d'avant le bloc doit être Exact sur une grille historique ({verdict.Kind} : {verdict.Message})");
 
-        foreach (ushort version in new ushort[] { 2, 9 })
+        foreach (ushort version in new ushort[] { 2, 10 })
         {
             byte[] wrong = (byte[])current.Clone();
             BitConverter.TryWriteBytes(wrong.AsSpan(4), version);
@@ -74,8 +74,8 @@ public static partial class PhysiqueModeleScenarios
     }
 
     /// <summary>Réécrit un fichier de format 6 en format 3 : charge utile sans les chaînes de signature et de livrée ni les plans du douzième mot (palette hybride, derniers octets ; une plage par pas ici), conteneur de version 3.</summary>
-    // Les cinq longueurs (nulles) des sections vides (quatre hybrides et les corrections) qui terminent un fichier solo de format 8.
-    private const int HybridTrailerBytes = 5;
+    // Les sept longueurs (nulles) des sections vides (quatre hybrides, les corrections, les objets mobiles et les barrières) qui terminent un fichier solo de format 9.
+    private const int HybridTrailerBytes = 7;
 
     private static byte[] ToVersion3(byte[] current, int runs)
     {

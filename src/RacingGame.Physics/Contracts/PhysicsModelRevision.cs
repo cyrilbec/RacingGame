@@ -10,7 +10,7 @@ namespace RacingGame.Physics.Contracts;
 /// </summary>
 public static class PhysicsModelRevision
 {
-    public const int Current = 20;
+    public const int Current = 21;
 
     /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
     public const int OpponentHz = 550;
