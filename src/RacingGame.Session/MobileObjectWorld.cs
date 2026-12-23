@@ -43,6 +43,7 @@ internal sealed partial class MobileObjectWorld : ISimulationStateStore
         Ids = ids.ToArray();
         States = new MobileObjectState[_bodies.Length];
         _normalImpulses = new float[_bodies.Length];
+        AllocateTouchedStorage();
         StateSizeBytes = checked(MemoryMarshal.AsBytes(States.AsSpan()).Length + _bodies.Sum(b => b.History.Length) * sizeof(float));
         AllocateGridStorage();
         Reset();

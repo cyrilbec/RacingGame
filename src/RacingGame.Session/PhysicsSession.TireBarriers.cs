@@ -101,11 +101,13 @@ public sealed partial class PhysicsSession
     private void AdvanceTireBarriers()
     {
         if (_tireBarriers.Length == 0) return;
+        if (_hybridReplay is not null) SkipStaleBarrierEntries(_tick + 1);
         float dt = Rate.StepDeltaSeconds;
         bool cull = UseBarrierCulling;
         if (cull) PrepareBarrierCulling(dt);
         for (int i = 0; i < _tireBarriers.Length; i++)
         {
+            if (_hybridReplay is not null && ReplayTireBarrier(i)) continue;
             TireBarrierDefinition b = _tireBarriers[i];
             int count = 0;
             if (cull)
@@ -125,6 +127,8 @@ public sealed partial class PhysicsSession
                 AddTireContact(solver as IChassisCollisionBody, i, b, dt, ref count);
                 for (int car = 0; car < _world.Count; car++) AddTireContact(_world.Solver(car) as IChassisCollisionBody, i, b, dt, ref count);
             }
+            // Recording: a barrier the other cars take part in is not resolved again by the replay, it reads the outcome (the decay of a barrier none of them loads is the same bits either way).
+            bool others = _hybrid is not null && HasOtherTireContact(count);
             bool hysteresis = b.UnloadEnergyFraction > 0;
             float peak = hysteresis ? _tirePeak[i] : 0;
             float start = _tireCompression[i], free = hysteresis ? b.ResidualMeters(peak) : start * MathF.Exp(-dt / b.RecoverySeconds);
@@ -170,6 +174,7 @@ public sealed partial class PhysicsSession
                 _tireContacts[c].Body.ApplyContactImpulse(_tireContacts[c].Point, totalImpulse / active * b.Normal);
             _tireCompression[i] = Math.Clamp(depth + dt * (velocity - .5f * totalImpulse * inverseMass), free, b.StrokeMeters);
             if (hysteresis) _tirePeak[i] = MathF.Max(peak, _tireCompression[i]);
+            if (others) RecordTireBarrier(i, active, totalImpulse / active * b.Normal);
         }
     }
 

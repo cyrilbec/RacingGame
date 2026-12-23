@@ -32,7 +32,7 @@ public sealed partial class PhysicsSession
 
     private void RestartHybridReplay()
     {
-        _replayContact = _replayEffect = _replayWake = 0;
+        _replayContact = _replayEffect = _replayWake = _replayMobile = _replayBarrier = 0;
         _replayWakeNow = AeroWake.CleanAir;
     }
 

@@ -352,12 +352,7 @@ public sealed partial class PhysicsSession(
             TireBarrierSteps++;
         }
         else AdvanceTireBarriers();
-        if (_mobileWorld is { } mobiles)
-        {
-            mobiles.ContactCar(solver as IChassisCollisionBody);
-            for (int i = 0; i < _world.Count; i++) mobiles.ContactCar(_world.Body(i));
-            mobiles.Advance();
-        }
+        if (_mobileWorld is { } mobiles) AdvanceMobileObjects(mobiles, nextTick);
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
         VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(
