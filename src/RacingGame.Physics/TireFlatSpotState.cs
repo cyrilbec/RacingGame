@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
 /// <summary>Circumferential profile of removed material, 64 bins per wheel, non-uniform part only (minimum brought back to 0).</summary>
-public sealed class TireFlatSpotState
+public sealed partial class TireFlatSpotState
 {
     public const int Bins = 64;
     private const float TwoPi = 2f * MathF.PI;
@@ -29,6 +29,7 @@ public sealed class TireFlatSpotState
         Array.Clear(_active);
         Array.Clear(_meanCache);
         Array.Clear(_pendingMeters);
+        ResetHeat();
     }
 
     // The lazily rebuilt prefix sums, the dirty flags and the mean cache are state too: a load must not change when they are rebuilt.
@@ -36,12 +37,14 @@ public sealed class TireFlatSpotState
     {
         w.WriteArray(_profileMeters); w.WriteArray(_cumulative); w.WriteArray(_dirty); w.WriteArray(_active);
         w.WriteArray(_meanCache); w.WriteArray(_pendingMeters);
+        SaveHeat(ref w);
     }
 
     internal void Load(ref StateReader r)
     {
         r.ReadArray(_profileMeters); r.ReadArray(_cumulative); r.ReadArray(_dirty); r.ReadArray(_active);
         r.ReadArray(_meanCache); r.ReadArray(_pendingMeters);
+        LoadHeat(ref r);
     }
 
     /// <summary>Deposits energyJ on the material interval [fromRad, toRad] widened by halfPatchRad on each side, shared in proportion to bin overlap.
@@ -76,9 +79,14 @@ public sealed class TireFlatSpotState
         _pendingMeters[wheel] = 0f;
         float minimum = float.MaxValue;
         for (int i = 0; i < Bins; i++) minimum = MathF.Min(minimum, _profileMeters[start + i]);
-        float cap = settings.FlatSpotMaxDepthMm * 1e-3f;
+        float cap = settings.FlatSpotMaxDepthMm * 1e-3f, deepest = 0f;
         for (int i = 0; i < Bins; i++)
-            _profileMeters[start + i] = MathF.Min(_profileMeters[start + i] - minimum, cap);
+        {
+            float value = MathF.Min(_profileMeters[start + i] - minimum, cap);
+            _profileMeters[start + i] = value;
+            deepest = MathF.Max(deepest, value);
+        }
+        _depthCache[wheel] = deepest;
         _dirty[wheel] = true;
         _active[wheel] = true;
     }
@@ -87,18 +95,23 @@ public sealed class TireFlatSpotState
     public float MeanDeficitMeters(int wheel, float fromRad, float toRad, float halfPatchRad)
     {
         if ((uint)wheel >= 4) throw new ArgumentOutOfRangeException(nameof(wheel));
-        if (!_active[wheel]) return 0f;
+        return (float)MeanDeficit(wheel, fromRad, toRad, halfPatchRad);
+    }
+
+    private double MeanDeficit(int wheel, double fromRad, double toRad, double halfPatchRad)
+    {
+        if (!_active[wheel]) return 0d;
         Rebuild(wheel);
         if (toRad < fromRad) (fromRad, toRad) = (toRad, fromRad);
-        double length = (double)toRad - fromRad + 2.0 * halfPatchRad;
-        if (length >= 2.0 * Math.PI) return 0f;
-        double lo = Wrap((double)fromRad - halfPatchRad);
-        if (length < 1e-9) return (float)Centered(wheel, (int)(lo * InverseBinWidth) % Bins);
+        double length = toRad - fromRad + 2.0 * halfPatchRad;
+        if (length >= 2.0 * Math.PI) return 0d;
+        double lo = Wrap(fromRad - halfPatchRad);
+        if (length < 1e-9) return Centered(wheel, (int)(lo * InverseBinWidth) % Bins);
         double hi = lo + length;
         double integral;
         if (hi <= 2.0 * Math.PI) integral = Antiderivative(wheel, hi) - Antiderivative(wheel, lo);
         else integral = Antiderivative(wheel, 2.0 * Math.PI) - Antiderivative(wheel, lo) + Antiderivative(wheel, hi - 2.0 * Math.PI);
-        return (float)(integral / length);
+        return integral / length;
     }
 
     /// <summary>Depth of the deepest flat spot (max − min of the profile), m.</summary>

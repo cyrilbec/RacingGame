@@ -19,6 +19,9 @@ internal static class BrushCostBench
     {
         (double reference, double fast) = ModelMicroseconds(specs, elements);
         double step = StepMicroseconds(specs, elements);
+        (double clean, double rolling, double onFlat) = FlatSpotMicroseconds(specs, elements);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"  ~ brosse {vehicle} {elements} éléments, plat de 2 mm : {clean:F2} µs sans plat, {rolling:F2} µs en roulant ({rolling / clean - 1:+0.0%;-0.0%}), {onFlat:F2} µs sous le plat ({onFlat / clean - 1:+0.0%;-0.0%}), par appel"));
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"  ~ brosse {vehicle} {elements} éléments : référence {reference:F2} µs, rapide {fast:F2} µs par appel (balayage, {fast / reference - 1:+0.0%;-0.0%}) ; pas complet en virage {step:F2} µs ; quatre roues {4 * fast:F1} µs ({4 * fast / step * 100:F0} % du pas)"));
     }
@@ -69,6 +72,50 @@ internal static class BrushCostBench
             bestFast = Math.Min(bestFast, Window(fast));
         }
         return (bestReference, bestFast);
+    }
+
+    /// <summary>Coût d'un appel de la brosse sans plat, avec un plat de 2 mm qui passe sous l'empreinte une fois par tour, et avec l'empreinte posée sur le plat (lecture du profil, relief et surchauffe de chaque élément ; le déficit moyen, lu par le solveur dans tous les cas, l'est aussi sans plat), en fenêtres alternées.</summary>
+    private static (double Clean, double Rolling, double OnFlat) FlatSpotMicroseconds(VehicleSpecs specs, int elements)
+    {
+        bool bands = elements >= PhysicsModelRevision.ElementCount;
+        PhysicsModelSpecs physics = specs.PhysicsModel!;
+        int ribs = bands ? Math.Max(physics.Front.ContactPatch?.Ribs ?? 1, physics.Rear.ContactPatch?.Ribs ?? 1) : 1;
+        const int stride = 2 * DiscreteBrushModel.MaxElements;
+        DiscreteBrushModel brush = new(new float[8], new float[4], new float[4 * ribs * stride], new int[4 * ribs], elements, ribs, bands);
+        TireSurfaceContact[] surfaces = [new() { Weight = 1f, Profile = specs.TarmacDryProfile, GripScale = 1f, Paved = true }];
+        float[] lanes = [88f, 92f, 88f];
+        TireModelSettings tire = specs.GetTireModel(true) with { FlatSpotDepthMmPerMJ = 3f, FlatSpotMaxDepthMm = 3f };
+        TireFlatSpotState flats = new();
+        float half = specs.ContactPatchHalfLengthMeters / specs.WheelRadius(true);
+        for (int wheel = 0; wheel < 4; wheel++) flats.Deposit(wheel, 1f, 1f, half, 2e-3f / 3e-9f, in tire, 2f * specs.ContactPatchHalfLengthMeters * tire.WidthMeters);
+        const int calls = 20_000;
+        double Window(bool withFlat, bool onFlat = false)
+        {
+            long start = Stopwatch.GetTimestamp();
+            for (int c = 0; c < calls; c++)
+            {
+                int wheel = c & 3;
+                bool front = wheel < 2;
+                PhysicsModelAxleSpecs axle = front ? physics.Front : physics.Rear;
+                float spinTo = onFlat ? 1f : -c * .05f, spinFrom = spinTo + .05f;
+                TireTangentInput input = new(surfaces, 4500f, 55f, 3f, 55f, c % 5 - 2f, .03f, 1f, 0f, 0f, .001f, specs.WheelRadius(front), 300_000f, front,
+                    0f, .3f, 0f, bands && axle.LocalFriction is not null ? lanes : default, tire,
+                    flatSpots: withFlat ? flats : null, flatSpinFrom: spinFrom, flatSpinTo: spinTo,
+                    flatMeanDeficit: flats.MeanDeficitMeters(wheel, spinFrom, spinTo, half), meanTemperatureC: 90f);
+                brush.Step(wheel, in input, axle);
+            }
+            return Stopwatch.GetElapsedTime(start).TotalMicroseconds / calls;
+        }
+        Window(false);
+        Window(true);
+        double bestClean = double.MaxValue, bestRolling = double.MaxValue, bestOnFlat = double.MaxValue;
+        for (int i = 0; i < 6; i++)
+        {
+            bestClean = Math.Min(bestClean, Window(false));
+            bestRolling = Math.Min(bestRolling, Window(true));
+            bestOnFlat = Math.Min(bestOnFlat, Window(true, true));
+        }
+        return (bestClean, bestRolling, bestOnFlat);
     }
 
     private static double StepMicroseconds(VehicleSpecs specs, int elements)

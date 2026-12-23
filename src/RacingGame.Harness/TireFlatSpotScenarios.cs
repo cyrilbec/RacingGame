@@ -275,7 +275,7 @@ public static class TireFlatSpotScenarios
     }
 
     /// <summary>Amplitude (N) of the component of <paramref name="x"/> at <paramref name="frequencyHz"/>, mean removed.</summary>
-    private static float ToneAmplitude(float[] x, float dt, float frequencyHz)
+    internal static float ToneAmplitude(float[] x, float dt, float frequencyHz)
     {
         double mean = 0, re = 0, im = 0;
         foreach (float v in x) mean += v;
