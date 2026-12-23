@@ -37,7 +37,7 @@ internal static class RealtimeBench
 
     public static void TracksidePilot(VehicleSpecs specs, StageSetup stage, int hz, bool loaded, string? stageId = null)
     {
-        using PhysicsSession session = TracksidePilotScenarios.Create(specs, stage, hz, loaded, out VehicleSpawn spawn);
+        using PhysicsSession session = TracksidePilotScenarios.Create(specs, stage, hz, loaded, out VehicleSpawn spawn, throttle: loaded ? 1f : .6f); // pleins gaz : à 60 % le panneau est touché à la limite de sa rupture
         RealtimePhysicsLoop loop = new(session, spawn);
         loop.Start();
         RealtimeLoopMetrics metrics;

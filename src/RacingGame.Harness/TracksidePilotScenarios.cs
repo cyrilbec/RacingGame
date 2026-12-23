@@ -43,7 +43,8 @@ public static class TracksidePilotScenarios
 
         byte[][] Sample(int fps)
         {
-            using var session = Create(specs, stage, hz, true, out VehicleSpawn spawn);
+            // Pleins gaz : à 60 % le panneau était touché à 5,4 m/s, à la limite de sa rupture, et une voiture un peu différente ne faisait que le pousser.
+            using var session = Create(specs, stage, hz, true, out VehicleSpawn spawn, throttle: 1f);
             session.Reset(spawn);
             byte[][] snapshots = new byte[16][];
             int tick = 0;

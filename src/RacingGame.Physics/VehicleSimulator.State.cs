@@ -15,7 +15,7 @@ namespace RacingGame.Physics;
 /// <c>_specs</c>, <c>_startSpecs</c>, <c>_startChassis</c>, <c>_startWheelOffsets</c>, <c>_chassis</c>, <c>_localWheelOffsets</c> (the starting values
 /// are configuration, the current ones follow the fuel level through <see cref="ApplyFuelMass"/>); <c>_steeringReferenceCompression</c> and the
 /// aerodynamic arms (rebuilt by <see cref="RefreshMassDependentCaches"/>); <c>_track</c>, <c>_barriers</c>, <c>_rubber</c>, <c>_water</c>, <c>_road</c>,
-/// <c>_surfaceCatalog</c>, (references to the world, saved by their own owners); <c>_advancesTrackState</c> (configuration); <c>_tirePatchFollowsSlope</c>, <c>_kerbTeeth</c>, <c>_slabJoints</c> (read from the track by <see cref="SetTrackQuery"/>); <c>_wheelKerbCoverage</c>, <c>_sampledKerbCoverage</c> (rewritten by every contact sampling before use); <c>_configured</c>, <c>_wheelInertiaKgM2</c>,
+/// <c>_surfaceCatalog</c>, (references to the world, saved by their own owners); <c>_advancesTrackState</c> (configuration); <c>_tirePatchFollowsSlope</c>, <c>_kerbTeeth</c>, <c>_slabJoints</c>, <c>_roadProfile</c> (read from the track by <see cref="SetTrackQuery"/>); <c>_wheelKerbCoverage</c>, <c>_sampledKerbCoverage</c>, <c>_wheelRoadProfileCoverage</c>, <c>_sampledRoadProfileCoverage</c> (rewritten by every contact sampling before use); <c>_configured</c>, <c>_wheelInertiaKgM2</c>,
 /// <c>_staticStiffness</c>, <c>_staticVelocityDamping</c>, <c>_surfaceProfiles</c>, <c>_longitudinalTreadRise*</c>, <c>_lateralTreadRise*</c>,
 /// <c>_frontPivots</c>, <c>_ackermannSpread</c>, <c>_axleKinematics</c>, <c>_hasKinematics</c>, <c>_rackSteering</c>, <c>_upshiftRpm</c> (set by
 /// Configure*); the damage specs; the delegates of the powertrain; the gearbox behavior.</para>
@@ -34,9 +34,17 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     /// <summary>Crée les états du modèle physique à la composition (une fois par révision).</summary>
     private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
-        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+        // Empreinte en largeur : seule la brosse pleine résolution du joueur porte des bandes ; un adversaire (BrushElements réduit) garde une ligne.
+        bool bands = _brushElements >= Contracts.PhysicsModelRevision.ElementCount;
+        int ribs = bands ? Math.Max(model.Front.ContactPatch?.Ribs ?? 1, model.Rear.ContactPatch?.Ribs ?? 1) : 1;
+        bool laneHeating = ribs > 1;
+        if (_modelState.Revision != model.Revision || _modelState.BrushRibs != ribs || _modelState.HasLaneSlipHeating != laneHeating)
+        {
+            _modelState = new PhysicsModelState(model.Revision, ribs, laneHeating);
+            _modelState.Reset();
+        }
         _discreteBrush = new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters,
-            _modelState.BrushSlidingMask, _brushElements);
+            _modelState.BrushSlidingMask, _brushElements, ribs, bands);
     }
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>

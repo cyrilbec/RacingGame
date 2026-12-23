@@ -6,9 +6,11 @@ namespace RacingGame.Physics.Components.Tires;
 /// Brosse discrétisée avec carcasse (plan 123, contrat-brosse, étapes 1 à 10) : <c>N</c> éléments le long de l'empreinte, advectés par la
 /// vitesse de défilement (semi-lagrangien), couplés à la carcasse par six itérations de Newton sur le glissement de la base.
 /// Les tableaux sont ceux de <c>PhysicsModelState</c> (même instance). Les tampons de travail sont alloués au constructeur : <see cref="Step"/>
-/// n'alloue rien. Un seul appel à la fois par instance.
+/// n'alloue rien. Un seul appel à la fois par instance. Deuxième vague (chantier « empreinte ») : l'empreinte en largeur (bandes) et
+/// l'adhérence locale sont résolues par <c>StepBands</c> (<c>DiscreteBrushModel.Bands.cs</c>) quand le manifeste de l'essieu les demande ;
+/// sans elles, ce fichier garde l'ancien calcul, au bit près.
 /// </summary>
-internal sealed class DiscreteBrushModel
+internal sealed partial class DiscreteBrushModel
 {
     public const int MaxElements = 32;
     private const int NewtonIterations = 6;
@@ -22,8 +24,18 @@ internal sealed class DiscreteBrushModel
         _oldX = new double[MaxElements], _oldY = new double[MaxElements];
     private readonly bool[] _sliding = new bool[MaxElements];
 
-    internal DiscreteBrushModel(float[] carcassDeflection, float[] carcassTwist, float[] brushDeflection, int[] slidingMask, int elementCount)
+    // Bandes : l'état d'une roue porte _ribStride bandes de MaxElements éléments (la bande b à partir de b × 2 × MaxElements) ; une seule
+    // bande (_ribStride = 1) reproduit la disposition d'origine. _bandsEnabled : faux pour un adversaire, qui garde une ligne sans adhérence locale.
+    private readonly int _ribStride;
+    private readonly bool _bandsEnabled;
+
+    internal DiscreteBrushModel(float[] carcassDeflection, float[] carcassTwist, float[] brushDeflection, int[] slidingMask, int elementCount,
+        int ribStride = 1, bool bandsEnabled = false)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(ribStride, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(ribStride, PhysicsModelContactPatchSpecs.MaxRibs);
+        _ribStride = ribStride;
+        _bandsEnabled = bandsEnabled;
         ArgumentOutOfRangeException.ThrowIfLessThan(elementCount, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(elementCount, MaxElements);
         _carcassDeflection = carcassDeflection;
@@ -36,8 +48,16 @@ internal sealed class DiscreteBrushModel
 
     internal int ElementCount { get; }
 
+    /// <summary>Vrai si l'essieu est résolu par bandes ou avec adhérence locale (joueur seulement) ; sinon l'ancien calcul d'une ligne.</summary>
+    internal bool UsesBands(PhysicsModelAxleSpecs axle) =>
+        _bandsEnabled && ((axle.ContactPatch?.Ribs ?? 1) > 1 || axle.LocalFriction is not null);
+
+    /// <summary>Vrai si le facteur de température du pneu est porté par chaque élément (le solveur ne le passe alors plus en global).</summary>
+    internal bool UsesLocalFriction(PhysicsModelAxleSpecs axle) => _bandsEnabled && axle.LocalFriction is not null;
+
     internal TangentResult Step(int wheel, in TireTangentInput input, PhysicsModelAxleSpecs axle)
     {
+        if (UsesBands(axle)) return StepBands(wheel, in input, axle);
         int n = ElementCount;
         bool front = wheel < 2;
         ReadOnlySpan<TireSurfaceContact> patch = input.Surfaces;
@@ -94,7 +114,7 @@ internal sealed class DiscreteBrushModel
         double cy = TirePressureLaw.CarcassStiffness(axle.CarcassLateralStiffnessNPerM, dp, axle.PressureCarcassLateralFactor);
 
         // 3. Load distribution (parabolic, cut by the water lift at the leading edge).
-        double sigma = input.TreadSpeed >= 0f ? 1d : -1d;
+        double sigma = input.DirectionSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
         for (int i = 0; i < n; i++)
         {
@@ -111,7 +131,7 @@ internal sealed class DiscreteBrushModel
 
         // 4. Semi-Lagrangian advection of the brush field.
         double speedAlong = input.TreadSpeed + sigma * TangentDynamics.DefaultVn, shift = speedAlong * dt / halfLength;
-        int baseIndex = wheel * MaxElements * 2;
+        int baseIndex = wheel * _ribStride * MaxElements * 2;
         for (int i = 0; i < n; i++)
         {
             _oldX[i] = _brushDeflection[baseIndex + 2 * i];
@@ -226,7 +246,7 @@ internal sealed class DiscreteBrushModel
             _brushDeflection[baseIndex + 2 * i] = 0f;
             _brushDeflection[baseIndex + 2 * i + 1] = 0f;
         }
-        _slidingMask[wheel] = mask;
+        _slidingMask[wheel * _ribStride] = mask;
         _carcassDeflection[2 * wheel] = (float)(forceXSum / cx);
         _carcassDeflection[2 * wheel + 1] = (float)(forceYSum / cy);
 
@@ -234,6 +254,8 @@ internal sealed class DiscreteBrushModel
         double fxOut = forceXSum, fyOut = forceYSum;
         if (axle.CamberThrustPerRad is { } thrust)
             fyOut += TangentDynamics.CamberThrust(thrust, input.InwardCamber, fz, (wheel & 1) == 0) * gripMean;
+        double camberMoment = axle.CamberAligningMomentArmMeters is { } arm
+            ? TangentDynamics.CamberAligningMoment(arm, input.InwardCamber, fz, (wheel & 1) == 0, slidingLoad / fz) * gripMean : 0d;
         float forceX = (float)fxOut, forceY = (float)fyOut, limitX = (float)(muX * fz), limitY = (float)(muY * fz);
         TireGripMath.ClampGrip(ref forceX, ref forceY, limitX, limitY);
 
@@ -252,7 +274,7 @@ internal sealed class DiscreteBrushModel
 
         // 10. Output.
         float trail = MathF.Abs(forceY) >= 1f ? (float)(-brushMoment / forceY) : 0f;
-        return new TangentResult(forceX, forceY, (float)brushMoment + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
+        return new TangentResult(forceX, forceY, (float)(brushMoment + camberMoment) + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
             limitX, limitY, (float)cx, (float)cy, (float)rolling);
     }
 
@@ -282,9 +304,9 @@ internal sealed class DiscreteBrushModel
             _carcassDeflection[2 * wheel + axis] =
                 (float)TangentDynamics.ReleaseDeflection(_carcassDeflection[2 * wheel + axis], TangentDynamics.UnloadedTau, dt);
         _carcassTwist[wheel] = (float)TangentDynamics.ReleaseDeflection(_carcassTwist[wheel], TangentDynamics.UnloadedTau, dt);
-        int baseIndex = wheel * MaxElements * 2;
-        for (int i = 0; i < 2 * MaxElements; i++)
+        int baseIndex = wheel * _ribStride * MaxElements * 2;
+        for (int i = 0; i < _ribStride * 2 * MaxElements; i++)
             _brushDeflection[baseIndex + i] = (float)TangentDynamics.ReleaseDeflection(_brushDeflection[baseIndex + i], TangentDynamics.UnloadedTau, dt);
-        _slidingMask[wheel] = 0;
+        for (int band = 0; band < _ribStride; band++) _slidingMask[wheel * _ribStride + band] = 0;
     }
 }

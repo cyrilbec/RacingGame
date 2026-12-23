@@ -29,6 +29,7 @@ public sealed partial class HostSettings : IHostSettings
     private WeatherSettings? _weather;
     private TimeSettingsFile? _time;
     private AudioSettings? _audio;
+    private OutputSettings? _outputs;
     private RubberLevelSettingsStore? _rubber;
 
     internal HostSettings(string directory, VehicleSettingsSession? cockpit, HostEngine engine = HostEngine.Godot)
@@ -59,6 +60,24 @@ public sealed partial class HostSettings : IHostSettings
 
     /// <summary>Réglages audio de l'utilisateur (<c>audio.json</c>), chargés à la première lecture.</summary>
     public AudioSettings Audio => _audio ??= AudioSettings.Load(_directory);
+
+    /// <summary>Sorties de ressenti de l'utilisateur (<c>outputs.json</c>) : télémétrie sortante et canal tactile, éteints par défaut.</summary>
+    public OutputSettings Outputs => _outputs ??= OutputSettings.Load(_directory);
+
+    /// <summary>Normalise et enregistre ; faux si le fichier n'a pas pu être écrit.</summary>
+    internal bool SetOutputs(Func<OutputSettings, OutputSettings> change)
+    {
+        _outputs = change(Outputs).Normalized();
+        return _outputs.Save(_directory);
+    }
+
+    /// <summary>Enregistre le volume des sons de conduite synthétisés (dB, borné à [-24, +6]) ; faux si le fichier n'a pas pu être écrit.</summary>
+    internal bool SetDrivingSoundVolume(float decibels)
+    {
+        _audio = (_audio ??= AudioSettings.Load(_directory)) with { DrivingSoundVolumeDb = decibels };
+        _audio = _audio.Normalized();
+        return _audio.Save(_directory);
+    }
 
     public WeatherSettingsView Weather => ViewOf(_weather ??= WeatherSettings.Load(_directory));
 

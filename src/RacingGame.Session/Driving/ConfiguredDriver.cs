@@ -21,6 +21,8 @@ public sealed class ConfiguredDriver : IDriverCommandSource
     private NormalizedDrivingControls _controls;
     private FastAxisChannel? _fastChannel;
     private FastAxes _fastAxes;
+    private long _captureTimestamp;
+    private long _inputTimestamp;
     private bool _requestOverflow;
     private bool _restartEnginePending;
     private bool _wiperSweepPending;
@@ -67,6 +69,15 @@ public sealed class ConfiguredDriver : IDriverCommandSource
         }
     }
 
+    /// <inheritdoc />
+    public long InputTimestamp => Volatile.Read(ref _inputTimestamp);
+
+    /// <summary>Vrai tant que le volant est analogique (ni clavier ni touches de direction) et que les commandes sont actives.</summary>
+    public bool IsAnalogSteering
+    {
+        get { lock (_gate) return _controls.Enabled && !_controls.DigitalSteering; }
+    }
+
     public bool UsesTarmacAssist
     {
         get { lock (_gate) return _controls.Enabled && _controls.DigitalSteering; }
@@ -103,6 +114,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
 
             _capturedAttempt = attempt;
             _capturedGeneration = generation;
+            _captureTimestamp = Clock.GetTimestamp();
             _settings = settings;
             _controls = controls with
             {
@@ -154,6 +166,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
         lock (_gate)
         {
             _lockExcess = 0f;
+            Volatile.Write(ref _inputTimestamp, 0L);
             if (_capturedAttempt != step.Attempt)
                 return new DriverInputs { RequestedGear = _settings.Mode == TransmissionMode.Automatic ? 1 : 0, Cockpit = _controls.Cockpit };
 
@@ -175,6 +188,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
             }
 
             NormalizedDrivingControls controls = _controls;
+            Volatile.Write(ref _inputTimestamp, _captureTimestamp);
             if (_fastChannel is not null) ApplyFastAxes(ref controls);
             float throttle = controls.Throttle;
             float brake = controls.Brake;
@@ -229,7 +243,10 @@ public sealed class ConfiguredDriver : IDriverCommandSource
             return;
 
         if ((fast.Valid & FastAxisMask.Steering) != 0 && !controls.DigitalSteering)
+        {
             controls = controls with { Steering = ClampFinite(fast.Steering, -1f) };
+            Volatile.Write(ref _inputTimestamp, fast.Timestamp);
+        }
         if ((fast.Valid & FastAxisMask.Throttle) != 0 && !controls.DigitalThrottle)
             controls = controls with { Throttle = ClampFinite(fast.Throttle) };
         if ((fast.Valid & FastAxisMask.Brake) != 0 && !controls.DigitalBrake)

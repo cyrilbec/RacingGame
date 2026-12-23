@@ -19,7 +19,7 @@ public static partial class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true), AirTemperatureC = 20f, TireBlanketC = 0f };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife"];
+    private static readonly string[] Groups = ["session", "weather", "time", "car", "setup", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife", "outputs"];
 
     private static readonly string[] ExpectedIds =
     [
@@ -30,6 +30,8 @@ public static partial class OptionsScenarios
         "weather.temperature", "weather.climate", "weather.propose",
         "time.mode", "time.date", "time.local", "time.rate", "time.season",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",
+        "setup.profile", "setup.name", "setup.saveAs", "setup.duplicate", "setup.delete", "setup.reset", "setup.status",
+        .. RacingGame.Physics.Setup.SetupCatalog.All.Select(d => "setup.value." + d.Id),
         "controls.transmission", "controls.clutch", "controls.wheelRange",
         "hud.inputs", "hud.suspension", "hud.tyres", "hud.standings",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
@@ -39,11 +41,17 @@ public static partial class OptionsScenarios
         "view.mirror.left.yaw", "view.mirror.left.pitch", "view.mirror.right.yaw", "view.mirror.right.pitch",
         "view.mirror.center.yaw", "view.mirror.center.pitch", "view.mirror.left.custom", "view.mirror.right.custom",
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
+        // Ressenti de la vue (OptionCatalog.BuildViewFeel) : volant virtuel, extrapolation, regard, horizon, écran, suivi de tête.
+        "view.liveWheel", "view.extrapolation", "view.lookAhead", "view.horizon",
+        "view.screen.count", "view.screen.diagonal", "view.screen.aspect", "view.screen.distance", "view.screen.fov", "view.screen.sideAngle", "view.computeFov",
+        "view.head.enabled", "view.head.port", "view.head.allInterfaces", "view.head.invertYaw", "view.head.invertPitch", "view.head.invertRoll", "view.head.recenter",
         "render.quality", "render.display",
         .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
         // Le niveau du décor ouvre la liste des réglages fins (OptionCatalog.BuildRender).
         .. Enum.GetValues<HostRenderSetting>().OrderBy(s => s == HostRenderSetting.SceneryLevel ? 0 : 1).Select(RenderSettingTable.OptionId),
         "simulation.rate", "simulation.tracksidePhysics", "simulation.tireBarriers",
+        "outputs.sharedMemory", "outputs.udp", "outputs.udpAddress", "outputs.udpPort", "outputs.rateHz", "outputs.haptic", "outputs.hapticDevice",
+        "outputs.hapticGain", "outputs.drivingSoundVolume",
     ];
 
     // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.

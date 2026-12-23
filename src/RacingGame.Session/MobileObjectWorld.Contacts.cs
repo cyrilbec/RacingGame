@@ -78,6 +78,7 @@ internal sealed partial class MobileObjectWorld
         float impulse = (1 + e) * closing / inverse;
         car.ApplyContactImpulse(carPoint, normal * impulse);
         Apply(i, arm, -normal * impulse);
+        if (NoteOtherCars) NoteTouched(i);
         s.RestSeconds = 0;
         _normalImpulses[i] += impulse;
         Vector3 slip = car.ContactVelocityAt(carPoint) - VelocityAt(i, arm);

@@ -39,8 +39,6 @@ public sealed partial class PhysicsSession(
     public SimulationRate Rate { get; } = Normalize(rate);
     public ITrackQuery? AssistTrack => assistTrack; // shared with the cars of the server
     private static SimulationRate Normalize(SimulationRate rate) => rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
-    /// <summary>Horloge des horodatages de couple (Stopwatch en jeu) ; la boucle temps réel y met la sienne, un contrôle une horloge virtuelle.</summary>
-    internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
     /// <summary>Maximum number of opponent cars.</summary>
     public const int MaxOpponents = CarWorld.MaxCars;
@@ -354,12 +352,7 @@ public sealed partial class PhysicsSession(
             TireBarrierSteps++;
         }
         else AdvanceTireBarriers();
-        if (_mobileWorld is { } mobiles)
-        {
-            mobiles.ContactCar(solver as IChassisCollisionBody);
-            for (int i = 0; i < _world.Count; i++) mobiles.ContactCar(_world.Body(i));
-            mobiles.Advance();
-        }
+        if (_mobileWorld is { } mobiles) AdvanceMobileObjects(mobiles, nextTick);
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
         VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(
@@ -419,6 +412,7 @@ public sealed partial class PhysicsSession(
         {
             CabinVibrationSample vibration = cabin.Process(Attempt, _tick, in wheels);
             _cabinVibration.TryWrite(in vibration);
+            _hapticVibration?.TryWrite(in vibration);
         }
         if (_playerStep.State.Gear != _lastGear) AnnounceGearShift(_lastGear, _playerStep.State.Gear, telemetry);
         bool backfire = _playerStep.BackfireActive == true;
@@ -445,8 +439,10 @@ public sealed partial class PhysicsSession(
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)
         {
+            long publishedAt = Clock.GetTimestamp();
+            Latency.NoteStep(Attempt, _tick, HoldingForTrack ? 0L : commands.InputTimestamp, publishedAt);
             SteeringTorqueSample published = (Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
-                with { Timestamp = Clock.GetTimestamp() };
+                with { Timestamp = publishedAt };
             steeringPublished = _steering.TryPublish(published);
             _steeringBatches.Write(in published);
         }
@@ -461,12 +457,16 @@ public sealed partial class PhysicsSession(
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
         if (_hoodMount is { } publishedHood)
             frame = frame with { Presentation = frame.Presentation with { HoodMount = publishedHood.Presentation() } };
-        return PublishTrackside(new PublishedStep(Attempt, _tick, time, frame, stage)
+        // The step is large (10 kB): built once, never passed by value nor cloned; the opponent states (5 kB) are written only with opponents (zero otherwise).
+        PublishedStep completed = new(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
+            Brake01 = Pedal01(command.Brake), Clutch01 = Pedal01(command.Clutch),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
-            Opponents = CollectOpponents(), OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace
-        });
+            OpponentCount = (byte)PublishedOpponentCount, Race = CurrentRace,
+            TracksideBuffer = CaptureTracksideBuffer(), TracksideObjectCount = _tracksideWork.Length
+        };
+        return _remote is { Count: > 0 } ? completed with { Opponents = CollectOpponents() } : completed;
     }
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>

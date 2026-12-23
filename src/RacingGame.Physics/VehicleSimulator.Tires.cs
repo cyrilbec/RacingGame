@@ -74,7 +74,7 @@ public sealed partial class VehicleSimulator
         float EffectiveSlipAngle, float GripUtilization, float StaticWeight, float PneumaticTrail,
         float AligningMoment, float StaticTwistMoment,
         float LongitudinalCarcassStiffness = 0f, float LateralCarcassStiffness = 0f, float AquaplaningLift = 0f, float WaterDepth = 0f,
-        float Saturation = 0f, float SlideSpeed = 0f, float RollingCoefficient = 0f);
+        float Saturation = 0f, float SlideSpeed = 0f, float RollingCoefficient = 0f, float BeltTangent = 0f);
 
     private readonly record struct TireSupport(Vector3 Arm, float TreadWeight);
 
@@ -106,10 +106,11 @@ public sealed partial class VehicleSimulator
         normal = _track!.TryQuery(in hub, out TrackSurfaceSample nearHub) ? NormalizedUp(nearHub.Normal) : Vector3.UnitZ;
         support = GetTireSupport(axis, normal, wheel);
         Vector3 probe = hub + support.Arm;
-        if (!patch.IsEmpty) _wheelKerbCoverage[wheel] = 0f;
-        if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, wheel < 2, out TrackSurfaceSample surface))
+        if (!patch.IsEmpty) { _wheelKerbCoverage[wheel] = 0f; _wheelRoadProfileCoverage[wheel] = 0f; ResetRibGround(wheel); }
+        if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, wheel < 2, out TrackSurfaceSample surface,
+                patch.IsEmpty ? -1 : wheel))
             return 0f;
-        if (!patch.IsEmpty) { _wheelRoad[wheel] = _sampledRoad; _wheelKerbCoverage[wheel] = _sampledKerbCoverage; }
+        if (!patch.IsEmpty) { _wheelRoad[wheel] = _sampledRoad; _wheelKerbCoverage[wheel] = _sampledKerbCoverage; _wheelRoadProfileCoverage[wheel] = _sampledRoadProfileCoverage; }
 
         Vector3 surfaceNormal = NormalizedUp(surface.Normal);
         if (normal != surfaceNormal)
@@ -121,6 +122,8 @@ public sealed partial class VehicleSimulator
         // in the support arm if the patch and hub see different surface normals.
         float gap = (probe.Z - surface.HeightMeters) * normal.Z +
             Vector3.Dot(hub + support.Arm - probe, normal);
+        // Hauteur de sol par bande (près d'un vibreur) : écrasement équivalent, parts de bandes et surfaces de l'empreinte.
+        if (!patch.IsEmpty && _ribGround.Count[wheel] > 0) return ApplyRibLoads(wheel, -gap, normal.Z, patch);
         return MathF.Max(0f, -gap);
     }
 
@@ -178,7 +181,7 @@ public sealed partial class VehicleSimulator
     }
 
     private bool TrySampleTireContact(Vector3 center, Vector3 wheelForward, Span<TireSurface> patch, bool sampleTread,
-        bool frontAxle, out TrackSurfaceSample surface)
+        bool frontAxle, out TrackSurfaceSample surface, int ribWheel = -1)
     {
         float halfLength = _specs.ContactPatchHalfLengthMeters;
         float halfWidth = _specs.ContactPatchHalfWidthMeters;
@@ -232,23 +235,29 @@ public sealed partial class VehicleSimulator
         surface = default;
         if (!float.IsFinite(highest)) return false;
 
+        // Hauteur de sol par bande (clé contactPatch.groundHeightPerRib) : les bandes remplacent les points gauche et droit, la hauteur de référence est celle de
+        // la ligne centrale (avec son enveloppe longitudinale), la normale vient de cette ligne, et les surfaces de l'empreinte sont reconstruites plus tard.
+        bool rib = ribWheel >= 0 && SampleRibGround(ribWheel, center, heading, samples, heights, road, depth);
+        if (rib) highest = MathF.Max(heights[0], MathF.Max(heights[1], heights[2]));
+
         const float blendingDepth = 0.04f;
         Vector3 normal = Vector3.Zero;
         float totalWeight = 0f;
-        for (int i = 0; i < heights.Length; i++)
+        for (int i = 0; i < (rib ? 3 : heights.Length); i++)
         {
             float weight = MathF.Max(0f, 1f - (highest - heights[i]) / blendingDepth) * (i == 0 ? 2f : 1f);
             if (weight <= 0f) continue;
             normal += samples[i].Normal * weight;
             totalWeight += weight;
+            if (rib) continue;
             if (_water is not null) samples[i].WaterDepthMeters = depth;
             ApplyRubber(ref samples[i], road);
             AddSurfaceSample(patch, in samples[i], weight);
         }
-        NormalizePatch(patch, totalWeight);
+        if (!rib) NormalizePatch(patch, totalWeight);
         surface.HeightMeters = highest;
         surface.Normal = normal.LengthSquared() > 1e-6f ? Vector3.Normalize(normal) : Vector3.UnitZ;
-        ApplySurfaceProfiles(center, wheelForward, halfLength, halfWidth, ref surface);
+        ApplySurfaceProfiles(center, wheelForward, halfLength, halfWidth, ref surface, rib);
         return true;
     }
 

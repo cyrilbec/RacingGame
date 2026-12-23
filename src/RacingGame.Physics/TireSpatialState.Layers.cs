@@ -13,12 +13,22 @@ public sealed partial class TireSpatialState
     }
 
     /// <summary>
+    /// Température de surface de la bande <paramref name="lane"/> dans l'empreinte (°C) : moyenne des secteurs au contact (le secteur 0 en plein,
+    /// les deux voisins à 15 %, comme la répartition de la puissance de glissement de <see cref="IntegrateLayers"/>). Bande 0 du côté +Y, bande 2 du côté -Y.
+    /// </summary>
+    internal float LaneContactTemperature(int wheel, int lane)
+    {
+        int start = wheel * CellsPerWheel + lane * Sectors;
+        return (_treadC[start] + .15f * (_treadC[start + 1] + _treadC[start + Sectors - 1])) / 1.3f;
+    }
+
+    /// <summary>
     /// Étape 11 du mode nouveau (contrats C2 et C5) : intègre d'un seul pas implicite le temps accumulé (<see cref="TireAccumulator.Time"/>) de
     /// la surface, de la masse, de la carcasse, du gaz et de la jante d'une roue, puis l'usure et la pression. L'air et la route viennent de la météo
     /// de la session. Les puissances sont les énergies accumulées divisées par le temps : rien n'est perdu entre deux intégrations.
     /// </summary>
     internal void IntegrateLayers(int wheel, float airC, float roadC, in TireModelSettings settings, in TireThermalSettings thermal,
-        Span<float> mass, Span<float> rim, ReadOnlySpan<float> accumulated)
+        Span<float> mass, Span<float> rim, ReadOnlySpan<float> accumulated, ReadOnlySpan<float> laneSlipJoules = default)
     {
         double dt = accumulated[TireAccumulator.Time];
         if (!(dt > 0d)) return;
@@ -56,6 +66,8 @@ public sealed partial class TireSpatialState
         Span<double> cellPower = stackalloc double[CellsPerWheel], toAir = stackalloc double[CellsPerWheel], toRoad = stackalloc double[CellsPerWheel];
         Span<double> bandPower = stackalloc double[Lanes];
         float laneWeightSum = shoulderFactor * 2f + centerFactor;
+        // Empreinte en largeur : la puissance de glissement va aux bandes thermiques selon l'énergie que chaque bande a réellement dissipée.
+        float laneEnergySum = laneSlipJoules.Length >= Lanes ? laneSlipJoules[0] + laneSlipJoules[1] + laneSlipJoules[2] : 0f;
         for (int lane = 0; lane < Lanes; lane++)
         {
             bandPower[lane] = hysteresisPower * (lane == 1 ? centerFactor : shoulderFactor) / laneWeightSum;
@@ -73,7 +85,8 @@ public sealed partial class TireSpatialState
                 float contactWeight = sector == 0 ? 1f : sector is 1 or Sectors - 1 ? .15f : 0f;
                 float share = laneFactor * contactWeight / contactWeightSum;
                 cells[i] = temp;
-                cellPower[i] = slipPower * share + layers.CellCapacity * (neighbourSum / neighbourCount - temp) * .015;
+                float powerShare = laneEnergySum > 0f ? laneSlipJoules[lane] / laneEnergySum * contactWeight / sectorWeightSum : share;
+                cellPower[i] = slipPower * powerShare + layers.CellCapacity * (neighbourSum / neighbourCount - temp) * .015;
                 toAir[i] = airPerCell;
                 toRoad[i] = thermal.RoadWPerC * share;
                 float wearRate = (float)wearDrive * contactWeight * (1f + MathF.Max(0f, temp - settings.OptimalMinC) * .008f) *

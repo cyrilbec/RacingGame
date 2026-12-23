@@ -20,7 +20,7 @@ namespace RacingGame.DevTools;
 internal static class AiLimitTool
 {
     public const string Flag = "--ai-limit";
-    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--force] [--seed N] [--threads N] [--work <dossier>] [--import <dossier .tune>] | --report <fichier.md>";
+    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--force] [--seed N] [--threads N] [--pairs N] [--from-scratch] [--work <dossier>] [--import <dossier .tune>] | --report <fichier.md>";
 
     /// <summary>Poles de référence, en secondes (contrat-generation.md, § 4).</summary>
     private static readonly Dictionary<(string Stage, string Vehicle), double> Poles = new()
@@ -53,7 +53,10 @@ internal static class AiLimitTool
         {
             Seed = ulong.TryParse(Option(args, "--seed"), CultureInfo.InvariantCulture, out ulong seed) ? seed : 1,
             Threads = int.TryParse(Option(args, "--threads"), CultureInfo.InvariantCulture, out int threads) && threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount - 1),
+            FromScratch = args.Contains("--from-scratch"),
         };
+        // Couples de front : ils se partagent les --threads fils (un seul budget), la durée affichée est celle de chacun.
+        int pairs = int.TryParse(Option(args, "--pairs"), CultureInfo.InvariantCulture, out int requested) && requested > 0 ? requested : 2;
         bool force = args.Contains("--force");
         LimitEnvelopeSource envelopes = new(rel => Path.Combine(content, rel.Replace('/', Path.DirectorySeparatorChar)), Path.Combine(work, "cache"), warn: Console.WriteLine);
         FileStore store = new(work);
@@ -80,7 +83,6 @@ internal static class AiLimitTool
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
         Stopwatch total = Stopwatch.StartNew();
         int delivered = 0, verdicts = 0, skipped = 0, errors = 0;
-        Stopwatch pair = Stopwatch.StartNew();
         try
         {
             AiLimitGenerator.RunAll(Jobs(), store, (job, result) =>
@@ -94,9 +96,8 @@ internal static class AiLimitTool
                     case AiLimitOutcome.Skipped: skipped++; break;
                     default: errors++; break;
                 }
-                Console.WriteLine(Format($"{job.StageId} {job.VehicleId} {result.Outcome} {Summary(result.Line)} {result.Reason} {pair.Elapsed.TotalSeconds:F0} s"));
-                pair.Restart();
-            }, Console.WriteLine, stop.Token);
+                Console.WriteLine(Format($"{job.StageId} {job.VehicleId} {result.Outcome} {Summary(result.Line)} {result.Reason} {result.Elapsed.TotalSeconds:F0} s"));
+            }, Console.WriteLine, stop.Token, pairs, options.Threads);
         }
         catch (OperationCanceledException) { Console.WriteLine("Interrompu : relancer la commande reprend à la dernière génération."); }
         Console.WriteLine(Format($"Total : {delivered} livré(s), {verdicts} verdict(s), {skipped} sauté(s), {errors} erreur(s) en {total.Elapsed.TotalSeconds:F0} s"));

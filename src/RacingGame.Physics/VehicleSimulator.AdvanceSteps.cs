@@ -52,8 +52,11 @@ public sealed partial class VehicleSimulator
             wheels[wheel] = SampleWheel(wheel, up, steering[wheel].Axle, steering[wheel].Forward,
                 dt, patches.Slice(wheel * SurfaceCount, SurfaceCount));
         }
+        for (int wheel = 0; wheel < wheels.Length; wheel++) _wheelCompressionSpeeds[wheel] = wheels[wheel].CompressionSpeed;
         _bodyResponse = BuildBodyResponse();
 
+        BeginTorsionStep();
+        if (_belt.AnyActive) _belt.PrimeRotation(_wheelAngularSpeed);
         for (int wheel = 0; wheel < wheels.Length; wheel++)
         {
             resistanceTorques[wheel] = StepWheel(wheel, in wheels[wheel], patches.Slice(wheel * SurfaceCount, SurfaceCount),
@@ -157,19 +160,32 @@ public sealed partial class VehicleSimulator
         bool rackWheel = _rackSteering && front;
         float normalForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, contact.Normal * normalLoad, Vector3.Zero)
             : Vector3.Dot(Vector3.Cross(pivotArm, contact.Normal * normalLoad), geometry.PivotAxis);
+        // Hauteur de sol par bande : la charge verticale est portée par les bandes qui touchent, son centre de poussée est décalé de CenterShift sur la
+        // largeur ; la force au contact plus le moment de renversement Cross(décalage, F) = d Fz avant équivaut à la force appliquée au centre de poussée.
+        // Il s'ajoute au moment de la roue (caisse, guidage, pivot de direction : déport et chasse par la géométrie existante), sans second bras.
+        Vector3 overturn = Vector3.Zero;
+        if (contact.CenterShift != 0f && normalLoad > 0f && contact.TreadWeight > 0f)
+        {
+            Vector3 rolling = Vector3.Cross(geometry.Axle, contact.Normal);
+            if (rolling.LengthSquared() > 1e-8f) overturn = Vector3.Normalize(rolling) * (contact.CenterShift * normalLoad);
+        }
+        if (overturn != Vector3.Zero)
+            normalForcePivotMoment += rackWheel ? RackMoment(wheel, contactArm, Vector3.Zero, overturn) : Vector3.Dot(overturn, geometry.PivotAxis);
         float longitudinalForcePivotMoment = 0f, lateralForcePivotMoment = 0f;
         float driveTorque = _powertrain.PreviousWheelDriveTorques[wheel];
         TireForces forces = default;
         _footprintLoaded[wheel] = false;
         _rollingMoment[wheel] = 0f;
+        _belt.ClearContact(wheel);
         if (normalLoad > 0f && contact.TreadWeight > 0f)
         {
             StepTireContact(wheel, front, dynamicSuspension, rackWheel, in contact, in geometry, patch, surface, normalLoad, wheelRadius,
                 contactArm, contactOffset, pivotArm, dt, ref radius, ref groundForce, ref forces,
-                ref longitudinalForcePivotMoment, ref lateralForcePivotMoment);
+                ref longitudinalForcePivotMoment, ref lateralForcePivotMoment, ref normalForcePivotMoment);
         }
         else
         {
+            if (_belt.Active(wheel)) _belt.Release(wheel);
             StepSoil(wheel, patch, 0f, 0f, 0f, 0f, dt);
             _tireDeformations[wheel] = default;
             _effectiveSlipAngles[wheel] = 0f;
@@ -183,7 +199,7 @@ public sealed partial class VehicleSimulator
             TireEmission.NoContact(wheel);
         }
 
-        Vector3 tireMoment = contact.Normal * forces.AligningMoment;
+        Vector3 tireMoment = contact.Normal * forces.AligningMoment + overturn;
         float rollingAligningPivotMoment = Vector3.Dot(contact.Normal * (forces.AligningMoment - forces.StaticTwistMoment), geometry.PivotAxis);
         float staticTwistPivotMoment = Vector3.Dot(contact.Normal * forces.StaticTwistMoment, geometry.PivotAxis);
         float steeringPivotMoment = !(steeringEnabled && front) ? 0f : rackWheel ? RackMoment(wheel, contactArm, groundForce, tireMoment)
@@ -224,10 +240,13 @@ public sealed partial class VehicleSimulator
             SurfaceWeights0To3 = new Vector4(patch[0].Weight, patch[1].Weight, patch[2].Weight, patch[3].Weight),
             SurfaceWeights4To6 = new Vector3(patch[4].Weight, patch[5].Weight, patch[6].Weight)
         };
-        float resistanceTorque = forces.Longitudinal * radius;
+        // Avec ceinture, le couple de roue vient de l'effort du contact (côté ceinture), pas de celui reçu par le moyeu.
+        float resistanceTorque = (_belt.RotationActive(wheel) ? _belt.ContactLongitudinal(wheel) : forces.Longitudinal) * radius;
         externalForce += groundForce;
+        Vector3 momentBefore = totalMoment;
         TransferWheelForces(wheel, in contact, up, groundForce, contactOffset, suspensionForce, dt, ref totalForce, ref totalMoment, tireMoment);
         totalMoment += tireMoment;
+        if (_torsion is not null) AccumulateAxleRoll(wheel, totalMoment - momentBefore);
         return resistanceTorque;
     }
 
@@ -235,7 +254,7 @@ public sealed partial class VehicleSimulator
     private void StepTireContact(int wheel, bool front, bool dynamicSuspension, bool rackWheel, in WheelContact contact, in WheelSteering geometry,
         Span<TireSurface> patch, SurfaceType surface, float normalLoad, float wheelRadius, Vector3 contactArm, Vector3 contactOffset,
         Vector3 pivotArm, float dt, ref float radius, ref Vector3 groundForce, ref TireForces forces,
-        ref float longitudinalForcePivotMoment, ref float lateralForcePivotMoment)
+        ref float longitudinalForcePivotMoment, ref float lateralForcePivotMoment, ref float normalForcePivotMoment)
     {
         Vector3 axis = geometry.Axle;
         Vector3 pointVelocity = dynamicSuspension
@@ -248,7 +267,7 @@ public sealed partial class VehicleSimulator
         forces = ComputeTireForces(wheel, patch, normalLoad, forward, left,
             Vector3.Dot(pointVelocity, forward), Vector3.Dot(pointVelocity, left), radius,
             geometry.TreadTwistDelta * Vector3.Dot(geometry.PivotAxis, contact.Normal), dt,
-            GetInwardCamber(wheel, axis, contact.Normal));
+            GetInwardCamber(wheel, axis, contact.Normal), Vector3.Dot(_angularVelocity, contact.Normal));
         _rollingMoment[wheel] = forces.RollingCoefficient * normalLoad * contact.TreadWeight * radius;
         forces = forces with
         {
@@ -257,8 +276,16 @@ public sealed partial class VehicleSimulator
             GripUtilization = forces.GripUtilization * contact.TreadWeight,
             StaticWeight = forces.StaticWeight * contact.TreadWeight,
             AligningMoment = forces.AligningMoment * contact.TreadWeight,
-            StaticTwistMoment = forces.StaticTwistMoment * contact.TreadWeight
+            StaticTwistMoment = forces.StaticTwistMoment * contact.TreadWeight,
+            BeltTangent = forces.BeltTangent * contact.TreadWeight
         };
+        if (_belt.Active(wheel))
+        {
+            BeltTransmit(wheel, normalLoad, contact.Normal, forward, left, dt, ref forces, ref groundForce, out float beltNormalDelta);
+            Vector3 extraNormal = contact.Normal * beltNormalDelta;
+            normalForcePivotMoment += rackWheel ? RackMoment(wheel, contactArm, extraNormal, Vector3.Zero)
+                : Vector3.Dot(Vector3.Cross(pivotArm, extraNormal), geometry.PivotAxis);
+        }
         Vector2 soilForce = StepSoil(wheel, patch, normalLoad, Vector3.Dot(pointVelocity, forward),
             Vector3.Dot(pointVelocity, left), forces.Slip, dt);
         groundForce += forward * soilForce.X + left * soilForce.Y;
@@ -287,7 +314,7 @@ public sealed partial class VehicleSimulator
         float lateralSpeed = Vector3.Dot(pointVelocity, left);
         float lateralDirection = lateralSpeed * Vector2.Dot(new(left.X, left.Y), new(-routeForward.Y, routeForward.X));
         float longitudinalSpeed = Vector3.Dot(pointVelocity, forward);
-        float slipSpeed = _wheelAngularSpeed[wheel] * EffectiveRollingRadius(radius, wheelRadius) - longitudinalSpeed;
+        float slipSpeed = TreadAngularSpeed(wheel) * EffectiveRollingRadius(radius, wheelRadius) - longitudinalSpeed;
         float power = MathF.Abs(forces.Longitudinal * slipSpeed) + MathF.Abs(forces.Lateral * lateralSpeed);
         if (surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb)
         {
@@ -335,6 +362,7 @@ public sealed partial class VehicleSimulator
         if (_hasKinematics) { _chassisAcceleration = linearKick / dt; _chassisAngularAcceleration = angularAcceleration; }
         _angularVelocity += angularKick;
         IntegrateSuspensionTravel(wheels, up, inverseOrientation, dt);
+        StepChassisTorsion(dt);
         AdvanceChassis(dt, linearKick, angularKick); StepTireSubRate(dt);
     }
 }

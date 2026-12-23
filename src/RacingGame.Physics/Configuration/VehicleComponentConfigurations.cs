@@ -124,6 +124,12 @@ public readonly record struct AutomaticGearShift(float LightUpshiftKph, float Fu
     internal float UpshiftKph(float throttle) => LightUpshiftKph + (FullUpshiftKph - LightUpshiftKph) * throttle;
     internal float DownshiftKph(float throttle) => CoastDownshiftKph + (FullDownshiftKph - CoastDownshiftKph) * throttle;
 }
+/// <summary><c>physics.chassis</c>: the torsion of the body for now (<c>torsion</c>: <c>stiffnessNmPerDegree</c>, <c>dampingNmsPerDegree</c>, <c>frontInertiaShare</c>).</summary>
+internal sealed class ChassisConfiguration
+{
+    public ChassisTorsionSpecs? Torsion { get; set; }
+}
+
 public sealed class SuspensionConfiguration
 {
     [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
@@ -146,11 +152,16 @@ public sealed class AxleSuspensionConfiguration
     public float AntiRollRateNPerMeter { get; init; }
     /// <summary>Anchor points of the suspension; absent = wheel sliding on the vertical axis of the chassis.</summary>
     public SuspensionKinematicsConfiguration? Kinematics { get; init; }
+    /// <summary>Third (heave) spring of the axle (<c>rateNPerMeter</c>, <c>dampingNsPerMeter</c>, <c>gapMeters</c>); absent = none. Requires
+    /// <c>kinematics</c>. Internal: outside the public fingerprint of the manifests.</summary>
+    [JsonInclude] internal HeaveSpringSpecs? HeaveSpring { get; init; }
+    /// <summary>Dry friction of the dampers (<c>forceN</c>, <c>preSlidingMeters</c>); absent = none. Internal: outside the public fingerprint.</summary>
+    [JsonInclude] internal DamperFrictionSpecs? DamperFriction { get; init; }
 
     internal AxleSuspensionSpecs ToSpec(SuspensionConfiguration shared) => new(
         TravelMeters ?? shared.TravelMeters, SpringRateNPerMeter ?? shared.SpringRateNPerMeter,
         DampingNsPerMeter ?? shared.DampingNsPerMeter, HydraulicDampers ?? shared.HydraulicDampers, AntiRollRateNPerMeter,
-        Kinematics?.ToSpec());
+        Kinematics?.ToSpec()) { HeaveSpring = HeaveSpring, DamperFriction = DamperFriction };
 }
 public sealed class TireConfiguration
 {

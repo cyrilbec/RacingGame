@@ -22,6 +22,14 @@ if (args.Contains(ReferenceRecordTool.Flag, StringComparer.Ordinal))
 if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
     return DeterminismReportTool.Run(args);
 
+// --feel-report : ressenti des quatre voitures face à des bandes cibles, en un tableau et un JSON (docs/vehicle-calibration.md).
+if (args.Contains(FeelReportTool.Flag, StringComparer.Ordinal))
+    return FeelReportTool.Run(args);
+
+// --fit-public : calage de la voiture sur les données publiques (docs/calibration-references.md, « Calage sur données publiques »).
+if (args.Contains(PublicFitTool.Flag, StringComparer.Ordinal))
+    return PublicFitTool.Run(args);
+
 // --ai-rhythm-report : rythme de l'IA, ligne apprise et pluie à Sebring (plan 141, prompt 01).
 if (args.Contains(AiRhythmReportTool.Flag, StringComparer.Ordinal))
     return AiRhythmReportTool.Run(args);

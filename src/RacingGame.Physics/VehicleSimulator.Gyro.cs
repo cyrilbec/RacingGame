@@ -27,7 +27,8 @@ public sealed partial class VehicleSimulator
         bool steered = _specs.Steering.HasValue;
         for (int wheel = 0; wheel < 4; wheel++)
         {
-            Vector3 momentum = _wheelInertiaKgM2 * _wheelAngularSpeed[wheel] * Vector3.Transform(steering[wheel].Axle, inverseOrientation);
+            float spinMomentum = _wheelInertiaKgM2 * (_belt.RotationActive(wheel) ? _belt.MomentumSpeed(wheel, _wheelAngularSpeed[wheel]) : _wheelAngularSpeed[wheel]);
+            Vector3 momentum = spinMomentum * Vector3.Transform(steering[wheel].Axle, inverseOrientation);
             Vector3 precession = Vector3.Cross(spin, momentum);
             reaction += precession;
             if (wheel >= 2 || !steered) continue;

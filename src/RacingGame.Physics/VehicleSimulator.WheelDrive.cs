@@ -68,6 +68,8 @@ public sealed partial class VehicleSimulator
     private float PredictWheelSpeed(int wheel, float wheelSpeed, float driveTorque, float brakeTorque, float resistanceTorque,
         float dt, out float brakeDelta)
     {
+        if (_belt.RotationActive(wheel))
+            return PredictBeltWheelSpeed(wheel, wheelSpeed, driveTorque, brakeTorque, resistanceTorque, dt, out brakeDelta, out _, out _);
         float inertia = _specs.GetTireModel(wheel < 2).InertiaKgM2;
         float freeSpeed = wheelSpeed + (driveTorque - resistanceTorque) / inertia * dt;
         float rollingTorque = _rollingMoment[wheel] * MathF.Min(1f, MathF.Abs(wheelSpeed));
@@ -81,7 +83,15 @@ public sealed partial class VehicleSimulator
     {
         float wheelSpeed = _wheelAngularSpeed[wheel];
         float inertia = _specs.GetTireModel(wheel < 2).InertiaKgM2;
-        float nextSpeed = PredictWheelSpeed(wheel, wheelSpeed, driveTorque, brakeTorque, resistanceTorque, dt, out float brakeDelta);
+        float nextSpeed, brakeDelta;
+        if (_belt.RotationActive(wheel))
+        {
+            // Ceinture : le frein décélère la jante seule ; la ceinture et l'enroulement avancent avec elle.
+            nextSpeed = PredictBeltWheelSpeed(wheel, wheelSpeed, driveTorque, brakeTorque, resistanceTorque, dt, out brakeDelta, out float beltSpeed, out float windup);
+            _belt.CommitRotation(wheel, windup, beltSpeed);
+            inertia = _belt.RimInertia(wheel);
+        }
+        else nextSpeed = PredictWheelSpeed(wheel, wheelSpeed, driveTorque, brakeTorque, resistanceTorque, dt, out brakeDelta);
         float brakeHeatWatts = (brakeDelta * inertia / dt) * (MathF.Abs(wheelSpeed) + MathF.Abs(nextSpeed)) * 0.5f;
         _brakes.StepDisc(wheel, in _specs, brakeHeatWatts, _tireAirC, _velocity.Length(), dt);
         _wheelAngularSpeed[wheel] = nextSpeed;

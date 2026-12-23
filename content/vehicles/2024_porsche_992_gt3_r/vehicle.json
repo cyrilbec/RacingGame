@@ -54,10 +54,19 @@
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
       "camberThrustPerRad": 0.3,
+      "camberAligningMomentArmMeters": 0.015,
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
-      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
+      "mountToeLateralRadPerN": 6e-7, "mountToeLongitudinalRadPerN": 3e-7, "mountCamberLateralRadPerN": 3.5e-7, "mountSetbackLongitudinalMPerN": 1.5e-7,
+      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
+      "belt": { "massShare": 0.12, "inertiaShare": 0.35,
+        "rotation": { "frequencyHz": 80, "dampingRatio": 0.10 }, "vertical": { "frequencyHz": 85, "dampingRatio": 0.15 },
+        "longitudinal": { "frequencyHz": 85, "dampingRatio": 0.10 }, "lateral": { "frequencyHz": 70, "dampingRatio": 0.10 },
+        "yaw": { "frequencyHz": 60, "dampingRatio": 0.12 } },
+      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.104, "groundHeightPerRib": true },
+      "localFriction": { "referenceSlipSpeedMps": 2.0, "flashScale": 1.0 }
     },
     "rear": {
       "brushStiffnessLongitudinalNPerM2": 6600000,
@@ -66,14 +75,24 @@
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
       "camberThrustPerRad": 0.3,
+      "camberAligningMomentArmMeters": 0.015,
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard",
-      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
+      "mountToeLateralRadPerN": -7e-7, "mountCamberLateralRadPerN": 3.5e-7, "mountSetbackLongitudinalMPerN": 1.5e-7,
+      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5,
+      "pressureGripLateralLinear": 0.06, "pressureGripLateralQuadratic": -1.0, "pressureGripLongitudinalLinear": 0.05, "pressureGripLongitudinalQuadratic": -0.8,
+      "belt": { "massShare": 0.12, "inertiaShare": 0.35,
+        "rotation": { "frequencyHz": 80, "dampingRatio": 0.10 }, "vertical": { "frequencyHz": 85, "dampingRatio": 0.15 },
+        "longitudinal": { "frequencyHz": 85, "dampingRatio": 0.10 }, "lateral": { "frequencyHz": 70, "dampingRatio": 0.10 },
+        "yaw": { "frequencyHz": 60, "dampingRatio": 0.12 } },
+      "contactPatch": { "ribs": 5, "pressureCrownPerDp": 0.5, "bandLoadSensitivity": 0.15, "camberThrustEmergentShare": 1.0, "camberMomentEmergentShare": 1.0, "spinSlipScale": 1.0, "camberSpinScale": 0.09, "groundHeightPerRib": true },
+      "localFriction": { "referenceSlipSpeedMps": 2.0, "flashScale": 1.0 }
     },
     "suspension": { "producer": "tables" }
   },
   "physics": {
+    "chassis": { "torsion": { "stiffnessNmPerDegree": 38000, "dampingNmsPerDegree": 16, "frontInertiaShare": 0.45 } },
     "drivetrain": "rwd",
     "massComponents": [
       { "name": "chassis", "massKg": 1160, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1500] },
@@ -89,7 +108,8 @@
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 18,
     "steering": {
-      "system": { "inertiaKgM2": 0.02, "frictionNm": 0.5, "dampingNmsPerRad": 0.7 },
+      "system": { "inertiaKgM2": 0.02, "frictionNm": 0.07, "dampingNmsPerRad": 0.7 },
+      "assist": { "kneeNm": 40, "lowSlope": 0.35, "highSlope": 0 },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
     },
@@ -202,6 +222,7 @@
       "tractionControl": { "targetSlipRatio": 0.11, "cutRatePerSecond": 8, "recoveryRatePerSecond": 4, "minimumTorqueFraction": 0.2 }
     },
     "cockpit": {
+      "steeringWeight": 0.49,
       "abs": { "levels": 12, "defaultLevel": 8, "slipScaleAtLowest": 1.8, "slipScaleAtHighest": 0.6, "rateScaleAtLowest": 0.5, "rateScaleAtHighest": 1.5 },
       "tractionControl": { "levels": 12, "defaultLevel": 6, "slipScaleAtLowest": 1.8, "slipScaleAtHighest": 0.6, "rateScaleAtLowest": 0.5, "rateScaleAtHighest": 1.5 },
       "brakeBias": { "minimumOffsetPercent": -6, "maximumOffsetPercent": 6, "stepPercent": 0.5 },
@@ -332,7 +353,7 @@
         "pmepClosedThrottleBar": 0.6, "strokeMm": 81
       },
       "dynamics": {
-        "inertiaKgM2": 0.27, "idleControlTorqueNm": 140, "stallRpm": 650,
+        "inertiaKgM2": 0.125, "idleControlTorqueNm": 140, "stallRpm": 650,
         "engineBrakeNmAtIdle": 22, "engineBrakeNmAtRedline": 122, "throttleExponent": 0.95
       },
       "idleCombustionFluctuation": {
@@ -376,26 +397,30 @@
       "dampingNsPerMeter": 6500,
       "front": {
         "springRateNPerMeter": 184900, "dampingNsPerMeter": 14500, "antiRollRateNPerMeter": 33900,
+        "hydraulicDampers": { "slowCompressionNsPerMeter": 14500, "fastCompressionNsPerMeter": 5800, "reboundNsPerMeter": 20300, "reboundFastNsPerMeter": 9140, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 12000, "bumpStopExponent": 3 },
+        "damperFriction": { "forceN": 80, "preSlidingMeters": 0.0003 },
         "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 },
         "kinematics": {
           "type": "doubleWishbone",
-          "upperInner": [[1.3264, 0.33, 0.4789], [1.1265, 0.33, 0.4729]], "upperOuter": [1.2264, 0.7296, 0.51],
-          "lowerInner": [[1.4463, 0.3, 0.1725], [1.1265, 0.3, 0.1629]], "lowerOuter": [1.2864, 0.7804, 0.15],
-          "tieRodInner": [1.166, 0.3312, 0.1828], "tieRodOuter": [1.166, 0.751, 0.17],
-          "wheelCenter": [1.2535, 0.8135, 0.3475], "wheelAxis": [0, 0.9992, 0.04],
-          "springInner": [1.2864, 0.5363, 0.6053], "springOuter": [1.2864, 0.6363, 0.1553], "antiRollOuter": [1.2864, 0.7083, 0.1527],
+          "upperInner": [[1.3084, 0.33, 0.4789], [1.1085, 0.33, 0.4729]], "upperOuter": [1.2084, 0.7296, 0.51],
+          "lowerInner": [[1.4283, 0.3, 0.1725], [1.1085, 0.3, 0.1629]], "lowerOuter": [1.2684, 0.7804, 0.15],
+          "tieRodInner": [1.1480, 0.3312, 0.1828], "tieRodOuter": [1.1480, 0.751, 0.17],
+          "wheelCenter": [1.2535, 0.8135, 0.3475], "wheelAxis": [-0.00105, 0.9992, 0.04],
+          "springInner": [1.2684, 0.5363, 0.6053], "springOuter": [1.2684, 0.6363, 0.1553], "antiRollOuter": [1.2684, 0.7083, 0.1527],
           "rackTravelPerSteeringRadian": 0.00870, "rackTravelLimitMeters": 0.049
         }
       },
       "rear": {
         "springRateNPerMeter": 222800, "dampingNsPerMeter": 14100, "antiRollRateNPerMeter": 11300,
+        "hydraulicDampers": { "slowCompressionNsPerMeter": 14800, "fastCompressionNsPerMeter": 5920, "reboundNsPerMeter": 20720, "reboundFastNsPerMeter": 9320, "kneeSpeedMetersPerSecond": 0.05, "bumpStopEngagementTravelFraction": 0.9, "bumpStopForceN": 10000, "bumpStopExponent": 3 },
+        "damperFriction": { "forceN": 70, "preSlidingMeters": 0.0003 },
         "unsprungWheel": { "massKg": 40, "tireRateNPerMeter": 285000, "tireDampingNsPerMeter": 1400 },
         "kinematics": {
           "type": "doubleWishbone",
           "upperInner": [[-1.157, 0.33, 0.4685], [-1.3569, 0.33, 0.4745]], "upperOuter": [-1.257, 0.7278, 0.52],
           "lowerInner": [[-1.0898, 0.3, 0.1461], [-1.4097, 0.3, 0.1557]], "lowerOuter": [-1.2497, 0.7639, 0.16],
           "tieRodInner": [-1.3503, 0.3811, 0.1793], "tieRodOuter": [-1.3503, 0.7609, 0.19],
-          "wheelCenter": [-1.2535, 0.8, 0.3475], "wheelAxis": [0, 0.9994, 0.035],
+          "wheelCenter": [-1.2535, 0.8, 0.3475], "wheelAxis": [0.0021, 0.9994, 0.035],
           "springInner": [-1.2497, 0.5248, 0.6073], "springOuter": [-1.2497, 0.6248, 0.1573], "antiRollOuter": [-1.2497, 0.6944, 0.1586],
           "rackTravelPerSteeringRadian": 0.00000, "rackTravelLimitMeters": 0
         }
@@ -417,7 +442,7 @@
             "squeal": { "onsetSaturation": 0.97, "fullSaturation": 1.0 },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8,
+                "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 6.5,
                 "lateralSlidingGripFraction": 0.80, "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014, "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
@@ -429,7 +454,7 @@
               "tarmacDry": { "longitudinalGripMultiplier": 1, "lateralGripMultiplier": 1 },
               "tarmacWet": {
                 "longitudinalGripMultiplier": 0.30, "lateralGripMultiplier": 0.31, "rollingResistanceMultiplier": 1.428571,
-                "peakSlipAngleDegrees": 6, "loadSensitivity": 0, "staticGripMultiplier": 0,
+                "peakSlipAngleDegrees": 6, "loadSensitivity": 0.12, "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82, "slidingVelocityScaleMps": 4,
                 "waterDepthMeters": 0.002, "aquaplaningSpeedMps": 23,
                 "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.70 },
@@ -472,7 +497,7 @@
                 "lateralGripMultiplier": 0.56,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
-                "loadSensitivity": 0,
+                "loadSensitivity": 0.12,
                 "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82,
                 "slidingVelocityScaleMps": 4,
@@ -495,7 +520,7 @@
         "widthMeters": 0.30, "massKg": 13, "inertiaKgM2": 1.55, "nominalLoadNewtons": 3100,
         "carcassStiffnessNPerM": 250000, "heatCapacityJPerC": 13300, "thermal": { "surfaceHeatCapacityJPerC": 750, "gasHeatCapacityJPerC": 40, "hysteresisLossFraction": 0.6, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25, "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.45 }, "carcassTimeSeconds": 18,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
-        "coldGripFloor": 0.95, "hotGripLoss": 0.12,
+        "coldGripFloor": 0.90, "coldGripCurveExponent": 1.5, "hotGripLoss": 0.12,
         "wearRate": 0.002, "wearGripLoss": 0.30,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "longitudinalRelaxationLengthMeters": 0.05,
@@ -506,7 +531,7 @@
         "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 4000,
         "carcassStiffnessNPerM": 265000, "heatCapacityJPerC": 14400, "thermal": { "surfaceHeatCapacityJPerC": 750, "gasHeatCapacityJPerC": 40, "hysteresisLossFraction": 0.33, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25, "gasToAirWPerC": 2.5, "surfaceAirWPerC": 10.56, "surfaceAirWPerCPerMps": 1.32, "bulkAirWPerC": 3.3, "bulkAirWPerCPerMps": 0.33, "roadWPerC": 39.6, "coldPressureBar": 1.45 }, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
-        "coldGripFloor": 0.95, "hotGripLoss": 0.12,
+        "coldGripFloor": 0.92, "coldGripCurveExponent": 1.5, "hotGripLoss": 0.12,
         "wearRate": 0.002, "wearGripLoss": 0.30,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "staticCamberRadians": -0.035, "longitudinalRelaxationLengthMeters": 0.05,
@@ -770,5 +795,33 @@
     "tail": { "anchors": ["BrakeLightLeft", "BrakeLightRight"], "lens": ["EXT_Glass_Emissive_Rear"], "luminanceNits": 300, "brakeLuminanceNits": 1500, "color": [1.0, 0.05, 0.02] },
     "rain": { "anchors": ["RainLight"], "lens": ["EXT_Glass_Emissive_Rear"], "luminanceNits": 2000 },
     "dashboard": { "nightDim": 0.35 }
+  },
+  "setup": {
+    "tirePressureFrontKpa": { "min": 120, "max": 180, "step": 1 },
+    "springFrontNPerMm": { "min": 140, "max": 260, "step": 5 },
+    "heaveSpringFrontNPerMm": { "min": 20, "max": 400, "step": 5 },
+    "antiRollFrontNPerMm": { "min": 15, "max": 60, "step": 1 },
+    "damperSlowCompressionFrontNsPerMeter": { "min": 4250, "max": 24750, "step": 250 },
+    "damperFastCompressionFrontNsPerMeter": { "min": 2250, "max": 14500, "step": 250 },
+    "damperSlowReboundFrontNsPerMeter": { "min": 7250, "max": 34750, "step": 250 },
+    "damperFastReboundFrontNsPerMeter": { "min": 3500, "max": 23250, "step": 250 },
+    "camberFrontDeg": { "min": -6, "max": 0.5, "step": 0.1 },
+    "toeFrontDeg": { "min": -0.5, "max": 0.5, "step": 0.05 },
+    "rideHeightFrontMm": { "min": 55, "max": 90, "step": 1 },
+    "tirePressureRearKpa": { "min": 120, "max": 180, "step": 1 },
+    "springRearNPerMm": { "min": 160, "max": 300, "step": 5 },
+    "heaveSpringRearNPerMm": { "min": 20, "max": 400, "step": 5 },
+    "antiRollRearNPerMm": { "min": 4, "max": 30, "step": 1 },
+    "damperSlowCompressionRearNsPerMeter": { "min": 4250, "max": 24000, "step": 250 },
+    "damperFastCompressionRearNsPerMeter": { "min": 2000, "max": 14000, "step": 250 },
+    "damperSlowReboundRearNsPerMeter": { "min": 7000, "max": 33750, "step": 250 },
+    "damperFastReboundRearNsPerMeter": { "min": 3500, "max": 22500, "step": 250 },
+    "camberRearDeg": { "min": -5, "max": 0.5, "step": 0.1 },
+    "toeRearDeg": { "min": -0.5, "max": 0.5, "step": 0.05 },
+    "rideHeightRearMm": { "min": 85, "max": 130, "step": 1 },
+    "rearWingPercent": { "min": 85, "max": 110, "step": 1 },
+    "diffPreloadNm": { "min": 40, "max": 260, "step": 5 },
+    "brakeBiasFrontPercent": { "min": 52, "max": 72, "step": 0.5 },
+    "finalDriveRatio": { "min": 3.4, "max": 4.6, "step": 0.05 }
   }
 }

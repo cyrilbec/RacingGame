@@ -205,7 +205,7 @@ public sealed partial class VehicleSimulator
             float deflection = SampleTireSupport(wheel, hub, Vector3.Transform(chassisAxle, _orientation), forward, [], out Vector3 normal, out _);
             Vector3 guide = Vector3.Transform(pose.WheelCenterPerTravel, _orientation);
             float tireForce = _radialRate[wheel] * MathF.Max(0f, deflection);
-            float supported = axle.SpringTravelForce(in pose) + unsprung.MassKg * Gravity * guide.Z;
+            float supported = axle.SpringTravelForce(in pose, middle) + unsprung.MassKg * Gravity * guide.Z;
             if (tireForce * Vector3.Dot(normal, guide) > supported) low = middle;
             else high = middle;
         }
@@ -216,7 +216,7 @@ public sealed partial class VehicleSimulator
     {
         int opposite = wheel ^ 1;
         return SuspensionForceModel.GuidedForce(axle, in _kinematicWheels[wheel].Pose, _suspensionCompression[wheel], in _kinematicWheels[opposite].Pose,
-            _suspensionCompression[opposite], compressionSpeed);
+            _suspensionCompression[opposite], compressionSpeed, _wheelCompressionSpeeds[opposite]);
     }
 
     /// <summary>Forces of a guided wheel on the chassis. The wheel is a particle on the hub path; the linkage and the upright are
@@ -237,8 +237,9 @@ public sealed partial class VehicleSimulator
         float work = Vector3.Dot(applied, guide) + Vector3.Dot(Vector3.Cross(contact.ContactArm, groundForce) + tireMoment, uprightRate) - suspensionForce;
         Vector3 axisRate = Vector3.Cross(_angularVelocity, guide);
         float pathRate = work / mass + Vector3.Dot(contact.HubVelocity, axisRate);
+        float damperCorrection = 0f;
         if (RigidAxleOf(wheel) is { } rigidAxle) StepRigidAxleWheel(wheel, rigidAxle, in contact, guide, pathRate * mass, dt);
-        else _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
+        else _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt, out damperCorrection);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
@@ -247,7 +248,8 @@ public sealed partial class VehicleSimulator
         Vector3 wheelAcceleration = _chassisAcceleration + Vector3.Cross(_chassisAngularAcceleration, contact.HubOffset) + guideAcceleration;
         Vector3 lateralGuide = guide - up * Vector3.Dot(guide, up);
         float lateralInertia = mass * Vector3.Dot(lateralGuide, wheelAcceleration - up * Vector3.Dot(wheelAcceleration, up));
-        float axial = Vector3.Dot(applied, up) - (work - lateralInertia) / Vector3.Dot(guide, up);
+        // The damper force of the end of the step (see ImplicitWheelSpeedChange) replaces that of the start: the chassis gets what the wheel lost.
+        float axial = Vector3.Dot(applied, up) - (work - damperCorrection - lateralInertia) / Vector3.Dot(guide, up);
         Vector3 inertiaForce = -mass * (guideAcceleration - up * Vector3.Dot(guideAcceleration, up));
         Vector3 transverseGround = groundForce - up * Vector3.Dot(groundForce, up);
         Vector3 transverseAtHub = gravity - up * Vector3.Dot(gravity, up) + inertiaForce;
@@ -266,7 +268,7 @@ public sealed partial class VehicleSimulator
         Vector3 direction = guide / guideLength;
         float compression = _suspensionCompression[wheel];
         float travel = _specs.GetSuspension(wheel < 2).TravelMeters;
-        float speed = (_wheelAxialSpeeds[wheel] - Vector3.Dot(VelocityAtOffset(offset), guide)) / (guideLength * guideLength);
+        float speed = (_wheelAxialSpeeds[wheel] - Vector3.Dot(FrameVelocityAt(wheel, offset), guide)) / (guideLength * guideLength);
         float bounded = Math.Clamp(speed, -compression / dt, (travel - compression) / dt);
         if (speed != bounded)
         {
@@ -281,6 +283,7 @@ public sealed partial class VehicleSimulator
             ApplyBodyImpulse(offset, -direction * impulse, inverseOrientation);
         }
         _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
+        AdvanceDamperFriction(wheel, _suspensionCompression[wheel] - compression);
     }
 
     /// <summary>Mechanical energy of the sprung body, the wheels, the springs, the bars and the tyres (J), relative to the ground
@@ -304,21 +307,22 @@ public sealed partial class VehicleSimulator
             double spring, bar;
             if (axle is null)
             {
-                offset = Vector3.Transform(_localWheelOffsets[wheel] + Vector3.UnitZ * compression, _orientation);
+                offset = Vector3.Transform(TorsionOffset(wheel, _localWheelOffsets[wheel] + Vector3.UnitZ * compression), _orientation);
                 spring = AxleKinematics.IntegrateSpring(in suspension, compression);
                 bar = .25 * suspension.AntiRollRateNPerMeter * (compression - opposite) * (compression - opposite);
             }
             else
             {
-                offset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation);
+                offset = Vector3.Transform(TorsionOffset(wheel, _kinematicWheels[wheel].HubLocal), _orientation);
                 guide = _kinematicWheels[wheel].GuideWorld;
                 ref readonly KinematicPose pose = ref _kinematicWheels[wheel].Pose;
-                spring = axle.SpringEnergy(axle.DroopLengthMeters - pose.SpringLengthMeters);
+                spring = axle.SpringEnergy(axle.DroopLengthMeters - pose.SpringLengthMeters) +
+                    .5 * axle.HeaveEnergy(.5f * (compression + opposite));
                 double link = pose.AntiRollRatio * (compression - axle.ReferenceCompressionMeters) -
                     _kinematicWheels[wheel ^ 1].Pose.AntiRollRatio * (opposite - axle.ReferenceCompressionMeters);
                 bar = .25 * axle.CoilOver.AntiRollRateNPerMeter * link * link + (axle.Linked is { } linked ? .5 * linked.TorsionEnergy(compression, opposite) : 0.0);
             }
-            Vector3 rigid = VelocityAtOffset(offset);
+            Vector3 rigid = FrameVelocityAt(wheel, offset);
             float rate = (_wheelAxialSpeeds[wheel] - Vector3.Dot(rigid, guide)) / guide.LengthSquared();
             Vector3 velocity = rigid + guide * rate;
             // Flat ground at z = 0: the tyre is compressed by what the hub lacks of the wheel radius.
@@ -340,6 +344,6 @@ public sealed partial class VehicleSimulator
             energy += .5 * unsprung.MassKg * velocity.LengthSquared() + unsprung.MassKg * Gravity * (_position.Z + offset.Z) +
                 spring + bar + .5 * _radialRate[wheel] * deflection * deflection;
         }
-        return energy;
+        return energy + TorsionEnergyJoules();
     }
 }

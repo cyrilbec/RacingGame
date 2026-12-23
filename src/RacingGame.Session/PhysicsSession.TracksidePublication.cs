@@ -66,6 +66,13 @@ public sealed partial class PhysicsSession
             }
     }
 
+    /// <summary>Captures the trackside states of this step and returns the shared work buffer (published with the step).</summary>
+    private TracksideMotion[] CaptureTracksideBuffer()
+    {
+        CaptureTrackside();
+        return _tracksideWork;
+    }
+
     private PublishedStep PublishTrackside(PublishedStep published)
     {
         CaptureTrackside();

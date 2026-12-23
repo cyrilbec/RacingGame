@@ -160,6 +160,8 @@ public struct VehicleSpecs
     public PushToPassSpecs? PushToPass { get; set; }
     public HybridSpecs? Hybrid { get; set; }
     public BrakeThermalSpecs? BrakeThermal { get; set; }
+    /// <summary>Torsion of the chassis (<c>physics.chassis.torsion</c>); null = rigid body. Internal: outside the public surface.</summary>
+    internal ChassisTorsionSpecs? ChassisTorsion { get; set; }
     public ActiveDiffConfig FrontDifferential;
     public ActiveDiffConfig CenterDifferential;
     public ActiveDiffConfig RearDifferential;
@@ -246,7 +248,7 @@ public struct VehicleSpecs
                 EngineLimiter?.IsValid(EngineIdleRpm, EngineRedlineRpm) == false ||
                 !Turbo.IsValid(EngineRedlineRpm) ||
                 EngineFriction is { IsValid: false } || Wastegate is { IsValid: false } || PushToPass is { IsValid: false } ||
-                Hybrid is { IsValid: false } || BrakeThermal is { IsValid: false } ||
+                Hybrid is { IsValid: false } || BrakeThermal is { IsValid: false } || ChassisTorsion is { IsValid: false } ||
                 !(ReverseGearRatio > 0f && FinalDriveRatio > 0f && float.IsFinite(ReverseGearRatio) && float.IsFinite(FinalDriveRatio)) ||
                 ClutchDynamics is { IsValid: false } || ConverterDynamics is { IsValid: false } ||
                 (ConverterDynamics is { } converter &&

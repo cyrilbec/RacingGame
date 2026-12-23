@@ -598,7 +598,7 @@
             },
             "assist": {
               "type": "object",
-              "description": "Power-assist curve seen from the torsion bar: T_column = T_bar + A(T_bar), A odd and piecewise linear; the wheel feels T_bar. Absent = unassisted (T_bar = T_column). No shipped vehicle sets it: no measured assistance curve is available.",
+              "description": "Power-assist curve seen from the torsion bar: T_column = T_bar + A(T_bar), A odd and piecewise linear; the wheel feels T_bar. Absent = unassisted (T_bar = T_column). Saturating linear assist (hydraulic or electric): highSlope 0, assist share s = lowSlope / (1 + lowSlope) of the rack effort, maximum assist lowSlope x kneeNm (N.m at the steering wheel). Depends on no state indicator, only on the effort itself. Set on the 992 GT3 R and the AMG GT3 (estimates).",
               "properties": {
                 "kneeNm": { "type": "number", "description": "Torsion-bar torque of the slope change (N.m, 0 to 100).", "minimum": 0, "maximum": 100 },
                 "lowSlope": { "type": "number", "description": "Assist per unit of bar torque up to the knee (dimensionless, 0 to 20).", "minimum": 0, "maximum": 20 },
@@ -1233,6 +1233,41 @@
           "type": "number",
           "description": "Rear brake torque override (N.m, > 0).",
           "exclusiveMinimum": 0
+        },
+        "chassis": {
+          "type": "object",
+          "description": "Body of the car, beyond the rigid mass breakdown. Only the torsion for now.",
+          "properties": {
+            "torsion": {
+              "type": "object",
+              "description": "Torsion of the chassis: one relative roll degree of freedom between the front and the rear of the body, seen by the suspensions (heights and travel speeds of the front and rear anchors). Internal to the body: momentum and angular momentum are conserved. Absent = infinitely stiff body, bit-identical result. In steady state the lateral load transfer is shared by the three springs in series (front axle, body, rear axle). Public order of magnitude of a GT3 with roll cage: 25 000 to 50 000 N.m per degree (estimate).",
+              "properties": {
+                "stiffnessNmPerDegree": {
+                  "type": "number",
+                  "description": "Torsional stiffness (N.m per degree of relative roll, 1000 to 1000000).",
+                  "minimum": 1000,
+                  "maximum": 1000000
+                },
+                "dampingNmsPerDegree": {
+                  "type": "number",
+                  "description": "Torsional damping (N.m.s per degree per second of relative roll, 0 to 20000); structural damping of a few percent of critical.",
+                  "minimum": 0,
+                  "maximum": 20000,
+                  "default": 0
+                },
+                "frontInertiaShare": {
+                  "type": "number",
+                  "description": "Share of the roll inertia of the body carried by its front half (0.05 to 0.95); absent or 0 = 0.5.",
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "default": 0.5
+                }
+              },
+              "required": ["stiffnessNmPerDegree"],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         },
         "brakes": {
           "type": "object",
@@ -3701,6 +3736,39 @@
       },
       "required": ["revision", "front", "rear"],
       "additionalProperties": false
+    },
+    "setup": {
+      "type": "object",
+      "description": "Optional garage settings: the bounds and step of each setting the car lets the player change (the launcher page Réglages). Bounds are in the unit of the setting (see its description), measured at its origin value read from the physics block; an origin outside the bounds widens them. A setting that is not declared here, or whose physical data the car lacks, is not offered. Absent = no garage settings. The values the player picks are stored in the user folder, never in the manifest.",
+      "properties": {
+        "tirePressureFrontKpa": { "$ref": "#/$defs/setupBounds", "description": "[kPa] Cold gauge pressure (at 20 °C) of the front tyres; origin physics.tires.frontModel.thermal.coldPressureBar (bar x 100). Offered only with a thermal block." },
+        "springFrontNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Spring rate of the front axle; origin physics.suspension.front.springRateNPerMeter (N/m / 1000)." },
+        "heaveSpringFrontNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Third (heave) spring of the front axle; origin physics.suspension.front.heaveSpring.rateNPerMeter (N/m / 1000). Offered only when the car has the block." },
+        "antiRollFrontNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Anti-roll bar of the front axle; origin physics.suspension.front.antiRollRateNPerMeter (N/m / 1000)." },
+        "damperSlowCompressionFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow compression slope of the front dampers; origin physics.suspension.front.hydraulicDampers.slowCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastCompressionFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast compression slope of the front dampers; origin ...hydraulicDampers.fastCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperSlowReboundFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow rebound slope of the front dampers; origin ...hydraulicDampers.reboundNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastReboundFrontNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast rebound slope of the front dampers; origin ...hydraulicDampers.reboundFastNsPerMeter. Offered only with the four-slope law." },
+        "camberFrontDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static camber of the front wheels (negative = top inwards); origin: -asin of the z component of physics.suspension.front.kinematics.wheelAxis, which the setup rebuilds." },
+        "toeFrontDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static toe of the front wheels (positive = toe-in); origin: atan2(x, y) of physics.suspension.front.kinematics.wheelAxis, which the setup rebuilds." },
+        "rideHeightFrontMm": { "$ref": "#/$defs/setupBounds", "description": "[mm] Reference ride height of the aero map at the front axle; origin physics.aerodynamics.frontReferenceHeightMeters. Moves the aerodynamic ride height only, not the suspension geometry nor the centre of gravity." },
+        "tirePressureRearKpa": { "$ref": "#/$defs/setupBounds", "description": "[kPa] Cold gauge pressure (at 20 °C) of the rear tyres; origin physics.tires.rearModel.thermal.coldPressureBar (bar x 100). Offered only with a thermal block." },
+        "springRearNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Spring rate of the rear axle; origin physics.suspension.rear.springRateNPerMeter (N/m / 1000)." },
+        "heaveSpringRearNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Third (heave) spring of the rear axle; origin physics.suspension.rear.heaveSpring.rateNPerMeter (N/m / 1000). Offered only when the car has the block." },
+        "antiRollRearNPerMm": { "$ref": "#/$defs/setupBounds", "description": "[N/mm] Anti-roll bar of the rear axle; origin physics.suspension.rear.antiRollRateNPerMeter (N/m / 1000)." },
+        "damperSlowCompressionRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow compression slope of the rear dampers; origin physics.suspension.rear.hydraulicDampers.slowCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastCompressionRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast compression slope of the rear dampers; origin ...hydraulicDampers.fastCompressionNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperSlowReboundRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Slow rebound slope of the rear dampers; origin ...hydraulicDampers.reboundNsPerMeter. Offered only when the car has hydraulicDampers." },
+        "damperFastReboundRearNsPerMeter": { "$ref": "#/$defs/setupBounds", "description": "[N·s/m] Fast rebound slope of the rear dampers; origin ...hydraulicDampers.reboundFastNsPerMeter. Offered only with the four-slope law." },
+        "camberRearDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static camber of the rear wheels (negative = top inwards); origin: -asin of the z component of physics.suspension.rear.kinematics.wheelAxis, which the setup rebuilds." },
+        "toeRearDeg": { "$ref": "#/$defs/setupBounds", "description": "[°] Static toe of the rear wheels (positive = toe-in); origin: atan2(x, y) of physics.suspension.rear.kinematics.wheelAxis, which the setup rebuilds." },
+        "rideHeightRearMm": { "$ref": "#/$defs/setupBounds", "description": "[mm] Reference ride height of the aero map at the rear axle; origin physics.aerodynamics.rearReferenceHeightMeters. Moves the aerodynamic ride height only, not the suspension geometry nor the centre of gravity." },
+        "rearWingPercent": { "$ref": "#/$defs/setupBounds", "description": "[%] Rear downforce of the aero map (physics.aerodynamics.aeroMap.rearDownforceScale x 100); the map drag follows (dragScale, 0.12 per unit of downforce scale, estimate)." },
+        "diffPreloadNm": { "$ref": "#/$defs/setupBounds", "description": "[N·m] Preload of the rear differential: rampLsd.preloadNm when the axle has a ramp limited-slip, else preloadNm." },
+        "brakeBiasFrontPercent": { "$ref": "#/$defs/setupBounds", "description": "[%] Base front share of the brake torque, total torque kept (physics.frontBrakeTorqueNm and rearBrakeTorqueNm); the cockpit bias offsets it." },
+        "finalDriveRatio": { "$ref": "#/$defs/setupBounds", "description": "[ratio] Final drive ratio (physics.gearbox.finalDriveRatio); a higher number is a shorter gearing." }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3712,6 +3780,17 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "setupBounds": {
+      "type": "object",
+      "description": "Bounds and step of one garage setting, in its unit; min below max, step positive and at most max - min.",
+      "properties": {
+        "min": { "type": "number", "description": "Lowest value." },
+        "max": { "type": "number", "description": "Highest value." },
+        "step": { "type": "number", "exclusiveMinimum": 0, "description": "Step of the slider." }
+      },
+      "required": ["min", "max", "step"],
+      "additionalProperties": false
+    },
     "brakeDiscThermal": {
       "type": "object",
       "description": "Thermal model of one brake disc (plan 112, contrat freins).",
@@ -3769,6 +3848,7 @@
         "carcassTorsionalStiffnessNmPerRad": { "type": "number", "minimum": 1, "maximum": 1000000, "description": "Carcass torsional stiffness c_psi (N·m/rad)." },
         "radialNonlinearityPerM": { "type": "number", "minimum": 0, "maximum": 1000, "description": "Radial non-linearity k_2 (1/m)." },
         "camberThrustPerRad": { "type": "number", "minimum": 0, "maximum": 20, "description": "Camber thrust C_gamma (1/rad)." },
+        "camberAligningMomentArmMeters": { "type": "number", "minimum": 0, "maximum": 0.1, "description": "Camber aligning-moment arm k_gamma (m): Mz = -/+ k_gamma * gamma * Fz * (1 - saturation), mirrored between the two sides; absent = no camber moment." },
         "camberOptimumRad": { "type": "number", "minimum": 0, "maximum": 0.2, "description": "Optimum camber gamma_opt (rad)." },
         "camberCurvaturePerRad2": { "type": "number", "minimum": 0, "maximum": 100000, "description": "Camber curvature k_gamma (1/rad²)." },
         "mountToeLateralRadPerN": { "type": "number", "minimum": -0.0001, "maximum": 0.0001, "description": "Mount compliance: toe opening per newton of inward lateral force C_t (rad/N); 0 = rigid." },
@@ -3783,7 +3863,45 @@
         "pressureGripLongitudinalLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px3." },
         "pressureGripLongitudinalQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px4." },
         "pressureGripLateralLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py3." },
-        "pressureGripLateralQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py4." }
+        "pressureGripLateralQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py4." },
+        "belt": { "type": "object", "additionalProperties": false, "required": ["massShare", "inertiaShare"], "description": "Tire belt (rigid ring, Pacejka ch. 9, SWIFT): optional. Belt mass and inertia are taken from the unsprung wheel, never added. Static gain 1: steady state, ground load and rest are unchanged. Each mode is optional (absent = that degree of freedom stays rigid); at least one is required. The rotation frequency must leave the belt-rim spring stiffer than the longitudinal carcass of the manifest (the solver then removes the belt share of the static compliance from the brush carcass). Not applied to opponents (reduced brush).",
+          "properties": {
+            "massShare": { "type": "number", "minimum": 0.01, "maximum": 0.4, "description": "Belt mass as a share of the unsprung wheel mass." },
+            "inertiaShare": { "type": "number", "minimum": 0.05, "maximum": 0.8, "description": "Belt spin inertia as a share of the wheel inertia (tires.<axle>Model.inertiaKgM2); the rim keeps the rest." },
+            "rotation": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Belt rotation relative to the rim (windup): torque spring and damper between the rim and the belt; engine torque and brake act on the rim, the tread speed given to the brush comes from the belt.", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } },
+            "vertical": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Vertical transmissibility from the contact to the hub.", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } },
+            "longitudinal": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Longitudinal transmissibility.", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } },
+            "lateral": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Lateral transmissibility.", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } },
+            "yaw": { "type": "object", "additionalProperties": false, "required": ["frequencyHz", "dampingRatio"], "description": "Yaw transmissibility (aligning moment toward the steering pivots).", "properties": { "frequencyHz": { "type": "number", "minimum": 20, "maximum": 200, "description": "Natural frequency (Hz)." }, "dampingRatio": { "type": "number", "minimum": 0.01, "maximum": 0.9, "description": "Damping ratio (sub-critical)." } } }
+          } },
+        "contactPatch": {
+          "type": "object",
+          "description": "Contact patch across the tire width (optional; absent or ribs 1 without localFriction = the single-line brush, bit for bit). The brush line becomes ribs side-by-side bands; their load and half-length follow the camber relative to the ground and the pressure profile, and each band gets its own spin slip (patch yaw rate and camber spin). The brush runs for the player only: opponents keep one line. The empirical camber thrust, camber moment and mu loss are not counted twice: see docs/tire-model.md. Values are estimates.",
+          "properties": {
+            "ribs": { "type": "integer", "minimum": 1, "maximum": 7, "description": "Number of bands, odd (1, 3, 5 or 7); the central band lies on the wheel mid-plane. Default 1." },
+            "pressureCrownPerDp": { "type": "number", "minimum": -3, "maximum": 3, "description": "Pressure profile gain k: band load x (1 + k dp (1 - 3 eta^2) / 2), eta in [-1, 1] across the width (crown loaded when over-inflated, shoulders when under-inflated). Default 0.5 (estimate)." },
+            "bandLoadSensitivity": { "type": "number", "minimum": 0, "maximum": 0.5, "description": "Per-band load sensitivity exponent n: band grip x (ribs x share)^-n. Makes the camber grip loss emerge from the uneven load; the empirical camberCurvaturePerRad2 is reduced by n (1 - n) / 2 Var(y) / compression^2. Default 0.15 (estimate)." },
+            "camberThrustEmergentShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of camberThrustPerRad that the bands already produce through the camber spin (the empirical term is multiplied by 1 - share). Default 0." },
+            "camberMomentEmergentShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of the empirical camber aligning moment already produced by the bands (multiplied by 1 - share). Default 0." },
+            "spinSlipScale": { "type": "number", "minimum": 0, "maximum": 2, "description": "Scale of the spin slip due to the patch yaw rate. 1 = full physics, 0 = none. Default 1." },
+            "camberSpinScale": { "type": "number", "minimum": 0, "maximum": 2, "description": "Scale of the own rotation of the leaning tire (spin = Omega sin gamma). 1 = pure brush (camber thrust about 10 times camberThrustPerRad on the GT3s); about 0.1 keeps the empirical level. Default 1 (estimate)." },
+            "groundHeightPerRib": { "type": "boolean", "description": "Ground height per band (needs ribs >= 3; GT3 front and rear only, never opponents or the IndyCar): near a kerb or a lateral step the ground is read at the centre of each band (contact mesh, kerb teeth), the vertical load is the sum of the bands in contact (total stiffness unchanged on flat ground), the brush takes load, half-length and grip per band from the surface under it, and the lateral shift of the centre of pressure gives the wheel overturning moment and, through the existing steering geometry, the steering torque. Default false: the single-height calculation, bit for bit. Flat ground: identical." }
+          },
+          "additionalProperties": false
+        },
+        "localFriction": {
+          "type": "object",
+          "description": "Local friction (optional): mu of each brush element depends on its local sliding speed and on its contact temperature (band surface temperature + flash heating accumulated along the patch). Replaces the common sliding drop g(v) and the global temperature grip factor (never counted twice). Master curve shifted by temperature (WLF): the optimal temperature rises with the sliding speed. Player only. Estimates.",
+          "properties": {
+            "wlfC1": { "type": "number", "minimum": 1, "maximum": 30, "description": "WLF constant C1 (published universal value 8.86, referenced to Tg + 50 K)." },
+            "wlfC2Kelvin": { "type": "number", "minimum": 20, "maximum": 300, "description": "WLF constant C2 (K, published universal value 101.6)." },
+            "referenceSlipSpeedMps": { "type": "number", "minimum": 0.05, "maximum": 10, "description": "Local sliding speed below which the tire temperature window is unchanged (m/s). Above it the optimal temperature rises by C2 L / (C1 - L), L = log10(v / v0). Default 2 (estimate)." },
+            "maxShiftKelvin": { "type": "number", "minimum": 0, "maximum": 60, "description": "Largest shift of the temperature window (K), numerical bound. Default 25 (estimate)." },
+            "flashScale": { "type": "number", "minimum": 0, "maximum": 2, "description": "Scale of the flash heating (1 = semi-infinite diffusion with the rubber effusivity of the emission model; 0 = none). Default 1." },
+            "maxFlashKelvin": { "type": "number", "minimum": 0, "maximum": 300, "description": "Cap of the flash heating (K), numerical guard. Default 120." }
+          },
+          "additionalProperties": false
+        }
       },
       "required": ["brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
       "additionalProperties": false
@@ -3817,7 +3935,7 @@
     },
     "hydraulicDampers": {
       "type": "object",
-      "description": "Bump/rebound damper with bump stop. All three damping values must be > 0 for it to replace dampingNsPerMeter.",
+      "description": "Bump/rebound damper with bump stop. All three damping values must be > 0 for it to replace dampingNsPerMeter. With reboundFastNsPerMeter and kneeSpeedMetersPerSecond (both > 0) the law has four slopes, continuous at the knee: the slow slopes below the knee speed, the fast ones above. On an axle with kinematics, the rates and the speed are those of the coil-over.",
       "properties": {
         "slowCompressionNsPerMeter": {
           "type": "number",
@@ -3829,15 +3947,25 @@
         },
         "reboundNsPerMeter": {
           "type": "number",
-          "description": "Rebound damping (N.s/m)."
+          "description": "Rebound damping (N.s/m); with the four-slope law, the slope below the knee."
+        },
+        "reboundFastNsPerMeter": {
+          "type": "number",
+          "description": "Rebound damping above the knee speed (N.s/m, > 0 with kneeSpeedMetersPerSecond); absent or 0 = historical law without knee.",
+          "minimum": 0
+        },
+        "kneeSpeedMetersPerSecond": {
+          "type": "number",
+          "description": "Damper speed of the knee between the slow and fast slopes (m/s, typically 0.04 to 0.06); absent or 0 = historical law without knee.",
+          "minimum": 0
         },
         "bumpStopEngagementTravelFraction": {
           "type": "number",
-          "description": "Fraction of the travel where the bump stop starts (clamped to [0, 0.95])."
+          "description": "Fraction of the total travel (of the coil-over stroke with kinematics) where the bump stop starts (clamped to [0, 0.95]); keep it above the compression of the heaviest quasi-static load (aerodynamic load plus braking)."
         },
         "bumpStopForceN": {
           "type": "number",
-          "description": "Bump stop force at full travel (N); 0 = none."
+          "description": "Bump stop force at full travel (N, at the coil-over with kinematics), added to the spring; 0 = none."
         },
         "bumpStopExponent": {
           "type": "number",
@@ -3879,8 +4007,60 @@
         },
         "kinematics": {
           "$ref": "#/$defs/suspensionKinematics"
+        },
+        "heaveSpring": {
+          "$ref": "#/$defs/heaveSpring"
+        },
+        "damperFriction": {
+          "$ref": "#/$defs/damperFriction"
         }
       },
+      "additionalProperties": false
+    },
+    "damperFriction": {
+      "type": "object",
+      "description": "Optional dry friction of the dampers and joints of the axle: Dahl law, one state per wheel, integrated exactly. The force rises towards forceN over the pre-sliding displacement and never exceeds it; at rest it holds (no creep, no drift). Force and displacement are at the damper (coil-over) with kinematics, at the wheel without. Public order of magnitude: a few tens to about a hundred newtons per damper (estimate). Absent = no friction, bit-identical result.",
+      "properties": {
+        "forceN": {
+          "type": "number",
+          "description": "Sliding friction force (N, 0 to 5000 excluded).",
+          "exclusiveMinimum": 0,
+          "maximum": 5000
+        },
+        "preSlidingMeters": {
+          "type": "number",
+          "description": "Damper travel over which the force rises to about 63 % of forceN (m, 0.00001 to 0.01).",
+          "minimum": 0.00001,
+          "maximum": 0.01
+        }
+      },
+      "required": ["forceN", "preSlidingMeters"],
+      "additionalProperties": false
+    },
+    "heaveSpring": {
+      "type": "object",
+      "description": "Optional third (heave) spring of the axle, only with kinematics. It acts on the mean of the two wheel travels z = (left + right) / 2, measured from full droop like the springs: nil in pure roll, half of its force on each wheel (virtual work). Force on the axle k (z - gap) + c dz/dt once z exceeds gapMeters. Rates are at the wheel (axle total per metre of mean travel). Absent = no third spring.",
+      "properties": {
+        "rateNPerMeter": {
+          "type": "number",
+          "description": "Axle rate per metre of mean wheel travel (N/m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "dampingNsPerMeter": {
+          "type": "number",
+          "description": "Axle damping per m/s of mean wheel travel speed (N.s/m, >= 0), engaged with the spring.",
+          "minimum": 0,
+          "default": 0
+        },
+        "gapMeters": {
+          "type": "number",
+          "description": "Mean wheel travel from full droop below which the spring is free (m, 0 to 0.5); 0 = always engaged, like the main springs.",
+          "minimum": 0,
+          "maximum": 0.5,
+          "default": 0
+        }
+      },
+      "required": ["rateNPerMeter"],
       "additionalProperties": false
     },
     "suspensionPoint": {
@@ -3892,7 +4072,7 @@
     },
     "suspensionKinematics": {
       "type": "object",
-      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height. The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link, and the front axle cannot also carry steering geometry slopes until the rack steering.",
+      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height. The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link (heaveSpring stays at the wheel), and the front axle cannot also carry steering geometry slopes until the rack steering.",
       "properties": {
         "type": { "const": "doubleWishbone", "default": "doubleWishbone" },
         "upperInner": { "type": "array", "description": "The two chassis pivots of the upper wishbone.", "items": { "$ref": "#/$defs/suspensionPoint" }, "minItems": 2, "maxItems": 2 },
@@ -4146,6 +4326,12 @@
           "description": "Grip fraction when cold (0.5 to 1).",
           "minimum": 0.5,
           "maximum": 1
+        },
+        "coldGripCurveExponent": {
+          "type": "number",
+          "description": "Shape of the grip rise between ambient (20 degC) and the start of the optimal window: 0 or 1 = linear (historical); above 1, 1 - (1 - coldGripFloor) (1 - u)^n eases in at the window edge (1 to 4).",
+          "anyOf": [{ "const": 0 }, { "minimum": 1, "maximum": 4 }],
+          "default": 0
         },
         "hotGripLoss": {
           "type": "number",

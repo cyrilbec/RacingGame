@@ -78,6 +78,7 @@ internal sealed class AxleKinematics
             float middle = (low + high) * 0.5f;
             AxleSuspensionSpecs coil = CoilSpec(tables, suspension, middle, out float droop);
             float force = rest.SpringRatio * coil.GetSpringForce(droop - Length(tables, 0f));
+            if (suspension.HeaveSpring is { } heave) force += heave.WheelForce(middle, 0f);
             if (force < load) low = middle;
             else high = middle;
         }
@@ -123,9 +124,10 @@ internal sealed class AxleKinematics
 
     /// <summary>Force along the wheel travel (virtual work of the spring, the damper and the bar) at the pose, N. The damper acts with its
     /// full coefficient: the wheel's implicit step (<see cref="TravelTangent"/>) already puts it in the denominator, so the chassis and the
-    /// wheel see the same force; the bar couples the two wheels by the travel of their links.</summary>
+    /// wheel see the same force; the bar couples the two wheels by the travel of their links. The optional third spring takes the mean
+    /// of the two wheel travels (and of their speeds, <paramref name="oppositeTravelSpeed"/>) and gives half of its axle force to each wheel.</summary>
     public float TravelForce(in KinematicPose pose, float compressionMeters, in KinematicPose opposite, float oppositeCompressionMeters,
-        float travelSpeed)
+        float travelSpeed, float oppositeTravelSpeed = 0f)
     {
         float ratio = pose.SpringRatio;
         float spring = CoilOver.GetSpringForce(DroopLengthMeters - pose.SpringLengthMeters);
@@ -133,18 +135,31 @@ internal sealed class AxleKinematics
         float bar = CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * (pose.AntiRollRatio * (compressionMeters - ReferenceCompressionMeters) -
             opposite.AntiRollRatio * (oppositeCompressionMeters - ReferenceCompressionMeters));
         float torsion = Linked is { } axle ? axle.TorsionForce(compressionMeters, oppositeCompressionMeters) : 0f;
-        return ratio * spring + damping * travelSpeed + bar + torsion;
+        float force = ratio * spring + damping * travelSpeed + bar + torsion;
+        if (CoilOver.HeaveSpring is { } heave)
+            force += heave.WheelForce(0.5f * (compressionMeters + oppositeCompressionMeters), 0.5f * (travelSpeed + oppositeTravelSpeed));
+        return force;
     }
 
     /// <summary>Tangent stiffness and damping along the wheel travel at the pose (mode nouveau, intégration implicite de la roue) : the
-    /// spring and its bump stop, the bar on this wheel's link, and the damper, all reduced by the lever ratios.</summary>
-    public void TravelTangent(in KinematicPose pose, float travelSpeed, out float stiffness, out float damping)
+    /// spring and its bump stop, the bar on this wheel's link, and the damper, all reduced by the lever ratios. <paramref name="withoutDamper"/>
+    /// leaves the coil-over damper out (the four-slope law is then solved exactly by the wheel step).</summary>
+    public void TravelTangent(in KinematicPose pose, float travelSpeed, float meanCompressionMeters, out float stiffness, out float damping,
+        bool withoutDamper = false)
     {
         float ratio = pose.SpringRatio;
         stiffness = ratio * ratio * CoilOver.GetSpringTangent(DroopLengthMeters - pose.SpringLengthMeters) +
             CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * pose.AntiRollRatio + (Linked?.TorsionTangent ?? 0f);
-        damping = CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
+        damping = withoutDamper ? 0f : CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
+        if (CoilOver.HeaveSpring is { } heave)
+        {
+            stiffness += heave.WheelStiffness(meanCompressionMeters);
+            damping += heave.WheelDamping(meanCompressionMeters);
+        }
     }
+
+    /// <summary>Energy stored by the third spring of the axle for a mean wheel travel (J); nil without one.</summary>
+    public double HeaveEnergy(float meanCompressionMeters) => CoilOver.HeaveSpring?.Energy(meanCompressionMeters) ?? 0.0;
 
     /// <summary>Energy stored by the spring and its bump stop for a coil-over compression (J), by integration of the force law.</summary>
     public double SpringEnergy(float coilCompressionMeters) => IntegrateSpring(CoilOver, coilCompressionMeters);
@@ -160,4 +175,8 @@ internal sealed class AxleKinematics
     /// <summary>Spring force along the wheel travel at the pose, without damper or bar (static balance), N.</summary>
     public float SpringTravelForce(in KinematicPose pose) =>
         pose.SpringRatio * CoilOver.GetSpringForce(DroopLengthMeters - pose.SpringLengthMeters);
+
+    /// <summary>Same, with the share of the third spring of one wheel when both wheels of the axle stand at <paramref name="compressionMeters"/>.</summary>
+    public float SpringTravelForce(in KinematicPose pose, float compressionMeters) =>
+        SpringTravelForce(in pose) + (CoilOver.HeaveSpring is { } heave ? heave.WheelForce(compressionMeters, 0f) : 0f);
 }

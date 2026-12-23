@@ -33,4 +33,10 @@ public interface IDriverCommandSource
     /// steering-wheel radians with the sign of the steering angle. Drives the FFB soft lock; zero without one.
     /// </summary>
     float SteeringLockExcessRadians => 0f;
+
+    /// <summary>
+    /// Horodatage (horloge de la boucle) de la lecture du volant que la dernière <see cref="GetCommand"/> a consommée : l'instant de
+    /// lecture du périphérique avec un axe rapide, sinon celui de la capture de l'image ; 0 sans mesure possible. Sert à la mesure de latence.
+    /// </summary>
+    long InputTimestamp => 0L;
 }

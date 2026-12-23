@@ -65,6 +65,17 @@ internal sealed partial class ControlsService
         _driver?.Capture(_attempt, _generation, in settings, in box, frame.GearRequestSpan);
     }
 
+    /// <summary>
+    /// Angle du volant à afficher : la dernière lecture du volant physique (canal des axes rapides) quand le volant est analogique et la lecture
+    /// fraîche, sinon <paramref name="physicsAngleRad"/> ; transition douce. L'affichage seul change, jamais la physique.
+    /// </summary>
+    public float DisplayedWheelAngle(float physicsAngleRad, float lockRad, float deltaSeconds)
+    {
+        TimeProvider clock = _loop?.Clock ?? _clock ?? TimeProvider.System;
+        return _liveWheel.Resolve(_fastAxes, _generation, _driver is { IsAnalogSteering: true }, physicsAngleRad,
+            ActiveProfile.WheelRotationRangeDegrees, lockRad, clock.GetTimestamp(), clock.TimestampFrequency, deltaSeconds);
+    }
+
     /// <summary>Affiche ou masque le HUD des entrées (action « ToggleInputHud »).</summary>
     public void ToggleInputHud() => InputHudVisible = !InputHudVisible;
 
@@ -94,6 +105,10 @@ internal sealed partial class ControlsService
                 SideActionRequested?.Invoke(action.Kind);
                 break;
             case ControlActionKind.SuspensionHub: ToggleSuspensionHub(); break;
+            case ControlActionKind.HeadTrackRecenter:
+                ViewFeel.RequestRecenter();
+                Cockpit.Announce("Suivi de tête recentré");
+                break;
             case ControlActionKind.FovIncrease: Cockpit.AdjustFov(1f); break;
             case ControlActionKind.FovDecrease: Cockpit.AdjustFov(-1f); break;
             case ControlActionKind.SeatForward or ControlActionKind.SeatBackward or ControlActionKind.SeatUp

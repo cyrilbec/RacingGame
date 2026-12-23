@@ -718,7 +718,13 @@ namespace
 		const bool bOutdated = Last && Last->age_seconds > static_cast<float>(RG_FFB_MAX_SAMPLE_AGE_SECONDS);
 		const FString Head = !Last ? FString(TEXT("En attente du premier échantillon"))
 			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Session, Last->status);
-		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
+		const FString Latency = M.loop_state == 2
+			? FString::Printf(TEXT("   ·   Latence logicielle moy./p99/max (ms) : volant→physique %.2f/%.1f/%.1f · →couple envoyé %.2f/%.1f/%.1f · →image construite %.2f/%.1f/%.1f (écran et actionneur non compris)"),
+				M.wheel_to_physics_average_ms, M.wheel_to_physics_p99_ms, M.wheel_to_physics_max_ms,
+				M.wheel_to_torque_average_ms, M.wheel_to_torque_p99_ms, M.wheel_to_torque_max_ms,
+				M.wheel_to_image_average_ms, M.wheel_to_image_p99_ms, M.wheel_to_image_max_ms)
+			: FString();
+		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + Latency + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
 			+ (Last ? FString::Printf(TEXT("   ·   Pas FFB sautés %lld"), static_cast<long long>(Last->missed_samples)) : FString())
 			+ FString::Printf(TEXT("   ·   Peluche %.2f m/s"), FVector(V.keychain.velocity_mps.x, V.keychain.velocity_mps.y, V.keychain.velocity_mps.z).Size()));
 		const TArray<FString> StatusLines = P.Wrap(Status, 12.f, Inner);

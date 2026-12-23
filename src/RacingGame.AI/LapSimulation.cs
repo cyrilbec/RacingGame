@@ -31,6 +31,13 @@ public sealed record LapRunOptions
     public VehicleSpawn? Spawn { get; init; }
 }
 
+/// <summary>Marks the instance a <see cref="LapRunOptions.StepObserver"/> is bound to (<c>observer.See</c>) as reading nothing of the presentation of the published frame
+/// (<c>Vehicle.Presentation</c>: tyre temperatures, suspension, dashboard...), only its state, the telemetry, the commands and the time. <see cref="LapSimulation.RunStint"/> then
+/// publishes frames reduced to the state, the force feedback and the gear change, and the solver builds no snapshot. Without a step observer the same holds.</summary>
+public interface IPresentationFreeObserver
+{
+}
+
 /// <summary>A stint: laps timed back to back by one driver after warm-up laps (<see cref="LapSimulation.RunStint"/>).</summary>
 public sealed record StintRun
 {
@@ -108,7 +115,7 @@ public static class LapSimulation
     private const int ArmNodes = 8;
 
     private static (VehicleSimulator Simulator, PhysicsSession Session, int RateHz) CreateSession(StageSetup stage, in VehicleSpecs specs, AiDriver driver,
-        IDriverCommandSource? source, LapRunOptions options, TrackRubberState? rubber, TrackWaterState? water)
+        IDriverCommandSource? source, LapRunOptions options, TrackRubberState? rubber, TrackWaterState? water, bool presentation = true)
     {
         if (!options.OpponentModel)
         {
@@ -120,7 +127,7 @@ public static class LapSimulation
             BrushElements: PhysicsModelRevision.OpponentElementCount));
         SimulationRate rate = new(SimulationRate.DefaultFrequencyHz);
         OpponentCadence cadence = new(rate.FrequencyHz);
-        PhysicsSession session = new(new OpponentCadenceSolver(simulator, cadence), new OpponentCadenceSource(source ?? driver, cadence), stage.Course, stage.Terrain, rate);
+        PhysicsSession session = new(new OpponentCadenceSolver(simulator, cadence, presentation), new OpponentCadenceSource(source ?? driver, cadence), stage.Course, stage.Terrain, rate);
         return (simulator, session, rate.FrequencyHz);
     }
 
@@ -262,7 +269,9 @@ public static class LapSimulation
         DrivableCorridor corridor = driver.Line.Corridor;
         int count = corridor.Count;
         int warm = corridor.IsLoop ? Math.Max(0, warmupLaps) : 0;
-        (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, null, options, rubber, water);
+        // The stint reads the state and the time of the steps; its observer, if any, may say it reads no more (the frame is then reduced, with the same state to the bit).
+        bool presentation = options.StepObserver is { } observer && observer.Target is not IPresentationFreeObserver;
+        (VehicleSimulator simulator, PhysicsSession session, int rateHz) = CreateSession(stage, in specs, driver, null, options, rubber, water, presentation);
         VehicleSpawn spawn = options.Spawn ?? stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
 

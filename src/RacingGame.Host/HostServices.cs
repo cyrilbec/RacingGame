@@ -45,6 +45,7 @@ internal sealed class HostServices : IHostServices
             IsKeyDown = callbacks.IsKeyDown is { } keyState ? keyState.Invoke : null,
             Log = callbacks.Log is { } log ? log.Invoke : null,
             WiperGeometryProvider = callbacks.WiperGeometry is { } wipers ? wipers.Invoke : null,
+            Setup = OptionCatalog.ResolveSetup(_content, start.VehicleId, start.StageId, start.ReplayPath is not null, start.Multiplayer),
         };
         GameHost host = GameHost.Create(_configure is null ? options : _configure(options));
         try

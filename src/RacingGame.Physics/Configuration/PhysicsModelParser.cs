@@ -32,6 +32,7 @@ internal static class PhysicsModelParser
         new("carcassTorsionalStiffnessNmPerRad", 1, 1e6, true),
         new("radialNonlinearityPerM", 0, 1000, false),
         new("camberThrustPerRad", 0, 20, false),
+        new("camberAligningMomentArmMeters", 0, 0.1, false),
         new("camberOptimumRad", 0, 0.2, false),
         new("camberCurvaturePerRad2", 0, 1e5, false),
         new("mountToeLateralRadPerN", -1e-4, 1e-4, false),
@@ -90,7 +91,8 @@ internal static class PhysicsModelParser
         foreach (string removed in RemovedAxleKeys)
             if (Find(axle, removed, out _))
                 throw new InvalidDataException($"{path}.{removed} est retirée : la source unique est physics.suspension.{name}.unsprungWheel.");
-        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key)];
+        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key),
+            PhysicsModelContactPatchParser.PatchKey, PhysicsModelContactPatchParser.FrictionKey, PhysicsModelBeltParser.Key];
         RejectKeys(axle, path, known);
         foreach (Parameter parameter in AxleParameters)
             if (parameter.Required && (!Find(axle, parameter.Key, out JsonElement present) || present.ValueKind == JsonValueKind.Null))
@@ -132,6 +134,7 @@ internal static class PhysicsModelParser
             CarcassTorsionalStiffnessNmPerRad = values["carcassTorsionalStiffnessNmPerRad"],
             RadialNonlinearityPerM = Optional(values, "radialNonlinearityPerM"),
             CamberThrustPerRad = Optional(values, "camberThrustPerRad"),
+            CamberAligningMomentArmMeters = Optional(values, "camberAligningMomentArmMeters"),
             CamberOptimumRad = Optional(values, "camberOptimumRad"),
             CamberCurvaturePerRad2 = Optional(values, "camberCurvaturePerRad2"),
             MountToeLateralRadPerN = values.GetValueOrDefault("mountToeLateralRadPerN"),
@@ -146,7 +149,10 @@ internal static class PhysicsModelParser
             PressureGripLongitudinalLinear = values.GetValueOrDefault("pressureGripLongitudinalLinear"),
             PressureGripLongitudinalQuadratic = values.GetValueOrDefault("pressureGripLongitudinalQuadratic"),
             PressureGripLateralLinear = values.GetValueOrDefault("pressureGripLateralLinear"),
-            PressureGripLateralQuadratic = values.GetValueOrDefault("pressureGripLateralQuadratic")
+            PressureGripLateralQuadratic = values.GetValueOrDefault("pressureGripLateralQuadratic"),
+            Belt = PhysicsModelBeltParser.Parse(axle, path),
+            ContactPatch = PhysicsModelContactPatchParser.ParsePatch(axle, path),
+            LocalFriction = PhysicsModelContactPatchParser.ParseFriction(axle, path)
         };
     }
 

@@ -126,7 +126,9 @@ Principe et chasse, pivot, déport, Ackermann (issus de la cinématique) : voir 
 |---|---|---|
 | Rapport de direction (`steeringRatio`) | 13 | estimation |
 | Inertie ramenée au volant (`steering.system.inertiaKgM2`) | 0,02 kg·m² | estimation : valeur de la GT3 R (même rapport de direction 13, même classe de masse), sans source Mercedes |
-| Frottement de crémaillère (`steering.system.frictionNm`) | 0,5 N·m au volant | estimation : valeur de la GT3 R, sans source Mercedes |
+| Frottement de crémaillère (`steering.system.frictionNm`) | 0,07 N·m au volant (avant 0,5) | estimation : valeur de la GT3 R et de la Cup (plan 134), sans source Mercedes ; la zone morte de 0,5 N·m bloquait le volant lâché à 50 km/h (il aurait fallu 0,15 N·m pour passer sous la cible, ci-dessous) et masque les petits signaux ; la chasse de 29 mm diminue encore le rappel ; volant lâché à remesurer |
+| Assistance de direction (`steering.assist`) | `kneeNm` 35, `lowSlope` 0,4, `highSlope` 0 : 29 % de l'effort de crémaillère, 14 N·m maximum au volant | estimation : aucune valeur publiée ; assistance linéaire à saturation, calée pour un couple à 1 g de 18 à 20 N·m (avant 39,6) ; type d'assistance estimé |
+| Poids de la direction (`cockpit.steeringWeight`) | 0,40 | estimation : conserve le couple à la base à 1 g d'avant (0,19 × 39,6 = 7,5 N·m) pour un couple estimé de 18 à 20 N·m ; à remesurer |
 | Amortissement (`steering.system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation : valeur de la GT3 R, retenue pour la stabilité du volant lâché ; `Lache50` 0,091 rad (cible 0,03) : écart conservé, le frottement de crémaillère 0,5 N·m (plage publiée 0,3 à 0,8) bloque le volant dans sa zone morte à 50 km/h, et il faudrait descendre à 0,15 N·m pour passer sous 0,03 (scénario « retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h », boucle fermée) |
 | Butée de crémaillère (`rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts du bloc |
 
@@ -138,8 +140,10 @@ Cinématique de double triangle, repère et convention : voir la section [Suspen
 
 - **Train** : double triangle aux deux essieux (hypothèse non sourcée : la base AMG GT est réputée à doubles triangles AV/AR). À confirmer par la fiche d'homologation ou le manuel du constructeur.
 - **Cotes utilisées** : empattement 2,63 m, voies 1,665 / 1,625 m (estimations de la fiche) ; rayon de roue 0,346 m ; centre de roue à Y 0,8325 m (avant) et 0,8125 m (arrière).
-- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis et biellette de direction aux mêmes cotes que la GT3 R ; course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages donnent : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage et pincement statiques nuls, Ackermann d'environ 0,35 (émergent).
+- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis et biellette de direction aux mêmes cotes que la GT3 R ; course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages donnent : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage statique de −2,8° AV et −2,5° AR et pincement 0,06° sortant AV / 0,12° rentrant AR depuis la campagne « ressenti » (nuls avant), Ackermann d'environ 0,35 (émergent). **Chasse mécanique au sol (campagne « ressenti »)** : 48,7 mm avant (axe `upperOuter` (1,2933 ; 0,50) / `lowerOuter` (1,3433 ; 0,145) contre un centre de roue à x 1,315). Les neuf points avant (triangles, biellette, ressort, barre) sont translatés de −0,020 m en X, `wheelCenter` et `wheelAxis` fixes : chasse au sol 28,7 mm, angle de chasse 8,02°, déport, carrossage, longueur de biellette et Ackermann inchangés. Valeur visée : 28 à 30 mm, **estimation**.
 - **Raideurs** (au combiné, rapport de levier appliqué) pour des valeurs à la roue de : ressort 92 / 98 kN/m, barres 22 / 10 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 203,7 / 211,9 kN/m, amortisseur 14,4 / 14,1 kN·s/m, barre 31,0 / 14,1 kN/m. Le scénario « cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 » borne les écarts à la voiture à roue coulissante.
+- **Amortisseurs à quatre pentes et butées (estimations)** : Méthode (estimations, aucune courbe d'amortisseur ni butée publiée ; à mesurer sur banc ou télémétrie) : masse suspendue par roue = masse × répartition / 2 − masse non suspendue ; raideur de roulement `k_r = k_roue · k_pneu / (k_roue + k_pneu)` avec `k_roue = k_combiné · rapport²` ; taux d'amortissement de caisse `ζ = c_roue / (2 √(k_r · m_s))`, `c_roue = c_combiné · rapport²`. Avant : `m_s` 278,6 kg, `k_roue` 92,0 kN/m, `k_r` 69,2 kN/m (2,51 Hz), `ζ` linéaire d'origine 0,74. Arrière : 301,9 kg, 98,0 kN/m, 73,2 kN/m (2,48 Hz), 0,69. Loi au combiné (N·s/m, genou 0,05 m/s, compression lente ×1,05, rapide 40 % de la lente, détente ×1,4, détente rapide 45 % de la détente) : AV 15 120 / 6 050 / 21 170 / 9 530 ; AR 14 800 / 5 920 / 20 720 / 9 320. `ζ` compression / détente : AV 0,78 / 1,09 (moyenne 0,93), AR 0,73 / 1,02 (0,87). Énergie dissipée par cycle rapportée à l'ancienne loi linéaire, à 0,05 / 0,075 / 0,10 m/s au combiné : 1,26 / 1,02 / 0,90 sur les deux essieux. Butée de compression : engagement 0,90 de la course du combiné, exposant 3, 12 500 N AV / 9 000 N AR à pleine course, soit environ 2,5 fois la charge quasi statique maximale au combiné (10 290 / 9 140 N) moins le ressort à pleine course (13 000 / 13 690 N). Contrôle de non-engagement : compression statique 29,7 mm AV (31 % de 95 mm) et 30,2 mm AR (32 %) ; charge quasi statique maximale (`C_z·S` maximal de la carte, 2,257 m² × 0,95, balance 0,395 à 0,49, 300 km/h soit 8,9 kN, freinage 1,8 g, CG 0,45 m estimé) : 7,3 kN AV, 79 %, et 6,6 kN AR, 67 %, sous l'engagement. Mêmes hypothèses et mêmes points à contrôler aux essais que la 992 GT3 R.
+- **Souplesses (estimations, aucune mesure publiée)** : frottement sec des amortisseurs `suspension.<essieu>.damperFriction` (loi de Dahl, 80 N à l'avant, 70 N à l'arrière, pré-glissement 0,3 mm) ; torsion du châssis `physics.chassis.torsion` (35 000 N·m/° (châssis aluminium et arceau), part d'inertie avant 0,55, amortissement d'environ 3 % du critique, ordre de grandeur public d'une GT3 à arceau 25 000 à 50 000 N·m/°) ; souplesse de train `physicsModel.<essieu>.mount*` (0,035 °/kN de pincement latéral avant (ouverture), −0,04 °/kN arrière, 0,02 °/kN de carrossage, 0,15 mm/kN de recul).
 - Essais restants : voir la GT3 R.
 
 ## Masses non suspendues et pneus
@@ -157,7 +161,7 @@ Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `table
 - **Crissement** : la saturation publiée par le mode nouveau est plafonnée à 1 (`min(u, 1)`) ; les départs du mode historique (slick 1,15, pluie 0,9) rendaient la voiture muette. `squeal` du slick 0,97 à 1,0 et de la pluie 0,85 à 1,0 (estimations, à régler à l'écoute) ; la copie historique garde 1,15 / 2,5 et 0,9 / 2,0.
 - **Assiette** : au repos 70,4 / 102,3 mm (carte aéro 70 / 103 mm, à 3 mm près) ; le manifeste d'origine donne 54,0 / 86,0 mm, 16 mm plus bas, parce que `EstimateStaticRideHeight` prend le ressort au combiné pour une raideur à la roue en mode historique (poids par roue, compressions de 30,5 / 31,0 mm et hauteur du centre de gravité identiques dans les deux modes). Les variations d'assiette (accélération, plongée, écrasement aéro de 100 à 250 km/h) sont celles de l'origine à 4 mm près ; plancher de 36,5 mm au freinage depuis 270 km/h.
 
-Carrossage (plan 120, prompt 08) : le carrossage agit désormais en mode `physicsModel` (changement de comportement voulu, clés migrées de `tires.*Model`). `camberThrustPerRad` 0,3 rad⁻¹, `camberOptimumRad` 0,05 rad, `camberCurvaturePerRad2` 5 rad⁻², identiques à l'avant et à l'arrière : estimation, valeurs de la GT3 R (même catégorie) ; le manifeste n'en portait aucune. La géométrie de l'AMG n'a pas de carrossage statique modélisé : la poussée en ligne droite reste de l'ordre du newton (ΔFy −1,2 N mesuré à 100 km/h). Courbe μ(γ) = μ (1 − k (γ − γopt)²) : −1,25 % de μ à γ = 0 par rapport à l'ancien facteur 1 + k γ² (maximum 1 à l'optimum).
+Carrossage (plan 120, prompt 08) : le carrossage agit désormais en mode `physicsModel` (changement de comportement voulu, clés migrées de `tires.*Model`). `camberThrustPerRad` 0,3 rad⁻¹, `camberOptimumRad` 0,05 rad, `camberCurvaturePerRad2` 5 rad⁻², identiques à l'avant et à l'arrière : estimation, valeurs de la GT3 R (même catégorie) ; le manifeste n'en portait aucune. La géométrie de l'AMG n'avait pas de carrossage statique modélisé (ΔFy −1,2 N mesuré à 100 km/h) ; elle en reçoit un dans la campagne « ressenti » (voir « Identité de la voiture »). Courbe μ(γ) = μ (1 − k (γ − γopt)²) : −1,25 % de μ à γ = 0 par rapport à l'ancien facteur 1 + k γ² (maximum 1 à l'optimum).
 
 ### Qualification (cas retiré avec l'ancien mode)
 
@@ -268,7 +272,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 
 - Cibles de `src/RacingGame.Harness/targets/mercedes_amg_gt3.json` : 58 cibles, 6 bloquantes (`sourced`), 52 `estimate` (dont M1, D1-D10, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L1-L12 : aucune cible du banc de limite n'est `validated`).
 - L10 (angle de volant à 2·α_pic, [10-60] °) : 147 °, hors bande, cible contestée (même cause que la GT3 R) ; aucune source ne corrige la bande.
-- F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
+- F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] avant la campagne « ressenti » ; depuis chasse au sol 29 mm et assistance (estimation 18 à 20 N·m), non remesuré.
 - Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
 - Masse : 850 kg de châssis (1319 kg en ordre de course) d'après la BoP « moins de 1285 kg » ; la source donne un maximum.
 - Tour lancé du pilote à Imola : 2:28,552, soit 49,2 % au-dessus du QSS (M1 dans la bande) ; écart du pilote, pas de la voiture. T10 non mesurable, A1-A4 sans cible.
@@ -288,9 +292,55 @@ Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique 
 |---|---|---|---|
 | Cylindrée, course | 6,208 L ; course 94,6 mm | S9 (M159) | ± 1 mm ; course non revérifiée en ligne |
 | Frottements A, C, D, PMEP | A 0,4 bar ; C 0,03 bar/(m/s) ; D 0,0019 bar/(m/s)² ; PMEP 0,6 bar (FMEP ≈ 2,9 bar au rupteur, cohérent avec l'ancien frein moteur de 140 N·m) | S1, S2 ; G2 non exécuté | estimation |
-| Inertie moteur | 0,24 kg·m² inchangée (plage 0,20 à 0,30) | littérature | estimation |
+| Inertie moteur | **0,20 kg·m²** (0,24 avant la campagne « ressenti »), plage 0,15 à 0,24 | calcul d'échelle sur la famille Porsche (voir « Identité de la voiture ») | estimation |
 | Rapports, pont, rendement | inchangés (2,857 à 1,0 ; 3,4 ; 0,94) | S9 | rendement dans la plage 0,92 à 0,95 ; estimation |
 | Couple de frein | inchangé : 3 300 / 1 900 N·m (disques acier 390 / 355 mm) | 24h Series | ± 15 % ; estimation |
 | Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 9,5 / 7 kg, surface 0,141 / 0,115 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
 
 Reste à faire : essais G1 à G6 et B1 à B3, contrôles (accélération, Vmax, distance de freinage, température sur relais), contrôle de la courbe d'assistance D1 (non touchée, aucune valeur sourcée), régénération de l'empreinte `solver-m1.json` de la voiture, essai en jeu à Sebring (relais de dix tours : température des disques, distance de freinage au virage 1 aux tours 1, 5 et 10, récupération après un tour lent). Écarts de contrôle à consigner ici après exécution ; aucun `ECART` n'a pu être relevé ni résolu faute d'exécution.
+
+## Identité de la voiture (campagne « ressenti »)
+
+Convention de l'axe de roue : carrossage = −asin(z/|axe|), négatif quand le haut de la roue penche vers l'intérieur (z > 0 à gauche, GT3 R : [0, 0,9992, 0,04] = −2,3°) ; pincement = atan2(x, y), positif rentrant. Vérifié dans `KinematicPose`.
+
+| Réglage | Avant | Arrière | Source |
+|---|---|---|---|
+| `wheelAxis` | [−0,00105, 0,99881, 0,04885] | [0,0021, 0,99905, 0,04362] | estimation |
+| Carrossage statique | −2,8° (avant : [0, 1, 0] = 0°) | −2,5° (avant : 0°) | pratique GT3 ; aucun manuel public trouvé (le site constructeur est inaccessible aux robots) |
+| Pincement par roue | 0,06° sortant | 0,12° rentrant | estimation |
+
+Le carrossage avant est volontairement plus faible que −3° (ordre de grandeur de la campagne) : la GT3 R note que −0,06 rad avec −0,6 rad/m de gain fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B de Mz(α) ; −0,049 rad reste au-dessous mais n'a pas été mesuré, à contrôler (gain de carrossage de la cinématique AMG non calculé ici). Il est proche de `camberOptimumRad` 0,05 rad (2,9°) : la courbe μ(γ) = μ (1 − k (γ − γopt)²) retrouve +1,25 % de μ en ligne droite et réduit la perte sur la roue extérieure en virage.
+
+Diagnostic du slalom à la limite (dérive arrière 9,2° contre 5,3°, perte de contrôle au troisième cycle, cible D9). Ce que les données possédées permettent de dire, sans mesure :
+
+1. L'AMG roulait sans carrossage ni pincement (axe [0, 1, 0]) alors que le pneu est conçu pour γopt = 0,05 rad. En virage, le roulis rend la roue extérieure moins négative ; sans carrossage statique elle sort de la plage utile. La perte est la même quantité à l'avant et à l'arrière, mais l'arrière, plus chargé en transfert, la subit peut-être davantage : hypothèse, cause plausible de l'écart de 3,9° de dérive, non démontrée. Corrigée ici par −2,5° AR et −2,8° AV (non mesuré : le slalom n'est pas relancé).
+2. Pas de pincement arrière rentrant : sans lui, aucune raideur de dérive résiduelle pour amortir un début de survirage au changement d'appui. 0,12° rentrant est ajouté.
+3. Le différentiel (précharge 160 N·m, blocage 15,8 % en traction, 9,6 % en lâcher) est du même ordre que celui de la GT3 R ; sa répartition de masse (48 % AV, moteur avant central) charge l'essieu arrière de 52 % contre 61 % sur une Porsche à moteur arrière, ce qui rend le blocage utile en sortie de virage mais n'explique pas un survirage à gaz constants à 197 km/h. Non modifié.
+4. Reste hors périmètre de ce chantier : le pneu arrière (`physicsModel.rear`), le gain de carrossage de la cinématique arrière et les masses suspendues, qui relèvent des chantiers pneu et amortisseurs.
+
+Groupe motopropulseur et freins :
+
+- Inertie moteur 0,24 → 0,20 kg·m². Calcul d'échelle : famille Porsche 0,112 pour 4,0 L ; 6,2 L (+55 %) donne 0,17 ; le V8 à manetons croisés porte plus de contrepoids ; l'arbre de transmission du tube de couple, qui tourne à la vitesse du moteur si l'embrayage est bien dans le pont (emplacement supposé, non confirmé) ([Mercedes-AMG Customer Racing : boîte séquentielle à six rapports en pont arrière, tube de couple en carbone](https://www.mercedes-amg.com/en/home/vehicles/customer-racing/mercedes-amg-gt3.html)), ajoute 0,02. Estimation ; plage 0,15 à 0,24.
+- Freins : disques acier 390 / 355 mm AV / AR, étriers fixes 6 et 4 pistons : source du modèle spécial « 130Y » (disques carbone sur cette série ; l'acier est imposé par le règlement GT3), non confirmée pour la GT3 Evo de série. Couples 3 300 / 1 900 N·m calés sur D3 à D5. Température : de 250 à 80 km/h, 1 319 kg, 2,85 MJ dont 63,5 % à l'avant, fraction 0,9 : +179 K sur un disque avant (9,5 kg), +140 K sur un arrière (7 kg), borne haute sans aide de l'appui et de la traînée. Réaliste, aucune donnée modifiée.
+- Différentiel à rampes, précharge 160 N·m, rampes 81° / 84,5° : propre à la voiture, estimation ; sensibilités du bloc (0,65 / 0,3 / 0,15) sans effet à transmission arrière, **copie assumée**. Le pont en transaxle n'ajoute pas de modèle : l'inertie de l'arbre de transmission est dans l'inertie moteur ci-dessus.
+- Boîte : rapports 2,857 à 1,0, pont 3,4, inertie d'entrée 0,06 ; durées de passage à crabots et embrayage (chaleur, assistance) : **copie assumée** des Porsche ; capacité 1 000 N·m (1,54 fois le couple maxi 650 N·m) calculée.
+
+## Ressenti pneu (campagne ressenti, valeurs estimées)
+
+Toutes les valeurs ci-dessous sont des **estimations de simulation**, sans source publique vérifiée ni mesure ; elles restent **à mesurer** (télémétrie ou essai en jeu).
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| `coldGripFloor` | 0,90 | 0,92 | était 0,95 ; part thermique à 20 °C ; avec la pression à froid (1,45 bar, facteur latéral 0,92), l'adhérence de départ vaut environ 0,83 / 0,85 de l'adhérence chaude ; l'arrière chauffe plus vite et part un peu plus haut (sous-virage à froid, stable) |
+| `coldGripCurveExponent` | 1,5 | 1,5 | courbe lisse sans cassure à l'entrée de la fenêtre (65 °C) ; absente = montée linéaire |
+| `physicsModel.<essieu>.pressureGripLateralLinear / Quadratic` | 0,06 / −1,0 | 0,06 / −1,0 | optimum vers 2,0 bar (pression chaude établie), −2,2 à −2,4 % à ±0,3 bar |
+| `pressureGripLongitudinalLinear / Quadratic` | 0,05 / −0,8 | 0,05 / −0,8 | −1,7 à −2,0 % à ±0,3 bar |
+| `camberAligningMomentArmMeters` | 0,015 m | 0,015 m | couple de carrossage, `Mz = ∓ k γ Fz (1 − saturation)` |
+| `tarmacWet.loadSensitivity` (slick et pluie) | 0,12 | 0,12 | était 0 ; proche du sec (0,15) |
+| `peakSlipAngleDegrees` (slick) | 6,5° | 6,5° | était 8° ; valeur déclarée seulement, l'angle de pic de la brosse (6,4° mesuré hors jeu à la charge nominale) vient des raideurs, inchangées |
+
+L'AMG reçoit en plus les clés absentes par rapport à la GT3 R, reprises d'elle sans mesure propre : `offTrackGrip` (herbe 0,85, terre 0,90, gravier, sable et vibreur 1), `longitudinalRelaxationLengthMeters` 0,05 m et `camberLoadShiftPerRad` 4 (avant et arrière).
+
+## Réglages du garage
+
+Bloc `setup` du manifeste : bornes et pas des réglages proposés dans la page **Réglages** du launcher (pression à froid, ressorts, barres antiroulis, amortisseurs, carrossage, pincement, hauteur de caisse aéro, aileron arrière, précharge du différentiel, répartition de freinage de base, rapport final, troisième ressort). Les **plages sont des estimations** : aucune source publique vérifiée, centrées autour de la valeur d'origine du manifeste (±10 à ±40 % selon le réglage). Les valeurs d'origine ne changent pas. Les amortisseurs à quatre pentes et le troisième ressort n'apparaissent dans le garage que lorsque le manifeste porte ces données physiques (blocs `hydraulicDampers` et `heaveSpring`). La hauteur de caisse décale la hauteur lue par la carte aéro, pas la géométrie de suspension ni le centre de gravité. À mesurer : effet réel de chaque plage au volant, plages jugées trop larges ou trop étroites.

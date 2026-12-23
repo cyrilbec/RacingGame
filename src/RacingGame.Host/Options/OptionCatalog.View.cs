@@ -48,6 +48,7 @@ public sealed partial class OptionCatalog
         AddCommand("view.resetFov", "Champ de vision par défaut", hs => hs.ResetFov());
         AddCommand("view.resetSeat", "Siège par défaut", hs => hs.ResetSeat());
         AddCommand("view.resetMirrors", "Rétroviseurs par défaut", hs => hs.ResetMirrors());
+        BuildViewFeel();
     }
 
     private void AddCommand(string id, string label, Action<HostSettings> run) =>

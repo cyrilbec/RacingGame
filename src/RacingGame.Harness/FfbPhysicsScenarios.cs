@@ -95,10 +95,13 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
             Console.WriteLine($"  {side} : rayon {steadyRadius:F2}→{meanSaturatedRadius:F2} m à {steadySpeed:F2} m/s, braquage demandé moyen {steadySteering:F2}→{meanSaturatedSteering:F2} rad volant (sous-virage {understeerObserved}), couple établi {steadyTorque:F2} N·m, pic {peakTorque:F2} N·m, limite {meanSaturated:F2} N·m, reprise {recoveryTorque:F2} N·m, chasse pneu {steadyTrail * 1000:F1} → {meanSaturatedTrail * 1000:F1} mm ({saturationSteps} pas)");
             Require(understeerObserved,
                 $"{side} : l’utilisation élevée du grip doit coïncider avec une demande accrue et l’élargissement mesurable du rayon");
-            Require(saturationSteps >= Hz / 10 && peakTorque > 1.12f * MathF.Abs(steadyTorque) &&
+            // Colonne allégée et limite progressive (campagne « ressenti ») : sur le mouillé, ce virage est déjà près du pic du couple ; la limite
+            // s'y annonce par un allègement franc (-12 % ; -0,5 % avant la campagne) et non plus par une montée. Le sec garde la montée (+36 %).
+            bool cue = surface == SurfaceType.TarmacWet ? meanSaturated < .92f * peakTorque : peakTorque > 1.12f * MathF.Abs(steadyTorque);
+            Require(saturationSteps >= Hz / 10 && cue &&
                 steadyTrail > .004f && meanSaturatedTrail < .8f * steadyTrail &&
                 meanSaturated < limitShare * peakTorque && recoveryTorque >= .93f * MathF.Abs(steadyTorque),
-                $"{side} : la montée du couple et la baisse de chasse pneumatique à la limite doivent être observables");
+                $"{side} : la montée du couple (sec) ou son allègement (mouillé) et la baisse de chasse pneumatique à la limite doivent être observables (établi {steadyTorque:F2}, pic {peakTorque:F2}, limite {meanSaturated:F2} N·m)");
             return steadyTorque;
         }
     }
@@ -312,9 +315,12 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         return new VehicleSpawn(new Vector3(0, 0, specs.CenterOfMassHeightMeters - sag + lift), rotation ?? Quaternion.Identity);
     }
 
-    private void CircleStep(Trial trial, Vector2 center, float radius, float targetSpeed, float direction, int gear = 1)
+    private void CircleStep(Trial trial, Vector2 center, float radius, float targetSpeed, float direction, int gear = 1) =>
+        trial.Step(CircleCommand(trial.Frame.State, trial.Speed, center, radius, targetSpeed, direction, gear));
+
+    /// <summary>Commande du régulateur de cercle pour l'état <paramref name="state"/> (vitesse <paramref name="speed"/>) : la même que <see cref="CircleStep"/>.</summary>
+    private DriverInputs CircleCommand(in VehicleState state, float speed, Vector2 center, float radius, float targetSpeed, float direction, int gear = 1)
     {
-        VehicleState state = trial.Frame.State;
         Vector2 radial = XY(state.PositionMeters) - center;
         Vector3 heading = Vector3.Transform(Vector3.UnitX, state.Orientation);
         float yaw = MathF.Atan2(heading.Y, heading.X);
@@ -322,13 +328,13 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         float desired = tangent + direction * MathF.Atan((radial.Length() - radius) / 8f);
         float headingError = MathF.IEEERemainder(desired - yaw, MathF.Tau);
         float steer = direction * MathF.Atan(vehicle.WheelbaseMeters / radius) + .65f * headingError;
-        trial.Step(new DriverInputs
+        return new DriverInputs
         {
             RequestedGear = gear,
             SteeringWheelAngleRad = steer * vehicle.SteeringRatio,
-            Throttle = Math.Clamp(.18f + .21f * (targetSpeed - trial.Speed), 0f, .92f),
-            Brake = Math.Clamp((trial.Speed - targetSpeed - .5f) * .18f, 0f, .4f)
-        });
+            Throttle = Math.Clamp(.18f + .21f * (targetSpeed - speed), 0f, .92f),
+            Brake = Math.Clamp((speed - targetSpeed - .5f) * .18f, 0f, .4f)
+        };
     }
 
     private static float EffectiveTrail(Trial trial)
@@ -366,7 +372,7 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         }
     }
 
-    private sealed class Trial
+    private sealed partial class Trial
     {
         /// <summary>Report mode only: processor settings used by every new trial instead of the shipped defaults.</summary>
         public static RacingGame.ForceFeedback.ForceFeedbackSettings? SettingsOverride;
@@ -382,17 +388,22 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         private double _time;
 
         public Trial(VehicleSpecs specs, ITrackQuery track, VehicleSpawn spawn, string scenario, FfbPhysicsTrace? trace,
-            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null, TireStartConditions? tires = null)
+            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null, TireStartConditions? tires = null, TrackWaterState? water = null)
         {
-            _solver = tires is null ? new VehicleSimulator(catalog) : new VehicleSimulator(new SimulationSetup(specs, track, Tires: tires));
+            _specs = specs;
+            _solver = water is not null ? new VehicleSimulator(new SimulationSetup(specs, track, Water: water, Tires: tires))
+                : tires is null ? new VehicleSimulator(catalog) : new VehicleSimulator(new SimulationSetup(specs, track, Tires: tires));
             _solver.SetVehicleSpecs(in specs);
             _solver.SetTrackQuery(track);
             _spawn = spawn;
             _trace = trace;
             _dt = dt;
             _hz = hz;
-            _processor = new(SettingsOverride ?? new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz),
-                specs.Steering?.System);
+            // Poids de la voiture comme dans le jeu (cockpit.steeringWeight du manifeste, sinon le gain nominal du profil) : sans lui le
+            // mélange mesuré garderait le gain 0,19 d'avant l'assistance et la chasse mécanique réduite, et non le couple reçu par le joueur.
+            RacingGame.ForceFeedback.ForceFeedbackSettings baseSettings = new(GainRampSeconds: 0f);
+            if (specs.Cockpit?.SteeringWeight is { } weight) baseSettings = baseSettings with { NominalGain = weight };
+            _processor = new(SettingsOverride ?? baseSettings, 100, new SimulationRate(hz), specs.Steering?.System);
             Reset(scenario);
         }
 
@@ -405,6 +416,9 @@ public sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysics
         public float Speed => Frame.State.LinearVelocityMps.Length();
 
         public void SetTrack(ITrackQuery track) => _solver.SetTrackQuery(track);
+
+        /// <summary>Lecture lourde du simulateur (températures de pneu) : rapport de ressenti seulement, jamais à chaque pas.</summary>
+        public VehicleRenderSnapshot Snapshot() => _solver.ReadSnapshot();
 
         public void AttachTrace(FfbPhysicsTrace trace, string scenario)
         {

@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Setup;
 using RacingGame.Physics.Suspension;
 
 namespace RacingGame.Physics.Configuration;
@@ -56,7 +57,24 @@ public static class VehicleConfigLoader
         package.DashboardLights?.Validate();
         package.DashboardDisplay?.Validate();
         package.LapTimerDisplay?.Validate();
+        package.ValidateSetup();
         return package.WithPhysicsModel();
+    }
+
+    /// <summary>
+    /// Charge le manifeste avec le réglage du garage appliqué à sa physique, avant le calcul des <c>VehicleSpecs</c>. Réglage nul ou
+    /// d'origine : exactement <see cref="LoadPackage(Stream)"/>. Les valeurs ramenées aux bornes et les réglages ignorés sont rapportés à <paramref name="diagnostics"/>.
+    /// </summary>
+    public static VehiclePackageDefinition LoadPackage(Stream stream, VehicleSetup? setup, ICollection<string>? diagnostics = null)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (setup is null || setup.IsOrigin) return LoadPackage(stream);
+        JsonObject root = JsonNode.Parse(stream) as JsonObject ?? throw new InvalidDataException("Vehicle package is empty.");
+        JsonObject applied = VehicleSetupApplier.Apply(root, setup, diagnostics);
+        using MemoryStream patched = new();
+        using (Utf8JsonWriter writer = new(patched)) applied.WriteTo(writer);
+        patched.Position = 0;
+        return LoadPackage(patched);
     }
 
     private static readonly string[] MovedCamberKeys = ["camberThrustPerRad", "camberGripOptimumRadians", "camberGripLossPerRad2"];
@@ -119,6 +137,8 @@ public sealed partial class VehicleConfiguration
     public float? RearBrakeTorqueNm { get; init; }
     /// <summary>Plan 112 <c>physics.brakes</c> block (thermal model of the discs); internal, outside the public fingerprint.</summary>
     [JsonInclude] internal BrakesConfiguration? Brakes { get; init; }
+    /// <summary><c>physics.chassis</c> block (torsion of the body); internal, outside the public fingerprint.</summary>
+    [JsonInclude] internal ChassisConfiguration? Chassis { get; init; }
     /// <summary>Tank capacity from <c>physics.fuel.capacityKg</c>; 0 without a fuel block.</summary>
     public float FuelCapacityKg => Fuel?.CapacityKg ?? 0f;
     public PitLimiterSpecs? PitLimiter { get; init; }

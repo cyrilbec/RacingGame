@@ -10,7 +10,7 @@ namespace RacingGame.Physics.Contracts;
 /// </summary>
 public static class PhysicsModelRevision
 {
-    public const int Current = 19;
+    public const int Current = 21;
 
     /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
     public const int OpponentHz = 550;
@@ -80,7 +80,8 @@ public sealed class PhysicsModelAxleSpecs
     /// <summary>Raideur de brosse latérale <c>c_py</c> (N/m²).</summary>
     public float BrushStiffnessLateralNPerM2 { get; init; }
     /// <summary>Raideur de carcasse longitudinale <c>c_x</c> (N/m).</summary>
-    public float CarcassLongitudinalStiffnessNPerM { get; init; }
+    public float CarcassLongitudinalStiffnessNPerM { get => _carcassLongitudinalStiffness; init => _carcassLongitudinalStiffness = value; }
+    private float _carcassLongitudinalStiffness;
     /// <summary>Raideur de carcasse latérale <c>c_y</c> (N/m).</summary>
     public float CarcassLateralStiffnessNPerM { get; init; }
     /// <summary>Raideur de torsion de carcasse <c>c_ψ</c> (N·m/rad).</summary>
@@ -89,6 +90,9 @@ public sealed class PhysicsModelAxleSpecs
     public float? RadialNonlinearityPerM { get; init; }
     /// <summary>Poussée de carrossage <c>C_γ</c> (1/rad) ; null = absente.</summary>
     public float? CamberThrustPerRad { get; init; }
+    /// <summary>Bras du couple de carrossage <c>k_γ</c> (m) : <c>M_z = ∓ k_γ γ F_z (1 − saturation)</c> ; null = absent.
+    /// Internal : l'empreinte des contrats ne lit que les membres publics.</summary>
+    internal float? CamberAligningMomentArmMeters { get; init; }
     /// <summary>Carrossage optimal <c>γ_opt</c> (rad) ; null = absent.</summary>
     public float? CamberOptimumRad { get; init; }
     /// <summary>Courbure <c>k_γ</c> (1/rad²) ; null = absente.</summary>
@@ -124,6 +128,33 @@ public sealed class PhysicsModelAxleSpecs
     /// <summary>Terme quadratique de μ latéral <c>p_py4</c> (plage -1 à 1).</summary>
     internal float PressureGripLateralQuadratic { get; init; }
 
+    // Ceinture du pneu (anneau rigide, Pacejka chap. 9). Internal : l'empreinte des contrats ne lit que les membres publics.
+    /// <summary>Ceinture de l'essieu (clé <c>belt</c>) ; null = absente, pneu sans dynamique de ceinture.</summary>
+    internal Components.Tires.TireBeltSpecs? Belt { get => _belt; init => _belt = value; }
+    private Components.Tires.TireBeltSpecs? _belt;
+
+    /// <summary>Copie de l'essieu avec une autre ceinture (null : sans ceinture), pour les essais de l'absence de la clé.</summary>
+    internal PhysicsModelAxleSpecs WithBelt(Components.Tires.TireBeltSpecs? belt)
+    {
+        PhysicsModelAxleSpecs copy = (PhysicsModelAxleSpecs)MemberwiseClone();
+        copy._belt = belt;
+        return copy;
+    }
+
+    /// <summary>Copie de l'essieu dont la raideur de carcasse longitudinale vaut <paramref name="value"/> (N/m) : le solveur y retire la part de souplesse portée par la ceinture.</summary>
+    internal PhysicsModelAxleSpecs WithCarcassLongitudinalStiffness(float value)
+    {
+        PhysicsModelAxleSpecs copy = (PhysicsModelAxleSpecs)MemberwiseClone();
+        copy._carcassLongitudinalStiffness = value;
+        return copy;
+    }
+
+    // Empreinte en largeur et adhérence locale (deuxième vague, chantier « empreinte »). Internal : l'empreinte des contrats ne lit que les membres publics.
+    /// <summary>Empreinte en bandes (<c>contactPatch</c>) ; null = une seule ligne, calcul historique du mode nouveau.</summary>
+    internal PhysicsModelContactPatchSpecs? ContactPatch { get; init; }
+    /// <summary>Adhérence locale par élément (<c>localFriction</c>) ; null = chute commune g(v) et facteur de température global.</summary>
+    internal PhysicsModelLocalFrictionSpecs? LocalFriction { get; init; }
+
     internal Components.Chassis.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
         MountCamberLateralRadPerN, MountSetbackLongitudinalMPerN, MountTimeConstantSeconds);
 }
@@ -133,7 +164,17 @@ public sealed class PhysicsModelSpecs
 {
     /// <summary>Révision du bloc, au plus <see cref="PhysicsModelRevision.Current"/>.</summary>
     public int Revision { get; init; }
-    public required PhysicsModelAxleSpecs Front { get; init; }
-    public required PhysicsModelAxleSpecs Rear { get; init; }
+    public required PhysicsModelAxleSpecs Front { get => _front; init => _front = value; }
+    public required PhysicsModelAxleSpecs Rear { get => _rear; init => _rear = value; }
+    private PhysicsModelAxleSpecs _front = null!, _rear = null!;
+
+    /// <summary>Copie du bloc avec d'autres essieux (le solveur retire de la carcasse longitudinale la part portée par la ceinture).</summary>
+    internal PhysicsModelSpecs WithAxles(PhysicsModelAxleSpecs front, PhysicsModelAxleSpecs rear)
+    {
+        PhysicsModelSpecs copy = (PhysicsModelSpecs)MemberwiseClone();
+        copy._front = front;
+        copy._rear = rear;
+        return copy;
+    }
     public PhysicsModelSuspensionProducer SuspensionProducer { get; init; }
 }

@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
@@ -18,15 +19,7 @@ public sealed partial class VehicleSimulator
         ConfigureWheelSpeedBound(in specs);
     }
 
-    private static float TireTemperatureGrip(float temperatureC, TireModelSettings settings)
-    {
-        if (temperatureC < settings.OptimalMinC)
-            return float.Lerp(settings.ColdGripFloor, 1f, Math.Clamp((temperatureC - 20f) /
-                MathF.Max(1f, settings.OptimalMinC - 20f), 0f, 1f));
-        if (temperatureC <= settings.OptimalMaxC) return 1f;
-        return float.Lerp(1f, 1f - settings.HotGripLoss,
-            Math.Clamp((temperatureC - settings.OptimalMaxC) / 55f, 0f, 1f));
-    }
+    internal static float TireTemperatureGrip(float temperatureC, TireModelSettings settings) => TireGripMath.TemperatureGrip(temperatureC, settings);
 
     private void CoolTireTemperature(int wheel, float dt)
     {

@@ -23,7 +23,8 @@ public enum ControlActionKind
     FreeCameraFast, FreeCameraSlow, FreeCameraFovModifier,
     PhotoMode, PhotoCapture, PhotoFocalDecrease, PhotoFocalIncrease, PhotoApertureDecrease, PhotoApertureIncrease,
     PhotoExposureDecrease, PhotoExposureIncrease,
-    PushToPass, HybridDeploy, HybridRegen
+    PushToPass, HybridDeploy, HybridRegen,
+    HeadTrackRecenter
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -108,6 +109,7 @@ public static class ControlCatalog
         new(ControlActionKind.SeatPitchUp, "Regard : lever", false, true, ControlModes.All),
         new(ControlActionKind.SeatPitchDown, "Regard : baisser", false, true, ControlModes.All),
         new(ControlActionKind.SeatReset, "Siège : réinitialiser", false, true, ControlModes.All),
+        new(ControlActionKind.HeadTrackRecenter, "Suivi de tête : recentrer", false, true, ControlModes.All),
         new(ControlActionKind.LookLeft, "Regarder à gauche · maintenir", false, true, ControlModes.All),
         new(ControlActionKind.LookRight, "Regarder à droite · maintenir", false, true, ControlModes.All),
         new(ControlActionKind.LookBack, "Regarder derrière · maintenir", false, true, ControlModes.All),

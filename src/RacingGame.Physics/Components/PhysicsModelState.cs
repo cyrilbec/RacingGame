@@ -10,11 +10,17 @@ namespace RacingGame.Physics.Components;
 /// débattement et vitesse de roue (intégration, étape 9), déflexion et torsion de carcasse, compliance de silentbloc (tangent,
 /// étape 4), sous-cadence (étape 11). Les prompts 03 à 05 y branchent leurs calculs ; ce composant n'en contient aucun.
 /// </summary>
-internal sealed class PhysicsModelState(int revision)
+internal sealed class PhysicsModelState(int revision, int brushRibs = 1, bool laneSlipHeating = false)
 {
     private const int Magic = 0x32534D50; // « PMS2 », écrit au début du bloc : une voiture historique le reconnaît et refuse.
 
     public int Revision { get; } = revision;
+
+    /// <summary>Bandes de l'empreinte portées par l'état de brosse (1 à 7) : le plus grand <c>contactPatch.ribs</c> des deux essieux, 1 sans empreinte en largeur et pour les adversaires.</summary>
+    public int BrushRibs { get; } = Math.Clamp(brushRibs, 1, Contracts.PhysicsModelContactPatchSpecs.MaxRibs);
+
+    /// <summary>Vrai si l'état porte l'énergie de glissement par bande thermique (<see cref="TireLaneSlipJoules"/>).</summary>
+    public bool HasLaneSlipHeating { get; } = laneSlipHeating;
 
     /// <summary>Débattement <c>q</c> de chaque roue (m, compression positive en bosse).</summary>
     public readonly float[] WheelTravelMeters = new float[4];
@@ -39,16 +45,26 @@ internal sealed class PhysicsModelState(int revision)
     /// <summary>Phase de la sous-cadence en ticks de session (0 à N − 1) : <c>indice de grille mod N</c>, posée par <c>SetTireSubRatePhase</c>.</summary>
     public int SubRatePhase;
 
-    /// <summary>Déflexion des éléments de brosse par roue (plan 123) : <c>2 × MaxElements</c> flottants par roue.</summary>
-    public readonly float[] BrushDeflectionMeters = new float[4 * DiscreteBrushModel.MaxElements * 2];
-    /// <summary>Masque des éléments glissants, un entier par roue.</summary>
-    public readonly int[] BrushSlidingMask = new int[4];
+    /// <summary>Déflexion des éléments de brosse par roue (plan 123) : <c>2 × MaxElements × BrushRibs</c> flottants par roue, la bande <c>b</c> à partir de <c>b × 2 × MaxElements</c>.</summary>
+    public readonly float[] BrushDeflectionMeters = new float[4 * DiscreteBrushModel.MaxElements * 2 * Math.Clamp(brushRibs, 1, Contracts.PhysicsModelContactPatchSpecs.MaxRibs)];
+    /// <summary>Masque des éléments glissants, un entier par roue et par bande (<c>roue × BrushRibs + bande</c>).</summary>
+    public readonly int[] BrushSlidingMask = new int[4 * Math.Clamp(brushRibs, 1, Contracts.PhysicsModelContactPatchSpecs.MaxRibs)];
+    /// <summary>Énergie de glissement (J) accumulée par bande thermique et par roue depuis la dernière intégration de la sous-cadence : indices <c>3 × roue</c> à <c>3 × roue + 2</c>. Longueur 0 sans empreinte en largeur (aucun octet d'état en plus).</summary>
+    public readonly float[] TireLaneSlipJoules = new float[laneSlipHeating ? 12 : 0];
+
+    /// <summary>Souplesses (chantier « souplesses ») : frottement sec des amortisseurs (effort de Dahl à l'amortisseur, N, une valeur par roue) puis
+    /// torsion de châssis (angle relatif avant/arrière en rad, vitesse en rad/s). Zéro sans les clés.</summary>
+    public readonly float[] SoftnessState = new float[SoftnessStateCount];
+    public const int SoftnessStateCount = 4 + 2;
+    /// <summary>Ceinture du pneu (anneau rigide) : écrite à la fin du bloc, après toutes les autres sections.</summary>
+    public readonly TireBeltState Belt = new();
 
     /// <summary>Octets écrits par <see cref="Save"/> : fixes une fois la voiture composée.</summary>
-    public int SizeBytes => BlockSizeBytes;
+    public int SizeBytes => BlockSizeBytes + TireBeltState.SizeBytes;
 
-    /// <summary>Taille du bloc, écrit en fin d'instantané.</summary>
-    public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride + 4 * DiscreteBrushModel.MaxElements * 2) * sizeof(float) + 4 * sizeof(int) + sizeof(double) + sizeof(int);
+    /// <summary>Taille du bloc, écrit en fin d'instantané (fonction de <see cref="BrushRibs"/> et de <see cref="HasLaneSlipHeating"/>).</summary>
+    public int BlockSizeBytes => 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride + BrushDeflectionMeters.Length + TireLaneSlipJoules.Length) * sizeof(float)
+        + BrushSlidingMask.Length * sizeof(int) + sizeof(double) + sizeof(int) + SoftnessStateCount * sizeof(float);
 
     /// <summary>Valeur initiale de chaque état. L'équilibre statique (essai E4) de <c>q</c> est posé par le prompt 03 : 0 d'ici là.</summary>
     public void Reset()
@@ -63,6 +79,9 @@ internal sealed class PhysicsModelState(int revision)
         Array.Clear(TireAccumulated);
         Array.Clear(BrushDeflectionMeters);
         Array.Clear(BrushSlidingMask);
+        Array.Clear(TireLaneSlipJoules);
+        Array.Clear(SoftnessState);
+        Belt.Reset();
         MountComplianceSaturationMask = 0;
         SubRateSeconds = 0d;
         SubRatePhase = 0;
@@ -75,8 +94,10 @@ internal sealed class PhysicsModelState(int revision)
         w.WriteArray(WheelTravelMeters); w.WriteArray(WheelTravelRateMps);
         w.WriteArray(CarcassDeflectionMeters); w.WriteArray(CarcassTwistRadians); w.WriteArray(MountCompliance);
         w.WriteArray(TireMassTemperatureC); w.WriteArray(TireRimTemperatureC); w.WriteArray(TireAccumulated);
-        w.WriteArray(BrushDeflectionMeters); w.WriteArray(BrushSlidingMask);
+        w.WriteArray(BrushDeflectionMeters); w.WriteArray(BrushSlidingMask); w.WriteArray(TireLaneSlipJoules);
         w.Write(SubRateSeconds); w.Write(SubRatePhase);
+        w.WriteArray(SoftnessState);
+        Belt.Save(ref w);
     }
 
     public void Load(ref StateReader r)
@@ -85,8 +106,10 @@ internal sealed class PhysicsModelState(int revision)
         r.ReadArray(WheelTravelMeters); r.ReadArray(WheelTravelRateMps);
         r.ReadArray(CarcassDeflectionMeters); r.ReadArray(CarcassTwistRadians); r.ReadArray(MountCompliance);
         r.ReadArray(TireMassTemperatureC); r.ReadArray(TireRimTemperatureC); r.ReadArray(TireAccumulated);
-        r.ReadArray(BrushDeflectionMeters); r.ReadArray(BrushSlidingMask);
+        r.ReadArray(BrushDeflectionMeters); r.ReadArray(BrushSlidingMask); r.ReadArray(TireLaneSlipJoules);
         SubRateSeconds = r.ReadDouble(); SubRatePhase = r.ReadInt32();
+        r.ReadArray(SoftnessState);
+        Belt.Load(ref r);
     }
 
     /// <summary>Refuse, avant toute écriture, un bloc qui n'est pas celui du mode nouveau de cette révision.</summary>

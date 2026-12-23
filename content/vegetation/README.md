@@ -15,7 +15,7 @@ Chaque circuit n'utilise que les essences de son lieu réel. Contrôle : `python
 
 - `canary_palm` (palmier des Canaries), `ficus`, `jacaranda`, `eucalyptus` : Long Beach ;
 - `loblolly_pine` (pin à encens), `tulip_poplar` (tulipier de Virginie), `sweetgum` (liquidambar), `hickory` (caryer) : Road Atlanta ;
-- `plane_tree` (platane), `lombardy_poplar` (peuplier d'Italie), `italian_cypress` (cyprès d'Italie) : Imola (plan 66).
+- `plane_tree` (platane), `lombardy_poplar` (peuplier d'Italie), `italian_cypress` (cyprès d'Italie) : disponibles, sans circuit livré qui les utilise.
 
 Les chênes, `slash_pine`, `washingtonia` et `sabal` étaient déjà au registre ; Daytona et Sebring sont ramenés à leur flore (chênes, pin des marais, sabal, sabal nain, broussailles).
 
@@ -37,6 +37,6 @@ Leçons de rendu : sans `alphaMipScale` bas, l'alpha regonflé par les mipmaps r
 
 ## Saisons
 
-- `bareVariants` (booléen, `species.json`) : l'essence a des variantes nues `<id>_v<k>_bare.glb` (LOD0 à LOD2, même écorce et mêmes budgets de triangles que la variante feuillue, rameaux fins à la place des cartes) et leurs imposteurs `<id>_v<k>_bare_imp.png`, `_bare_imp_n.png`. Essences : `tulip_poplar`, `sweetgum`, `hickory`, `slender_oak`, `plane_tree`, `lombardy_poplar` (plan 92, Imola ; fichiers `.glb` nus et imposteurs à cuire avec Blender : `-Species plane_tree -State bare`, idem `lombardy_poplar`). Construction : `build-vegetation.ps1 -Species <id> -State bare` (Blender requis).
+- `bareVariants` (booléen, `species.json`) : l'essence a des variantes nues `<id>_v<k>_bare.glb` (LOD0 à LOD2, même écorce et mêmes budgets de triangles que la variante feuillue, rameaux fins à la place des cartes) et leurs imposteurs `<id>_v<k>_bare_imp.png`, `_bare_imp_n.png`. Essences : `tulip_poplar`, `sweetgum`, `hickory`, `slender_oak`, `plane_tree`, `lombardy_poplar` (plan 92 ; fichiers `.glb` nus et imposteurs à cuire avec Blender : `-Species plane_tree -State bare`, idem `lombardy_poplar`). Construction : `build-vegetation.ps1 -Species <id> -State bare` (Blender requis).
 - `palettes/<id>.png` : palette d'automne 256×1 sRGB, abscisse = luminance du feuillage d'été. Générée par `tools/content/blender/vegetation/make_palettes.py` (`python -I`), sans Blender. Références d'observation (photos d'automne, jamais copiées) : tulipier de Virginie jaune d'or ; liquidambar rouge, pourpre et orangé ; caryer or bronze ; chêne élancé roux brun ; chêne-laurier brun terne ; platane jaune brun ; peuplier d'Italie jaune vif.
-- Phénologie : débourrement, plein été, automne et feuillage nu suivent la date et le site ; l'herbe (`grassGreen01`) passe en dormance l'hiver. Contrôle : `python -I tools/content/check_phenology.py`. Plan 92 : variantes de floraison (Imola, Long Beach) et bornes de discrétion (changements discrets à Daytona et Sebring) ; `check_phenology.py --site` contrôle en plus le site.
+- Phénologie : débourrement, plein été, automne et feuillage nu suivent la date et le site ; l'herbe (`grassGreen01`) passe en dormance l'hiver. Contrôle : `python -I tools/content/check_phenology.py`. Plan 92 : variantes de floraison (Long Beach) et bornes de discrétion (changements discrets à Daytona et Sebring) ; `check_phenology.py --site` contrôle en plus le site.

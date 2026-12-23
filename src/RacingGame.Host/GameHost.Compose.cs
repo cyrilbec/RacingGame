@@ -10,6 +10,7 @@ using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
 using RacingGame.Host.Features;
+using RacingGame.Host.Presentation;
 using RacingGame.Host.Multiplayer;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Configuration;
@@ -69,6 +70,9 @@ public sealed partial class GameHost
         // 2. Fréquence : en-tête du rejeu, sinon réglage.
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
 
+        // Sorties de ressenti (éteintes par défaut) : canal tactile et télémétrie sortante.
+        OutputSettings outputs = Settings.Outputs;
+        bool hapticWanted = Telemetry.OutputsComposer.WantsHaptic(outputs, _options.Audio, _options.AudioBackendFactory is not null || _options.AudioBackendContextFactory is not null);
         // 3. Session et solveur.
         _recordedDamage = _replayFile?.Header.Damage ?? _controls.Cockpit.Current.DamageMode;
         // Multijoueur : sans rejeu seulement. En réseau (héberger, rejoindre) le transport est réel : conditions simulées et pipeline sans objet ; en rejoignant, adversaires et tours viennent du serveur.
@@ -86,7 +90,7 @@ public sealed partial class GameHost
             _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
             OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null && !joining ? _options.RaceLaps : 0,
             Network: multiplayer != MultiplayerMode.None ? NetworkConditions.Live : _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
-            AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline));
+            AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline, HapticVibration: hapticWanted));
         if (network is not null) composed = ConnectNetwork(composed, network, multiplayer);
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
@@ -105,6 +109,10 @@ public sealed partial class GameHost
                 backend = new NullAudioBackend();
             }
             _audio = NewAudioRuntime(backend);
+            _audio.HapticLevelsEnabled = outputs.TelemetryEnabled;
+            if (hapticWanted)
+                _audio.Haptics = Telemetry.OutputsComposer.OpenHaptic(outputs, _audioProfile.CabinVibration, composed.Session.HapticVibration,
+                    message => Report(HostLogLevel.Warning, message));
         }
         _interpolator = new(rate);
 
@@ -122,7 +130,7 @@ public sealed partial class GameHost
         {
             LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
-            TracksideObjects = BuildTracksideObjects(),
+            TracksideObjects = TracksideObjectList.Build(_stage),
         };
         if (_opponentVehicles.Count > 0)
         {
@@ -318,8 +326,14 @@ public sealed partial class GameHost
         _previousLatencyMode = System.Runtime.GCSettings.LatencyMode;
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         _latencyModeSet = true;
+        OutputSettings outputs = Settings.Outputs;
+        bool telemetryOut = outputs.TelemetryEnabled && !_options.OfflineStep;
+        if (telemetryOut) loop.EnableTelemetryTap();
         if (_options.OfflineStep) loop.StartOffline();
         else loop.Start();
+        if (telemetryOut)
+            _telemetry = Telemetry.OutputsComposer.StartTelemetry(outputs, loop, () => _audio?.HapticLevels ?? default, _audio is not null,
+                _vehicleId, _stageId, message => Report(HostLogLevel.Warning, message));
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, _pause!, RaiseNotice);
     }
@@ -443,34 +457,6 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher?.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
             case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher?.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
-    }
-
-    private IReadOnlyList<TracksideObjectInfo> BuildTracksideObjects()
-    {
-        List<TracksideObjectInfo> objects = new(_stage.TireBarriers.Length + _stage.MobileObjects.Sum(x => 1 + x.Pieces.Length));
-        foreach (TireBarrierDefinition barrier in _stage.TireBarriers)
-            objects.Add(new TracksideObjectInfo(barrier.Id, null, 1, Array.AsReadOnly(barrier.VisualBindings))
-            { PositionMeters = barrier.FaceMeters, Forward = barrier.Normal, Up = barrier.Up,
-              ClipCenterMeters = barrier.ClipCenterMeters, ClipHalfSizeMeters = barrier.ClipHalfSizeMeters,
-              HalfSizeMeters = new(barrier.VisualDepthMeters * .5f, barrier.HalfWidthMeters, barrier.HalfHeightMeters) });
-        foreach (MobileObjectDefinition mobile in _stage.MobileObjects)
-        {
-            objects.Add(new TracksideObjectInfo(mobile.Id, null, 2, Array.AsReadOnly(mobile.VisualBindings))
-            { PositionMeters = mobile.PositionMeters, Forward = mobile.Forward, Up = mobile.Up, HalfSizeMeters = mobile.HalfSizeMeters,
-              VisualOriginOffsetMeters = mobile.VisualOriginOffsetMeters });
-            foreach (MobilePieceDefinition piece in mobile.Pieces)
-            {
-                Vector3 side = Vector3.Normalize(Vector3.Cross(mobile.Up, mobile.Forward));
-                Matrix4x4 basis = new(mobile.Forward.X, mobile.Forward.Y, mobile.Forward.Z, 0,
-                    side.X, side.Y, side.Z, 0, mobile.Up.X, mobile.Up.Y, mobile.Up.Z, 0, 0, 0, 0, 1);
-                Quaternion rotation = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(basis));
-                objects.Add(new TracksideObjectInfo($"{mobile.Id}/{piece.Id}", mobile.Id, 2, [])
-                { PositionMeters = mobile.PositionMeters + Vector3.Transform(piece.OffsetMeters, rotation), Forward = mobile.Forward,
-                    Up = mobile.Up, HalfSizeMeters = piece.HalfSizeMeters, LocalOffsetMeters = piece.OffsetMeters });
-            }
-        }
-        objects.Sort(static (a, b) => StringComparer.Ordinal.Compare(a.Id, b.Id));
-        return objects.AsReadOnly();
     }
 
     private static RealtimeLoopOptions LoadLoopOptions(string userData)

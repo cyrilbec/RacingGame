@@ -11,11 +11,16 @@ namespace RacingGame.Physics;
 public sealed partial class VehicleSimulator
 {
     private readonly float[] _wheelAxialSpeeds = new float[4];
+    /// <summary>Compression speed of each wheel at the start of the step (sampled before any force): the opposite speed of an axle with a third spring.</summary>
+    private readonly float[] _wheelCompressionSpeeds = new float[4];
     private SprungChassis _chassis;
     private BodyResponseData _bodyResponse;
 
     private readonly record struct WheelContact(Vector3 BaseOffset, Vector3 HubOffset, Vector3 HubVelocity,
-        Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad);
+        Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad,
+        float CenterShift = 0f, float TireTangentScale = 1f);
+    // CenterShift : décalage latéral (m, + à gauche) du centre de poussée de la charge verticale, par les hauteurs de sol par bande (SampleRibGround) ; il donne
+    // le moment de renversement de la roue. TireTangentScale : part de bandes qui touchent, facteur de la raideur radiale tangente. 0 et 1 : sol plan, ancien calcul.
 
     private readonly float[] _radialRate = new float[4];
 
@@ -82,21 +87,21 @@ public sealed partial class VehicleSimulator
     private WheelContact SampleWheel(int wheel, Vector3 up, Vector3 axis, Vector3 wheelForward, float dt, Span<TireSurface> patch)
     {
         bool front = wheel < 2;
-        Vector3 baseOffset = Vector3.Transform(_localWheelOffsets[wheel], _orientation);
+        Vector3 baseOffset = Vector3.Transform(_torsion is null ? _localWheelOffsets[wheel] : TorsionOffset(wheel, _localWheelOffsets[wheel]), _orientation);
         Vector3 setback = MountSetbackOffset(wheel);
         baseOffset += setback;
         Vector3 hubOffset = baseOffset;
         float compression = _suspensionCompression[wheel];
         UnsprungWheelSpecs? unsprung = _specs.GetUnsprungWheel(front);
         bool guided = _hasKinematics && _kinematicWheels[wheel].Active;
-        if (guided) hubOffset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation) + setback;
+        if (guided) hubOffset = Vector3.Transform(_torsion is null ? _kinematicWheels[wheel].HubLocal : TorsionOffset(wheel, _kinematicWheels[wheel].HubLocal), _orientation) + setback;
         else if (unsprung.HasValue) hubOffset += up * compression;
         Vector3 hub = _position + hubOffset;
         float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);
         // Road roughness is a height profile added to the tyre deflection: it goes through the tyre and the suspension like a bump.
         if (deflection > 0f) deflection += RoadProfileHeight(wheel, patch, hub);
         deflection = MathF.Max(0f, deflection - _sinkageMeters[wheel]);
-        Vector3 hubVelocity = VelocityAtOffset(hubOffset);
+        Vector3 hubVelocity = FrameVelocityAt(wheel, hubOffset);
         if (unsprung is not { } settings)
         {
             float nextCompression = Math.Clamp(deflection, 0f, _specs.GetSuspension(front).TravelMeters);
@@ -138,7 +143,9 @@ public sealed partial class VehicleSimulator
                 settings.TireDampingNsPerMeter * Vector3.Dot(contactVelocity, normal))
             : 0f;
         return new WheelContact(baseOffset, hubOffset, hubVelocity, normal, contactArm,
-            support.TreadWeight, compressionSpeed, deflection, normalLoad);
+            support.TreadWeight, compressionSpeed, deflection, normalLoad,
+            _ribGround.Count[wheel] > 0 ? _ribGround.Shift[wheel] * support.TreadWeight : 0f,
+            _ribGround.Count[wheel] > 0 ? _ribGround.Touch[wheel] : 1f);
     }
 
     private float ComputeSuspensionForce(int wheel, float compressionSpeed, float dt)
@@ -146,11 +153,17 @@ public sealed partial class VehicleSimulator
         float compression = _suspensionCompression[wheel];
         bool front = wheel < 2;
         UnsprungWheelSpecs? settings = _specs.GetUnsprungWheel(front);
-        if (_hasKinematics && KinematicsOf(wheel) is { } guided) return ComputeKinematicSuspensionForce(wheel, guided, compressionSpeed, dt);
+        float friction = DamperFrictionTravelForce(wheel);
+        if (_hasKinematics && KinematicsOf(wheel) is { } guided)
+        {
+            float guidedForce = ComputeKinematicSuspensionForce(wheel, guided, compressionSpeed, dt);
+            return friction == 0f ? guidedForce : guidedForce + friction;
+        }
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
-        return SuspensionForceModel.ClassicForce(in suspension, settings.HasValue, compression, _suspensionCompression[wheel ^ 1],
+        float classic = SuspensionForceModel.ClassicForce(in suspension, settings.HasValue, compression, _suspensionCompression[wheel ^ 1],
             compressionSpeed);
+        return friction == 0f ? classic : classic + friction;
     }
 
     private void TransferWheelForces(int wheel, in WheelContact contact, Vector3 up, Vector3 groundForce,
@@ -174,14 +187,15 @@ public sealed partial class VehicleSimulator
         Vector3 axisRate = Vector3.Cross(_angularVelocity, up);
         float axialAcceleration = (groundAxial + gravityAxial - suspensionForce) / unsprung.MassKg;
         float axialRate = axialAcceleration + Vector3.Dot(contact.HubVelocity, axisRate);
-        _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, up, axialRate * unsprung.MassKg, unsprung.MassKg, dt);
+        _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, up, axialRate * unsprung.MassKg, unsprung.MassKg, dt,
+            out float damperCorrection);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
         Vector3 inertiaForce = -unsprung.MassKg * (guideAcceleration - up * Vector3.Dot(guideAcceleration, up));
         Vector3 transverseGround = groundForce - up * groundAxial;
         Vector3 transverseAtHub = gravity - up * gravityAxial + inertiaForce;
-        Vector3 spring = up * suspensionForce;
+        Vector3 spring = up * (suspensionForce + damperCorrection);
         totalForce += spring + transverseGround + transverseAtHub;
         // The wheel can translate along the strut, but its offset ground force can still twist the guide.
         totalMoment += Vector3.Cross(contact.BaseOffset, spring) + Vector3.Cross(contactOffset, transverseGround) +
@@ -193,8 +207,10 @@ public sealed partial class VehicleSimulator
     /// Mode nouveau (C3, étape 9) : variation de la vitesse de la roue le long de son guide en Euler linéairement implicite. L'effort
     /// généralisé vient du début du pas ; la tangente réunit le pneu (en contact seulement), le ressort, sa butée, la barre et l'amortisseur.
     /// </summary>
-    private float ImplicitWheelSpeedChange(int wheel, in WheelContact contact, Vector3 guide, float generalizedForce, float mass, float dt)
+    private float ImplicitWheelSpeedChange(int wheel, in WheelContact contact, Vector3 guide, float generalizedForce, float mass, float dt,
+        out float damperCorrection)
     {
+        damperCorrection = 0f;
         float guideSquared = guide.LengthSquared();
         // Roue en butée de détente que l'effort pousse encore vers l'extérieur : la butée (IntegrateSuspensionTravel) annulera toute la
         // vitesse relative et transmet à la caisse l'impulsion égale et opposée. Le terme implicite d'amortissement et de raideur,
@@ -202,27 +218,54 @@ public sealed partial class VehicleSimulator
         // (en chute libre, un tiers du poids des roues disparaissait) : pas explicite, la butée porte l'effort entier.
         if (_suspensionCompression[wheel] <= 0f && generalizedForce < 0f)
             return dt * generalizedForce / mass;
+        if (KneeDamperOf(wheel, out HydraulicDamperSpecs knee, out float ratio))
+        {
+            // Four-slope law: exact solution of the damper over the step (the secant coefficient of the start of the step is wrong across a
+            // knee or a change of sign), and the chassis receives the damper force the wheel actually got (equal and opposite impulses).
+            WheelTangent(wheel, in contact, guide, out float kneeStiffness, out float kneeDamping, withoutDamper: true);
+            float speed = contact.CompressionSpeed;
+            float frictionRate = DamperFrictionTangent(wheel, speed);
+            float now = ratio * knee.KneeForce(ratio * speed);
+            double change = VerticalDynamics.ImplicitKneeSpeedChange(in knee, ratio, mass * guideSquared, generalizedForce + now, speed,
+                kneeDamping, kneeStiffness + frictionRate, dt, out double end);
+            damperCorrection = (float)end - now + (frictionRate == 0f ? 0f : frictionRate * dt * (speed + (float)change));
+            return guideSquared * (float)change;
+        }
         WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
-        return guideSquared * (float)VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
-            damping, stiffness, dt);
+        float rate = DamperFrictionTangent(wheel, contact.CompressionSpeed);
+        double delta = VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
+            damping, stiffness + rate, dt);
+        if (rate != 0f) damperCorrection = rate * dt * (contact.CompressionSpeed + (float)delta);
+        return guideSquared * (float)delta;
+    }
+
+    /// <summary>Damper of the wheel when it follows the four-slope law, with its lever ratio (1 without kinematics).</summary>
+    private bool KneeDamperOf(int wheel, out HydraulicDamperSpecs damper, out float ratio)
+    {
+        AxleSuspensionSpecs coil;
+        if (_hasKinematics && KinematicsOf(wheel) is { } axle) { coil = axle.CoilOver; ratio = _kinematicWheels[wheel].Pose.SpringRatio; }
+        else { coil = _specs.GetSuspension(wheel < 2); ratio = 1f; }
+        damper = coil.HydraulicDampers;
+        return coil.UsesKneeLaw && ratio > 1e-3f;
     }
 
     /// <summary>Tangent stiffness and damping of a wheel along its path (suspension, bar, torsion and tyre in contact).</summary>
-    private void WheelTangent(int wheel, in WheelContact contact, Vector3 guide, out float stiffness, out float damping)
+    private void WheelTangent(int wheel, in WheelContact contact, Vector3 guide, out float stiffness, out float damping, bool withoutDamper = false)
     {
         if (_hasKinematics && KinematicsOf(wheel) is { } axle)
-            axle.TravelTangent(in _kinematicWheels[wheel].Pose, contact.CompressionSpeed, out stiffness, out damping);
+            axle.TravelTangent(in _kinematicWheels[wheel].Pose, contact.CompressionSpeed,
+                .5f * (_suspensionCompression[wheel] + _suspensionCompression[wheel ^ 1]), out stiffness, out damping, withoutDamper);
         else
         {
             AxleSuspensionSpecs suspension = _specs.GetSuspension(wheel < 2);
             stiffness = suspension.GetSpringTangent(_suspensionCompression[wheel]) + suspension.AntiRollRateNPerMeter;
-            damping = suspension.GetDamperCoefficient(contact.CompressionSpeed);
+            damping = withoutDamper ? 0f : suspension.GetDamperCoefficient(contact.CompressionSpeed);
         }
         if (contact.TireDeflection > 0f && contact.NormalLoad > 0f)
         {
             float alongNormal = Vector3.Dot(contact.Normal, guide);
             UnsprungWheelSpecs tire = _specs.GetUnsprungWheel(wheel < 2)!.Value;
-            stiffness += _radialRate[wheel] * alongNormal * alongNormal;
+            stiffness += _radialRate[wheel] * contact.TireTangentScale * alongNormal * alongNormal;
             damping += tire.TireDampingNsPerMeter * alongNormal * alongNormal;
         }
     }
@@ -302,7 +345,7 @@ public sealed partial class VehicleSimulator
             Vector3 offset = wheels[wheel].HubOffset;
             float compression = _suspensionCompression[wheel];
             float travel = _specs.GetSuspension(wheel < 2).TravelMeters;
-            float speed = _wheelAxialSpeeds[wheel] - Vector3.Dot(VelocityAtOffset(offset), up);
+            float speed = _wheelAxialSpeeds[wheel] - Vector3.Dot(FrameVelocityAt(wheel, offset), up);
             float bounded = Math.Clamp(speed, -compression / dt, (travel - compression) / dt);
             if (speed != bounded)
             {
@@ -312,6 +355,7 @@ public sealed partial class VehicleSimulator
                 ApplyBodyImpulse(offset, -up * impulse, inverseOrientation);
             }
             _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
+            AdvanceDamperFriction(wheel, _suspensionCompression[wheel] - compression);
         }
         if (_hasKinematics)
             for (int pair = 0; pair < 4; pair += 2)
@@ -334,8 +378,8 @@ public sealed partial class VehicleSimulator
         float lengthLeft = guideLeft.Length(), lengthRight = guideRight.Length();
         Vector3 directionLeft = guideLeft / lengthLeft, directionRight = guideRight / lengthRight;
         Vector3 offsetLeft = wheels[pair].HubOffset, offsetRight = wheels[right].HubOffset;
-        float speedLeft = (_wheelAxialSpeeds[pair] - Vector3.Dot(VelocityAtOffset(offsetLeft), guideLeft)) / (lengthLeft * lengthLeft);
-        float speedRight = (_wheelAxialSpeeds[right] - Vector3.Dot(VelocityAtOffset(offsetRight), guideRight)) / (lengthRight * lengthRight);
+        float speedLeft = (_wheelAxialSpeeds[pair] - Vector3.Dot(FrameVelocityAt(pair, offsetLeft), guideLeft)) / (lengthLeft * lengthLeft);
+        float speedRight = (_wheelAxialSpeeds[right] - Vector3.Dot(FrameVelocityAt(right, offsetRight), guideRight)) / (lengthRight * lengthRight);
         float closing = twistSign * (speedLeft - speedRight);
         if (!(closing > 0f)) return;
         (float inverseWheelMass, float inverseCoupling) = axle.Specs.Kind == LinkedAxleKind.Rigid

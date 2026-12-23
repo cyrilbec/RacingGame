@@ -36,6 +36,8 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--offtrack-calibration` : tableau hors piste (`SoilScenariosTool`, `OffTrackGripScenariosTool`).
 - `--damage-report [--stage id]` : rapport des dégâts (`DamageScenariosTool`).
 - `--calibration-report [--vehicle id] [--strict] [--out fichier.tsv]` : rapport de calibrage (`CalibrationReportTool`).
+- `--feel-report [--vehicle id] [--only préfixe[,préfixe]] [--serial] [--json fichier.json] [--compare précédent.json] [--strict]` : ressenti des voitures face à des bandes cibles (`FeelReportTool`, [`docs/vehicle-calibration.md`](../../docs/vehicle-calibration.md#rapport-de-ressenti---feel-report)).
+- `--fit-public <véhicule> [--threads n] [--seed n] [--max-iter n] [--input fit.json] [--out proposition.json]` : calage des paramètres inconnus sur les cibles publiques, rapport d'identifiabilité, proposition seulement ; `--fit-public <véhicule> --apply proposition.json` l'applique à `vehicle.json` (`PublicFitTool`, [`docs/vehicle-calibration.md`](../../docs/vehicle-calibration.md#calage-sur-données-publiques---fit-public)).
 - `--write-session <véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`) ; la dernière ligne de sortie est le chemin écrit.
 - `--reference-record <id|all> --justification "<texte>" [--data dossier]` : réécrit les courses de référence (`tests/RacingGame.Reference.Tests/Data/<id>.rgref`) et ajoute une ligne à `journal.tsv` (date, id, SHA-256, justification) ; code 2 sans justification de 15 caractères au moins. Enveloppe : `tools/references.ps1 -Record <id|all> -Justification <texte>`.
 

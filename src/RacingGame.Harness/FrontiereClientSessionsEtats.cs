@@ -149,6 +149,9 @@ public static partial class FrontiereClientScenarios
     /// <summary>L'IA suit la route sans attendre les feux (départ anticipé) ; un coup de volant à heure fixe la sort de la piste (limites de piste).</summary>
     public sealed class RaceDriver(IDriverCommandSource ai) : IDriverCommandSource
     {
+        /// <summary>Vitesse au-delà de laquelle le joueur lève le pied (43 km/h) : le plafond ne dépend pas de l'adhérence ni du modèle de pneu.</summary>
+        public const float CruiseSpeedMps = 12f;
+
         public bool ReadsSharedTrackState => true;
         public void Reset() => ai.Reset();
 
@@ -156,6 +159,8 @@ public static partial class FrontiereClientScenarios
         {
             double seconds = step.StepNumber / 1000d;
             DriverInputs inputs = ai.GetCommand(in step, in observation);
+            // Allure plafonnée : quelle que soit la physique, l'adversaire (à son allure de course) double le joueur bien avant les deux minutes de la session.
+            if (observation.SpeedMps > CruiseSpeedMps) inputs = inputs with { Throttle = 0f, Brake = .15f };
             return seconds is > 9 and < 10.5 ? inputs with { SteeringWheelAngleRad = inputs.SteeringWheelAngleRad + 1f } : inputs;
         }
     }
@@ -164,12 +169,12 @@ public static partial class FrontiereClientScenarios
     {
         SteppedHost pace = new();
         GameHost? created = null;
-        // Joueur plus lent que l'adversaire (allure .2) : celui-ci le double, d'où l'écart à la voiture de devant.
+        // Joueur plus lent que l'adversaire (allure .1, vitesse plafonnée à RaceDriver.CruiseSpeedMps) : celui-ci le double, d'où l'écart à la voiture de devant.
         IDriverCommandSource driver = new RaceDriver(new LateDriver(() =>
         {
             VehicleSpecs specs = created!.Specs;
             RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
-            return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .2f);
+            return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .1f);
         }));
         HostOptions options = Options(clientRoot, userData, pace, driver) with
         {
@@ -190,7 +195,35 @@ public static partial class FrontiereClientScenarios
         // Heure choisie (mode date, site de Sebring) : seule session qui écrit FrameView.Sky en mode 1.
         SteppedHost pace = new();
         HostOptions options = RainOptions(clientRoot, userData, pace, [VehicleId], null);
-        return Drive(ProbeScript.Rain, options, pace, 60 * 30, RainSetup, null);
+        // Un volant lu à chaque image : la lecture est horodatée comme le fait l'axe rapide, et la latence se mesure par le chemin normal
+        // (pas physique, envoi du couple simulé, image construite), sans écrire aucun champ de la vue.
+        WheelReadDriver wheel = new(options.DriverOverride!, pace.Clock);
+        return Drive(ProbeScript.Rain, options with { DriverOverride = wheel }, pace, 60 * 30, RainSetup, (GameHost _, int _, in FrameView _) =>
+        {
+            wheel.Read();
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// Pilote dont chaque lecture de volant est horodatée sur l'horloge de la boucle : <see cref="Read"/> est la lecture du périphérique que le client
+    /// fait à chaque image, <see cref="InputTimestamp"/> l'instant que le pas physique qui la consomme remet à la mesure de latence.
+    /// </summary>
+    public sealed class WheelReadDriver(IDriverCommandSource inner, TimeProvider clock) : IDriverCommandSource
+    {
+        private long _stamp;
+
+        public bool UsesTarmacAssist => inner.UsesTarmacAssist;
+        public bool ReadsSharedTrackState => inner.ReadsSharedTrackState;
+        public float SteeringLockExcessRadians => inner.SteeringLockExcessRadians;
+        public long InputTimestamp => Volatile.Read(ref _stamp);
+
+        /// <summary>Lecture du volant : horodatage courant.</summary>
+        public void Read() => Volatile.Write(ref _stamp, clock.GetTimestamp());
+
+        public void Reset() => inner.Reset();
+
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => inner.GetCommand(in step, in observation);
     }
 
     /// <summary>Options de la session de pluie (écrit l'heure choisie dans <paramref name="userData"/>), partagées avec « hôte : vue rejouée identique ».</summary>

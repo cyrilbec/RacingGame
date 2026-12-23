@@ -74,6 +74,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _chassis = chassis;
         _specs = specs;
         PreparePhysicsModelState(specs.PhysicsModel);
+        ConfigureBelt();
         _powertrain.Gearbox.Configure(in specs);
         _aerodynamics.Configure(in _specs, _chassis.CenterOffset);
         _wheelInertiaKgM2 = specs.WheelInertiaKgM2 ?? DefaultWheelInertiaKgM2;
@@ -91,6 +92,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _wheelAxialSpeeds[wheel] = Vector3.Dot(VelocityAtOffset(Vector3.Transform(_localWheelOffsets[wheel], _orientation)), up);
         }
         ConfigureKinematics();
+        _torsion = specs.ChassisTorsion;
         ConfigureSteering();
         ResetSteering();
         int maximumGear = specs.ForwardGearRatios!.Length;
@@ -113,7 +115,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _tirePatchFollowsSlope = trackQuery is ITireContactPolicy { TirePatchFollowsSlope: true };
         _kerbTeeth = (trackQuery as ITrackKerbTeeth)?.KerbTeeth;
         _slabJoints = (trackQuery as ITrackSlabJoints)?.SlabJoints;
+        _roadProfile = (trackQuery as ITrackRoadProfile)?.RoadProfile;
         Array.Clear(_wheelKerbCoverage);
+        Array.Clear(_wheelRoadProfileCoverage);
     }
 
     public void SetDriverInputs(in DriverInputs inputs)

@@ -45,7 +45,7 @@ Le script attend rF2 s'il n'est pas lancé, n'enregistre que lorsque tu es dans 
 Conditions :
 
 - **Voiture** : Dallara IR18, configuration circuit routier, réglage par défaut, pneus primaires, demi-plein.
-- **Circuit** : un circuit présent aussi dans RacingGame si tu l'as dans rF2 (Sebring, Imola, Long Beach, Road Atlanta ou Daytona), sinon un circuit routier sec quelconque. Session d'essai seul, piste sèche, sans IA.
+- **Circuit** : un circuit présent aussi dans RacingGame si tu l'as dans rF2 (Sebring, Long Beach, Road Atlanta ou Daytona), sinon un circuit routier sec quelconque. Session d'essai seul, piste sèche, sans IA.
 - **Note** : circuit, réglage, et tes réglages de retour de force rF2 (multiplicateur de la voiture, lissage). Le couple de colonne n'en dépend pas, la valeur de sortie oui.
 
 Manœuvres, dans l'ordre, une dizaine de minutes en tout :

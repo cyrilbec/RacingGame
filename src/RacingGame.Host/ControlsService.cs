@@ -56,6 +56,7 @@ internal sealed partial class ControlsService : IDisposable
     private readonly ProfileStore _store;
     private ConfiguredDriver? _driver;
     private readonly FastAxisChannel _fastAxes = new();
+    private readonly LiveWheelAngle _liveWheel = new();
     private RealtimePhysicsLoop? _loop;
 
     /// <summary>Arbitre de pause posé par <see cref="GameHost"/> ; seul chemin vers la pause de la boucle.</summary>
@@ -106,6 +107,10 @@ internal sealed partial class ControlsService : IDisposable
     /// <summary>Profile feedback with the steering weight of the current vehicle (player value, else manifest default) in place of the profile's own; the profile itself is never changed.</summary>
     public ProfileFfb EffectiveFfb(ProfileFfb ffb) =>
         Cockpit.SteeringWeight is { } weight ? ffb with { Settings = ffb.Settings with { NominalGain = weight } } : ffb;
+
+    /// <summary>Réglages de ressenti de la vue (volant virtuel, extrapolation, regard vers le virage, horizon, écran, suivi de tête).</summary>
+    internal ViewFeelSession ViewFeel => _viewFeel ??= new(_userData);
+    private ViewFeelSession? _viewFeel;
 
     public SimulationRate SimulationRate { get; private set; }
     public ForceFeedbackRate ForceFeedbackRate { get; private set; }
@@ -188,6 +193,8 @@ internal sealed partial class ControlsService : IDisposable
         _feedback.Attach(null);
         (_feedback.Hardware as DirectInputWheelService)?.SetFastAxes(null, null);
         _loop = null;
+        _viewFeel?.CloseReceiver();
+        _liveWheel.Reset();
         _driver?.AttachFastAxes(null);
         _driver = null;
         _reset = null;

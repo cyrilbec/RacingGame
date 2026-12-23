@@ -8,13 +8,13 @@ namespace RacingGame.Host;
 /// </summary>
 public sealed partial class OptionCatalog : IOptionSource
 {
-    private static readonly string[] AllGroups = ["session", "weather", "time", "car", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife"];
+    private static readonly string[] AllGroups = ["session", "weather", "time", "car", "setup", "controls", "hud", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife", "outputs"];
 
     private static readonly Dictionary<string, string> GroupLabels = new()
     {
-        ["session"] = "Partie", ["weather"] = "Météo", ["time"] = "Heure",["car"] = "Voiture", ["controls"] = "Commandes", ["hud"] = "HUD", ["ffb"] = "Retour de force",
+        ["session"] = "Partie", ["weather"] = "Météo", ["time"] = "Heure",["car"] = "Voiture", ["setup"] = "Réglages", ["controls"] = "Commandes", ["hud"] = "HUD", ["ffb"] = "Retour de force",
         ["view"] = "Vue", ["render"] = "Rendu", ["render-image"] = "Image", ["render-light"] = "Lumière et ombres",
-        ["render-world"] = "Décor et particules", ["render-mirrors"] = "Rétroviseurs", ["simulation"] = "Simulation", ["wildlife"] = "Faune",
+        ["render-world"] = "Décor et particules", ["render-mirrors"] = "Rétroviseurs", ["simulation"] = "Simulation", ["wildlife"] = "Faune", ["outputs"] = "Sorties de ressenti",
     };
 
     private static readonly IReadOnlyList<OptionChoice> NoChoices = [];
@@ -39,12 +39,14 @@ public sealed partial class OptionCatalog : IOptionSource
         BuildTime();
         BuildWildlife();
         BuildCar();
+        BuildSetup();
         BuildControls();
         BuildHud();
         BuildFfb();
         BuildView();
         BuildRender();
         BuildSimulation();
+        BuildOutputs();
         _descriptors = [.. _entries.Select(e => e.Descriptor)];
         RefreshVehicleDescriptors();
         BindCockpit();
@@ -66,6 +68,7 @@ public sealed partial class OptionCatalog : IOptionSource
     {
         UpdateDescriptor("session.fuel", d => d with { Max = FuelMaxLiters(Vehicle) });
         RefreshCockpitDescriptors();
+        RefreshSetupDescriptors();
     }
 
     /// <summary>Catalogue hors partie sur le dossier utilisateur du contenu.</summary>
@@ -144,6 +147,8 @@ public sealed partial class OptionCatalog : IOptionSource
     public void Reload()
     {
         _settings = OpenSettings();
+        _setupLibrary = null;
+        _setupChoices = null;
         _revision++;
     }
 

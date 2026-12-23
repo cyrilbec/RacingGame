@@ -70,6 +70,11 @@ public sealed record HostOptions
     internal bool MeasureFeatures { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
+    /// <summary>
+    /// Réglage de garage du joueur, appliqué à la physique de sa voiture avant le calcul des spécifications (comme l'essence, la masse du
+    /// pilote et le composé). Nul ou d'origine : le manifeste tel quel. Jamais appliqué aux adversaires ni en rejeu ; refusé en course en ligne.
+    /// </summary>
+    internal RacingGame.Physics.Setup.VehicleSetup? Setup { get; init; }
     /// <summary>Livrée du joueur (<c>visual.liveries</c> du manifeste) ; nulle ou inconnue : celle par défaut du véhicule.</summary>
     public string? LiveryId { get; init; }
 

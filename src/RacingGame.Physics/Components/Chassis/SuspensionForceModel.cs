@@ -22,6 +22,6 @@ internal static class SuspensionForceModel
 
     /// <summary>Effort d'une roue guidée : travail virtuel du ressort, de l'amortisseur et de la barre le long du chemin du moyeu.</summary>
     public static float GuidedForce(AxleKinematics axle, in KinematicPose pose, float compression, in KinematicPose oppositePose,
-        float oppositeCompression, float compressionSpeed) =>
-        axle.TravelForce(in pose, compression, in oppositePose, oppositeCompression, compressionSpeed);
+        float oppositeCompression, float compressionSpeed, float oppositeCompressionSpeed = 0f) =>
+        axle.TravelForce(in pose, compression, in oppositePose, oppositeCompression, compressionSpeed, oppositeCompressionSpeed);
 }

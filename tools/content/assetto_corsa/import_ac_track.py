@@ -150,7 +150,10 @@ def load_surfaces(data_dir, overrides, report):
         for section in ini.sections():
             key = ini.get(section, "KEY", fallback="").upper()
             table[key] = {"friction": float(ini.get(section, "FRICTION", fallback="1")),
-                          "valid": ini.get(section, "IS_VALID_TRACK", fallback="1") == "1"}
+                          "valid": ini.get(section, "IS_VALID_TRACK", fallback="1") == "1",
+                          # Relief sinusoïdal de la surface côté AC : hauteur (m) et longueur d'onde (m).
+                          "sinHeight": float(ini.get(section, "SIN_HEIGHT", fallback="0")),
+                          "sinLength": float(ini.get(section, "SIN_LENGTH", fallback="0"))}
     else:
         report.warn("surfaces.ini absent : correspondance par nom uniquement.")
     mapping = {key: list(value) for key, value in SURFACES.items()}
@@ -163,6 +166,51 @@ def load_surfaces(data_dir, overrides, report):
         elif key in ("SNOW", "ICE") and key in table and value[0] == DIRT:
             report.warn(f"Surface {key} remplacée par DIRT.")
     return table, mapping
+
+
+# Bandes de longueur d'onde de road_profile.json (m) : voir content/stages/README.md.
+PROFILE_BANDS = ((0.2, 1.0), (1.0, 3.0), (3.0, 10.0), (10.0, 30.0))
+
+
+def road_profile(pieces, table, mapping, route, triangles, materials, report):
+    """road_profile.json d'après SIN_HEIGHT et SIN_LENGTH (surfaces.ini) de la surface d'asphalte dominante ; None si absent.
+
+    La hauteur AC est prise pour une amplitude de crête : l'amplitude efficace de la bande est SIN_HEIGHT / racine de 2. Les vibreurs
+    gardent leur relief (kerbs.json) ; le sol meuble garde le catalogue partagé. Une longueur d'onde hors de 0,2-30 m n'est pas écrite."""
+    area = {}
+    for key, _, tri in pieces:
+        if mapping.get(key, (0, 0))[0] != ASPHALT or table.get(key, {}).get("sinHeight", 0.0) <= 0.0:
+            continue
+        cross = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        area[key] = area.get(key, 0.0) + float(np.linalg.norm(cross, axis=1).sum() / 2.0)
+    if not area:
+        return None
+    key = max(area, key=area.get)
+    height, length = table[key]["sinHeight"], table[key]["sinLength"]
+    band = next((i for i, (lo, hi) in enumerate(PROFILE_BANDS) if lo <= length < hi), None)
+    if band is None:
+        report.warn(f"surfaces.ini {key} : SIN_LENGTH={length} m hors de 0,2-30 m, relief fin ignoré.")
+        return None
+    amplitudes = [0.0] * len(PROFILE_BANDS)
+    amplitudes[band] = round(height / math.sqrt(2.0), 6)
+    road = triangles[materials == ASPHALT]
+    sys.path.insert(0, str(HERE.parent))
+    from road_spectrum import Mesh, asphalt_extents, smooth  # noqa: E402
+    frames = route["frames"]
+    axis = (np.array([f["station"] for f in frames]), np.array([[f["center"]["x"], f["center"]["y"]] for f in frames]),
+            np.array([[f["forward"]["x"], f["forward"]["y"]] for f in frames]))
+    mesh = Mesh(road.reshape(-1, 3), np.arange(len(road) * 3).reshape(-1, 3), np.zeros(len(road), dtype=np.int64))
+    stations, left, right = asphalt_extents(mesh, axis)
+    left, right = smooth(left), smooth(right)
+    length_m = float(frames[-1]["station"])
+    report.info(f"Relief fin : {key} SIN_HEIGHT={height} m, SIN_LENGTH={length} m -> bande {PROFILE_BANDS[band]} m, {amplitudes[band]} m efficaces.")
+    return {"schemaVersion": 1, "estimation": True,
+            "source": f"import_ac_track.py : surfaces.ini {key} (SIN_HEIGHT={height} m, SIN_LENGTH={length} m)",
+            "seed": sum(ord(c) for c in key) * 7919, "fadeMeters": 1.0, "transitionMeters": 60.0,
+            "lateral": {"stationsMeters": [round(float(x), 1) for x in stations[::2]],
+                        "minOffsetMeters": [round(float(-x + 0.3), 2) for x in right[::2]],
+                        "maxOffsetMeters": [round(float(x - 0.3), 2) for x in left[::2]]},
+            "sections": [{"fromStationMeters": 0.0, "toStationMeters": round(length_m, 3), "amplitudesMeters": amplitudes}]}
 
 
 def classify(key, table, mapping, unknown):
@@ -572,6 +620,12 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     write_terrain(destination / "terrain.bin", triangles, materials, report)
     write_json(destination / "route.json", route)
+    profile = road_profile(pieces, table, mapping, route, triangles, materials, report)
+    profile_file = destination / "road_profile.json"
+    if profile:
+        write_json(profile_file, profile)
+    else:
+        profile_file.unlink(missing_ok=True)
     with (destination / "obstacles.json").open("w", encoding="utf-8", newline="\n") as stream:
         stream.write("[\n  " + ",\n  ".join(json.dumps(box) for box in obstacles) + "\n]\n")
     geometry_seconds = time.perf_counter() - started

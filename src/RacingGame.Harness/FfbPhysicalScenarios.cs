@@ -28,7 +28,7 @@ public sealed partial class FfbPhysicsScenarios
     }
 
     private readonly record struct RampSample(float AlphaDeg, float Align, float Mixed, float FrontForce, float Utilization, float TireMz, float Lever, float MzPivot,
-        float Speed = 0f, float OuterAlphaDeg = 0f, float OuterFy = 0f, float OuterMz = 0f);
+        float Speed = 0f, float OuterAlphaDeg = 0f, float OuterFy = 0f, float OuterMz = 0f, float WheelAngleRad = 0f);
 
     /// <summary>Constant radius with a rising speed until the front tires stay at their limit: one sample per step after the settling time.</summary>
     private List<RampSample> RampToLimit(VehicleSpecs specs, float radius, float speed, string name, float launchTimeoutSeconds = 6f)
@@ -53,7 +53,8 @@ public sealed partial class FfbPhysicsScenarios
                 MathF.Abs(fl.AligningMomentNm + fr.AligningMomentNm),
                 direction * (fl.LateralForcePivotMomentNm + fr.LateralForcePivotMomentNm + fl.NormalForcePivotMomentNm + fr.NormalForcePivotMomentNm),
                 direction * (fl.RollingAligningPivotMomentNm + fr.RollingAligningPivotMomentNm),
-                trial.Speed, MathF.Abs(outer.SlipAngleRadians) * 180f / MathF.PI, MathF.Abs(outer.LateralForceNewtons), MathF.Abs(outer.AligningMomentNm)));
+                trial.Speed, MathF.Abs(outer.SlipAngleRadians) * 180f / MathF.PI, MathF.Abs(outer.LateralForceNewtons), MathF.Abs(outer.AligningMomentNm),
+                MathF.Abs(trial.Command.SteeringWheelAngleRad)));
             if (utilization >= .985f && ++limited >= Hz / 2) break;
         }
         return samples;
@@ -72,7 +73,9 @@ public sealed partial class FfbPhysicsScenarios
     // Brosse discrétisée (plan 123, prompt 07) : Mz émerge de l'empreinte, sans forme de chasse calée. Mesuré sur la Porsche 992 GT3 R : pic de
     // Mz du pneu à 0,33 de l'angle de 98 % du pic d'effort (0,38 à 0,55 avec l'ancienne forme), alignement complet (avec la chasse mécanique) à 95 %
     // de son pic à l'angle du pic d'effort (90 % exigé avant). La physique fait foi : bornes réajustées, la chute reste exigée (< 97 %).
-    private const float RefMzPeakAngleMinDiscrete = .30f, MzAtFyPeakMaxShareDiscrete = .97f;
+    // Adhérence locale (localFriction, campagne « ressenti ») : le pic de Mz ne bouge pas (1,20°), mais la limite, plus progressive, atteint 98 % de
+    // l'effort à 4,15° au lieu de 3,97° ; le rapport passe de 0,302 (clé retirée) à 0,289. Borne ramenée de 0,30 à 0,28 pour ce seul effet.
+    private const float RefMzPeakAngleMinDiscrete = .28f, MzAtFyPeakMaxShareDiscrete = .97f;
 
     /// <summary>
     /// Front aligning torque as the front slip angle rises to the limit (stopped by the saturation of the axle, not of the first wheel).
@@ -180,8 +183,11 @@ public sealed partial class FfbPhysicsScenarios
         }
         Console.WriteLine($"  contre-braquage spontané {side} : +1° de dérive arrière à {F(crossedAt, "F0")} ms ; 300 ms après, rappel du couple physique {F(physical)} N·m, du mélange {F(mixed)} N·m");
         Require(crossedAt >= 0f, $"{side} : l’arrière ne gagne pas 1° de dérive");
-        // Guard around the measured value of the Porsche (19,5 N·m of physical pull 300 ms after +1 degree).
-        Require(physical >= 10f && mixed >= 2f, $"{side} : le couple physique seul doit déjà tirer vers le contre-braquage ({F(physical)} N·m physiques, {F(mixed)} N·m au mélange ; attendu 10 et 2)");
+        // Guard around the measured value of the Porsche. Player level: 3,7 N·m at the mixer 300 ms after +1 degree before the campaign (19,5 N·m
+        // physical x 0,19), 4,1 N·m now (8,4 N·m physical x 0,49 of the manifest, read by the trial like the game does), guard 2 N·m. The physical
+        // guard follows the decided lightening of the column (mechanical trail 58 -> 40 mm, assistance 1/1,35, docs/force-feedback.md): 10 N·m
+        // of the unassisted column is 7,4 N·m with the 1/1,35 assistance ; measured 8,4 N·m, guard 7 N·m.
+        Require(physical >= 7f && mixed >= 2f, $"{side} : le couple physique seul doit déjà tirer vers le contre-braquage ({F(physical)} N·m physiques, {F(mixed)} N·m au mélange ; attendu 7 et 2)");
     }
 
     /// <summary>
@@ -203,6 +209,11 @@ public sealed partial class FfbPhysicsScenarios
             WheelTelemetry l = trial.Telemetry.FrontLeft, r = trial.Telemetry.FrontRight;
             float vertical = l.NormalForcePivotMomentNm * l.WheelToColumnRatio + r.NormalForcePivotMomentNm * r.WheelToColumnRatio;
             float longitudinal = l.LongitudinalForcePivotMomentNm * l.WheelToColumnRatio + r.LongitudinalForcePivotMomentNm * r.WheelToColumnRatio;
+            // Direction assistée : la partition suit le couple senti au volant, l'assistance porte la même part de chaque source d'effort.
+            float column = l.SteeringPivotMomentNm * l.WheelToColumnRatio + r.SteeringPivotMomentNm * r.WheelToColumnRatio;
+            float share = MathF.Abs(column) > 1e-3f ? o.SteeringWheelTorqueNm / column : 1f;
+            vertical *= share;
+            longitudinal *= share;
             residual = MathF.Max(residual, MathF.Abs(o.LateralNm + o.VerticalNm + o.LongitudinalNm - o.SteeringWheelTorqueNm));
             definition = MathF.Max(definition, MathF.Max(MathF.Abs(o.VerticalNm - vertical), MathF.Abs(o.LongitudinalNm - longitudinal)));
             lateralMax = MathF.Max(lateralMax, MathF.Abs(o.LateralNm));
@@ -211,7 +222,7 @@ public sealed partial class FfbPhysicsScenarios
         }
         Console.WriteLine($"  partition : résidu max {residual:E1} N·m, écart à la définition {definition:E1} N·m ; crêtes latéral {F(lateralMax)}, vertical {F(verticalMax)}, longitudinal {F(longitudinalMax)} N·m");
         Require(residual <= 1e-4f, $"LateralNm + VerticalNm + LongitudinalNm doit valoir le couple physique à 1e-4 N·m ({residual:E2})");
-        Require(definition <= 1e-3f, $"VerticalNm et LongitudinalNm doivent être les sommes des moments de pivot x WheelPerColumn ({definition:E2})");
+        Require(definition <= 1e-3f, $"VerticalNm et LongitudinalNm doivent être les sommes des moments de pivot x WheelPerColumn, réduites par l'assistance ({definition:E2})");
         Require(lateralMax > 5f && verticalMax > .05f && longitudinalMax > .05f, "les trois composantes doivent être actives sur ce parcours");
     }
 }

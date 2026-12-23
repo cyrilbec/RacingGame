@@ -24,19 +24,19 @@ public sealed partial class FfbPhysicsScenarios
         public float Peak, PartitionResidual;
         public int Count;
 
-        public void Add(Trial trial)
+        public void Add(Trial trial, float weight)
         {
             ForceFeedbackOutput o = trial.Frame.ForceFeedback.GetValueOrDefault();
             float mechanics = trial.Mixed.SteeringSystemNm ?? 0f;
-            float expected = PurityNominalGain * o.SteeringWheelTorqueNm + mechanics;
+            float expected = weight * o.SteeringWheelTorqueNm + mechanics;
             float actual = trial.Mixed.BeforeLimitNm ?? 0f;
             float gap = actual - expected;
             if (!float.IsFinite(gap)) throw new InvalidOperationException($"{Name} : consigne non finie");
             Gap += gap * gap; Physical += expected * expected;
             Mechanics += mechanics * mechanics;
-            Lateral += Square(o.LateralNm * PurityNominalGain);
-            Vertical += Square(o.VerticalNm * PurityNominalGain);
-            Longitudinal += Square(o.LongitudinalNm * PurityNominalGain);
+            Lateral += Square(o.LateralNm * weight);
+            Vertical += Square(o.VerticalNm * weight);
+            Longitudinal += Square(o.LongitudinalNm * weight);
             PartitionResidual = MathF.Max(PartitionResidual, MathF.Abs(o.LateralNm + o.VerticalNm + o.LongitudinalNm - o.SteeringWheelTorqueNm));
             Peak = MathF.Max(Peak, MathF.Abs(gap));
             Count++;
@@ -55,6 +55,8 @@ public sealed partial class FfbPhysicsScenarios
     public void PurityReport()
     {
         List<PurityPhase> phases = [];
+        // Poids de la voiture (cockpit.steeringWeight), le même que celui du traitement FFB de l'essai et du jeu.
+        float weight = vehicle.Cockpit?.SteeringWeight ?? PurityNominalGain;
 
         // Slow corner then rising speed until the front tires reach their limit (understeer).
         {
@@ -67,7 +69,7 @@ public sealed partial class FfbPhysicsScenarios
             for (int tick = 0; tick < 40 * Hz; tick++)
             {
                 CircleStep(trial, center, 24f, 11.5f + Math.Max(0, tick - settle) * Dt * .6f, 1f);
-                (tick < settle ? slow : understeer).Add(trial);
+                (tick < settle ? slow : understeer).Add(trial, weight);
                 if (tick > settle && FrontAxleUtilization(trial.Telemetry) >= .985f &&
                     ++limited >= Hz / 2) break;
             }
@@ -91,7 +93,7 @@ public sealed partial class FfbPhysicsScenarios
             for (int tick = 0; tick < 3 * Hz; tick++)
             {
                 trial.Step(new DriverInputs { RequestedGear = 1, SteeringWheelAngleRad = held, Throttle = 1f });
-                breakaway.Add(trial);
+                breakaway.Add(trial, weight);
             }
         }
 
@@ -105,7 +107,7 @@ public sealed partial class FfbPhysicsScenarios
             for (int tick = 0; tick < 30 * Hz && trial.Speed > 20f / 3.6f; tick++)
             {
                 trial.Step(new DriverInputs { RequestedGear = 4, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = level } });
-                phase.Add(trial);
+                phase.Add(trial, weight);
             }
         }
 

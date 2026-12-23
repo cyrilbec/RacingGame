@@ -46,7 +46,7 @@ Pour ce cas réel (mod Sebring, layout `raceday`, sans réduction de texture), l
 Chaque étape est chronométrée. La commande s'arrête au premier échec, avec un message qui nomme l'étape et un code de retour 1.
 
 1. **Identifiant** : vérifie qu'un package de même `id` n'existe pas déjà, sauf avec `-Force`.
-2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` (sols multicouches) et `attribution.json`, puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
+2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` (sols multicouches), `attribution.json` et, si la surface d'asphalte dominante de `data/surfaces.ini` déclare `SIN_HEIGHT` positif, `road_profile.json` (relief fin : `SIN_HEIGHT` lu comme amplitude de crête, `SIN_LENGTH` donne la bande de longueur d'onde, estimation ; voir [Relief fin de chaussée](../content/stages/README.md#relief-fin-de-chaussée-road_profilejson)), puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
 3. **Outils** : compile `src/RacingGame.DevTools`.
 4. **Cartes** (sauf `-SkipMaps`) : construit la carte de drainage, puis la carte de gomme.
 5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.
@@ -70,7 +70,7 @@ Par défaut, le GLB visuel écarte les maillages au nom physique (`1ROAD`, `1GRA
 Certains mods n'ont pas ce décor : le sol d'herbe, les bordures ou la voie des stands n'existent qu'en nom physique, et l'herbe manque alors au départ. Passez à `-VisualKeepPhysical` un regex qui désigne ces maillages. L'importeur les garde dans le GLB visuel s'ils sont visibles et si leur matériau n'est pas `NULL` (surface de collision sans rendu). Le contact et les `1WALL` ne changent pas ; sans l'option, la sortie est strictement identique.
 
 - **Daytona** : la recette livrée vaut `^(1ROAD|1GRASS|1KERB|1OUT|1SAND|1PITLANE)`. Gardés : le sol d'herbe du départ (`1GRASS-01`, `1GRASS-01_SUB1`, `shldr_dayt_grasslush`), `1GRASS-02` à `-14`, `1KERB_beton1/2`, les `1OUT-*`, `1SAND`, `1PITLANE`.
-- **Sebring et Imola** n'utilisent pas l'option : leur décor visible couvre déjà le sol.
+- **Sebring** n'utilise pas l'option : son décor visible couvre déjà le sol.
 - **Risque de doublon** : n'élargissez pas le regex à tout nom physique, et à `1ROAD` seulement si la route visible a des manques. `ROAD_PATCH_WET` se superpose à la route : s'il est gardé au visuel, il double la route déjà visible. Le regex de Daytona ne le capte pas (il est ancré sur le préfixe `1`) ; vérifiez-le pour tout autre regex, puis comptez les maillages gardés dans `import.log` (`dont N physiques gardés`).
 
 ### Recettes

@@ -7,7 +7,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Session.Replay;
 
 /// <summary>
-/// The five sections of the format 7 (participants, states, contacts of the player, effects on the track, wake of the player), each written with its length.
+/// The sections of the format 7 (participants, states, contacts of the player, effects on the track, wake of the player), then those of the formats 8 (corrections) and 9 (mobile objects, tire barriers), each written with its length.
 /// Integers are LEB128, signed ones in zigzag; the states are written as differences with the previous sample of the same car.
 /// </summary>
 internal static partial class HybridReplayCodec
@@ -25,6 +25,9 @@ internal static partial class HybridReplayCodec
         if (data is not null && sections.Any(section => section is { Length: > 0 })) Section(w, WriteWakes(data));
         // Format 8: the rollback switches of the player, always present (a race without any writes a single zero byte).
         Section(w, data is null ? null : WriteCorrections(data));
+        // Format 9: the mobile objects and the tire barriers the other cars acted on, always present too.
+        Section(w, data is null ? null : WriteMobiles(data));
+        Section(w, data is null ? null : WriteBarriers(data));
     }
 
     private static void Section(BinaryWriter w, byte[]? bytes)
@@ -199,13 +202,15 @@ internal static partial class HybridReplayCodec
     // ---- Reading ----
 
     public static HybridReplayData? Read(ReadOnlySpan<byte> participantsBytes, ReadOnlySpan<byte> statesBytes, ReadOnlySpan<byte> contactsBytes, ReadOnlySpan<byte> effectsBytes,
-        ReadOnlySpan<byte> wakesBytes, ReadOnlySpan<byte> correctionsBytes, int hz)
+        ReadOnlySpan<byte> wakesBytes, ReadOnlySpan<byte> correctionsBytes, ReadOnlySpan<byte> mobilesBytes, ReadOnlySpan<byte> barriersBytes, int hz)
     {
-        if (participantsBytes.IsEmpty && statesBytes.IsEmpty && contactsBytes.IsEmpty && effectsBytes.IsEmpty && wakesBytes.IsEmpty && correctionsBytes.IsEmpty) return null;
+        if (participantsBytes.IsEmpty && statesBytes.IsEmpty && contactsBytes.IsEmpty && effectsBytes.IsEmpty && wakesBytes.IsEmpty && correctionsBytes.IsEmpty
+            && mobilesBytes.IsEmpty && barriersBytes.IsEmpty) return null;
         List<HybridParticipant> participants = ReadParticipants(participantsBytes);
         int interval = 1;
         HybridStateSample[] states = ReadStates(statesBytes, ref interval, hz);
-        return new HybridReplayData(interval, participants, states, ReadContacts(contactsBytes), ReadEffects(effectsBytes), ReadWakes(wakesBytes), ReadCorrections(correctionsBytes));
+        return new HybridReplayData(interval, participants, states, ReadContacts(contactsBytes), ReadEffects(effectsBytes), ReadWakes(wakesBytes), ReadCorrections(correctionsBytes),
+            ReadMobiles(mobilesBytes), ReadBarriers(barriersBytes));
     }
 
     private static List<HybridParticipant> ReadParticipants(ReadOnlySpan<byte> bytes)

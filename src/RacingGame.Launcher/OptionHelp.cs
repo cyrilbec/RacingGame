@@ -1,7 +1,7 @@
 namespace RacingGame.Launcher;
 
 /// <summary>Texte d'aide affiché sous une option, par identifiant ; les options absentes n'en ont pas.</summary>
-internal static class OptionHelp
+internal static partial class OptionHelp
 {
     private static readonly Dictionary<string, string> Texts = new()
     {
@@ -16,6 +16,33 @@ internal static class OptionHelp
         ["session.connectionCode"] = "Code à donner aux joueurs qui rejoignent (adresse du réseau local : hors du réseau local, remplacez-la par votre adresse publique).",
         ["session.newHostKey"] = "Tire une nouvelle clé de partie : les anciens codes ne donnent plus accès.",
         ["session.ghost"] = "Affiche en transparence votre meilleur tour, enregistré par véhicule et par circuit. Contre-la-montre seulement : sans adversaire ni tours de course.",
+        ["view.liveWheel"] = "Avec un volant réel, le volant et les mains affichés suivent la dernière lecture du volant physique au moment de construire l'image, au lieu de l'angle du dernier pas physique. L'affichage seul change : la physique n'est pas touchée. Sans effet au clavier, en rejeu et pour les autres voitures.",
+        ["view.extrapolation"] = "Prolonge l'image au plus d'un intervalle d'image et de 8 ms au-delà du dernier pas physique, à vitesse et rotation constantes. Coupée un instant après un choc ou une remise en place. Désactivée par défaut ; sans effet sur la physique.",
+        ["view.lookAhead"] = "Tourne la tête vers l'intérieur du virage, d'après le braquage et la vitesse de lacet (25° au plus à 100 %). 0 : aucun. S'ajoute au regard commandé et aux mouvements de tête ; vues habitacle et capot.",
+        ["view.horizon"] = "Retire de la vue une part du roulis et du tangage de la caisse, comme le fait la tête d'un pilote. 0 : la vue suit la caisse. Vues habitacle et capot.",
+        ["view.screen.count"] = "Nombre d'écrans côte à côte. Le champ de vision vertical est celui d'un écran ; l'angle des écrans latéraux d'un triple écran est donné pour information.",
+        ["view.screen.diagonal"] = "Diagonale d'un écran, en pouces, pour calculer le champ de vision.",
+        ["view.screen.aspect"] = "Largeur sur hauteur d'un écran : 1,78 (16/9), 1,6 (16/10), 2,33 (21/9), 3,56 (32/9).",
+        ["view.screen.distance"] = "Distance entre l'œil et l'écran, en cm. Le champ de vision vertical vaut 2 · atan(hauteur / 2 distance).",
+        ["view.screen.fov"] = "Champ de vision vertical réel de l'écran vu de l'œil. Information : « Calculer » l'applique à la vue habitacle ; la valeur réglée à la main reste prioritaire tant qu'on ne calcule pas.",
+        ["view.screen.sideAngle"] = "Angle d'ouverture des écrans latéraux par rapport à l'écran central pour qu'ils soient perpendiculaires à l'œil. Indicatif : dépend de l'écartement réel des écrans.",
+        ["view.computeFov"] = "Applique à la vue habitacle le champ de vision calculé d'après l'écran. À refaire si l'écran ou la distance change ; le curseur « Champ de vision » reste réglable à la main.",
+        ["view.head.enabled"] = "Reçoit la pose de tête d'OpenTrack (sortie « UDP over network » vers 127.0.0.1) : six doubles little-endian, 48 octets. Désactivé par défaut. La tête revient au centre si le flux s'arrête.",
+        ["view.head.port"] = "Port UDP d'écoute du suivi de tête (4242 par défaut, comme OpenTrack).",
+        ["view.head.allInterfaces"] = "Écoute aussi les autres machines du réseau local au lieu de 127.0.0.1 seul. À éviter sauf si le suivi tourne sur un autre PC.",
+        ["view.head.invertYaw"] = "Inverse le sens du lacet si la tête tourne du mauvais côté.",
+        ["view.head.invertPitch"] = "Inverse le sens du tangage si la vue monte quand on baisse la tête.",
+        ["view.head.invertRoll"] = "Inverse le sens du roulis si la vue se penche du mauvais côté.",
+        ["view.head.recenter"] = "Prend la pose de tête actuelle pour centre. Peut aussi s'assigner à une touche (« Suivi de tête : recentrer »).",
+        ["outputs.sharedMemory"] = "Publie la télémétrie du jeu dans une zone de mémoire partagée Windows (Local\\RacingGame.Telemetry.V1), lisible par un logiciel externe sur le même poste. Éteint par défaut. Disposition : docs/telemetrie-sortante.md.",
+        ["outputs.udp"] = "Envoie la télémétrie du jeu en paquets UDP à l'adresse et au port ci-dessous. Éteint par défaut.",
+        ["outputs.udpAddress"] = "Adresse de destination des paquets UDP (127.0.0.1 : ce poste).",
+        ["outputs.udpPort"] = "Port UDP de destination (1024 à 65535).",
+        ["outputs.rateHz"] = "Paquets par seconde, de 10 à 360 (60 par défaut), pour la mémoire partagée comme pour l'UDP.",
+        ["outputs.haptic"] = "Envoie un signal de vibration (suspensions, moteur, blocage, chocs), séparé du son du jeu, vers le périphérique audio choisi ci-dessous pour des vibreurs d'assise. Éteint par défaut. Non essayé sur matériel réel.",
+        ["outputs.hapticDevice"] = "Périphérique audio qui reçoit le signal tactile : choisissez un autre que la sortie du jeu, sinon la vibration se mélange au son.",
+        ["outputs.hapticGain"] = "Niveau du signal tactile, de 0 à 200 % (50 % par défaut). Commencez bas : un vibreur d'assise amplifié peut être violent.",
+        ["outputs.drivingSoundVolume"] = "Niveau des sons synthétisés de conduite : claquement du vibreur, sifflement du turbo, frein moteur et souffle de l'air (de -24 à +6 dB).",
         ["render.quality"] = "Réglage d'ensemble, appliqué à toutes les options en Auto.",
         ["render.display"] = "Fenêtre ou plein écran.",
         ["render.fx.alphahash"] = "Rend les feuillages et grillages par un tramage au lieu d'une découpe nette.",
@@ -292,5 +319,5 @@ internal static class OptionHelp
     public static string? Tip(string id) => !Impacts.TryGetValue(id, out var impact) ? null
         : impact.Cost is null ? impact.Effect : $"Coût en performances : {impact.Cost.ToLowerInvariant()}\n{impact.Effect}";
 
-    public static string? For(string id) => Texts.GetValueOrDefault(id);
+    public static string? For(string id) => Texts.GetValueOrDefault(id) ?? SetupTexts.GetValueOrDefault(id);
 }

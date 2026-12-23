@@ -136,6 +136,7 @@ public sealed partial class VehicleConfiguration
         PushToPass = Engine.PushToPass is { } pushToPass ? PushToPassSpec(pushToPass) : null,
         Hybrid = Engine.Hybrid is { } hybrid ? HybridSpec(hybrid) : null,
         BrakeThermal = Brakes?.Thermal is { } brakeThermal ? BrakeThermalSpec(brakeThermal) : null,
+        ChassisTorsion = Chassis?.Torsion,
         HandbrakeTorqueNm = Brakes?.HandbrakeTorqueNm,
         FrontDifferential = Differentials.Front.ToSpec(),
         CenterDifferential = Differentials.Center.ToSpec(),

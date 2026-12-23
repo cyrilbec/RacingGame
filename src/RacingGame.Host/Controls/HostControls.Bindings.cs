@@ -53,7 +53,7 @@ public sealed partial class HostControls
         ControlActionKind.PhotoMode or (>= ControlActionKind.PhotoCapture and <= ControlActionKind.PhotoExposureIncrease) => "Mode photo",
         ControlActionKind.Camera or ControlActionKind.FovIncrease or ControlActionKind.FovDecrease
             or ControlActionKind.SeatForward or ControlActionKind.SeatBackward or ControlActionKind.SeatUp or ControlActionKind.SeatDown
-            or ControlActionKind.SeatPitchUp or ControlActionKind.SeatPitchDown or ControlActionKind.SeatReset
+            or ControlActionKind.SeatPitchUp or ControlActionKind.SeatPitchDown or ControlActionKind.SeatReset or ControlActionKind.HeadTrackRecenter
             or ControlActionKind.LookLeft or ControlActionKind.LookRight or ControlActionKind.LookBack => "Vue",
         _ => "Affichage",
     };

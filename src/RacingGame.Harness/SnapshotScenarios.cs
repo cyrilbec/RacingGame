@@ -122,6 +122,18 @@ public static class SnapshotScenarios
         // (indices 0..n-1) avant toute lecture à chaque Step ; les états réels (brosse, carcasse, masque) sont dans PhysicsModelState, sauvé.
         // Raideur radiale par roue : recalculée depuis la pression (état sauvé) par UpdateRadialRates au début de chaque Advance et au LoadState.
         "VehicleSimulator._radialRate",
+        // Ceinture du pneu : matrices de transition exactes du dernier pas (cache recalculé quand le pas change, donc propre à l'instance qui a avancé)
+        // et tampons du pas de chaque roue (effort de contact, dérivée de brosse), réécrits à chaque pas avant lecture ; les états réels sont dans TireBeltState, sauvé.
+        "TireBeltModel._dt",
+        "TireBeltModel._modes",
+        "TireBeltModel._contactLongitudinal",
+        "TireBeltModel._rotationTangent",
+        // Vitesse de compression de chaque roue au début du pas : tampon réécrit à chaque Advance (après SampleWheel, avant toute lecture
+        // par l'effort du troisième ressort) ; aucune lecture ne précède l'écriture, donc rien à sauver.
+        "VehicleSimulator._wheelCompressionSpeeds",
+        // Moment de roulis des efforts de chaque essieu (torsion du châssis) : remis à zéro au début de chaque pas, écrit par les roues, lu une fois en
+        // fin de pas ; aucune lecture ne précède l'écriture. L'état de la torsion (angle, vitesse) est dans PhysicsModelState.SoftnessState, sauvé.
+        "VehicleSimulator._axleRollMoment",
         "DiscreteBrushModel._weight",
         "DiscreteBrushModel._load",
         "DiscreteBrushModel._tau",
@@ -131,6 +143,46 @@ public static class SnapshotScenarios
         "DiscreteBrushModel._oldX",
         "DiscreteBrushModel._oldY",
         "DiscreteBrushModel._sliding",
+        // Empreinte en largeur (DiscreteBrushModel.Bands.cs) : tampons par bande et par élément actif, intégralement réécrits (rangs 0 à count - 1)
+        // avant toute lecture à chaque StepBands ; l'état réel (déflexions, masques par bande) est dans PhysicsModelState, sauvé. Idem la température
+        // de contact des trois bandes thermiques, relue de l'état thermique (sauvé) avant chaque pas.
+        "VehicleSimulator._laneContactTemperatures",
+        "DiscreteBrushModel._bandY",
+        "DiscreteBrushModel._bandHalf",
+        "DiscreteBrushModel._bandShare",
+        "DiscreteBrushModel._bandSens",
+        "DiscreteBrushModel._bandPower",
+        "DiscreteBrushModel._aKx",
+        "DiscreteBrushModel._aKy",
+        "DiscreteBrushModel._aKxm",
+        "DiscreteBrushModel._aKym",
+        "DiscreteBrushModel._aTau",
+        "DiscreteBrushModel._aCx",
+        "DiscreteBrushModel._aCy",
+        "DiscreteBrushModel._aLimit",
+        "DiscreteBrushModel._aRatio",
+        "DiscreteBrushModel._aInvRatio",
+        "DiscreteBrushModel._aLoad",
+        "DiscreteBrushModel._aMx",
+        "DiscreteBrushModel._aMy",
+        "DiscreteBrushModel._aPvx",
+        "DiscreteBrushModel._aPvy",
+        "DiscreteBrushModel._aBand",
+        "DiscreteBrushModel._aIndex",
+        "DiscreteBrushModel._aSliding",
+        // Hauteur de sol par bande (VehicleSimulator.RibGround.cs) : tampons de roue réécrits à chaque SampleWheel (Count remis à zéro puis rempli) avant toute lecture
+        // du même pas, sans état d'un pas à l'autre ; idem l'adhérence par surface et par bande de la brosse, réécrite à chaque StepBands avant lecture.
+        "VehicleSimulator._ribGround",
+        "DiscreteBrushModel._surfaceMuX",
+        "DiscreteBrushModel._surfaceMuY",
+        "DiscreteBrushModel._surfaceKineticY",
+        "DiscreteBrushModel._surfaceKineticX",
+        "DiscreteBrushModel._surfaceVelocity",
+        "DiscreteBrushModel._bandMuX",
+        "DiscreteBrushModel._bandMuY",
+        "DiscreteBrushModel._bandKineticY",
+        "DiscreteBrushModel._bandKineticX",
+        "DiscreteBrushModel._bandVelocity",
     ];
 
     private static void Require(bool condition, string message)

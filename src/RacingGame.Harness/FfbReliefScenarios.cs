@@ -147,10 +147,10 @@ public sealed partial class FfbPhysicsScenarios
     }
 
     private static FlatBvhTrackQuery TriangulatedStrip(float startX, (float X, float Height)[] profile,
-        bool leftSide = true, bool symmetric = false)
+        bool leftSide = true, bool symmetric = false, float extentMeters = 50f)
     {
         List<TrackTriangle> triangles = [];
-        (float X, float Height)[] points = [(-50f, 0f), .. profile, (50f, 0f)];
+        (float X, float Height)[] points = [(-extentMeters, 0f), .. profile, (extentMeters, 0f)];
         for (int i = 1; i < points.Length; i++)
         {
             (float x0, float z0) = points[i - 1];

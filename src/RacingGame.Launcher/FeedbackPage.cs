@@ -5,7 +5,7 @@ using RacingGame.Host;
 
 namespace RacingGame.Launcher;
 
-/// <summary>Page Retour de force : groupe <c>ffb</c> par le lecteur générique, état du volant, sortie et actionneur, test d'effet. Aucune règle.</summary>
+/// <summary>Page Retour de force : groupes <c>ffb</c> et <c>outputs</c> (sorties de ressenti : télémétrie sortante, canal tactile) par le lecteur générique, état du volant, sortie et actionneur, test d'effet. Aucune règle.</summary>
 public sealed class FeedbackPage : UserControl
 {
     private readonly IHostControls _controls;
@@ -25,7 +25,7 @@ public sealed class FeedbackPage : UserControl
     {
         _controls = controls;
         _catalog = catalog;
-        _reader = new OptionReader(catalog, ["ffb"]);
+        _reader = new OptionReader(catalog, ["ffb", "outputs"]);
         _start = ControlsUi.Btn("Lancer un essai bref", Start);
         _stop = ControlsUi.Btn("Arrêter", Stop);
         _output.SelectionChanged += (_, _) => SelectOutput();

@@ -167,6 +167,21 @@ public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contrac
         return true;
     }
 
+    // Projection of the last position read: the car does not move between two steps of the solver that runs slower than the session (opponent cadence), and the projection is a
+    // pure function of the point, so the same bits give the same station. A cache only: it is neither saved nor loaded.
+    private int _projectedX, _projectedY;
+    private float _projectedStation;
+    private bool _hasProjection;
+
+    private float StationAt(float x, float y)
+    {
+        int bitsX = BitConverter.SingleToInt32Bits(x), bitsY = BitConverter.SingleToInt32Bits(y);
+        if (_hasProjection && bitsX == _projectedX && bitsY == _projectedY) return _projectedStation;
+        float station = course.Road.Project(new(x, y)).Station;
+        (_projectedX, _projectedY, _projectedStation, _hasProjection) = (bitsX, bitsY, station, true);
+        return station;
+    }
+
     private StageStatus ReadStatus(in StageSample sample)
     {
         ReadOnlySpan<float> checkpoints = course.CheckpointStations;
@@ -174,7 +189,7 @@ public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contrac
         double elapsed = _startTime is double start ? (_finishTime ?? sample.SimulationTimeSeconds) - start : 0;
         float previousGate = _checkpointsPassed == 0 ? course.StartStation : checkpoints[_checkpointsPassed - 1];
         float nextGate = _checkpointsPassed == checkpoints.Length ? course.FinishStation : checkpoints[_checkpointsPassed];
-        float station = course.Road.Project(new(sample.PositionMeters.X, sample.PositionMeters.Y)).Station;
+        float station = StationAt(sample.PositionMeters.X, sample.PositionMeters.Y);
         float cleared = Math.Clamp(station, previousGate, nextGate);
         float progress = isFinished ? 1f : (cleared - course.StartStation) / (course.FinishStation - course.StartStation);
         return new StageStatus(_startTime.HasValue && !isFinished, isFinished,

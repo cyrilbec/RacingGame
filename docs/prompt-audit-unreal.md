@@ -54,8 +54,8 @@ options, launcher, lancement ; frontière et API C ; outils d'import, tests et v
   mouvement, finition film, étalonnage), écrans amg et generic, LED du tableau de bord, peluche, caméra libre,
   contrôle du rejeu en jeu, SuspensionHubView, télémétrie FFB, ornières et dégâts à l'herbe, débris épars,
   objets de bord de piste, sondes de réflexion, relief lointain, occlusion cuite de la voiture.
-- Les cartes Daytona, Imola, Long, Road et Sebring existent sur le disque ; les essais documentés portent
-  surtout sur Imola et la 992 Cup : vérifier chaque circuit et chaque voiture.
+- Les cartes Daytona, Long, Road et Sebring existent sur le disque ; les essais documentés portent
+  surtout sur la 992 Cup : vérifier chaque circuit et chaque voiture.
 
 ## Audit de la couche commune (partie à part entière)
 Constat de départ à vérifier, chiffrer et compléter :

@@ -49,6 +49,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     private GCHandle _scrapeHandle;
     private SurfaceAudioSynth? _surface;
     private GCHandle _surfaceHandle;
+    private DrivingAuxSynth? _aux;
+    private GCHandle _auxHandle;
     private Vector3[] _wiperSources = [];
 
     static FmodCoreAudioBackend()
@@ -89,6 +91,9 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             _surface = new SurfaceAudioSynth(_context->SampleRate, SurfaceLoops.Load(surfaceSamplesDirectory, log));
             _surfaceHandle = GCHandle.Alloc(_surface);
             _context->SurfaceHandle = GCHandle.ToIntPtr(_surfaceHandle);
+            _aux = new DrivingAuxSynth(_profile.DrivingSounds, _context->SampleRate, _profile.HasTurbo, _profile.StudioParameters.TurboFullBoostBar, _profile.IdleRpm);
+            _auxHandle = GCHandle.Alloc(_aux);
+            _context->AuxHandle = GCHandle.ToIntPtr(_auxHandle);
             if (_profile.CabinVibration is { } cabinSpec)
             {
                 _cabin = new CabinVibrationSynth(cabinSpec, _context->SampleRate);
@@ -209,6 +214,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01)
     {
         _studioLayer?.SetView(viewGain01);
+        _aux?.SetInteriorView(viewGain01);
         if (_impacts is { } impacts) impacts.Interior01 = viewGain01;
         if (_scrape is { } scrape) scrape.Interior01 = viewGain01;
         if (_cabin is not { } cabin) return;
@@ -224,6 +230,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         if (_wiperSources.Length != sourceWorldPositions.Length) _wiperSources = new Vector3[sourceWorldPositions.Length];
         sourceWorldPositions.CopyTo(_wiperSources);
     }
+
+    public void SetDrivingSoundGain(float gain) => _aux?.SetVolume(gain);
 
     public void SetRain(float intensity01, float viewGain01)
     {
@@ -261,6 +269,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         _rain?.Reset(attempt);
         _impacts?.Reset();
         _scrape?.Reset();
+        _aux?.Reset();
         _studioLayer?.Reset();
         _vehicle = default;
     }
@@ -288,6 +297,16 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             for (int i = 0; i < _wiperSources.Length; i++)
                 wipers.SetSourceSpatial(i, Pan(_wiperSources[i], _listener.PositionMeters, right),
                     _vehicle.FrontLeft.Available ? DistanceGain(_wiperSources[i], _listener.PositionMeters) : 0f);
+        }
+        if (_aux is { } aux)
+        {
+            // Les sons de conduite suivent l'état publié ; le vibreur est entendu roue par roue (panoramique et distance de l'auditeur).
+            aux.SetVehicle(in _vehicle);
+            aux.SetTurboEnabled(_studioLayer is not { HasTurbo: true });
+            Span<AudioWheelState> auxWheels = stackalloc AudioWheelState[4] { _vehicle.FrontLeft, _vehicle.FrontRight, _vehicle.RearLeft, _vehicle.RearRight };
+            for (int i = 0; i < auxWheels.Length; i++)
+                aux.SetWheelSpatial(i, Pan(auxWheels[i].PositionMeters, _listener.PositionMeters, right),
+                    auxWheels[i].Available ? DistanceGain(auxWheels[i].PositionMeters, _listener.PositionMeters) : 0f);
         }
         if (_rain is { } rain)
         {
@@ -341,6 +360,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             _context->SurfaceHandle = IntPtr.Zero;
             _context->ImpactsHandle = IntPtr.Zero;
             _context->ScrapeHandle = IntPtr.Zero;
+            _context->AuxHandle = IntPtr.Zero;
             Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, _contextMemory);
             Marshal.FreeHGlobal(_contextMemory);
             _contextMemory = IntPtr.Zero;
@@ -353,6 +373,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         if (_surfaceHandle.IsAllocated) _surfaceHandle.Free();
         if (_impactsHandle.IsAllocated) _impactsHandle.Free();
         if (_scrapeHandle.IsAllocated) _scrapeHandle.Free();
+        if (_auxHandle.IsAllocated) _auxHandle.Free();
     }
 
     private float DistanceGain(Vector3 source, Vector3 listener)
@@ -429,6 +450,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         ScrapeSynth? scrape = c->ScrapeHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<ScrapeSynth>(GCHandle.FromIntPtr(c->ScrapeHandle).Target);
         scrape?.BeginBlock();
+        DrivingAuxSynth? aux = c->AuxHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<DrivingAuxSynth>(GCHandle.FromIntPtr(c->AuxHandle).Target);
 
         for (uint frame = 0; frame < length; frame++)
         {
@@ -453,6 +476,11 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             {
                 scrape.NextSample(out float scrapeLeft, out float scrapeRight);
                 left += scrapeLeft; right += scrapeRight;
+            }
+            if (aux is not null)
+            {
+                aux.NextSample(out float auxLeft, out float auxRight);
+                left += auxLeft; right += auxRight;
             }
             if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
             int offset = (int)frame * channels;

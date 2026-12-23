@@ -8,9 +8,9 @@ Le worker physique publie des événements `Attempt`/`Tick` dans une file SPSC d
 
 `EngineLoad01` est l'accélérateur vu par la combustion (`PhysicsTelemetry.EngineThrottle01`, [0,1]) : pédale après mise en forme, antipatinage et limiteur des stands, coup de gaz au rétrogradage, 0 pendant la coupure d'un passage. La pédale seule (`PedalThrottle01`) sert aux pétarades et à la décharge du turbo. le conditionneur (`AudioConditioner`) le lisse (`smoothingSeconds`, 20 ms par défaut, pour que les coupures de passage s'entendent) et transmet le drapeau limiteur : `ConditionedAudioState` ne contient que `EngineLoad01` et `LimiterActive`, les seules valeurs lues par `StudioAudioMapper`.
 
-Le limiteur et l'état moteur viennent de `EngineTelemetry`. `AudioVehicleState` publie aussi boost et frein moteur (`clamp((AppliedCombustionTorqueNm - NetTorqueNm) / 60 Nm, 0, 1)` seulement si le moteur tourne, qu'un rapport est engagé, que la vitesse dépasse 1 m/s et que l'accélérateur est au plus à 8%), mais aucun son ne les consomme. Si le solveur ne fournit pas ces diagnostics, le régime et l'accélérateur restent exploitables, mais état moteur, boost, frein moteur et limiteur sont marqués absents.
+Le limiteur et l'état moteur viennent de `EngineTelemetry`. `AudioVehicleState` publie aussi boost et frein moteur (`clamp((AppliedCombustionTorqueNm - NetTorqueNm) / 60 Nm, 0, 1)` seulement si le moteur tourne, qu'un rapport est engagé, que la vitesse dépasse 1 m/s et que l'accélérateur est au plus à 8%), le boost alimente l'événement Studio du turbo quand la banque en a un, sinon le sifflement synthétisé (section [Sons de conduite synthétisés](#sons-de-conduite-synthétisés)) ; le frein moteur alimente le grondement synthétisé. Si le solveur ne fournit pas ces diagnostics, le régime et l'accélérateur restent exploitables, mais état moteur, boost, frein moteur et limiteur sont marqués absents.
 
-Les roues natives fournissent contact, charge [N], saturation du pneu, vitesse de glissement [m/s], point de contact [m] et sept poids issus du patch du pneu. La saturation, la vitesse de glissement et la charge pilotent les boucles de crissement Studio (`skidExt`/`skidInt`, section [Crissement des pneus](#crissement-des-pneus)) ; le point de contact sert à la spatialisation des vibrations en vue extérieure. Aucun son de vibreur n'est produit à partir du matériau : les vibrations viennent de la force de suspension (section dédiée).
+Les roues natives fournissent contact, charge [N], saturation du pneu, vitesse de glissement [m/s], point de contact [m] et sept poids issus du patch du pneu. La saturation, la vitesse de glissement et la charge pilotent les boucles de crissement Studio (`skidExt`/`skidInt`, section [Crissement des pneus](#crissement-des-pneus)) ; le point de contact sert à la spatialisation des vibrations en vue extérieure. Les vibrations de caisse viennent de la force de suspension (section dédiée) ; le claquement des dents d'un vibreur est synthétisé à part, à la fréquence des dents (section [Sons de conduite synthétisés](#sons-de-conduite-synthétisés)).
 
 Les événements Studio produisent le crissement et les transitoires (passage de rapport, retour de flamme). Le DSP Core ajoute un roulement d'herbe, de gravier et de sable (boucles enregistrées de [`content/audio/surfaces/`](../../content/audio/surfaces/README.md), bruit synthétisé si le fichier manque) et un frottement synthétisé du fond plat sur sol meuble ; leurs niveaux suivent la vitesse, les poids et la charge des roues ou le contact de caisse.
 
@@ -126,6 +126,23 @@ Les paramètres physiques (précharge, rayon, coefficients de frottement, couple
 
 Contrôles : `tests/RacingGame.Audio.Tests/Son/WiperAudioScenarios.cs` et `WiperSystemScenarios` (`src/RacingGame.Harness/`) (voir [Headless](../../tests/README.md)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
 
+## Sons de conduite synthétisés
+
+`DrivingAuxSynth` (`DrivingSoundSpec` pour les réglages) ajoute au bus Core quatre sons qui manquaient. Code pur, appelé depuis le rappel DSP (une poignée de plus dans `Context`), sans allocation ni verrou ; l'état arrive à chaque image par `SetVehicle`. **Rien de cela n'a été écouté** : toutes les valeurs de `DrivingSoundSpec` sont des estimations de départ (hors manifeste, aucune clé de `vehicle.json`), à régler à l'oreille. Volume : `audio.json`, `drivingSoundVolumeDb` (-24 à +6 dB, option `outputs.drivingSoundVolume` du launcher), appliqué par `IAudioBackend.SetDrivingSoundGain`.
+
+| Son | Source | Synthèse |
+|---|---|---|
+| Vibreur | Poids de surface « vibreur » de chaque roue (`SurfaceWeights4To6.Z`), charge de la roue, vitesse | Une impulsion par dent à la fréquence `vitesse / pas` (pas estimé à 0,12 m, borné à 0,4 fois la fréquence d'échantillonnage), filtrée par un passe-bande à 900 Hz ; amplitude selon la charge ; panoramique et distance par roue en vue extérieure. |
+| Turbo | Suralimentation (`BoostBar`), pédale | Sifflement de 1,8 à 5,2 kHz avec la suralimentation, plus soufflement de soupape à la levée de pied au-dessus de 20 % de suralimentation. Seulement si la voiture a un turbo (`AudioProfile.HasTurbo`, posé par l'hôte depuis `Turbo.MaximumBoostAbsoluteBar > 1`) et que la banque Studio ne joue pas déjà l'événement turbo. |
+| Frein moteur | `EngineBrake01`, régime | Grondement grave (passe-bas à 220 Hz) modulé aux explosions (régime / 60 × 2, estimation neutre) ; niveau selon le frein moteur et le régime. |
+| Buffeting | Vitesse de l'air relative et sillage estimé (`AeroTelemetry`), dérive, décrochage | Souffle de bruit passe-bas à 55 Hz, niveau en carré de la vitesse de l'air (plein à 70 m/s), irrégularité (rafales de 1,5 Hz) d'autant plus profonde que le sillage, la dérive ou le décrochage sont grands. Le sillage est estimé par `1 - vitesse de l'air / vitesse sol` au-delà de 20 m/s : un vent de face ou de dos le fausse. Entendu en vue extérieure pour 15 %. |
+
+**Pas de double compte avec la vibration de caisse.** La vibration de caisse (`CabinVibrationSynth`) vient de la force de suspension à la cadence physique : elle ne dépasse pas la moitié de cette cadence (200 Hz à 400 Hz) et sa chaîne livrée reste sous 380 Hz. Le claquement des dents est synthétisé à la fréquence des dents, sans dépendre de la cadence physique (400 Hz compris), dans une bande plus haute (900 Hz) ; en vue intérieure il ne compte que pour 35 % (`RumbleInteriorShare`). Les deux se superposent donc sans se recouvrir, mais le dosage est à régler à l'oreille.
+
+## Canal tactile
+
+`HapticModel` (niveaux par canal, pur) et `HapticSynth` (signal) alimentent une sortie `IHapticOutput` : `FmodHapticOutput` (`RacingGame.Audio.Fmod`) ouvre un second système FMOD Core sur le périphérique choisi, sans toucher au système du jeu. Le signal combine la force de suspension de chaque roue (seconde file `PhysicsSession.HapticVibration`, copie de `CabinVibration`), le régime moteur, le blocage ou le patinage et les chocs. Les niveaux (`HapticLevels`) sont aussi publiés dans la télémétrie sortante. Réglages, hypothèses et limites : [telemetrie-sortante.md](../../docs/telemetrie-sortante.md). Désactivé par défaut ; jamais essayé sur un second périphérique ni sur un vibreur.
+
 ## Pluie
 
 `RainAudioSynth` (synthèse gérée, sans FMOD, sans allocation, graines fixes, `Reset(tentative)`), montée sur le DSP Core à côté des essuie-glaces ; `RainAudioSpec` (défauts dans `AudioProfile.Rain`, valeurs de départ à régler à l’écoute) :
@@ -178,6 +195,7 @@ Fichier `audio.json` dans le dossier de réglages de l'hôte, lu à la première
 | `wheelImpactsEnabled` | `true` | Chocs de roue |
 | `bodyImpactsEnabled` | `true` | Chocs et frottement de carrosserie |
 | `impactVolumeDb` | `0` | Volume des chocs, borné à −24 / +6 dB |
+| `drivingSoundVolumeDb` | `0` | Volume des sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting), borné à −24 / +6 dB |
 
 ### `content/audio/acoustics-tuning.json`
 

@@ -10,7 +10,7 @@ public sealed partial class VehicleSimulator
 {
     private TireForces ComputeTireForces(int wheel, ReadOnlySpan<TireSurface> patch, float normalLoad,
         Vector3 forward, Vector3 left, float longitudinalSpeed, float lateralSpeed, float rollingRadius,
-        float twistDelta, float dt, float inwardCamber = 0f)
+        float twistDelta, float dt, float inwardCamber = 0f, float patchYawRate = 0f)
     {
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
         TireModelSettings tireSettings = _specs.GetTireModel(wheel < 2);
@@ -25,11 +25,13 @@ public sealed partial class VehicleSimulator
         }
         // Ground grip of the footprint (wear and legacy thermal model): mean over the surfaces under the tire, not the dry tarmac slot alone.
         float footprintGrip = gripWeight > 0f ? gripSum / gripWeight : 1f;
-        float thermalGrip = TireTemperatureGrip(_tireTempC[wheel], tireSettings) *
+        // Adhérence locale (physicsModel.<essieu>.localFriction) : la température entre élément par élément dans le pneu, le global ne porte que l'usure.
+        bool localFriction = _specs.PhysicsModel is { } model && _discreteBrush.UsesLocalFriction(wheel < 2 ? model.Front : model.Rear);
+        float thermalGrip = (localFriction ? 1f : TireTemperatureGrip(_tireTempC[wheel], tireSettings)) *
             Math.Clamp(1f - _tireSpatial.MeanWear(wheel) * tireSettings.WearGripLoss,
                 1f - tireSettings.WearGripLoss, 1f);
         // Tread speed uses the effective rolling radius (R - deflection / 3); rollingRadius, the loaded one, stays the lever arm of the longitudinal force.
-        float treadSpeed = _wheelAngularSpeed[wheel] * EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2));
+        float treadSpeed = TreadAngularSpeed(wheel) * EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2));
         float slipVelocity = treadSpeed - longitudinalSpeed;
         float speed = MathF.Abs(longitudinalSpeed);
         bool brakingSlip = longitudinalSpeed * slipVelocity < 0f;
@@ -82,7 +84,7 @@ public sealed partial class VehicleSimulator
         float slideSpeed = MathF.Sqrt(slipVelocity * slipVelocity + lateralSpeed * lateralSpeed);
         // Carcass states and combined brush in TangentDynamics.
         TangentResult tangent = StepTangent(wheel, patch, loadScales, profileBase, normalLoad, relativeLoad, longitudinalSpeed,
-            lateralSpeed, treadSpeed, slipVelocity, inwardCamber, thermalGrip, lift, twistDelta, dt);
+            lateralSpeed, treadSpeed, slipVelocity, inwardCamber, thermalGrip, lift, twistDelta, dt, patchYawRate);
         float forceX = tangent.ForceX, forceY = tangent.ForceY, limitX = tangent.LimitX, limitY = tangent.LimitY;
         float aligningMoment = tangent.AligningMoment, pneumaticTrail = tangent.PneumaticTrail, tangentTwist = tangent.TwistMoment;
         float saturation = tangent.Saturation;
@@ -97,6 +99,11 @@ public sealed partial class VehicleSimulator
         // Lateral carcass stiffness Calpha / sigma_y and longitudinal Ckappa / sigma_x.
         float lateralCarcass = tangent.LateralCarcass;
         float longitudinalCarcass = tangent.LongitudinalCarcass;
+        float beltTangent = 0f;
+        // Ceinture : la brosse porte la carcasse du patch ; la raideur totale (série avec le ressort ceinture/jante) reste celle du manifeste.
+        if (_belt.RotationActive(wheel))
+            longitudinalCarcass = BeltCarcass(wheel, longitudinalCarcass, saturation,
+                EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2)), dt, out beltTangent);
         bool threeNode = tireSettings.Thermal.HasValue;
         float casingFlexHeating = threeNode ? 0f : normalLoad * normalLoad /
             (2f * MathF.Max(1000f, tireSettings.CarcassStiffnessNPerM)) * speed * 0.01f;
@@ -115,6 +122,15 @@ public sealed partial class VehicleSimulator
                 Math.Clamp(footprintGrip, .2f, 1.5f);
             AccumulateTireLayers(wheel, dt, speed, _wheelAngularSpeed[wheel], tireSlipHeating * dt, hysteresisPower * dt, waterDepthMeters,
                 wearDrive, inwardCamber);
+            // Puissance de glissement de chaque bande de l'empreinte vers la bande thermique correspondante (empreinte en largeur seulement).
+            if (_modelState.HasLaneSlipHeating)
+            {
+                Span<float> lanes = _modelState.TireLaneSlipJoules.AsSpan(3 * wheel, 3);
+                float joules = tireSlipHeating * dt;
+                lanes[0] += joules * tangent.LaneShare0;
+                lanes[1] += joules * tangent.LaneShare1;
+                lanes[2] += joules * tangent.LaneShare2;
+            }
         }
         else
         {
@@ -143,6 +159,6 @@ public sealed partial class VehicleSimulator
         float twistMoment = tangentTwist;
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
             pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters,
-            saturation, slideSpeed, tangent.RollingCoefficient);
+            saturation, slideSpeed, tangent.RollingCoefficient, beltTangent);
     }
 }

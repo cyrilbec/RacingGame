@@ -71,9 +71,27 @@ internal static class SuspensionFrequenceScenarios
         return new Response(rebound * 1000.0, bodyIntegral * 1e6, wheelIntegral * 1e6);
     }
 
+    /// <summary>
+    /// Voiture dont les sondes de sol et les sphères de caisse sont relevées d'un mètre : la mesure porte sur l'intégration de la
+    /// suspension, pas sur un choc de la caisse. Avec le coup de -0,4 m/s la caisse descend de 12,7 mm et ses sondes de plancher (garde
+    /// au sol statique de quelques millimètres sur la GT3 R) touchent le sol dès 6,5 mm de descente : l'impulsion de contact (restitution
+    /// 0,04) tombe à des instants qui dépendent du pas (vitesse de caisse +61, +65, +76 mm/s en un pas, 1 000 Hz) et le rebond mesuré
+    /// vaut 3,04 / 2,92 / 2,41 / 2,35 mm à 400 / 1 000 / 2 000 / 4 000 Hz, non monotone. Sans contact avec le sol : 4,19 / 3,75 / 3,61 /
+    /// 3,54 mm et ∫|z| 3 095 / 3 013 / 2 989 / 2 978 µm·s, convergence du premier ordre.
+    /// </summary>
+    private static VehicleSpecs ClearOfGround(VehicleSpecs specs)
+    {
+        Vector3 lift = new(0f, 0f, 1f);
+        if (specs.ChassisGroundProbes is { } probes)
+            specs.ChassisGroundProbes = probes with { PointsMeters = Array.ConvertAll(probes.PointsMeters, p => p + lift) };
+        if (specs.ChassisCollisionSpheres is { } spheres)
+            specs.ChassisCollisionSpheres = Array.ConvertAll(spheres, sphere => sphere with { CenterMeters = sphere.CenterMeters + lift });
+        return specs;
+    }
+
     public static void Verify(string porscheConfigPath)
     {
-        VehicleSpecs specs = VehicleConfigLoader.LoadPackage(porscheConfigPath).Physics.ToVehicleSpecs();
+        VehicleSpecs specs = ClearOfGround(VehicleConfigLoader.LoadPackage(porscheConfigPath).Physics.ToVehicleSpecs());
         Response low = Measure(specs, 400), mid = Measure(specs, 1000), high = Measure(specs, 2000);
         foreach ((int hz, Response r) in new[] { (400, low), (1000, mid), (2000, high) })
             Console.WriteLine($"  {hz,4} Hz : rebond de caisse {r.ReboundMm:F2} mm, ∫|z| {r.BodyIntegralUmS:F0} µm·s, roue ∫|q| {r.WheelIntegralUmS:F0} µm·s");

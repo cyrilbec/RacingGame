@@ -168,34 +168,74 @@ public static partial class OptionsScenarios
         Require(reopened.Set("hud.tyres", OptionValue.Of(true)).Status == OptionSetStatus.Applied && reopened.Controls.TyresHudVisible, "pneus de nouveau affichés");
     }
 
+    /// <summary>Poids de la direction écrit dans le manifeste (<c>cockpit.steeringWeight</c>) ; null si la clé est absente.</summary>
+    private static float? ManifestSteeringWeight(string vehicleId)
+    {
+        string path = Path.Combine(GameHostScenarios.FindClientRoot(), "vehicles", vehicleId, "vehicle.json");
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path),
+            new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return document.RootElement.TryGetProperty("physics", out var physics) && physics.TryGetProperty("cockpit", out var cockpit)
+            && cockpit.TryGetProperty("steeringWeight", out var weight) ? weight.GetSingle() : null;
+    }
+
+    /// <summary>Contenu du dossier du dépôt dont le manifeste d'une voiture est lu sans la clé <c>steeringWeight</c> : une voiture sans poids de direction propre.</summary>
+    private sealed class ContentWithoutSteeringWeight(HostContent inner, string vehicleId) : HostContent
+    {
+        private readonly string _manifest = $"vehicles/{vehicleId}/vehicle.json";
+        public override HostEngine Engine => inner.Engine;
+        public override string UserDataDirectory => inner.UserDataDirectory;
+        public override bool Exists(string path) => inner.Exists(path);
+        public override IReadOnlyList<string> ListDirectories(string path) => inner.ListDirectories(path);
+        public override bool TryGetDiskPath(string path, out string diskPath) => inner.TryGetDiskPath(path, out diskPath);
+        public override byte[] ReadBytes(string path)
+        {
+            byte[] bytes = inner.ReadBytes(path);
+            if (path != _manifest) return bytes;
+            string stripped = System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(bytes), "\"steeringWeight\"\\s*:\\s*[-+0-9.eE]+\\s*,?", "");
+            return System.Text.Encoding.UTF8.GetBytes(stripped);
+        }
+    }
+
     public static void PoidsDirectionParVoiture()
     {
         const string indy = "indycar_2026_road";
+        float indyWeight = ManifestSteeringWeight(indy) ?? throw new InvalidOperationException("poids de la direction : l'IndyCar n'a pas de valeur au manifeste");
+        float porscheWeight = ManifestSteeringWeight(ReferenceVehicle) ?? throw new InvalidOperationException("poids de la direction : la Porsche n'a pas de valeur au manifeste");
         using Scope scope = new();
         DirectoryHostContent content = scope.Content();
         OptionCatalog catalog = OptionCatalog.Open(content);
         float profileGain = catalog.Controls.ActiveProfile.Ffb.Settings.NominalGain;
         float Fed() => catalog.Controls.Feedback.Settings.Settings.NominalGain;
         static bool Near(double a, double b) => Math.Abs(a - b) < 1e-4;
+        Require(!Near(indyWeight, profileGain) && !Near(porscheWeight, profileGain), "poids de la direction : les valeurs des manifestes diffèrent du gain du profil (sinon le test ne prouve rien)");
 
         catalog.Set("session.vehicle", OptionValue.Of(indy));
-        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, 0.46) && Near(Fed(), 0.46), "poids de la direction : IndyCar sans valeur stockée = 0,46 du manifeste, reçu par le processeur");
+        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, indyWeight) && Near(Fed(), indyWeight), $"poids de la direction : IndyCar sans valeur stockée = {indyWeight} du manifeste, reçu par le processeur");
         catalog.Set("session.vehicle", OptionValue.Of(ReferenceVehicle));
-        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, profileGain) && Near(Fed(), profileGain), "poids de la direction : Porsche sans défaut = NominalGain du profil");
+        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, porscheWeight) && Near(Fed(), porscheWeight), $"poids de la direction : Porsche sans valeur stockée = {porscheWeight} du manifeste, reçu par le processeur");
+        Require(Near(catalog.Controls.ActiveProfile.Ffb.Settings.NominalGain, profileGain), "poids de la direction : le manifeste ne modifie pas le profil");
 
         catalog.Set("session.vehicle", OptionValue.Of(indy));
         Require(catalog.Set("ffb.nominalGain", OptionValue.Of(0.3)).Status == OptionSetStatus.Applied && Near(Fed(), 0.3), "poids de la direction : écriture IndyCar appliquée au processeur");
         catalog.Set("session.vehicle", OptionValue.Of(ReferenceVehicle));
-        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, profileGain) && Near(Fed(), profileGain)
-            && Near(catalog.Controls.ActiveProfile.Ffb.Settings.NominalGain, profileGain), "poids de la direction : la Porsche garde la valeur du profil, le profil n'est pas modifié");
+        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, porscheWeight) && Near(Fed(), porscheWeight)
+            && Near(catalog.Controls.ActiveProfile.Ffb.Settings.NominalGain, profileGain), "poids de la direction : la Porsche garde la valeur de son manifeste, le profil n'est pas modifié");
         catalog.Set("session.vehicle", OptionValue.Of(indy));
-        Require(Near(Fed(), 0.3), "poids de la direction : retour sur l'IndyCar, valeur stockée relue");
+        Require(Near(Fed(), 0.3), "poids de la direction : retour sur l'IndyCar, valeur du joueur relue (elle prime sur le manifeste)");
 
         catalog.Flush();
         catalog.Controls.Cockpit.Flush();
         RacingGame.Controls.VehicleSettingsLibrary library = new RacingGame.Controls.VehicleSettingsStore(content.UserDataDirectory).Load().Library ?? throw new InvalidOperationException("réglages absents");
         Require(library.Get(indy).SteeringWeight == 0.3f && library.Get(ReferenceVehicle).SteeringWeight is null, "poids de la direction : aller-retour JSON de vehicle-settings.json");
         Require(Near(OptionCatalog.Open(content).Controls.ActiveProfile.Ffb.Settings.NominalGain, profileGain), "poids de la direction : profil enregistré inchangé");
+
+        // Une voiture dont le manifeste n'a pas la clé prend le gain du profil.
+        using Scope bare = new();
+        OptionCatalog without = OptionCatalog.Open(new ContentWithoutSteeringWeight(bare.Content(), ReferenceVehicle));
+        float bareProfileGain = without.Controls.ActiveProfile.Ffb.Settings.NominalGain;
+        without.Set("session.vehicle", OptionValue.Of(ReferenceVehicle));
+        Require(Near(without.GetState("ffb.nominalGain").Value.Number, bareProfileGain) && Near(without.Controls.Feedback.Settings.Settings.NominalGain, bareProfileGain),
+            "poids de la direction : voiture sans valeur au manifeste = NominalGain du profil");
     }
 
     public static void Equivalence()
@@ -251,7 +291,8 @@ public static partial class OptionsScenarios
         Drain();
         double after = host.Options.GetState("ffb.nominalGain").Value.Number;
         Require(Math.Abs(after - (before + 0.01)) < 1e-6, $"ffb.nominalGain {before} + 0,01 (obtenu {after})");
-        Require(lastNotice == "FFB · Poids de la direction (cette voiture) : 0,20", $"notice « {lastNotice} »");
+        Require(lastNotice == "FFB · Poids de la direction (cette voiture) : " + (before + 0.01).ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")),
+            $"notice « {lastNotice} » (attendu : valeur du manifeste {before:0.00} + 0,01, soit 0,43 pour la Porsche GT3 R)");
         // Borne tenue : 150 pas vers le haut restent à 1.
         for (int i = 0; i < 150; i++) host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneIncrease);
         Require(host.Options.GetState("ffb.nominalGain").Value.Number == 1, "borne haute tenue");
