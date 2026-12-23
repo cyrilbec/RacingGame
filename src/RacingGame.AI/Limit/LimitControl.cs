@@ -312,11 +312,13 @@ public sealed partial class LimitControl
         return new DriverInputs { RequestedGear = gear, SteeringWheelAngleRad = _wheel, Throttle = _throttle, Brake = _brake, HybridDeploy = _course.Boost[_station] > 0f && _throttle > .95f };
     }
 
-    /// <summary>Angle at which the look-ahead point is seen from the car: the error against the line, less the shift asked (seen from a nearer point, <see cref="ShiftReach"/>).</summary>
+    /// <summary>Angle at which the look-ahead point is seen from the car: the error against the line shifted from outside, zero only on it (a car held short of its shift stays in the path of the one it passes).</summary>
     private float LateralAim(float e, float speed)
     {
         float ahead = _gains.LookAheadMeters + _gains.LookAheadSeconds * speed;
-        return _shift == 0f ? MathF.Atan(e / ahead) : MathF.Atan(e / ahead) - MathF.Atan(_shift * ShiftReach / ahead);
+        // Round a stopped car the wheel goes to the lock: seen from the racing distance, a shift takes ten metres and more at walking pace. Without a shift nothing changes.
+        if (_shift != 0f) ahead *= float.Lerp(ManoeuvreReach, 1f, Math.Clamp((speed - 3f) / 7f, 0f, 1f));
+        return MathF.Atan((e - _shift) / ahead);
     }
 
     private void Pedals(float dt, float speed, float wanted, float load, float yawRate, float beta, float steer, float rearLimit, float mu, float lateralLimit, in DriverObservation observation)

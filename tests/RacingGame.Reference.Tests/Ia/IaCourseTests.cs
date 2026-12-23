@@ -11,37 +11,37 @@ namespace RacingGame.Reference.Tests;
 public sealed class IaCourseTests
 {
     /// <summary>
-    /// SEUILS À FIXER PAR LA MESURE. Aucun n'est validé : <c>null</c> = non fixé, le test ne vérifie alors que les invariants. Les fixer d'après
-    /// <c>--ai-race-report</c> (formules du contrat-scenarios.md, § 3), puis ne plus les toucher.
+    /// Seuils fixés d'après <c>--ai-race-report</c> (Sebring, <c>porsche_992_gt3_cup</c>, 1 000 Hz, 23 décembre 2026) et les bornes des contrats ; ne plus les relâcher.
+    /// <c>null</c> = non fixé : la mesure est publiée, le test ne vérifie que les invariants.
     /// </summary>
     private static class Thresholds
     {
-        /// <summary>C1 : épisodes de contact au plus, pertes au plus. Fixés par la formule du § 3 : max(1, min(4, ⌈R5/3⌉)) et 0 ou 1.</summary>
-        public static readonly int? C1MaxContactEpisodes = null, C1MaxLosses = null;
+        /// <summary>C1 : épisodes de contact au plus, pertes au plus. Mesuré : 0 et 0 ; un contact reste permis (plancher du § 3), le joueur du scénario n'évitant personne.</summary>
+        public static readonly int? C1MaxContactEpisodes = 1, C1MaxLosses = 0;
         /// <summary>C1 : rythme de la grille au plus <c>P_max</c> × <c>T_seul</c>. Seule valeur fixée par le contrat.</summary>
         public const double C1PaceMax = 1.05;
         /// <summary>C2 et R6 : épisodes dans la fenêtre au plus, pour chaque graine ; <c>Stopped</c> et <c>Losses</c> doivent valoir 0 une fois les seuils fixés.</summary>
-        public static readonly int? C2MaxEpisodesInWindow = null;
-        /// <summary>C2 et R6 : exiger 0 voiture immobilisée et 0 perte (le contrat) ; faux tant que la mesure de référence n'est pas faite.</summary>
-        public static readonly bool C2RequireNoStopNoLoss = false;
+        public static readonly int? C2MaxEpisodesInWindow = 0;
+        /// <summary>C2 et R6 : exiger 0 voiture immobilisée et 0 perte (le contrat, tenu sur les graines 1 à 4).</summary>
+        public static readonly bool C2RequireNoStopNoLoss = true;
         /// <summary>C3 : contacts de l'humain avec perception, sans latence (contrat : 0), et à 100 ms de plus que sans latence (contrat : +1).</summary>
-        public static readonly int? C3MaxContactsNoLatency = null, C3MaxExtraContactsAt100Ms = null;
-        /// <summary>C5 : empreinte SHA-256 des poses mesurée sur le code du plan 141 (prompt 01) ; nulle tant qu'elle n'est pas mesurée.</summary>
-        public static readonly string? C5ReferenceFingerprint = null;
+        public static readonly int? C3MaxContactsNoLatency = 0, C3MaxExtraContactsAt100Ms = 1;
+        /// <summary>C5 : empreinte SHA-256 des poses, sans vue. Celle du plan 141 est périmée depuis que la grille part derrière le joueur (<c>GridSpawns</c>) : reprise après cette correction.</summary>
+        public static readonly string? C5ReferenceFingerprint = "BBEA243801A802895F9EEFC25706C9F55747E8CA2239DBECA8391F15B31BBB85";
         /// <summary>R1 : dépassements au moins, en moins de tours que <see cref="R1MaxLaps"/> (contrat : 3), contacts au plus.</summary>
-        public static readonly int? R1MinPasses = null, R1MaxContactEpisodes = null;
-        public static readonly double? R1MaxLaps = null;
+        public static readonly int? R1MinPasses = 3, R1MaxContactEpisodes = 0;
+        public static readonly double? R1MaxLaps = 3;
         /// <summary>R2 : épisodes de contact au plus.</summary>
-        public static readonly int? R2MaxContactEpisodes = null;
+        public static readonly int? R2MaxContactEpisodes = 0;
         /// <summary>R3 : allers-retours au plus par épisode de défense (contrat : 1 par ligne droite).</summary>
-        public static readonly int? R3MaxSwingsPerEpisode = null;
-        /// <summary>R4 : attente au plus derrière la voiture lente, en secondes (contrat : moins d'un tour) ; passages d'un tour au moins.</summary>
-        public static readonly double? R4MaxHoldSeconds = null;
-        public static readonly int? R4MinLappingPasses = null;
-        /// <summary>R5 : dépassements au plus dans la zone jaune (contrat : 0) ; épisodes de contact au plus depuis l'arrêt.</summary>
-        public static readonly int? R5MaxOvertakesInZone = null, R5MaxEpisodesAfterStop = null;
+        public static readonly int? R3MaxSwingsPerEpisode = 1;
+        /// <summary>R4 : attente au plus derrière la voiture lente, en secondes (contrat : moins d'un tour ; mesuré : 23 à 34 s) ; passages d'un tour au moins.</summary>
+        public static readonly double? R4MaxHoldSeconds = 60;
+        public static readonly int? R4MinLappingPasses = 6;
+        /// <summary>R5 : dépassements au plus dans la zone jaune (contrat : 0, non tenu : une passe engagée avant le drapeau se termine dans la zone, et les voitures que le joueur a percutées sont doublées à l'arrêt ; à corriger avant de fixer le seuil) ; épisodes de contact au plus depuis l'arrêt (mesuré : 1, le joueur, qui n'évite personne, percute la voiture arrêtée).</summary>
+        public static readonly int? R5MaxOvertakesInZone = null, R5MaxEpisodesAfterStop = 1;
         /// <summary>R7 : épisodes de contact au plus dans les 30 s qui suivent la sortie (contrat : 0).</summary>
-        public static readonly int? R7MaxEpisodesAfter = null;
+        public static readonly int? R7MaxEpisodesAfter = 0;
     }
 
     private static readonly IaCourseScenarios Scenarios = new(TestPaths.Content);

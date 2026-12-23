@@ -101,16 +101,31 @@ public sealed partial class IaCourseScenarios
         return line.ValidationLapSeconds.Length > 0 ? line.ValidationLapSeconds.Min() : line.RegularLapSeconds;
     }
 
-    /// <summary>Longueur d'un tour (route), en mètres.</summary>
-    public float LapMeters(string stageId = DefaultStageId, string vehicleId = DefaultVehicleId) => ContextOf(stageId, vehicleId).Stage.Course.Road.Length;
+    /// <summary>Longueur d'un tour, en mètres.</summary>
+    public float LapMeters(string stageId = DefaultStageId, string vehicleId = DefaultVehicleId) => LapOf(ContextOf(stageId, vehicleId).Stage);
 
-    /// <summary><c>T_seul</c> : médiane des meilleurs tours de 4 relais seuls (emplacements 0 à 3, niveau 80, 1 tour d'échauffement, 2 tours lancés), en secondes. Sebring, <c>porsche_992_gt3_cup</c> seulement.</summary>
-    public double SoloLapSeconds(ulong seed = 1)
+    private static float LapOf(StageSetup stage)
     {
-        IaRythmeScenarios solo = IaRythmeScenarios.Load(_content);
-        double[] best = new double[4];
-        Parallel.For(0, 4, slot => best[slot] = solo.Stint(DriverPersonality.Draw(seed, slot), slot, Level, 1, 2, seed).LapSeconds.Min());
-        return Median(best);
+        stage.Course.TryGetLapLength(out double length);
+        return (float)length;
+    }
+
+    /// <summary><c>T_seul</c> : médiane des meilleurs tours de 4 relais seuls (emplacements 0 à 3, niveau 80, 1 tour d'échauffement, 2 tours lancés), en secondes. Les pilotes sont ceux de la
+    /// grille (<see cref="AiRoster"/>, sans perception) et les pneus partent comme en course : c'est le tour des mêmes voitures sans trafic, pas celui du pilote historique que mène le joueur.</summary>
+    public double SoloLapSeconds(ulong seed = 1, string stageId = DefaultStageId, string vehicleId = DefaultVehicleId)
+    {
+        const int Slots = 4;
+        Context ctx = ContextOf(stageId, vehicleId);
+        Func<int, IDriverCommandSource> roster = Grid(stageId, vehicleId, Slots, seed, avoidance: false);
+        AiDriver[] drivers = [.. Enumerable.Range(0, Slots).Select(slot => (AiDriver)roster(slot))];
+        LapRunOptions options = new() { OpponentModel = true, TireStart = new TireStartConditions(ctx.Stage.Weather.Evaluate(0).AirTemperatureC, ctx.Stage.TireBlanketC, ctx.Stage.TireBlanketC) };
+        double[] best = new double[Slots];
+        Parallel.For(0, Slots, slot =>
+        {
+            StintRun stint = LapSimulation.RunStint(ctx.Stage, ctx.Specs, drivers[slot], 1, 2, options);
+            best[slot] = stint.LapSeconds.Count > 0 ? stint.LapSeconds.Min() : double.NaN;
+        });
+        return Median([.. best.Where(double.IsFinite)]);
     }
 
     // ---- moteur ----------------------------------------------------------------------------------------------------------------------------
@@ -152,8 +167,11 @@ public sealed partial class IaCourseScenarios
     /// <param name="RealMicroseconds">Durée réelle de la course.</param>
     public sealed record CourseResult(CourseSpec Spec, double GreenSeconds, double EndSeconds, bool Completed, bool NonFinite, string Fingerprint,
         IReadOnlyList<double> Episodes, int Losses, int Stopped, IReadOnlyList<double>[] LapSeconds, double[] CornerSeconds, double WindowSeconds,
-        long Steps, double RealMicroseconds)
+        long Steps, double RealMicroseconds, IReadOnlyList<CourseEvent> Events)
     {
+        /// <summary>Épisodes où le joueur, qui n'évite personne, est l'une des deux voitures.</summary>
+        public int PlayerContacts => Events.Count(e => e.Other is not null && e.InvolvesPlayer);
+
         public int ContactEpisodes => Episodes.Count;
         public int EpisodesBeforeGreen => Episodes.Count(t => t < GreenSeconds);
         public int EpisodesInWindow => double.IsNaN(WindowSeconds) ? Episodes.Count(t => t >= GreenSeconds) : Episodes.Count(t => t >= GreenSeconds && t <= GreenSeconds + WindowSeconds);
@@ -175,7 +193,7 @@ public sealed partial class IaCourseScenarios
         StageSetup stage = ctx.Stage;
         VehicleSpecs specs = ctx.Specs;
         RoadAlignment road = stage.Course.Road;
-        float lap = road.Length;
+        float lap = LapOf(stage);
         VehicleSpawn start = stage.GetSpawn(in specs, out _);
         float startStation = road.Project(new Vector2(start.PositionMeters.X, start.PositionMeters.Y)).Station;
         VehicleSpawn[] spawns = spec.Grid?.Invoke(stage, start, spec.AiCount) ?? GridSpawns.Behind(stage, start, spec.AiCount);
@@ -206,7 +224,7 @@ public sealed partial class IaCourseScenarios
             session.Reset(composed.Spawn);
             double[] progress = new double[cars], lastStation = new double[cars], lastCrossing = new double[cars], slowFor = new double[cars], corner = new double[cars];
             int[] done = new int[cars];
-            bool[] lost = new bool[cars], stopped = new bool[cars];
+            bool[] lost = new bool[cars], stopped = new bool[cars], joined = new bool[cars];
             List<double>[] lapSeconds = [.. Enumerable.Range(0, cars).Select(_ => new List<double>())];
             Array.Fill(corner, double.NaN);
             CourseSample sample = new(cars) { LapMeters = lap };
@@ -217,6 +235,23 @@ public sealed partial class IaCourseScenarios
             double green = double.NaN, lastIncrease = double.NegativeInfinity, windowEnd = double.NaN, windowSeconds = double.NaN;
             double cornerProgress = double.NaN;
             long contacts = 0, steps = 0;
+            List<CourseEvent> events = [];
+            Dictionary<(int, int), double> lastTouch = [];
+            // Les derniers relevés de chaque voiture, tous les 0,25 s, pour l'approche d'un contact.
+            const int HistoryLength = 20;
+            string[][] history = [.. Enumerable.Range(0, cars).Select(_ => new string[HistoryLength])];
+            int historyCount = 0, historyEvery = Math.Max(1, spec.Hz / 4);
+            IReadOnlyList<string> Before(int a, int b) =>
+                [.. Enumerable.Range(Math.Max(0, historyCount - HistoryLength), Math.Min(historyCount, HistoryLength))
+                    .Select(k => $"{history[a][k % HistoryLength]}{(b < 0 ? "" : " | " + history[b][k % HistoryLength])}")];
+            CarMoment Moment(int c, PublishedStep step)
+            {
+                Vector3 position = c == 0 ? step.Vehicle.State.PositionMeters : step.Opponents[c - 1].PositionMeters;
+                Vector3 velocity = c == 0 ? step.Vehicle.State.LinearVelocityMps : step.Opponents[c - 1].LinearVelocityMps;
+                RoadProjection at = road.Project(new Vector2(position.X, position.Y));
+                AiDriver driver = c == 0 ? playerDriver : ai[c - 1];
+                return new CarMoment(c, at.Station, at.Offset, new Vector2(velocity.X, velocity.Y).Length(), driver.OffLineMeters, driver.LateralShiftMeters, driver.RaceMode, driver.IsRecovering);
+            }
 
             while (true)
             {
@@ -238,12 +273,33 @@ public sealed partial class IaCourseScenarios
                     green = now;
                     Array.Fill(lastCrossing, now);
                 }
+                if (released && steps % historyEvery == 0)
+                {
+                    for (int c = 0; c < cars; c++)
+                    {
+                        CarMoment m = Moment(c, step);
+                        AiDriver driver = c == 0 ? playerDriver : ai[c - 1];
+                        history[c][historyCount % HistoryLength] = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                            $"{m} plafond {driver.SpeedCapMps * 3.6f:0} vise {driver.TargetSpeedMps * 3.6f:0} gaz {driver.ThrottleCommand:0.0} frein {driver.BrakeCommand:0.0}");
+                    }
+                    historyCount++;
+                }
                 long count = session.CarContactCount;
                 if (count > contacts)
                 {
                     if (episodes.Count == 0 || now - lastIncrease > EpisodeGapSeconds) episodes.Add(now);
                     lastIncrease = now;
                     contacts = count;
+                    if (ClosestPair(step, cars) is var (a, b) && a >= 0)
+                    {
+                        bool known = lastTouch.TryGetValue((a, b), out double before) && now - before <= EpisodeGapSeconds;
+                        lastTouch[(a, b)] = now;
+                        if (!known)
+                        {
+                            CarMoment first = Moment(a, step), second = Moment(b, step);
+                            events.Add(new CourseEvent(now, first, second, Wrap(second.LapStation - first.LapStation, lap), Before(a, b)));
+                        }
+                    }
                 }
                 if (steps % sampleEvery != 0) continue;
 
@@ -283,7 +339,13 @@ public sealed partial class IaCourseScenarios
                         done[c]++;
                     }
                     float off = Math.Abs(sample.OffLine[c] - sample.Shift[c]);
-                    if (off > LossOffLineMeters || sample.Recovering[c]) lost[c] = true;
+                    // Une case de grille peut être à plus de 4 m de la ligne : l'écart ne compte qu'une fois la ligne rejointe.
+                    joined[c] |= off <= LossOffLineMeters;
+                    if ((joined[c] && off > LossOffLineMeters || sample.Recovering[c]) && !lost[c])
+                    {
+                        lost[c] = true;
+                        events.Add(new CourseEvent(now, Moment(c, step), null, 0, Before(c, -1)));
+                    }
                     slowFor[c] = sample.Speed[c] < StoppedSpeedMps ? slowFor[c] + sampleEvery * dt : 0;
                     if (slowFor[c] > StoppedSeconds && now - green >= StoppedAfterGreenSeconds) stopped[c] = true;
                 }
@@ -301,7 +363,7 @@ public sealed partial class IaCourseScenarios
             }
             if (!released) throw new InvalidOperationException("les feux ne se sont pas éteints");
             return new CourseResult(spec, green, steps * dt, completed, nonFinite, Convert.ToHexString(hash.GetHashAndReset()), episodes,
-                lost.Count(l => l), stopped.Count(s => s), [.. lapSeconds], corner, windowSeconds, steps, timer.Microseconds);
+                lost.Count(l => l), stopped.Count(s => s), [.. lapSeconds], corner, windowSeconds, steps, timer.Microseconds, events);
         }
         finally { session.Dispose(); }
     }
@@ -398,6 +460,7 @@ public sealed partial class IaCourseScenarios
     public sealed class Excursion(IDriverCommandSource inner, double afterSeconds, double seconds, float steerRad) : Forwarding(inner)
     {
         private double _elapsed;
+        public bool Started => _elapsed >= afterSeconds;
         public override void Reset() { _elapsed = 0; base.Reset(); }
 
         public override DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
