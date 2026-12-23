@@ -104,6 +104,12 @@ public sealed class AeroTests
         AeroFlowLagScenarios.Manifests(TestVehicles.Specs);
     }
 
+    [Fact(DisplayName = "aérodynamique : retard d'écoulement, sortie de sillage sans saut d'appui")]
+    public void AeroFlowLagScenarios_WakeExit()
+    {
+        AeroFlowLagScenarios.WakeExit(TestVehicles.Specs(TestVehicles.ReferenceId));
+    }
+
     [Fact(DisplayName = "aérodynamique : retard d'écoulement, arrêt et basse vitesse")]
     public void AeroFlowLagScenarios_Standstill()
     {

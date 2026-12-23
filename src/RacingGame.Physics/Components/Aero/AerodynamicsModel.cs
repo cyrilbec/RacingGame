@@ -355,7 +355,7 @@ internal sealed class AerodynamicsModel
             float localFlex = FlexFactor(map, localFlow.Pressure);
             loads.Flex = MathF.Min(loads.Flex, localFlex);
             float downforce = localFlow.Pressure * scale * share * localFlex * (front ? damage.FrontDownforceScale : damage.RearDownforceScale);
-            if (wakeDeficit) downforce *= front ? frontWake : rearWake;
+            if (wakeDeficit || map.FlowLagLengthMeters > 0f) downforce *= front ? frontWake : rearWake;
             loads.Add(arm, -downforce * localFlow.LiftDirection, 0f, front ? 1f : 0f);
         }
     }

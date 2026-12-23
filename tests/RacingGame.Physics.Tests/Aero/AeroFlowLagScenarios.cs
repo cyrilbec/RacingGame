@@ -70,6 +70,22 @@ internal static class AeroFlowLagScenarios
         }
     }
 
+    /// <summary>À la sortie d'un sillage, l'appui revient avec le même retard qu'à l'entrée, sans saut au premier pas.</summary>
+    public static void WakeExit(VehicleSpecs specs)
+    {
+        const float speed = 60f, dt = 1f / 1000f, length = 3f;
+        VehicleSimulator car = new(new SimulationSetup(WithLag(specs, length), Flat));
+        AeroScenarios.Seed(car, specs, AeroScenarios.Spawn(specs), new(speed, 0f, 0f));
+        AeroWake wake = new(1f, 1f, .3f, .3f, .3f);
+        for (int i = 0; i < 2000; i++) { AeroScenarios.Velocity(car).X = speed; car.Step(dt, default, wake); }
+        float inside = Downforce(car);
+        float[] after = new float[1500];
+        for (int i = 0; i < after.Length; i++) { AeroScenarios.Velocity(car).X = speed; car.Step(dt, default, AeroWake.CleanAir); after[i] = Downforce(car); }
+        float gain = after[^1] - inside, first = (after[0] - inside) / gain, atTau = (after[(int)(length / speed / dt) - 1] - inside) / gain;
+        Require(gain > 0f && first < .08f, $"l'appui saute de {first:P1} de son retour au premier pas hors du sillage");
+        Require(atTau is > .55f and < .72f, $"après la distance L hors du sillage, le retour doit valoir 1 − 1/e : {atTau:P1}");
+    }
+
     /// <summary>À l'arrêt et à basse vitesse : rien de non fini, le retard reste borné, la pression nulle donne un appui nul.</summary>
     public static void Standstill(VehicleSpecs specs)
     {
