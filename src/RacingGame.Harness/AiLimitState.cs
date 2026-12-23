@@ -24,6 +24,8 @@ public sealed record AiLimitState
     public int Step { get; init; }
     /// <summary>Numéro de la graine de l'affinage fin (0, puis 1 après un échec de validation).</summary>
     public int Attempt { get; init; }
+    /// <summary>Le couple est parti du bloc affiné déjà livré (départ à chaud) : l'affinage large est sauté, à la reprise comme au premier passage.</summary>
+    public bool WarmStart { get; init; }
     public LimitCorridor? SearchCorridor { get; init; }
     public LimitCorridor? DriveCorridor { get; init; }
     public LimitUse Use { get; init; }
