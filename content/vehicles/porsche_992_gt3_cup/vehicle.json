@@ -285,7 +285,7 @@
         "dragCoefficient": 0.025,
         "frontBalanceOffset": 0.012
       },
-      "aeroMap": { "wakeSensitivityFront": 1.5, "wakeSensitivityRear": 1.0,
+      "aeroMap": { "wakeSensitivityFront": 1.5, "wakeSensitivityRear": 1.0, "flowLagLengthMeters": 3.0,
         "frontHeightsMeters": [
           0.02,
           0.04,
@@ -608,6 +608,7 @@
     },
     "fuel": {
       "capacityKg": 80.85,
+      "slosh": { "lengthMeters": 0.8, "widthMeters": 0.6, "heightMeters": 0.24, "mobileFractionAtHalf": 0.08, "dampingRatio": 0.85 },
       "specificConsumptionGPerKwh": 270,
       "idleFlowGramsPerSecond": 0.4,
       "densityKgPerLiter": 0.735,

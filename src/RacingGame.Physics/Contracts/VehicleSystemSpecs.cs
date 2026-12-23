@@ -30,13 +30,41 @@ public sealed record FuelSpecs
     /// <summary>When set, replaces <see cref="LowFuelKg"/> (threshold in litres).</summary>
     public float? LowFuelLiters { get; init; }
     public float DensityKgPerLiter { get; set; } = 0.745f;
+    /// <summary>Sloshing of the fuel in the tank; absent = the fuel is rigidly attached to the chassis.</summary>
+    public FuelSloshSpecs? Slosh { get; init; }
 
     internal float LowFuelThresholdKg => LowFuelLiters is { } liters ? liters * DensityKgPerLiter : LowFuelKg;
 
     internal bool IsValid =>
         SpecificConsumptionGPerKwh is > 50f and <= 2000f && IdleFlowGramsPerSecond is >= 0f and <= 50f &&
         LowFuelKg is >= 0f and <= 1000f && (LowFuelLiters is null || LowFuelLiters is >= 0f and <= 1000f) &&
-        DensityKgPerLiter is > 0.3f and <= 2f;
+        DensityKgPerLiter is > 0.3f and <= 2f && (Slosh is null || Slosh.IsValid);
+}
+
+/// <summary>
+/// Sloshing of the fuel, as a damped mobile mass in the tank (longitudinal and lateral), for a race tank full of foam and baffles.
+/// The mobile mass is <c>2 f (1 - f) × MobileFractionAtHalf × capacity</c> (f = filling): none when full or empty, largest at half level.
+/// The natural frequencies follow the first sloshing mode of a rectangular tank, <c>ω² = π g / L tanh(π f H / L)</c>; the travel is bounded
+/// by the walls at a quarter of each dimension (the centre of the mobile fluid cannot reach the wall).
+/// </summary>
+public sealed record FuelSloshSpecs
+{
+    /// <summary>Largest travel of the mobile mass, as a fraction of the tank dimension in that direction.</summary>
+    public const float TravelFraction = 0.25f;
+
+    /// <summary>Inner dimension along X (m).</summary>
+    public float LengthMeters { get; init; }
+    /// <summary>Inner dimension along Y (m).</summary>
+    public float WidthMeters { get; init; }
+    /// <summary>Inner height (m): the fluid height is the filling times this value.</summary>
+    public float HeightMeters { get; init; }
+    /// <summary>Share of the fuel mass that is mobile at half level (0 to 0.5); small with foam and baffles.</summary>
+    public float MobileFractionAtHalf { get; init; }
+    /// <summary>Damping ratio of the mobile mass (0.2 to 1.5); high with foam and baffles.</summary>
+    public float DampingRatio { get; init; } = 0.8f;
+
+    internal bool IsValid => LengthMeters is >= 0.1f and <= 3f && WidthMeters is >= 0.1f and <= 3f && HeightMeters is >= 0.05f and <= 1f &&
+        MobileFractionAtHalf is >= 0f and <= 0.5f && DampingRatio is >= 0.2f and <= 1.5f;
 }
 
 /// <summary>First-order engine water and oil temperatures. No effect on power.</summary>
