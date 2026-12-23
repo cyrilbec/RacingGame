@@ -127,8 +127,7 @@ public sealed class AiLimitEngine : IAiLimitEngine
             Generations = request.Generations, Laps = request.Laps, Population = _o.Population, Elites = _o.Elites,
             LineSpreadMeters = request.LineSpreadMeters, SpeedSpread = request.SpeedSpread, BrakeSpread = request.BrakeSpread,
             Seed = request.Seed, Threads = _o.Threads, TirePlateau = request.Hot ? 1f : ColdTirePlateau.Of(_job.VehicleId), Run = Conditions(request.Hot),
-            // BRANCHEMENT (fusion avec LimitRefiner) : ajouter ici Scheduler = Scheduler (budget de fils commun aux couples en cours, déjà créé par
-            // AiLimitGenerator.RunAll), puis PatienceGenerations et MinGainSeconds s'ils doivent entrer dans AiLimitOptions (et dans AiLimitOptions.Key).
+            Scheduler = Scheduler, PatienceGenerations = request.Hot ? _o.CoarsePatience : _o.FinePatience, MinGainSeconds = _o.MinGainSeconds,
         }, c => NewDriver(corridor, c));
         if (resume is not null && resume.Mean.Length != refiner.StateLength) resume = null;
         return refiner.Run(request.Start, report, resume, checkpoint);

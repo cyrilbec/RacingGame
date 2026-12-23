@@ -26,6 +26,10 @@ public sealed record AiLimitOptions
     public float FineLineSpreadMeters { get; init; } = .12f;
     public float FineSpeedSpread { get; init; } = .012f;
     public float FineBrakeSpread { get; init; } = .04f;
+    /// <summary>Générations sans gain d'au moins <see cref="MinGainSeconds"/> avant de resserrer le tirage, puis d'arrêter l'affinage large et l'affinage fin (0 : jamais).</summary>
+    public int CoarsePatience { get; init; } = 6;
+    public int FinePatience { get; init; } = 4;
+    public double MinGainSeconds { get; init; } = .02;
     public int ValidationLaps { get; init; } = 10;
     public int HotLaps { get; init; } = 3;
     public ulong Seed { get; init; } = 1;
@@ -40,7 +44,7 @@ public sealed record AiLimitOptions
 
     /// <summary>Ce qui change le résultat : un état écrit avec d'autres valeurs n'est pas repris. Le nombre de fils n'y entre pas (résultat indépendant).</summary>
     public string Key => string.Create(CultureInfo.InvariantCulture,
-        $"{string.Join(',', KerbHeights)}|{Show(FirstUse)}|{ProbeLaps}|{CoarseGenerations}x{CoarseLaps}|{Population}/{Elites}|{PartsLaps}|{string.Join(',', PartsLateral)}|{string.Join(',', PartsBrake)}|{string.Join(',', PartsTrail)}|{FineGenerations}x{FineLaps}|{FineLineSpreadMeters}/{FineSpeedSpread}/{FineBrakeSpread}|{ValidationLaps}|{HotLaps}|{Seed}|{FailureOffLineMeters}|{MaxSimulatedSeconds}");
+        $"{string.Join(',', KerbHeights)}|{Show(FirstUse)}|{ProbeLaps}|{CoarseGenerations}x{CoarseLaps}|{Population}/{Elites}|{PartsLaps}|{string.Join(',', PartsLateral)}|{string.Join(',', PartsBrake)}|{string.Join(',', PartsTrail)}|{FineGenerations}x{FineLaps}|{FineLineSpreadMeters}/{FineSpeedSpread}/{FineBrakeSpread}|{ValidationLaps}|{HotLaps}|{Seed}|{FailureOffLineMeters}|{MaxSimulatedSeconds}|{CoarsePatience}/{FinePatience}/{MinGainSeconds}");
 }
 
 /// <summary>Réglages importés d'un affinage fait ailleurs : le couple saute les étapes 2 et 3.</summary>
