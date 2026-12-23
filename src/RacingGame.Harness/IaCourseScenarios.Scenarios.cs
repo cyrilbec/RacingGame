@@ -37,9 +37,13 @@ public sealed partial class IaCourseScenarios
     public static IEnumerable<string> Describe(CourseResult run)
     {
         yield return $"contacts : {run.ContactEpisodes} épisode(s)" + (run.Episodes.Count == 0 ? "" : " à " + string.Join(", ", run.Episodes.Take(40).Select(t => F(t - run.GreenSeconds) + " s"))
-            + (run.Episodes.Count > 40 ? ", …" : "") + " après le vert") + (run.EpisodesBeforeGreen > 0 ? $" ; {run.EpisodesBeforeGreen} avant le vert" : "");
+            + (run.Episodes.Count > 40 ? ", …" : "") + " après le vert") + (run.PlayerContacts > 0 ? $" ; dont {run.PlayerContacts} avec le joueur" : "") + (run.EpisodesBeforeGreen > 0 ? $" ; {run.EpisodesBeforeGreen} avant le vert" : "");
         yield return $"pertes de contrôle {run.Losses}, voitures immobilisées {run.Stopped}, arrivées {run.Finishers}/{run.Spec.AiCount + 1}, tour médian (2 à 5) {F(run.LapMedian)} s";
         yield return $"fin {F(run.EndSeconds - run.GreenSeconds)} s après le vert ({run.Steps} pas, {F(run.RealMicroseconds / 1e6)} s réelles), empreinte {run.Fingerprint[..16]}";
+        foreach (CourseEvent e in run.Events.OrderBy(e => e.Seconds).Take(60))
+            yield return e.Other is { } other
+                ? $"  {F(e.Seconds - run.GreenSeconds)} s contact {e.Car} et {other}, écart {F(e.Along)} m"
+                : $"  {F(e.Seconds - run.GreenSeconds)} s perte {e.Car}";
     }
 
     private Outcome Make(string id, string name, IEnumerable<(string, double)> values, IEnumerable<string> lines, IEnumerable<string> violations, params CourseResult[] runs) =>
@@ -60,12 +64,15 @@ public sealed partial class IaCourseScenarios
     /// <summary>C2 (et R6) : la même grille, la fenêtre <c>W</c> seulement, pour chaque graine.</summary>
     public Outcome PremierVirage(IEnumerable<ulong> seeds, bool avoidance = true, int aiCount = 16, string stageId = DefaultStageId, string vehicleId = DefaultVehicleId)
     {
-        List<CourseResult> runs = [];
+        ulong[] all = [.. seeds];
+        CourseResult[] runs = new CourseResult[all.Length];
+        // Les courses sont indépendantes ; trois à la fois au plus, chacune a déjà ses fils.
+        Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = 3 },
+            i => runs[i] = Run(new CourseSpec(aiCount, 1, all[i], avoidance, StageId: stageId, VehicleId: vehicleId, FirstCornerWindow: true)));
         List<string> lines = [], violations = [];
-        foreach (ulong seed in seeds)
+        foreach (CourseResult run in runs)
         {
-            CourseResult run = Run(new CourseSpec(aiCount, 1, seed, avoidance, StageId: stageId, VehicleId: vehicleId, FirstCornerWindow: true));
-            runs.Add(run);
+            ulong seed = run.Spec.Seed;
             lines.Add($"graine {seed} : fenêtre W = {F(run.WindowSeconds)} s, épisodes dans la fenêtre {run.EpisodesInWindow}, pertes {run.Losses}, immobilisées {run.Stopped}");
             lines.AddRange(Describe(run).Select(l => "  " + l));
             violations.AddRange(Safety(run, $"C2 graine {seed}"));
@@ -73,7 +80,7 @@ public sealed partial class IaCourseScenarios
         }
         return Make("C2", "PremierVirage",
             [("MaxEpisodesInWindow", runs.Max(r => r.EpisodesInWindow)), ("MaxLosses", runs.Max(r => r.Losses)), ("MaxStopped", runs.Max(r => r.Stopped)),
-                ("MaxWindow", runs.Max(r => r.WindowSeconds)), ("Seeds", runs.Count)],
+                ("MaxWindow", runs.Max(r => r.WindowSeconds)), ("Seeds", runs.Length)],
             lines, violations, [.. runs]);
     }
 
@@ -233,6 +240,7 @@ public sealed partial class IaCourseScenarios
         for (int i = 0; i < cars; i++) for (int j = 0; j < cars; j++) last[i, j] = double.NaN;
         double stopProgress = double.NaN, stopSeconds = double.NaN;
         int swaps = 0;
+        List<string> passes = [];
         CourseResult run = Run(new CourseSpec(aiCount, laps, seed, WrapAi: (i, driver) => i == stoppedAi ? new StopsAt(driver, stopAfterSeconds) : driver, Excluded: [stoppedAi], Observe: s =>
         {
             if (!s.Green || s.SecondsSinceGreen < 20) return;
@@ -250,7 +258,12 @@ public sealed partial class IaCourseScenarios
                 {
                     if (j == stoppedCar) continue;
                     double gap = Wrap(s.Progress[i] - s.Progress[j], lap);
-                    if (InZone(i) && InZone(j) && Math.Abs(gap) < 50 && !double.IsNaN(last[i, j]) && Math.Sign(last[i, j]) != Math.Sign(gap) && Math.Abs(last[i, j]) < 50) swaps++;
+                    if (InZone(i) && InZone(j) && Math.Abs(gap) < 50 && !double.IsNaN(last[i, j]) && Math.Sign(last[i, j]) != Math.Sign(gap) && Math.Abs(last[i, j]) < 50)
+                    {
+                        swaps++;
+                        int by = gap > 0 ? i : j, passed = gap > 0 ? j : i;
+                        passes.Add($"  dépassement en zone jaune à {F(s.SecondsSinceGreen)} s : {(by == 0 ? "joueur" : $"IA{by}")} ({s.Speed[by] * 3.6:0} km/h) devant {(passed == 0 ? "joueur" : $"IA{passed}")} ({s.Speed[passed] * 3.6:0} km/h)");
+                    }
                     last[i, j] = gap;
                 }
             }
@@ -258,7 +271,7 @@ public sealed partial class IaCourseScenarios
         int afterStop = double.IsNaN(stopSeconds) ? 0 : run.Episodes.Count(t => t >= stopSeconds);
         return Make("R5", "DrapeauJaune",
             [("Stopped", double.IsNaN(stopSeconds) ? 0 : 1), ("StopSeconds", stopSeconds - run.GreenSeconds), ("OvertakesInZone", swaps), ("EpisodesAfterStop", afterStop), ("Losses", run.Losses)],
-            [double.IsNaN(stopSeconds) ? "la voiture ne s'est pas arrêtée" : $"arrêt à {F(stopSeconds - run.GreenSeconds)} s après le vert ; dépassements dans la zone {swaps} ; épisodes de contact depuis l'arrêt {afterStop}", .. Describe(run)],
+            [double.IsNaN(stopSeconds) ? "la voiture ne s'est pas arrêtée" : $"arrêt à {F(stopSeconds - run.GreenSeconds)} s après le vert ; dépassements dans la zone {swaps} ; épisodes de contact depuis l'arrêt {afterStop}", .. passes.Take(20), .. Describe(run)],
             [.. Safety(run, "R5"), .. (double.IsNaN(stopSeconds) ? new[] { "R5 : la voiture n'a pas été arrêtée" } : Array.Empty<string>())], run);
     }
 
@@ -268,9 +281,11 @@ public sealed partial class IaCourseScenarios
         int faultyCar = faultyAi + 1;
         double excursionAt = double.NaN, maxOffLine = 0;
         bool rejoin = false;
-        CourseResult run = Run(new CourseSpec(aiCount, laps, seed, WrapAi: (i, driver) => i == faultyAi ? new Excursion(driver, afterSeconds, seconds, steerRad) : driver, Excluded: [faultyAi], Observe: s =>
+        Excursion? excursion = null;
+        CourseResult run = Run(new CourseSpec(aiCount, laps, seed, WrapAi: (i, driver) => i == faultyAi ? excursion = new Excursion(driver, afterSeconds, seconds, steerRad) : driver, Excluded: [faultyAi], Observe: s =>
         {
-            if (!s.Green) return;
+            // Avant la sortie provoquée, l'écart à la ligne est celui de la case de grille.
+            if (!s.Green || excursion is not { Started: true }) return;
             float off = Math.Abs(s.OffLine[faultyCar]);
             if (off > LossOffLineMeters && double.IsNaN(excursionAt)) excursionAt = s.Seconds;
             if (!double.IsNaN(excursionAt)) maxOffLine = Math.Max(maxOffLine, off);

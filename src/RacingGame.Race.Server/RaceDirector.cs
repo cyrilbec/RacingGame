@@ -1,4 +1,3 @@
-using RacingGame.Physics.Track;
 using RacingGame.Race.Protocol;
 using RacingGame.Session;
 using RacingGame.Session.Race;
@@ -39,22 +38,8 @@ public sealed class RaceDirector : IRaceViewRaceSource
         _chequeredStep = -1;
     }
 
-    /// <summary>
-    /// Longueur d'un tour : l'écart des stations de départ et d'arrivée quand leurs repères coïncident (une route dont le tracé déborde de la
-    /// ligne, comme Sebring), sinon la longueur de la route si elle se referme ; faux hors circuit.
-    /// </summary>
-    internal static bool LapLength(StageCourse course, out double length)
-    {
-        RoadAlignment road = course.Road;
-        length = course.FinishStation - course.StartStation;
-        if (length > 0)
-        {
-            RoadFrame a = road.At(course.StartStation), b = road.At(course.FinishStation);
-            if (System.Numerics.Vector3.Distance(a.Center, b.Center) < 1f && System.Numerics.Vector2.Dot(a.Forward, b.Forward) > .999f) return true;
-        }
-        length = road.Length;
-        return road.IsLoop;
-    }
+    /// <summary>Longueur d'un tour (<see cref="StageCourse.TryGetLapLength"/>) ; faux hors circuit.</summary>
+    internal static bool LapLength(StageCourse course, out double length) => course.TryGetLapLength(out length);
 
     private const int FinishTimeoutSeconds = 120;
     private readonly RaceTracker? _tracker;

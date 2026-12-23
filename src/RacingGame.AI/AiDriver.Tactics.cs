@@ -12,6 +12,10 @@ public sealed partial class AiDriver
     /// <summary>Fastest the applied shift of the line moves, in m/s.</summary>
     public const float ShiftRateMps = 2.5f;
 
+    /// <summary>Lateral acceleration given to a change of shift in a straight line, and the least left to it in a bend that takes all the grip, in m/s²: a shift that starts, stops
+    /// or turns back at once asks the wheel for a step, and the tail goes.</summary>
+    public const float ShiftAccelerationMps2 = 5f, MinShiftAccelerationMps2 = 1.5f;
+
     /// <summary>Gap between two cars of the timer of the plan, in seconds per index modulo 16: the drivers do not all decide at the same step.</summary>
     private const float PlanTimerSpreadSeconds = .003f;
 
@@ -26,8 +30,8 @@ public sealed partial class AiDriver
 
     private RaceView? _view;
     private int _viewId;
-    private bool _planActive, _planReady, _planPlaced;
-    private float _planTimer, _planSince, _shift, _targetShift, _targetCap = float.PositiveInfinity, _airGrip = 1f;
+    private bool _planActive, _planReady;
+    private float _planTimer, _planSince, _shift, _shiftRate, _shiftAcceleration = ShiftAccelerationMps2, _targetShift, _targetCap = float.PositiveInfinity, _airGrip = 1f;
 
     public bool UsesRaceView => Tactics is not null;
 
@@ -62,9 +66,10 @@ public sealed partial class AiDriver
     /// <summary>Plan neutral, the shift and the timer back to their start; what the driver at the limit holds from outside goes with it.</summary>
     private void ClearPlan()
     {
-        _planActive = _planReady = _planPlaced = false;
+        _planActive = _planReady = false;
         _planTimer = PlanTimerOffset(_viewId);
-        _planSince = _shift = _targetShift = 0f;
+        _planSince = _shift = _shiftRate = _targetShift = 0f;
+        _shiftAcceleration = ShiftAccelerationMps2;
         _targetCap = SpeedCapMps = float.PositiveInfinity;
         _airGrip = 1f;
         LateralShiftMeters = 0f;
@@ -75,13 +80,18 @@ public sealed partial class AiDriver
         if (_limitWet is null) Limit.TrackGrip = 1f;
     }
 
-    /// <summary>One step of the plan, before the command: decision every <see cref="PlanPeriodSeconds"/>, shift approached at <see cref="ShiftRateMps"/>.</summary>
+    /// <summary>One step of the plan, before the command: decision every <see cref="PlanPeriodSeconds"/>, shift approached at <see cref="ShiftRateMps"/> at most, without a jump of that rate.</summary>
     private void PlanStep(float dt, Vector2 point, float speed)
     {
-        // The first step only places the car on its line: a decision reads the station it holds.
+        // The first step only places the car on its line: a decision reads the station it holds. On the grid the lane of the car is where it already stands,
+        // taken at once and without an approach from the line, which would send the whole grid towards it.
         if (!_planReady)
         {
             _planReady = true;
+            if (speed >= 2f) return;
+            Decide(_view!, point, speed);
+            LateralShiftMeters = _shift = _targetShift;
+            SpeedCapMps = _targetCap;
             return;
         }
         _planTimer += dt;
@@ -92,16 +102,34 @@ public sealed partial class AiDriver
             if (_planTimer > PlanPeriodSeconds) _planTimer = 0f;
             Decide(_view!, point, speed);
             _planSince = 0f;
-            // On the grid the lane of the car is where it already stands: no approach from the line, which would send the whole grid towards it.
-            if (!_planPlaced)
-            {
-                _planPlaced = true;
-                if (speed < 2f) _shift = _targetShift;
-            }
         }
-        _shift = Approach(_shift, _targetShift, ShiftRateMps * dt);
+        MoveShift(dt);
         LateralShiftMeters = _shift;
         SpeedCapMps = _targetCap;
+    }
+
+    /// <summary>Moves the applied shift towards the one asked: its rate changes by the acceleration at most, and falls early enough to stop on it.</summary>
+    private void MoveShift(float dt)
+    {
+        float left = _targetShift - _shift, step = _shiftAcceleration * dt;
+        if (MathF.Abs(left) <= step * dt && MathF.Abs(_shiftRate) <= step)
+        {
+            (_shift, _shiftRate) = (_targetShift, 0f);
+            return;
+        }
+        float wanted = MathF.CopySign(MathF.Min(ShiftRateMps, MathF.Sqrt(2f * _shiftAcceleration * MathF.Abs(left))), left);
+        _shiftRate = Approach(_shiftRate, wanted, step);
+        float next = _shift + _shiftRate * dt;
+        // Never past the shift asked while going to it.
+        if (_shiftRate * left > 0f && (_targetShift - next) * left < 0f) (next, _shiftRate) = (_targetShift, 0f);
+        _shift = next;
+    }
+
+    /// <summary>The bend takes its share of the grip first: what is left of it moves the car across.</summary>
+    private float ShiftAccelerationAt(float node, float speed)
+    {
+        float use = MathF.Min(1f, speed * speed * MathF.Abs(Interpolate(_line.Curvature, node)) / MathF.Max(_capability.LateralMps2(speed), 1f));
+        return MathF.Max(MinShiftAccelerationMps2, ShiftAccelerationMps2 * MathF.Sqrt(1f - use * use));
     }
 
     private void Decide(RaceView view, Vector2 point, float speed)
@@ -112,6 +140,7 @@ public sealed partial class AiDriver
             return;
         }
         float node = FractionalNode(point), deceleration = _capability.Deceleration(speed);
+        _shiftAcceleration = ShiftAccelerationAt(node, speed);
         if (Racecraft is { } race)
         {
             bool recovering = _recovering || Limit is { State: not LimitState.Drive };

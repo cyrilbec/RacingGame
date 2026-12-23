@@ -217,6 +217,22 @@ public sealed class LimitRecoveryTests
         Assert.True(Run(control, body, observation).SteeringWheelAngleRad < -.02f);
     }
 
+    [Theory(DisplayName = "Consignes : posée sur la ligne décalée, la voiture ne braque pas plus que sur sa ligne (elle tient tout le décalage)")]
+    [InlineData(2.8f)]
+    [InlineData(-2.8f)]
+    public void The_whole_shift_is_held(float shift)
+    {
+        VehicleSpecs specs = TestVehicles.Specs(Car);
+        LimitControl plain = NewControl(in specs), shifted = NewControl(in specs);
+        int station = Straight(plain);
+        DriverObservation observation = Engine(in specs, 40f);
+        shifted.Impose(shift, float.PositiveInfinity);
+        // Le temps que la vitesse du décalage (nulle ici après le premier pas) s'efface.
+        float onLine = Run(plain, At(plain, station, 40f), observation, 600).SteeringWheelAngleRad;
+        float onShift = Run(shifted, At(shifted, station, 40f, left: shift), observation, 600).SteeringWheelAngleRad;
+        Assert.InRange(MathF.Abs(onShift - onLine), 0f, .03f);
+    }
+
     [Theory(DisplayName = "Calage : moteur à 0 tr/min, la commande passe au point mort et relance, dans les trois états")]
     [InlineData(0.0f, 0)]
     [InlineData(20f, 20)]

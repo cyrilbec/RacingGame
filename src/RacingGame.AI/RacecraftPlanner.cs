@@ -28,6 +28,9 @@ public sealed partial class RacecraftPlanner
     private readonly RacecraftTrack _track;
     private readonly float _aggression;
     private readonly Neighbour[] _cars;
+    // Mean speed at which each car wanders across the line, by identifier: what tells a car on a line of its own.
+    private readonly float[] _stray = new float[RaceView.Capacity];
+    private float _dt, _deceleration;
     private int _count;
 
     private RacecraftMode _mode;
@@ -36,7 +39,7 @@ public sealed partial class RacecraftPlanner
     private int _target, _side;
     // Slower car ahead, and the side chosen round an obstacle.
     private int _slowerId, _bypassId, _bypassSide;
-    private float _slower, _blockedSeconds, _waitSeconds;
+    private float _slower, _blockedSeconds, _creepSeconds, _waitSeconds;
     // Defence: one draw and one move per straight, named by its braking point.
     private int _drawnOnset, _defendedOnset, _draws;
     private bool _drawn;
@@ -66,11 +69,12 @@ public sealed partial class RacecraftPlanner
         _count = _draws = _side = _bypassSide = 0;
         _mode = RacecraftMode.Free;
         _modeSeconds = float.PositiveInfinity;
-        _cooldown = _shift = _applied = _base = _slower = _blockedSeconds = _waitSeconds = _defendShift = 0f;
+        _cooldown = _shift = _applied = _base = _slower = _blockedSeconds = _creepSeconds = _waitSeconds = _defendShift = 0f;
         _lane = _startSeconds = _startMeters = _startExit = 0f;
         _speedScale = 1f;
         _target = _slowerId = _bypassId = -1;
         _drawnOnset = _defendedOnset = -2;
+        Array.Clear(_stray);
         _yellow = _drawn = _seen = _waiting = _laneHeld = _startProtected = false;
     }
 
@@ -83,7 +87,8 @@ public sealed partial class RacecraftPlanner
         bool blue = (race.Flags & RaceFlags.Blue) != 0;
         _yellow = (race.Flags & RaceFlags.Yellow) != 0;
         float s = self.FractionalNode, v = MathF.Max(me.SpeedAlongMps, 0f);
-        _modeSeconds += dt;
+        _modeSeconds += _dt = dt;
+        _deceleration = self.DecelerationMps2;
         _cooldown = MathF.Max(0f, _cooldown - dt);
         _applied = Approach(_applied, _shift, DriverShiftRateMps * dt);
         _base = Approach(_base, 0f, Settings.ReturnRateMps * dt);
@@ -99,12 +104,13 @@ public sealed partial class RacecraftPlanner
         if (_count == 0 && !_yellow && !blue)
         {
             SetMode(RacecraftMode.Free, -1);
-            _base = _shift = _blockedSeconds = 0f;
+            _base = _shift = _blockedSeconds = _creepSeconds = 0f;
             return RacecraftPlan.Neutral;
         }
 
         float preview = v * .6f + 10f;
-        Room room = RoomOver(view, selfId, s, preview, self.DecelerationMps2);
+        // The place beside a slow car is given back once it is passed, not while going by.
+        Room room = GoesBy(v) ? RoomOver(view, selfId, s, 5f + .3f * v, self.DecelerationMps2) : RoomAhead(view, selfId, s, v, preview, self.DecelerationMps2);
         if (_waiting)
         {
             SetMode(RacecraftMode.Free, -1);
@@ -146,6 +152,8 @@ public sealed partial class RacecraftPlanner
                 Avoid(view, selfId, in now, in tactics, ref shift);
                 cap = tactics.SpeedCapMps;
                 break;
+            // The neighbour of the grid does not keep a car behind one that has stalled ahead of it.
+            case RacecraftMode.Alongside:
             case RacecraftMode.Caution:
                 Avoid(view, selfId, in now, in tactics, ref shift);
                 break;
@@ -154,7 +162,7 @@ public sealed partial class RacecraftPlanner
         KeepSides(in now, in room, in me, ref shift, ref cap);
         if (!_laneHeld) shift = Math.Clamp(shift, -Settings.MaxShiftMeters, Settings.MaxShiftMeters);
         shift = room.Clamp(shift);
-        cap = MathF.Min(cap, FollowCap(in now, shift));
+        cap = MathF.Min(cap, FollowCap(view, selfId, in now, shift));
         cap = MathF.Min(cap, ShiftedLineCap(in now, shift));
         cap = Unblock(in now, self.Recovering, cap, dt);
         _shift = shift;

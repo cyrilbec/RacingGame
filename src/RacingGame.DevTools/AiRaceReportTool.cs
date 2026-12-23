@@ -12,8 +12,8 @@ internal static class AiRaceReportTool
 {
     public const string Flag = "--ai-race-report";
     public const string Usage =
-        "         RacingGame.DevTools --ai-race-report --scenario <C1..C5|R1..R8> [--out <fichier.md>] [--content <dossier content>]\n" +
-        "         RacingGame.DevTools --ai-race-report --race [--stage <id>] [--vehicle <id>] [--ai N] [--laps N] [--seed N] [--no-perception] [--out <fichier.md>]";
+        "         RacingGame.DevTools --ai-race-report --scenario <C1..C5|R1..R8> [--trace] [--out <fichier.md>] [--content <dossier content>]\n" +
+        "         RacingGame.DevTools --ai-race-report --race [--stage <id>] [--vehicle <id>] [--ai N] [--laps N] [--seed N] [--no-perception] [--trace] [--out <fichier.md>]";
 
     public static int Run(string[] args)
     {
@@ -50,6 +50,14 @@ internal static class AiRaceReportTool
         foreach ((string key, double value) in outcome.Values) text.AppendLine($"| {key} | {value.ToString("0.###", CultureInfo.InvariantCulture)} |");
         text.AppendLine();
         foreach (string line in outcome.Lines) text.AppendLine("- " + line);
+        // Les cinq secondes avant chaque contact et chaque perte.
+        if (args.Contains("--trace"))
+            foreach (IaCourseScenarios.CourseResult run in outcome.Runs)
+                foreach (IaCourseScenarios.CourseEvent e in run.Events)
+                {
+                    text.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"## graine {run.Spec.Seed}, {e.Seconds - run.GreenSeconds:0.00} s : {(e.Other is null ? "perte" : "contact")}").AppendLine();
+                    foreach (string before in e.Before) text.AppendLine("    " + before);
+                }
         text.AppendLine().AppendLine(outcome.Violations.Count == 0 ? "Invariants : aucun écart." : "Invariants violés : " + string.Join(" ; ", outcome.Violations));
         foreach (string warning in scenarios.Warnings) text.AppendLine("Avertissement : " + warning);
         Console.Write(text);

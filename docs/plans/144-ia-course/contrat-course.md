@@ -13,12 +13,14 @@ Repère : la route, décalage **positif à gauche** ; vitesses en m/s le long de
 ## 2. Modes, du plus prioritaire au moins prioritaire
 
 1. **`Rejoin`** : `self.Recovering`, ou `OffLineMeters` > 4 à moins de 60 % de la vitesse de la ligne. La voiture reste de son côté et sous 15 m/s tant qu'une voiture derrière arrive en moins de 3 s (écart / différence de vitesse) sur la trajectoire de retour ; sinon elle revient en douceur.
-2. **`Caution`** (drapeau jaune) : vitesse plafonnée à 80 % de celle de la ligne, pas d'attaque, écart de suivi doublé. Une voiture presque arrêtée reste contournable.
+2. **`Caution`** (drapeau jaune) : vitesse plafonnée à 80 % de celle de la ligne, pas d'attaque, écart de suivi doublé. Une voiture presque arrêtée reste contournable, mais pas celle qui fait la queue à moins de 25 m derrière une autre : on attend son tour (30 s au plus). Une passe déjà engagée, trop près pour s'arrêter, est terminée.
 3. **`Alongside`** : recouvrement en longueur (`TacticalPlanner`, § 2.3). Chacun laisse à l'autre une largeur de voiture plus la marge jusqu'au bord. À l'entrée d'un virage, celui dont l'avant est au moins à la hauteur du milieu de l'autre garde le droit à sa place ; sinon il lève (plafond : vitesse de l'autre − 1 m/s) et se range. La vitesse est plafonnée à celle que permet la ligne décalée : √(a_lat / κ'), avec κ' = κ / (1 − κ·décalage), κ positive à gauche, a_lat déduite de `lineSpeeds` et de κ.
-4. **`Yield`** (drapeau bleu) : en ligne droite seulement (|κ| < 1/400), se décaler du côté opposé au prochain virage et lever à 97 % jusqu'au passage ; en virage, garder la ligne. Jamais de défense.
+4. **`Yield`** (drapeau bleu) : en ligne droite seulement (|κ| < 1/400), se décaler du côté opposé au prochain virage (ou à celui que la voiture plus rapide a déjà pris) et lever à 97 % jusqu'au passage ; en virage, garder la ligne. Jamais de défense.
 5. **`Attack`** : cible = voiture devant à moins de 1,2 s, sans jaune. Conditions : gain estimé au prochain freinage suffisant, soit écart pare-chocs < (v − v_cible)·t_freinage + 6 m (+ 4 m selon l'agressivité), ou la vitesse de la ligne dépasse celle de la cible d'au moins 1,5 % sur 3 s (cible plus lente). `t_freinage` : temps jusqu'au prochain nœud où `lineSpeeds` baisse au taux du freinage. Côté : intérieur du prochain virage si la place y est ; sinon extérieur si l'avantage de vitesse dépasse 3 m/s ; sinon rester dans l'aspiration (`Follow`, décalage nul en ligne droite). L'attaque est abandonnée si elle n'a pas de recouvrement 15 m avant le point de freinage : retour à `Follow`, délai de 3 s avant une nouvelle attaque (6 s à agressivité 0).
 6. **`Defend`** : voiture derrière à moins de 0,6 s et plus rapide, avant un freinage. **Un seul** changement de ligne par ligne droite, vers l'intérieur, de 40 % de l'espace au plus, interdit si une voiture est déjà en recouvrement ou à moins de 8 m avec une vitesse supérieure de 3 m/s ; retour vers la ligne en laissant une largeur. Probabilité de défendre croissante avec l'agressivité (seuil : agressivité ≥ 0,3).
-7. **`Follow`** : plan tactique tel quel.
+7. **`Follow`** : plan tactique tel quel ; une voiture beaucoup plus lente est contournée si la place existe jusqu'au bout du dépassement (200 m au plus), sinon suivie. Derrière une voiture arrêtée, l'écart gardé est de 10 m : au pas, il en faut autant pour se décaler d'une largeur. La première de la file passe, les autres attendent (30 s au plus) qu'elle soit partie ; une voiture qui suit dans la même trajectoire, ou arrêtée elle aussi, n'occupe aucun côté.
+
+Dans tous les modes, le plafond de suivi compte aussi une voiture dégagée qui vient en travers : elle traverse la ligne (plus de 1 m/s), ou elle roule sur sa propre trajectoire et croise la ligne dans les 2 s (`Converges`). Les bords sont lus 2 s en avant, pour rendre le décalage avant que la place manque (`RoomAhead`).
 
 ## 3. Air perturbé
 
@@ -31,7 +33,7 @@ Repère : la route, décalage **positif à gauche** ; vitesses en m/s le long de
 
 ## 5. Branchement dans `AiDriver`
 
-- `PlanPeriodSeconds` = 0,05 ; `ShiftRateMps` = 2,5 (contrat du plan 142, § 4). Avec `Racecraft`, c'est lui qui est appelé, sinon `Tactics`.
+- `PlanPeriodSeconds` = 0,05 ; `ShiftRateMps` = 2,5 (contrat du plan 142, § 4), atteint avec une accélération latérale bornée (5 m/s² en ligne droite, 1,5 au moins quand le virage prend toute l'adhérence). Sur la grille, le premier pas prend tout de suite le couloir de la voiture. Avec `Racecraft`, c'est lui qui est appelé, sinon `Tactics`.
 - Pilote à la limite : `limit.Impose(décalage lissé, plafond)` ; `AirGripShare` multiplie l'adhérence comptée (`TrackGrip`). Pilote historique : contrat du plan 142.
 - `LateralShiftMeters`, `SpeedCapMps` et `RaceMode` publient ce qui est appliqué. Sans `Tactics` ou sans vue : chemin inchangé au bit près.
 
