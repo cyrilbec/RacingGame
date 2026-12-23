@@ -32,14 +32,17 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 
 ## Acquis
 
-- Code des prompts 02 à 05, 07 et 08 écrit et compilé sur `feature/ia-rythme-reel` le 2026-12-22, **jamais exécuté** : vue, `TacticalPlanner`, branchement, scénarios C1 à C5 et bancs. Les prompts restent « À faire » jusqu'à leur validation ; les seuils sont vides dans `IaCourseTests.Thresholds`.
+- Prompt 02 : types et tests de la vue et du planificateur écrits, puis implémentés ; les tests unitaires U1 à U3 passent (`unit`, 2026-12-23).
+- Prompt 04 : `TacticalPlanner` implémenté, U3 passe.
+- Prompt 05 : code des prompts 03, 05, 07 et 08 dans `main`, non validé par leurs critères (`Determinisme`, C5, C3, bancs B1 à B3).
+- Prompt 06 : réglage et seuils fusionnés (`ac0814b9`), mesurés avant la physique révision 22 et non relancés depuis (`reference` interrompu) : `W` 26,4 à 28,1 s, `T_seul` 124,78 s, `C_max` 1, `V_max` 0, `L_max` 0.
 
 ## Prompts
 
 - [Prompt 01 — Mesure de référence : course de 16 IA, contacts et pertes de contrôle](prompt-01.md) — À faire
-- [Prompt 02 — Squelettes et tests de la vue et du planificateur](prompt-02.md) — À faire
+- [Prompt 02 — Squelettes et tests de la vue et du planificateur](prompt-02.md) — Fait
 - [Prompt 03 — Vue de course : `RaceView`, `RaceViewBuilder`, liaison aux pilotes](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Les IA perçoivent : `AiDriver.Tactics`, `AiRoster`, vue du serveur](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
 - [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — À faire — dépend de 06

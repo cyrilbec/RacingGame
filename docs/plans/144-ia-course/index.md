@@ -24,10 +24,10 @@ Objectif : les IA dépassent, défendent, roulent côte à côte, respectent les
 
 ## Acquis
 
-- Prompt 01 : code écrit, branché et compilé, **jamais exécuté** (tests compris) ; à valider avant de le passer à `Fait`.
-- À vérifier en premier : R1 (le plafond de suivi peut empêcher de doubler sur une ligne droite courte), R2 (place à la corde), R6 (trois de front au premier virage).
+- Prompt 01 : `RacecraftPlanner` branché dans `AiDriver` et `AiRoster`, scénarios R1 à R8 ; `unit,architecture` passés au 2026-12-23, hors deux échecs déjà présents sur `main`.
+- Prompt 02 : réglage et seuils de R1 à R7 fusionnés (`ac0814b9`), mesurés avant la physique révision 22 et non relancés depuis. R5 : « aucun dépassement sous drapeau jaune » non tenu, sans seuil. Banc à 31 IA non vérifié.
 
 ## Prompts
 
-- [Prompt 01 — Code du pilote de course](prompt-01.md) — À faire
+- [Prompt 01 — Code du pilote de course](prompt-01.md) — Fait
 - [Prompt 02 — Mesure, seuils et réglage](prompt-02.md) — À faire — dépend de 01 — essai en jeu
