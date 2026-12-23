@@ -5,7 +5,7 @@
   "settings": {
     "maxIterations": 10,
     "stepFraction": 0.3,
-    "identifiabilityThreshold": 0.05,
+    "identifiabilityThreshold": 0.25,
     "sourcedToleranceSigma": 0.1,
     "starts": 1,
     "seed": 1,

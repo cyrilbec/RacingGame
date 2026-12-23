@@ -3,9 +3,9 @@
   "vehicle": "mercedes_amg_gt3",
   "description": "Mercedes-AMG GT3 (Evo) : masse, puissance, couple publiés, trois chronos de qualification IMSA 2025 dans le calage, Road Atlanta gardé hors calage pour le contrôle.",
   "settings": {
-    "maxIterations": 10,
+    "maxIterations": 14,
     "stepFraction": 0.3,
-    "identifiabilityThreshold": 0.05,
+    "identifiabilityThreshold": 0.25,
     "sourcedToleranceSigma": 0.1,
     "starts": 1,
     "seed": 1,

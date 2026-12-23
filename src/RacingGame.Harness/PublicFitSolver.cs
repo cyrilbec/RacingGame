@@ -20,7 +20,7 @@ public sealed record FitSettings
     public double StepFraction { get; init; } = 0.3;
 
     /// <summary>Un paramètre dont les données retirent moins de cette part de la variance a priori n'est pas identifiable.</summary>
-    public double IdentifiabilityThreshold { get; init; } = 0.05;
+    public double IdentifiabilityThreshold { get; init; } = 0.25;
 
     /// <summary>Une cible sourced est dégradée si son écart normalisé augmente de plus que ceci (en écarts types) et dépasse <see cref="SourcedFloorSigma"/>.</summary>
     public double SourcedToleranceSigma { get; init; } = 0.1;

@@ -3,9 +3,9 @@
   "vehicle": "2024_porsche_992_gt3_r",
   "description": "Porsche 911 GT3 R (992) : masse et puissance publiées, trois chronos de qualification IMSA 2025 dans le calage, un quatrième (Road Atlanta) gardé hors calage pour le contrôle ; le reste est a priori.",
   "settings": {
-    "maxIterations": 10,
+    "maxIterations": 14,
     "stepFraction": 0.3,
-    "identifiabilityThreshold": 0.05,
+    "identifiabilityThreshold": 0.25,
     "sourcedToleranceSigma": 0.1,
     "starts": 1,
     "seed": 1,

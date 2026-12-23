@@ -3,9 +3,9 @@
   "vehicle": "indycar_2026_road",
   "description": "IndyCar 2026 (spéciale routière) : masse du châssis, puissance, pole 2025 de Long Beach dans le calage, pole 2024 de Long Beach gardée hors calage pour le contrôle (même circuit : cohérence seulement) ; une seule spéciale de la série existe dans le jeu.",
   "settings": {
-    "maxIterations": 10,
+    "maxIterations": 14,
     "stepFraction": 0.3,
-    "identifiabilityThreshold": 0.05,
+    "identifiabilityThreshold": 0.25,
     "sourcedToleranceSigma": 0.1,
     "starts": 1,
     "seed": 1,
