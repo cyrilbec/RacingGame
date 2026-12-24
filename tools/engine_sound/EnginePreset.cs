@@ -52,6 +52,7 @@ public sealed record Tunable(string Group, string Property, string Label, double
         new("Échappement", nameof(EngineSynthSpec.LowDb), "Graves (dB)", -15, 15),
         new("Échappement", nameof(EngineSynthSpec.PresenceDb), "Présence (dB)", -15, 15),
         new("Échappement", nameof(EngineSynthSpec.AirDb), "Air (dB)", -15, 20),
+        new("Échappement", nameof(EngineSynthSpec.IdleSpread), "Ralenti irrégulier", 0, 1),
         new("Échappement", nameof(EngineSynthSpec.LiftHz), "Coupure pied levé (Hz)", 300, 20000),
         new("Échappement", nameof(EngineSynthSpec.ExhaustValve), "Clapet", 0, 2) { Choices = ["toujours ouvert", "toujours fermé", "selon le régime"] },
         new("Échappement", nameof(EngineSynthSpec.ValveOpensRpm), "Ouverture du clapet (tr/min)", 500, 15000),

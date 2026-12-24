@@ -51,6 +51,27 @@ public sealed class EngineSynthTests
         Assert.True(Rms(full) > 1.2 * Rms(lifted), "la charge ne monte pas le niveau");
     }
 
+    [Fact(DisplayName = "moteur synthétisé : au ralenti les allumages dominent malgré les écarts de longueur, idleSpread les laisse s'entendre")]
+    public void IdleEvenness()
+    {
+        // Flat-6 à 1200 tr/min : allumages à 60 Hz ; les écarts entre bancs sonnent aux multiples impairs de 30 Hz.
+        static double Uneven(double spread)
+        {
+            EngineSynthSpec spec = Read("""{ "bankSkew": 0.6, "headerSpreadMeters": 0.39, "cycleJitter": 0, "cylinderSpread": 0, "roughness": 0 }""")!;
+            spec.IdleSpread = spread;
+            EngineSynthCore core = new(spec, Rate, 1200, 8500);
+            double[] x = new double[Rate];
+            for (int i = -2 * Rate; i < Rate; i++)
+            {
+                double y = core.Step(1200, .07, false, out _);
+                if (i >= 0) x[i] = y;
+            }
+            return (Magnitude(x, 30) + Magnitude(x, 90) + Magnitude(x, 150)) / (Magnitude(x, 60) + Magnitude(x, 120) + Magnitude(x, 180));
+        }
+        double even = Uneven(0), rough = Uneven(1);
+        Assert.True(even < .1 && rough > 2 * even, $"écarts au ralenti : {even:0.000} sans, {rough:0.000} avec");
+    }
+
     [Fact(DisplayName = "moteur synthétisé : la Cup garde ses ordres de banc et son niveau pied levé")]
     public void CupCharacter()
     {

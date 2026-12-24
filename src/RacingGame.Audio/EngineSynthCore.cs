@@ -168,8 +168,8 @@ public sealed class EngineSynthCore
         double rise = Math.Max(rpm * 6 * .0005, 40 - 32 * _spec.Sharpness) * (1 + .8 * (1 - load));
         // La détente ne dépasse jamais 55 degrés : à haut régime les bouffées restent distinctes au lieu de former un plateau.
         double release = 1.0 / Math.Min(_spec.BlowdownMs * .001 * _rate, 55.0 / (rpm * 6) * _rate);
-        // Au ralenti les allumages sonnent tous pareil ; les écarts entre tubes et entre bancs naissent avec le régime, sans à-coup.
-        _uneven += (Smooth((rpm / _idleRpm - 1.15) / 1.35) - _uneven) * 5 / _rate;
+        // Au ralenti les allumages sonnent presque pareil (`idleSpread`) ; les écarts entre tubes et entre bancs naissent avec le régime, sans à-coup.
+        _uneven += (_spec.IdleSpread + (1 - _spec.IdleSpread) * Smooth((rpm / _idleRpm - 1.15) / 1.35) - _uneven) * 5 / _rate;
         DriftPipes(load * Math.Min(1, share));
         if ((_driftCounter & 31) == 1) _speedLevel = Math.Pow(share, _spec.Dynamics);
 

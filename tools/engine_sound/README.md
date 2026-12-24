@@ -2,6 +2,8 @@
 
 Conduire, écouter, voir et régler la voiture synthétisée du jeu : moteur, boîte, pneus, air et caisse. C#/.NET 10 WinForms, sans paquet externe.
 
+Double-cliquer sur [`tools/simulateur-son.cmd`](../simulateur-son.cmd) compile puis ouvre le simulateur. En ligne de commande :
+
 ```powershell
 dotnet run --project tools/engine_sound -c Release                      # simulateur
 dotnet run --project tools/engine_sound -c Release -- --sim-check <png> <wav> [véhicule]   # conduite scriptée, sans audio
@@ -29,7 +31,7 @@ En Bureau à distance, la réserve audio est agrandie (au moins 140 ms) et grand
 
 Le simulateur compile les sources du jeu (`EngineSynth*.cs`, `EngineCabin.cs`, `CarSoundCore.cs`, `SpatialSource.cs`…, dans `src/RacingGame.Audio/`) : le timbre, l'habitacle, la place des sources et les échos sont ceux du jeu.
 
-- « Vie du moteur » : température, allumages sautés par l'antipatinage, rallumage au passage de rapport, vibration du vilebrequin. « Habitacle » : part de l'échappement et part transmise par la caisse.
+- « Vie du moteur » : température, allumages sautés par l'antipatinage, rallumage au passage de rapport, vibration du vilebrequin. « Ralenti irrégulier » (Échappement) : 0 pour un ralenti lisse, plus haut pour un V8 qui glougloute. « Habitacle » : part de l'échappement et part transmise par la caisse.
 - « Transmission » : rebond du régime après un passage de rapport, un lever de pied ou une remise brusque des gaz (raideur, amortissement, jeu qui se rattrape d'un choc, mordant de l'embrayage, temps libre) et secousse de la caisse. Le compte-tours montre le régime entendu. Raideur à 0 : passage sans rebond.
 - « Boîte », « Pneus », « Air », « Caisse », « Place des sources » : section `audio.carSynth`.
 - Situation d'écoute, jamais enregistrée : angle et distance du micro, mur à gauche et à droite, tunnel, température, glissade des pneus, bosses, saturation du micro, pièce et volume. Pour juger un écho, vue autour de la voiture avec un mur à 5 m ; pour la boîte, vue habitacle.

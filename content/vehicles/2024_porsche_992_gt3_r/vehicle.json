@@ -569,7 +569,7 @@
       "muffler": 0.027, "radiation": 0.392, "drive": 2.447, "bankSkew": 0.372, "bankBalance": 0.1, "density": 3.223, "liftLevel": 0.775, "dynamics": 0.208,
       "width": 0.229, "roughness": 0.219, "lowDb": -8.668, "presenceDb": -12.464, "airDb": 0.447, "liftHz": 2140,
       "intakeLevel": 0.782, "intakeMeters": 0.779, "mechanical": 0.191, "body": 0.107,
-      "pops": 0.1, "misfire": 0.1,
+      "pops": 0.1, "popSize": 0.85, "popCrack": 0.65, "misfire": 0.1,
       "heatEffect": 0.5,
       "tractionSkip": 0.8,
       "relight": 0.6,

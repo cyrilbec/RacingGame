@@ -82,6 +82,8 @@ public sealed class EngineSynthSpec
     public double AirDb { get; set; }
     /// <summary>Coupure de la sortie pied levé (Hz) ; sans effet en charge.</summary>
     public double LiftHz { get; set; } = 8000;
+    /// <summary>Part des écarts entre tubes et entre bancs gardée au ralenti : 0, ralenti régulier ; plus haut, il glougloute (V8 croisé).</summary>
+    public double IdleSpread { get; set; }
 
     /// <summary>Clapet : toujours ouvert, toujours fermé, ou ouvert au-dessus de <see cref="ValveOpensRpm"/>.</summary>
     public ExhaustValveMode ExhaustValve { get; set; }
@@ -170,6 +172,7 @@ public sealed class EngineSynthSpec
                 case "lowDb": s.LowDb = Number(p, -15, 15); break;
                 case "presenceDb": s.PresenceDb = Number(p, -15, 15); break;
                 case "airDb": s.AirDb = Number(p, -15, 20); break;
+                case "idleSpread": s.IdleSpread = Number(p, 0, 1); break;
                 case "liftHz": s.LiftHz = Number(p, 300, 20000); break;
                 case "bankAngleDeg": s.BankAngleDeg = Number(p, 0, 180); break;
                 case "misfire": s.Misfire = Number(p, 0, .8); break;

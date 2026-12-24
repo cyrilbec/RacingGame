@@ -3101,6 +3101,7 @@
             "presenceDb": { "type": "number", "minimum": -15, "maximum": 15, "description": "Présence, autour de 2 kHz (dB)" },
             "airDb": { "type": "number", "minimum": -15, "maximum": 20, "description": "Air, au-dessus de 8 kHz (dB)" },
             "liftHz": { "type": "number", "minimum": 300, "maximum": 20000, "description": "Coupure de la sortie pied levé (Hz)" },
+            "idleSpread": { "type": "number", "minimum": 0, "maximum": 1, "description": "Part des écarts entre tubes et entre bancs gardée au ralenti : 0, ralenti régulier ; plus haut, il glougloute" },
             "misfire": { "type": "number", "minimum": 0, "maximum": 0.8, "description": "Part des cycles ratés en décélération" },
             "popRate": { "type": "number", "minimum": 0, "maximum": 4, "description": "Fréquence des détonations" },
             "popCracks": { "type": "number", "minimum": 1, "maximum": 8, "description": "Claquements par détonation" },

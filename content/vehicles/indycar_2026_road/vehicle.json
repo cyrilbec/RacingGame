@@ -699,7 +699,7 @@
       "sharpness": 0.102, "blowdownMs": 0.798, "crack": 0.006, "cycleJitter": 0.33, "cylinderSpread": 0.244, "turbulence": 0.27, "offLoadLevel": 0.685,
       "headerMeters": 1.113, "headerSpreadMeters": 0.046, "collectorMeters": 1.443, "chamberMeters": 1.071, "chamberGain": 0.804, "tailpipeMeters": 2.51,
       "muffler": 0.009, "radiation": 0.007, "drive": 1.485, "bankSkew": 0.23, "bankBalance": 0.016, "density": 5.259, "liftLevel": 0.68, "dynamics": 0.46, "turbine": 0.5,
-      "width": 0.166, "roughness": 0.174, "lowDb": 6.119, "presenceDb": -8.386, "airDb": -0.979, "liftHz": 7959,
+      "width": 0.166, "roughness": 0.174, "lowDb": 6.119, "presenceDb": -8.386, "airDb": -0.979, "liftHz": 7959, "idleSpread": 0.12,
       "intakeLevel": 0.286, "intakeMeters": 0.614, "mechanical": 0.175, "body": 0.994,
       "pops": 0.05, "misfire": 0.203,
       "induction": "turbo", "boostBar": 0.5, "whine": 0.4, "blowOff": "vent", "blowOffLevel": 0.25, "recoveryWhine": 0.4,
