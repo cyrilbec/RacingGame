@@ -9,8 +9,14 @@ internal sealed partial class PowertrainModel
     private const float AmbientClutchTemperatureC = 20f;
     internal static readonly ClutchDynamicsSpecs DefaultClutch = new();
     private static readonly TorqueConverterDynamicsSpecs DefaultConverter = new();
+    /// <summary>Fractions of the idle speed between which the assisted clutch opens to keep the engine alive.</summary>
+    private const float AntiStallOpen = 0.72f, AntiStallClosed = 0.88f;
     private readonly float[] _previousWheelDriveTorques = new float[4];
     private float _transmissionInputSpeed;
+    /// <summary>Torsion des arbres (rad, côté roues) couple qu'ils passent (N·m, côté boîte), vitesse de fermeture du jeu dans le pas (rad/s, côté roues).</summary>
+    private float _shaftTwist, _shaftTorque, _lashImpact;
+    /// <summary>Faux après une remise à zéro : l'arbre d'entrée prend alors la vitesse des roues au premier pas en prise.</summary>
+    private bool _shaftReady;
     private float _assistedClutchEngagement;
     private float _clutchTemperatureC = AmbientClutchTemperatureC;
     private float _clutchEnergyJ;
@@ -25,7 +31,8 @@ internal sealed partial class PowertrainModel
 
     public void ResetDrivetrain()
     {
-        _transmissionInputSpeed = _assistedClutchEngagement = 0f;
+        _transmissionInputSpeed = _assistedClutchEngagement = _shaftTwist = _shaftTorque = _lashImpact = 0f;
+        _shaftReady = false;
         _clutchTemperatureC = AmbientClutchTemperatureC;
         _clutchEnergyJ = _converterEnergyLossJ = _gearboxEnergyLossJ = 0f;
         _converterLockupRequested = false;
@@ -44,6 +51,7 @@ internal sealed partial class PowertrainModel
         w.Write(EngineAngularAcceleration); // lue par RotorReaction avant StepDrivetrain : état du pas précédent
         w.WriteArray(_previousWheelDriveTorques);
         w.WriteStruct(_drivetrainTelemetry);
+        if (_elastic) { w.Write(_shaftTwist); w.Write(_shaftTorque); w.Write(_lashImpact); w.Write(_shaftReady); }
     }
 
     private void LoadDrivetrain(ref StateReader r)
@@ -54,6 +62,7 @@ internal sealed partial class PowertrainModel
         EngineAngularAcceleration = r.ReadSingle();
         r.ReadArray(_previousWheelDriveTorques);
         _drivetrainTelemetry = r.ReadStruct<DrivetrainTelemetry>();
+        if (_elastic) { _shaftTwist = r.ReadSingle(); _shaftTorque = r.ReadSingle(); _lashImpact = r.ReadSingle(); _shaftReady = r.ReadBoolean(); }
     }
 
     public void StepDrivetrain(in VehicleSpecs specs, in DriverInputs inputs, in Vector3 velocity, float overallRatio,
@@ -67,10 +76,10 @@ internal sealed partial class PowertrainModel
         int engagedGear = Gearbox.EngagedGear;
         bool inGear = overallRatio != 0f;
         SpoolAxles spool = new(in specs, wheelInertiaKgM2, wheelAngularSpeed);
-        float shaftSpeed = inGear
-            ? DrivenShaftSpeed(overallRatio, frontDriveShare, wheelAngularSpeed)
-            : _transmissionInputSpeed;
-        float engagement = GetClutchEngagement(in specs, in inputs, clutch, shaftSpeed, inGear, dt) * shiftEngagement;
+        // Arbres rigides : l'entrée de boîte tourne avec les roues. Élastiques : elle a sa propre vitesse, que l'arbre ramène.
+        float roadSpeed = inGear ? DrivenShaftSpeed(overallRatio, frontDriveShare, wheelAngularSpeed) : _transmissionInputSpeed;
+        float shaftSpeed = inGear && !(_elastic && _shaftReady) ? roadSpeed : _transmissionInputSpeed;
+        float engagement = GetClutchEngagement(in specs, in inputs, clutch, roadSpeed, inGear, dt) * shiftEngagement;
         float fade = Math.Clamp((_clutchTemperatureC - clutch.FadeStartC) / (clutch.FadeFullC - clutch.FadeStartC), 0f, 1f);
         float thermalCapacity = float.Lerp(1f, clutch.MinimumCapacityScale, fade);
         bool synchronized = MathF.Abs(engineSpeed - shaftSpeed) < 0.025f;
@@ -98,7 +107,7 @@ internal sealed partial class PowertrainModel
         if (inGear)
         {
             TransmissionStep step = new(overallRatio, frontDriveShare, dt, shaftInertia, engineResponse,
-                engineFreeSpeed, shaftSpeed, turbineTorque, specs.DrivetrainEfficiency ?? 0.88f, spool);
+                engineFreeSpeed, shaftSpeed, turbineTorque, specs.DrivetrainEfficiency ?? 0.88f, spool, specs.Driveshafts, _shaftTwist);
             CouplingSolution solution = SolveCoupling(in step, synchronized ? staticCapacity : dynamicCapacity,
                 resistanceTorques, wheelDriveTorques);
             if (synchronized && staticCapacity > 0f && MathF.Abs(solution.RequiredClutchTorque) > staticCapacity + 0.01f)
@@ -108,6 +117,15 @@ internal sealed partial class PowertrainModel
             shaftInputTorque = solution.ShaftInputTorque;
             shaftTorqueAfterLoss = solution.ShaftTorqueAfterLoss;
             _transmissionInputSpeed = solution.ShaftSpeed;
+            _shaftTorque = (wheelDriveTorques[0] + wheelDriveTorques[1] + wheelDriveTorques[2] + wheelDriveTorques[3]) / overallRatio;
+            if (specs.Driveshafts is { } shafts)
+            {
+                float twistSpeed = solution.Windup / overallRatio;
+                bool loose = ElasticShaft.InLash(shafts, _shaftTwist);
+                _shaftTwist += twistSpeed * dt;
+                _lashImpact = loose && !ElasticShaft.InLash(shafts, _shaftTwist) ? MathF.Abs(twistSpeed) : 0f;
+                _shaftReady = true;
+            }
         }
         else
         {
@@ -120,6 +138,8 @@ internal sealed partial class PowertrainModel
             float capacity = synchronized && MathF.Abs(requiredClutchTorque) <= staticCapacity ? staticCapacity : dynamicCapacity;
             clutchTorque = Math.Clamp(requiredClutchTorque, -capacity, capacity);
             _transmissionInputSpeed = shaftFreeSpeed + clutchTorque * shaftResponse;
+            if (specs.Driveshafts is { } released) _shaftTwist = ElasticShaft.Released(released, _shaftTwist);
+            _shaftTorque = _lashImpact = 0f;
             shaftInputTorque = shaftTorqueAfterLoss = 0f;
             _distributeWheelTorque(-synchronizerTorque * synchronizerRatio, frontDriveShare, dt, wheelDriveTorques);
             spool.Apply(resistanceTorques, dt, wheelDriveTorques);
@@ -200,8 +220,10 @@ internal sealed partial class PowertrainModel
         // Keep a light initial bite while the engine builds launch RPM; the filtered clamp force
         // supplies the rest when the governor has enough headroom to avoid bogging.
         float initialBite = _engineRunning ? 0.018f * inputs.Throttle * Unit((_engineRpm - idle * 0.88f) / (idle * 0.12f)) : 0f;
+        // Anti-stall: the assistance opens as the engine drops below its idle, before it stalls.
+        float antiStall = _engineRunning ? Unit((_engineRpm / idle - AntiStallOpen) / (AntiStallClosed - AntiStallOpen)) : 1f;
         return inputs.Clutch > 0f
-            ? pedalEngagement : MathF.Max(initialBite, _assistedClutchEngagement);
+            ? pedalEngagement : MathF.Max(initialBite, _assistedClutchEngagement * antiStall);
     }
 
     private void UpdateConverterLockup(in DriverInputs inputs, in Vector3 velocity, TorqueConverterDynamicsSpecs converter,
@@ -245,7 +267,7 @@ internal sealed partial class PowertrainModel
 
     private readonly record struct TransmissionStep(float Ratio, float FrontShare, float Dt, float ShaftInertia,
         float EngineResponse, float EngineFreeSpeed, float ShaftSpeed, float TurbineTorque,
-        float Efficiency, SpoolAxles Spool);
+        float Efficiency, SpoolAxles Spool, DriveshaftSpecs? Shafts, float ShaftTwist);
 
     /// <summary>
     /// Spool axles of the step. A locked axle must cancel its speed difference after the tire resistance, which the
@@ -281,8 +303,18 @@ internal sealed partial class PowertrainModel
     }
 
     private readonly record struct CouplingSolution(float ShaftSpeed, float RequiredClutchTorque, float ClutchTorque,
-        float ShaftInputTorque, float ShaftTorqueAfterLoss, float Residual);
+        float ShaftInputTorque, float ShaftTorqueAfterLoss, float Residual, float Windup);
 
+    /// <summary>
+    /// Part du pas à laquelle la torsion est évaluée : 1 (fin de pas) amortirait l'oscillation des arbres de 3 % à 1 000 Hz, plus que l'acier ;
+    /// un quart laisse moins de 1 % et reste stable pour toute raideur admise dès 400 Hz.
+    /// </summary>
+    private const float TwistLead = .25f;
+
+    /// <summary>
+    /// Finds the shaft state that balances the gearbox input. Unknown: the torque sent to the wheels with a rigid driveline, the
+    /// windup speed of the shafts (rad/s at the input) with an elastic one. The residual increases with either of them.
+    /// </summary>
     private CouplingSolution SolveCoupling(in TransmissionStep step, float capacity,
         ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
     {
@@ -293,9 +325,13 @@ internal sealed partial class PowertrainModel
         // secant solve crosses the finite number of brake branches without an unstable stiff spring.
         float leftTorque = 0f, leftResidual = result.Residual;
         float rightTorque = -result.Residual / step.Efficiency * 1.05f;
+        // The input inertia alone bounds the slope of the elastic residual from below: this step always crosses the root.
+        if (step.Shafts is not null) rightTorque *= step.Dt / step.ShaftInertia;
+        // The free input shaft is known to one float step: at high rpm its inertia torque resolves no finer than this.
+        (int most, float tolerance) = step.Shafts is null ? (14, 0.002f) : (40, 0.02f);
         result = EvaluateCoupling(in step, rightTorque, capacity, resistanceTorques, wheelDriveTorques);
         float rightResidual = result.Residual;
-        for (int iteration = 0; iteration < 14 && MathF.Abs(result.Residual) > 0.002f; iteration++)
+        for (int iteration = 0; iteration < most && MathF.Abs(result.Residual) > tolerance; iteration++)
         {
             float fraction = leftResidual / (leftResidual - rightResidual);
             if (iteration >= 7) fraction = Math.Clamp(fraction, 0.1f, 0.9f);
@@ -309,15 +345,21 @@ internal sealed partial class PowertrainModel
         return result;
     }
 
-    private CouplingSolution EvaluateCoupling(in TransmissionStep step, float wheelTorque, float capacity,
+    private CouplingSolution EvaluateCoupling(in TransmissionStep step, float unknown, float capacity,
         ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
     {
+        float wheelTorque = unknown, windup = 0f;
+        if (step.Shafts is { } shafts)
+        {
+            float twistSpeed = unknown / step.Ratio;
+            (wheelTorque, windup) = (ElasticShaft.Torque(shafts, step.ShaftTwist + twistSpeed * step.Dt * TwistLead, twistSpeed) / step.Ratio, unknown);
+        }
         _distributeWheelTorque(wheelTorque * step.Ratio, step.FrontShare, step.Dt, wheelDriveTorques);
         step.Spool.Apply(resistanceTorques, step.Dt, wheelDriveTorques);
         Span<float> nextSpeeds = stackalloc float[4];
         _predictWheelSpeeds(wheelDriveTorques, resistanceTorques, step.Dt, nextSpeeds);
 
-        float shaftSpeed = DrivenShaftSpeed(step.Ratio, step.FrontShare, nextSpeeds);
+        float shaftSpeed = DrivenShaftSpeed(step.Ratio, step.FrontShare, nextSpeeds) + windup;
         float torqueAfterLoss = wheelTorque + step.ShaftInertia * (shaftSpeed - step.ShaftSpeed) / step.Dt;
         // A positive efficiency loss consumes shaft work with either end driving. Smooth its
         // directional transition over the first few rad/s so it remains continuous at rest.
@@ -329,7 +371,7 @@ internal sealed partial class PowertrainModel
         float desiredClutchTorque = (MathF.Max(0f, step.EngineFreeSpeed) - shaftSpeed) / step.EngineResponse;
         float clutchTorque = Math.Clamp(desiredClutchTorque, -capacity, capacity);
         return new(shaftSpeed, desiredClutchTorque, clutchTorque, shaftInputTorque, torqueAfterLoss,
-            shaftInputTorque - step.TurbineTorque - clutchTorque);
+            shaftInputTorque - step.TurbineTorque - clutchTorque, windup);
     }
 
     private static float DrivenShaftSpeed(float ratio, float frontShare, ReadOnlySpan<float> wheelSpeeds) =>

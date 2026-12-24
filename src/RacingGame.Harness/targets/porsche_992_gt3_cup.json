@@ -334,14 +334,14 @@
   },
   {
    "id": "E6",
-   "label": "masse en ordre de course (pilote compris)",
+   "label": "masse en ordre de course (pilote et demi-plein compris)",
    "group": "straight",
-   "min": 1222,
-   "max": 1298,
+   "min": 1336,
+   "max": 1418,
    "unit": "kg",
    "confidence": "sourced",
-   "source": "Porsche Motorsport, 911 GT3 Cup : approx. 1 260 kg (https://racing.porsche.com/en-GB/cars/911-gt3-cup-2021) ; stuttcars.com, 911 GT3 Cup (992.1) : approx. 1260 kg (https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/)",
-   "note": "1260 kg +/- 3 % ; masse réglementaire Carrera Cup par série non trouvée ; les deux sources reprennent la même valeur constructeur"
+   "source": "Porsche Motorsport, 911 GT3 Cup : approx. 1 260 kg (https://racing.porsche.com/en-GB/cars/911-gt3-cup-2021) ; stuttcars.com, 911 GT3 Cup (992.1) : approx. 1260 kg (https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/) ; règlement technique Michelin 992 Endurance Cup 2025, art. 1.6.3 (https://992-endurance-cup.com/gfx/TEAM%20INFO/Regulations/2025_Michelin_992_Endurance_Cup_Technical_Regulations.pdf) : 1 310 kg au minimum, réservoir vide, sans pilote",
+   "note": "voiture vide 1260 kg + pilote 80 kg + demi-plein 36,75 kg = 1377 kg, +/- 3 % ; le règlement pèse la voiture sans pilote ni essence : la valeur constructeur, plus basse, ne peut pas les comprendre"
   },
   {
    "id": "P1",

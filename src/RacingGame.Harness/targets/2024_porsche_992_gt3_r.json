@@ -334,14 +334,14 @@
   },
   {
    "id": "E6",
-   "label": "masse en ordre de course (pilote compris)",
+   "label": "masse en ordre de course (pilote et demi-plein compris)",
    "group": "straight",
-   "min": 1212,
-   "max": 1288,
+   "min": 1332,
+   "max": 1414,
    "unit": "kg",
    "confidence": "sourced",
    "source": "Porsche Motorsport, fiche de la GT3 R 992 : environ 1 250 kg selon BoP (https://newsroom.porsche.com/en/2022/motorsports/porsche-911-gt3-r-generation-992-customer-racing-car-premiere-29201.html) ; stuttcars.com, 911 GT3 R (992.1) : approx. 1250 kg subject to BoP (https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/)",
-   "note": "1250 kg +/- 3 % ; masses BoP 2024 par événement non trouvées"
+   "note": "voiture vide 1250 kg + pilote 80 kg + demi-plein 43 kg = 1373 kg, +/- 3 % ; FIA, annexe J, art. 257A, 201 : voiture vide, réservoir vide, sans pilote, équipement ni lest (https://www.fia.com/sites/default/files/257a_2024.pdf) ; tableau de BoP SRO du 26/04/2025, masses d'homologation (https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf)"
   },
   {
    "id": "T1",

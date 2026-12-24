@@ -1,12 +1,11 @@
-using RacingGame.Audio;
-
 namespace EngineSound.Sim;
 
-/// <summary>Curseurs des réglages du moteur, groupés ; des réglages d'écoute peuvent s'y ajouter.</summary>
+/// <summary>Curseurs, choix et boutons groupés sous des titres repliables.</summary>
 public sealed class TunablePanel : FlowLayoutPanel
 {
     private const int Steps = 500;
-    private static readonly HashSet<string> Closed = ["Combustion", "Admission et mécanique", "Détonations", "Suralimentation", "Vie du moteur", "Habitacle", "Niveau", "Boîte", "Pneus", "Air", "Caisse", "Place des sources"];
+    /// <summary>Groupes repliés par l'utilisateur.</summary>
+    private static readonly HashSet<string> Closed = [];
     private List<Control> _current = [];
     private bool _open = true;
 
@@ -23,24 +22,6 @@ public sealed class TunablePanel : FlowLayoutPanel
         foreach (Control c in Controls.Cast<Control>().ToList()) c.Dispose();
         _current = [];
         _open = true;
-    }
-
-    public void Build(EngineSynthSpec spec, CarSynthSpec car, Action changed)
-    {
-        SuspendLayout();
-        string group = "";
-        foreach (Tunable t in Tunable.All)
-        {
-            if (t.Group != group) Title(group = t.Group);
-            if (t.Choices.Length > 0) Choice(t.Label, t.Choices, (int)t.Get(spec), v => { t.Set(spec, v); changed(); });
-            else Slider(t.Label, t.Min, t.Max, () => t.Get(spec), v => { t.Set(spec, v); changed(); });
-        }
-        foreach (CarSynthField f in CarSynthSpec.Fields)
-        {
-            if (f.Group != group) Title(group = f.Group);
-            Slider(f.Label, f.Min, f.Max, () => f.Get(car), v => f.Set(car, v));
-        }
-        ResumeLayout();
     }
 
     /// <summary>Titre d'un groupe, qui se replie d'un clic ; l'état est gardé d'un véhicule à l'autre.</summary>

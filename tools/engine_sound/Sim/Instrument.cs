@@ -1,39 +1,39 @@
-using RacingGame.Audio;
+using RacingGame.Physics.Contracts;
 
 namespace EngineSound.Sim;
 
-/// <summary>Ce que les instruments lisent : le moteur chargé, la voiture, son état et ce que la vue en déduit.</summary>
+/// <summary>Ce que les instruments lisent : le véhicule chargé, son état et ce que la vue en déduit.</summary>
 public sealed class ViewData
 {
     public string Name = "";
-    public EngineSynthSpec Spec = new();
-    public DrivetrainData? Data;
+    public EngineShape Shape = EngineShape.None;
+    public VehicleSpecs Specs;
     public DriverInput Input = new();
     public SimulatorState State;
     public (string Key, string Name, bool On)[] Lamps = [];
     /// <summary>Vue d'écoute, latence et coupures.</summary>
     public string Status = "";
-    public double[] Angles = [];
     /// <summary>Angle du vilebrequin montré (ralenti visuel) et facteur de ce ralenti.</summary>
     public double Crank, Slow = 1;
     public readonly float[] Sound = new float[8192];
     public readonly FiringLog Log = new();
 
-    public double Redline => Data?.RedlineRpm ?? 8500;
+    public double[] Angles => Shape.Angles;
+    public float[] Ratios => Specs.ForwardGearRatios ?? [];
+    public double Redline => Specs.EngineRedlineRpm > 0 ? Specs.EngineRedlineRpm : 8500;
     /// <summary>Haut d'échelle du compte-tours et des graphes.</summary>
     public double TopRpm => Math.Ceiling((Redline + 400) / 1000) * 1000;
     public double RedZone => Redline * .93;
 
     /// <summary>Vitesse en km/h au régime donné, sur le rapport <paramref name="gear"/> (de 1 au dernier).</summary>
-    public double Speed(int gear, double rpm) =>
-        Data is null ? 0 : rpm * Math.PI / 30 / (Data.Ratios[gear - 1] * Data.FinalDrive) * Data.WheelRadius * 3.6;
+    public double Speed(int gear, double rpm) => rpm * Math.PI / 30 / (Ratios[gear - 1] * Specs.FinalDriveRatio) * Specs.WheelRadiusMeters * 3.6;
 
     public string Architecture()
     {
-        int n = Spec.BankOfCylinder.Length;
-        string layout = !Spec.BankOfCylinder.Any(b => b == 1) ? (n == 1 ? "monocylindre" : $"{n} cylindres en ligne")
-            : Spec.BankAngleDeg >= 170 ? $"{n} cylindres à plat" : $"V{n} à {Spec.BankAngleDeg:0}°";
-        string air = Spec.Induction switch { InductionKind.Turbo => "turbo", InductionKind.Supercharger => "compresseur", _ => "atmosphérique" };
+        int n = Shape.Angles.Length;
+        string layout = !Shape.Banks.Contains(1) ? (n == 1 ? "monocylindre" : $"{n} cylindres en ligne")
+            : Shape.BankAngleDeg >= 170 ? $"{n} cylindres à plat" : $"V{n} à {Shape.BankAngleDeg:0}°";
+        string air = Shape.Pipes.Induction switch { RacingGame.Audio.PipeInduction.Turbo => "turbo", RacingGame.Audio.PipeInduction.Supercharger => "compresseur", _ => "atmosphérique" };
         return $"{layout} · {air} · {Redline:#,0} tr/min";
     }
 }

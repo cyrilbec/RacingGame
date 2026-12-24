@@ -2,7 +2,7 @@
 
 ## Références constructeur
 
-La fiche de lancement de la génération 992 indique une masse d’environ 1 250 kg selon la Balance of Performance, une longueur de 4,619 m, des largeurs hors tout de 2,039 m à l’avant et 2,050 m à l’arrière, et un empattement de 2,507 m. Le six-cylindres à plat atmosphérique de 4,194 L entraîne les roues arrière par une boîte séquentielle à six rapports avec différentiel autobloquant. Le régime maximal est de 9 250 tr/min et la puissance annoncée est d’environ 416 kW. [Fiche Porsche Motorsport](https://newsroom.porsche.com/en/2022/motorsports/porsche-911-gt3-r-generation-992-customer-racing-car-premiere-29201.html)
+La fiche de lancement de la génération 992 indique une masse d’environ 1 250 kg selon la Balance of Performance (voiture vide, sans pilote ni essence), une longueur de 4,619 m, des largeurs hors tout de 2,039 m à l’avant et 2,050 m à l’arrière, et un empattement de 2,507 m. Le six-cylindres à plat atmosphérique de 4,194 L entraîne les roues arrière par une boîte séquentielle à six rapports avec différentiel autobloquant. Le régime maximal est de 9 250 tr/min et la puissance annoncée est d’environ 416 kW. [Fiche Porsche Motorsport](https://newsroom.porsche.com/en/2022/motorsports/porsche-911-gt3-r-generation-992-customer-racing-car-premiere-29201.html)
 
 ## Modèle et réglages RacingGame
 
@@ -41,15 +41,15 @@ La fiche de lancement de la génération 992 indique une masse d’environ 1 250
 
 #### Masse et répartition
 
-- Véhicule vide : composant `chassis` de 1 160 kg en (−0,22 ; 0 ; 0,4419) m, inertie propre [418,9 ; 1 201,2 ; 1 500] kg·m². Le poids BoP de 1 250 kg **inclut le pilote** (80 kg) : 1 170 kg à vide sans essence, ramenés à 1 160 kg pour la cible E6 (voir « Ligne droite »). Position et inertie : estimations ; l’inertie z de 1 500 vient de D8 à D10 (voir « Calibrage réel (sec) »).
+- Véhicule vide : composant `chassis` de 1 250 kg en (−0,22 ; 0 ; 0,4419) m, inertie propre [451,4 ; 1 294,4 ; 1 616,4] kg·m². C’est la masse d’homologation, **sans pilote ni essence ni lest** ([FIA, annexe J, art. 257A, 201](https://www.fia.com/sites/default/files/257a_2024.pdf) ; [tableau de BoP SRO du 26/04/2025](https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf) : 1 250 kg, plus 65 kg de BoP). Le lest de BoP, propre à chaque épreuve, n’est pas compté. Position et inertie : estimations (inertie proportionnelle à la masse).
 - Pilote : 80 kg en (−0,522 ; 0,287 ; 0,43) m, inertie [6 ; 6 ; 3] kg·m², déduit du repère `DriverEye` du modèle (œil + (−0,15 ; 0 ; −0,50) m).
 - Carburant : capacité de 86 kg, soit 117 L à 0,735 kg/L (approximation de simulation) ; demi-plein de 43 kg par défaut ; consommation spécifique de 270 g/kWh et débit au ralenti de 0,4 g/s (estimations) ; réserve à 8 L. Réservoir FT3 estimé à l’avant, devant le pilote, en (0,85 ; 0 ; 0,38) m, inertie [4 ; 3 ; 5] kg·m².
-- Total par défaut : 1 283 kg (1 160 + 80 + 43), environ 42 % à l’avant (composant `chassis` avancé à X −0,22 m pour rendre la voiture sous-vireuse à la limite ; barres anti-roulis 24 000 / 8 000 N/m à la roue), centre de gravité vers 0,44 m et décalé de 1,8 cm vers la gauche (côté pilote).
+- Total par défaut : 1 373 kg (1 250 + 80 + 43), environ 42 % à l’avant (composant `chassis` avancé à X −0,22 m pour rendre la voiture sous-vireuse à la limite ; barres anti-roulis 24 000 / 8 000 N/m à la roue), centre de gravité vers 0,44 m et décalé de 1,8 cm vers la gauche (côté pilote).
 - Le profil utilise le générateur moteur commun du jeu.
 
 #### Recalage de la calibration
 
-- Frottement de pic `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral) et masse BoP lue comme incluant le pilote, d’après une télémétrie MoTeC d’Assetto Corsa Competizione à Imola (accélération, freinage et vitesses de virage retrouvés ; moteur inchangé). Estimations de simulation : voir [la méthode](../../../docs/vehicle-calibration.md), section « Recalage sur télémétrie MoTeC ».
+- Frottement de pic `TarmacDry` 1,85 (longitudinal) / 1,92 à l’avant et 2,02 à l’arrière (latéral), pneu pluie 1,48 / 1,60 : estimations de simulation. Le latéral est réglé sur le tour théorique de Sebring (117,8 s, contre 118,0 s pour l’AMG et 122,2 s pour la Cup), dans l’ordre des qualifications IMSA 2025 (Porsche 1:59,397, Mercedes 1:59,684). Les 5 % de plus à l’arrière, comme sur la Cup, tiennent l’arrière au lever de pied à 95 % de la limite, pneus arrière à 100 °C (dérapage 2,7°, contre 23° à adhérence égale).
 - Historique (clé retirée au plan 123, refusée par le chargeur, sans effet aujourd'hui) : `peakSlipAngleLoadExponent` 0,3 (sans unité, estimation, confiance faible) : l’angle de saturation croît avec la charge en `(Fz/Fz0)^0,3`, la roue avant extérieure, plus chargée, sature donc plus tard que l’intérieure (le mouillé garde 0). exposant de décroissance de la chasse (retiré au plan 123) 2 (avant 3 ; calé sur la bande de référence, provisoire, plan 119 : `R98` 87,7 %, `MzRatio` 0,458 au rapport « texture FFB » à 1 000 Hz, jamais sourcé ; un Mz calculé depuis l'état de la brosse le remplacera) : avec 3, le couple d’alignement du pneu avant culminait à 0,44 de l’angle du pic d’effort latéral (2,9° et 6,5°) et tombe à 32 % de son pic à cet angle, dans la bande d’un slick de course (pic à 0,38 à 0,55, 0,10 sous zéro à 0,40 du pic ; sources et lecture dans `docs/force-feedback.md`, « Allègement avant par la physique »).
 - La rampe de saturation s’arrête sur la saturation de l’axe avant, et non sur la première roue saturée (l’intérieure, à 98,5 % avant l’extérieure), faute de quoi trois scénarios échouent. Mesures : chasse pneumatique en virage lent 5 mm à la limite, couple de colonne physique à 98 % du pic d’effort à 89 % du maximum (le bras de levier mécanique, chasse 0,165 rad, porte près de 90 % du couple : la physique seule allège de 10 à 15 % au plus), couple physique du virage le plus lent d’Imola 56,2 N·m.
 
@@ -59,7 +59,8 @@ La silhouette du GLB rasterisée à 1 mm donne **2,082 m²** après normalisatio
 
 Le contact de la caisse avec le sol utilise 84 sondes `chassisGroundProbes` générées depuis le GLB par `tools/content/generate_chassis_probes.py` (pas final 0,43 m dessous, 0,80 m dessus).
 
-- Elles suivent le fond plat et le splitter (57 à 63 mm), les boucliers, les bas de caisse et le dessus de la caisse, hors boîtes des roues élargies de 40 mm.
+- Le modèle 3D montre la voiture posée sur ses ressorts, alors que le solveur ajoute l’affaissement statique (43 mm à l’avant, 52 mm à l’arrière) : les 48 points situés sous 0,20 m sont relevés de `0,0475 − 0,00355·x` m par rapport au modèle. La garde mesurée à l’arrêt vaut alors 57 mm. À refaire après chaque génération des sondes : sans cette correction, le plancher frotte la route en virage, au freinage et à l’accélération.
+- Elles suivent le fond plat et le splitter (57 à 63 mm sur le modèle posé), les boucliers, les bas de caisse et le dessus de la caisse, hors boîtes des roues élargies de 40 mm.
 - Les 16 sphères ne traitent que les obstacles. Quatre sphères de passage de roue (rayon 0,20 m, bas à 6 cm du sol, ±1,44 m ; ±0,80 m AV et ±0,78 m AR) ferment l'enveloppe face à un mur : une roue y entre de 1,4 cm au plus avant tout contact de sphère, contre 14 cm sans elles.
 - Elles suivent la carrosserie du GLB, hors volumes des roues (X de 0,91 à 1,59 m à l’avant, de −1,60 à −0,90 m à l’arrière, |Y| de 0,62 à 0,98 m).
 - Le nez et les angles du bouclier avant atteignent X = 2,32 m avec un bas à 80 mm.
@@ -150,7 +151,7 @@ La voiture roule sur la cinématique de double triangle (`physics.suspension.fro
 
 ## Masses non suspendues et pneus
 
-Masse et répartition statique à l’avant : 1 283 kg / 42 % (1 160 kg à vide + pilote 80 kg + demi-plein 43 kg). Masse non suspendue par roue AV / AR : 37 / 40 kg. Raideur radiale par pneu AV / AR : 275 / 285 kN/m. Amortissement radial par pneu AV / AR : 1 300 / 1 400 N·s/m. Ces valeurs combinent des données de référence et des estimations pour les composants, les pneus, la suspension et les collisions.
+Masse et répartition statique à l’avant : 1 373 kg / 42 % (1 250 kg à vide + pilote 80 kg + demi-plein 43 kg). Masse non suspendue par roue AV / AR : 37 / 40 kg. Raideur radiale par pneu AV / AR : 275 / 285 kN/m. Amortissement radial par pneu AV / AR : 1 300 / 1 400 N·s/m. Ces valeurs combinent des données de référence et des estimations pour les composants, les pneus, la suspension et les collisions.
 
 Composés (`physics.tires.compounds`) : `slick` (valeurs ci-dessus) et `wet` (pneu pluie). **Estimations de simulation**, sans donnée du manufacturier, confiance faible : adhérence sèche × 0,80 ; μ latéral et longitudinal mouillés × 1,4 ; fenêtre 40–75 °C, `hotGripLoss` 0,45, `wearRate` 0,006, capacité thermique 6 500 J/°C ; sculptures 3 mm, évacuation 0,4 mm. Multiplicateurs `tarmacWet` : slick 0,30 / 0,31 (long / lat), pluie 0,662 / 0,56 (voir « Calibrage réel (mouillé) »).
 
@@ -181,7 +182,11 @@ Aucune donnée de manufacturier : valeurs d'estimation pour une GT3 sur slicks, 
 
 ## Ralenti
 
-`engine.idleCombustionFluctuation` : 3 événements par tour, amplitude périodique 0,12, variabilité de cycle 0,035. Ce sont des estimations, faute de mesures sur la voiture réelle : à affiner par télémétrie (régime instantané et couple au ralenti moteur chaud, transmission découplée).
+`engine.cylinders` : six cylindres à allumages réguliers (120°), taux de compression 13,3 (estimation). Écart entre cylindres 0,02, variabilité d'un cycle à l'autre 0,08 au ralenti et 0,015 à pleine charge : estimations, faute de mesures sur la voiture réelle.
+
+## Arbres de transmission
+
+`gearbox.driveshafts` : 19 000 N·m/rad, 12 N·m·s/rad, jeu total de 2,5°, vus aux roues. Estimations : deux demi-arbres d’acier, joints et boîte en série ; amortissement d’environ 1 à 2 % du critique (acier).
 
 ## Audio
 
@@ -256,7 +261,7 @@ Recherche web du 2026-12-01. Cibles `sourced` : P1, W8 à W11, W15, E6 ; `valida
 
 | Grandeur | Réel (source) |
 |---|---|
-| Masse BoP | environ 1 250 kg, pilote compris (Porsche ; stuttcars.com) : cible E6 |
+| Masse | 1 250 kg à vide, sans pilote ni essence (homologation FIA, table SRO ; Porsche, stuttcars.com), soit 1 373 kg en ordre de course : cible E6 |
 | Puissance | jusqu'à 416 kW / 565 ch selon BoP (Porsche ; stuttcars.com) |
 | Cylindrée | 4 194 cm³ (stuttcars.com) |
 | Empattement | 2 507 mm (Porsche ; stuttcars.com) |
@@ -279,12 +284,12 @@ Mesures `--calibrate 2024_porsche_992_gt3_r`, bandes E1 à E6 de `targets/2024_p
 
 | Réglage | Valeur | Source ou calcul |
 |---|---|---|
-| `massComponents[chassis].massKg` | 1160 kg (total roulant 1283 kg, E6 [1212 ; 1288]) | Fiche Porsche et stuttcars.com : environ 1250 kg BoP, pilote compris, soit 1170 kg à vide ; la fiche dit « environ », bande ±3 % : 1240 kg pilote compris (-0,8 %) reste dans l'incertitude, demi-plein de 43 kg conservé par convention |
+| `massComponents[chassis].massKg` | 1250 kg (total roulant 1373 kg, E6 [1332 ; 1414]) | Masse d'homologation : voiture vide, sans pilote ni essence ni lest (FIA, annexe J, art. 257A ; table SRO) ; bande ±3 % ; demi-plein de 43 kg conservé par convention |
 | `gearbox.efficiency` | 0,96 | estimation : boîte à crabots séquentielle et pont, 0,95 à 0,97 usuel en course |
 | `gearbox.finalDriveRatio` | 4,00 | rapport de pont non publié : estimation, plage de choix d'un pont de course (±5 %) |
 | `gearbox.forwardRatios[5]` (6e) | 1,030 | rapport non publié : estimation ; étagement 1,41 / 1,27 / 1,23 / 1,18 / 1,19 ; la pointe est limitée par la puissance, plus par le rupteur |
 
-Résultat : 0-100 3,82 s, 0-200 9,86 s, 100-200 5,97 s, pointe 272 km/h, SCx de roue libre 1,04 m² (environ 0,15 g à 200 km/h). Moteur, traînée et pneu non réglés (moteur : 416 kW à 8 750 tr/min conforme à la BoP).
+Résultat : 0-100 3,39 s, 0-200 9,12 s, 100-200 5,73 s, pointe 281 km/h (P2 estimée [260 ; 275], dépassée), SCx de roue libre 1,00 m² (environ 0,15 g à 200 km/h). Moteur, traînée et pneu non réglés (moteur : 416 kW à 8 750 tr/min conforme à la BoP).
 
 ## Pneu sec
 
@@ -342,7 +347,7 @@ Convention de l'axe de roue (`wheelAxis`), vérifiée dans `KinematicPose` : car
 
 - Pincement ajouté, par roue : avant [−0,00105, 0,9992, 0,04] soit 0,06° sortant ; arrière [0,0021, 0,9994, 0,035] soit 0,12° rentrant. Estimation de pratique GT3 (aucun manuel public trouvé). Le glissement statique de 1 à 2 mrad par roue annule son effet latéral d'une roue à l'autre ; la traînée induite est sous 1 N. Le modèle de pneu à brosses le supporte sans cas particulier ; à contrôler en jeu (centrage du volant, stabilité au lever de pied).
 - Inertie moteur : 0,27 → 0,125 kg·m². `engine.dynamics.inertiaKgM2` est l'inertie côté moteur de l'embrayage (la formule du pas d'intégration utilise `dt / inertie` pour l'accélération du moteur ; l'arbre d'entrée de boîte est séparé, `gearbox.inputInertiaKgM2`). Elle comprend vilebrequin, volant, face menante d'embrayage, amortisseur et accessoires. Une GT3 à volant allégé et embrayage multidisque tourne à 0,10 à 0,16 ; 0,27 correspondait à un volant de série bimasse, sans rapport avec la GT3 R. Conséquence : le moteur monte en régime plus de deux fois plus vite à vide (environ 37 000 tr/min/s à 490 N·m contre 17 000), les reprises de régime au rétrogradage et au passage de vitesse suivent mieux le talon-pointe. Estimation ; G3 non exécuté.
-- Freins : disques acier de la catégorie GT3 (390 mm AV) ; diamètre et étriers exacts de la 992 GT3 R non retrouvés dans une source publique (recherche faite). Couples 2 900 / 1 550 N·m, masses 9 / 7 kg : estimation conservée. Température : de 250 à 80 km/h, 1 283 kg, 2,78 MJ dont 65 % à l'avant, fraction 0,9 : +189 K sur un disque avant, +130 K sur un arrière (borne haute sans aide de l'appui et de la traînée). Réaliste, aucune donnée modifiée.
+- Freins : disques acier de la catégorie GT3 (390 mm AV) ; diamètre et étriers exacts de la 992 GT3 R non retrouvés dans une source publique (recherche faite). Couples 2 900 / 1 550 N·m, masses 9 / 7 kg : estimation conservée. Température : de 250 à 80 km/h, 1 373 kg, 2,97 MJ dont 65 % à l'avant, fraction 0,9 : +202 K sur un disque avant, +139 K sur un arrière (borne haute sans aide de l'appui et de la traînée). Réaliste, aucune donnée modifiée.
 - Différentiel arrière : précharge 110 N·m, rampes 80° / 84° (blocage 17,6 % / 10,5 %), estimation. Les trois sensibilités du bloc `differentials.rear` ne servent qu'au différentiel central : **copie assumée**.
 - Boîte et embrayage (durées de passage, chaleur d'embrayage, assistance de décollage) : **copie assumée** entre les trois voitures GT3 ; la capacité d'embrayage de 780 N·m (1,6 fois le couple maxi) est propre à la voiture. Sources : Porsche donne une boîte séquentielle à six rapports à crabots dérivée de la Cup ([Porsche Motorsport](https://motorsports.porsche.com/usa/en/category/cars/911-gt3-r-992)).
 

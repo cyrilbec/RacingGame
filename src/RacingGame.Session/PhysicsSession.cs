@@ -401,6 +401,7 @@ public sealed partial class PhysicsSession(
         if (_hoodMount is { } hoodMount)
             hoodMount.Step(Rate.StepDeltaSeconds, _hoodMountFromReference, _playerStep.State.Orientation,
                 _playerStep.State.LinearVelocityMps, _playerStep.State.AngularVelocityRadPerSec);
+        PublishDriveline();
         PhysicsTelemetry? telemetry = ReadTelemetry();
         if (_skidEmitter is { } skidEmitter)
         {

@@ -127,7 +127,8 @@ public static partial class TireDeformationScenarios
         for (int tick = 0; tick < ticks; tick++)
         {
             car.Step(Dt, BumpScenarios.Drive(car.ReadSnapshot().LinearVelocityMps.X, speed));
-            if (car.ReadSnapshot().PositionMeters.X < track.Start - 1f) continue;
+            // L'essieu avant monte sur le vibreur quand le centre de gravité en est encore à plus d'un mètre.
+            if (car.ReadSnapshot().PositionMeters.X < track.Start - specs.WheelbaseMeters) continue;
             TireDeformation fl = Published(car).FrontLeft;
             peakRadial = MathF.Max(peakRadial, fl.RadialDeflectionMeters);
             peakInclination = MathF.Max(peakInclination, MathF.Abs(fl.GroundInclinationRad));

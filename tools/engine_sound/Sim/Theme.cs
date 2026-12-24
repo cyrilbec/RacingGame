@@ -9,14 +9,14 @@ public static class Theme
     public static readonly Color Back = Color.FromArgb(9, 13, 21), Grid = Color.FromArgb(24, 33, 48), Line = Color.FromArgb(44, 58, 78),
         Ink = Color.FromArgb(228, 236, 244), Dim = Color.FromArgb(125, 142, 165), Faint = Color.FromArgb(78, 93, 116),
         Live = Color.FromArgb(56, 214, 194), Warm = Color.FromArgb(255, 180, 62), Red = Color.FromArgb(255, 72, 100),
-        Blue = Color.FromArgb(84, 152, 255), Violet = Color.FromArgb(158, 122, 255);
+        Blue = Color.FromArgb(84, 152, 255);
 
     private const string Family = "Segoe UI", Figures = "Consolas";
 
     // Tailles en unités logiques : la vue met le tracé à l'échelle de l'écran.
     public static readonly Font Tiny = new(Family, 10, GraphicsUnit.Pixel), Small = new(Family, 11, GraphicsUnit.Pixel),
         Head = new(Family, 11, FontStyle.Bold, GraphicsUnit.Pixel), Title = new(Family, 21, FontStyle.Bold, GraphicsUnit.Pixel),
-        Mono = new(Figures, 11, GraphicsUnit.Pixel), MonoBold = new(Figures, 11, FontStyle.Bold, GraphicsUnit.Pixel);
+        Mono = new(Figures, 11, GraphicsUnit.Pixel);
 
     private static readonly Dictionary<int, SolidBrush> Brushes = [];
     private static readonly Dictionary<(int, float), Pen> Pens = [];

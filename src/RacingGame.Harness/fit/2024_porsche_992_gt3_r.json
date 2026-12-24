@@ -96,9 +96,9 @@
       "paths": [
         "physics/massComponents/0/massKg"
       ],
-      "initial": 1160,
-      "min": 1100,
-      "max": 1240,
+      "initial": 1250,
+      "min": 1190,
+      "max": 1330,
       "sigma": 30,
       "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible M)",
       "note": "masse du composant « chassis » ; carburant et pilote inchangés"
@@ -147,12 +147,12 @@
     {
       "id": "M01",
       "measure": "mass.withoutFuelKg",
-      "value": 1250,
+      "value": 1330,
       "sigma": 37.5,
       "kind": "sourced",
       "unit": "kg",
       "source": "Porsche Motorsport, fiche reprise par https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/ : « Total weight: approx. 1250 kg (subject to BoP) » ; idem https://www.ultimatecarpage.com/spec/8340/Porsche-911-GT3-R.html (1 250 kg) ; consulté le 2026-12-23 ; donnees-publiques.md P01",
-      "note": "masse constructeur  ; définition ambiguë (à vide ou prête à rouler, pilote compris ou non) : σ 3 %, qui couvre la masse constructeur et les masses de BoP."
+      "note": "voiture vide 1250 kg + pilote 80 kg, sans essence ; FIA, annexe J, art. 257A, 201 : voiture vide, réservoir vide, sans pilote, équipement ni lest (https://www.fia.com/sites/default/files/257a_2024.pdf) ; tableau de BoP SRO du 26/04/2025, masses d'homologation (https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf) ; σ 3 %, qui couvre les écarts de fiche."
     },
     {
       "id": "G1",

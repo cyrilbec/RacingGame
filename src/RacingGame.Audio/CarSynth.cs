@@ -34,8 +34,10 @@ public sealed class CarSynth
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
     }
 
-    /// <summary>Transmission du moteur synthétisé, qui avance avant cette voix sur le même thread de rendu ; nulle, la boîte suit la physique.</summary>
-    public DrivelineFeel? Driveline { get; init; }
+    /// <summary>Transmission du moteur synthétisé, qui avance avant cette voix sur le même thread de rendu ; nulle, la boîte suit l'état publié.</summary>
+    public IDrivelineSound? Driveline { get; init; }
+    /// <summary>Faux si le moteur joue déjà le chant des pignons : il ne reste ici que les chocs de la boîte.</summary>
+    public bool Gears { init => _core.GearShare = value ? 1 : 0; }
 
     public void SetVehicle(in AudioVehicleState v)
     {

@@ -96,9 +96,9 @@
       "paths": [
         "physics/massComponents/0/massKg"
       ],
-      "initial": 1145,
-      "min": 1085,
-      "max": 1225,
+      "initial": 1260,
+      "min": 1200,
+      "max": 1340,
       "sigma": 30,
       "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible C01)",
       "note": "masse du composant « chassis » ; carburant et pilote inchangés"
@@ -136,12 +136,12 @@
     {
       "id": "C01",
       "measure": "mass.totalKg",
-      "value": 1260,
+      "value": 1377,
       "sigma": 19,
       "kind": "sourced",
       "unit": "kg",
       "source": "Porsche, fiche technique 911 GT3 Cup (992) reprise par https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/ : « Total weight: approx. 1,260 kg (2,778 lbs) » ; consulté le 2026-12-23 ; donnees-publiques.md C01",
-      "note": "masse constructeur ; ± 1,5 %"
+      "note": "masse constructeur sans pilote ni essence (règlement technique Michelin 992 Endurance Cup 2025, art. 1.6.3 (https://992-endurance-cup.com/gfx/TEAM%20INFO/Regulations/2025_Michelin_992_Endurance_Cup_Technical_Regulations.pdf) : 1 310 kg au minimum, réservoir vide, sans pilote) + pilote 80 kg + demi-plein 36,75 kg ; ± 1,5 %"
     },
     {
       "id": "C05a",

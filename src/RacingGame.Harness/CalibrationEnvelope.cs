@@ -14,6 +14,7 @@ public static class CalibrationEnvelope
     private const int Hz = 400;
     private const float Dt = 1f / Hz;
     private const float G = 9.80665f;
+    private const int SettleTicks = Hz; // la mise en vitesse finit parfois au rupteur : une seconde pour se poser sur le cercle
 
     public static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry, TrackWaterState? water = null, TireStartConditions? tires = null)
     {
@@ -35,6 +36,8 @@ public static class CalibrationEnvelope
         public CockpitSelection Cockpit;
         /// <summary>Angle au volant imposé (rad) à la place du maintien de cap ; null garde le maintien de cap.</summary>
         public float? SteeringWheelOverrideRad;
+        /// <summary>Sur l'eau, sans antipatinage : la mise en vitesse dose les gaz au lieu de rouler pied à fond (tête-à-queue).</summary>
+        public bool LimitWheelspin;
         private float _cooldown;
 
         public void Step(float throttle, float brake, bool neutral = false)
@@ -71,24 +74,40 @@ public static class CalibrationEnvelope
             for (int i = 0; i < maxSeconds * Hz; i++)
             {
                 if (sim.ReadSnapshot().LinearVelocityMps.Length() >= speed) return true;
-                Step(1f, 0f);
+                Step(LimitWheelspin ? WheelspinLimitedThrottle(sim) : 1f, 0f);
             }
             return false;
         }
     }
 
-    /// <summary>Slow speed ramp on a circle; returns the highest lateral acceleration held on the radius.</summary>
+    /// <summary>
+    /// Rampe lente de vitesse sur un cercle : l'accélération latérale la plus haute tenue sur le rayon. Chaque rampe se fait à rapport
+    /// fixe (ISO 4138) : un passage à la limite d'adhérence ferait partir l'arrière et la mesure dépendrait de son instant. Au rupteur,
+    /// la rampe recommence du début au rapport suivant ; la meilleure valeur est gardée.
+    /// </summary>
     public static (float G, float Speed) Circle(VehicleSpecs specs, float radius, float startSpeed, TrackWaterState? water = null, float depth = 0f, TireStartConditions? tires = null)
+    {
+        (float G, float Speed) best = default;
+        for (int gear = 0; ;)
+        {
+            (float g, float speed, gear) = CircleInGear(specs, radius, startSpeed, gear, water, depth, tires);
+            if (g > best.G) best = (g, speed);
+            if (gear == 0) return best;
+        }
+    }
+
+    /// <summary>Rampe à rapport fixe (<paramref name="gear"/>, 0 : celui de la mise en vitesse) ; rend aussi le rapport à essayer ensuite, 0 si la rampe a atteint la limite d'adhérence.</summary>
+    private static (float G, float Speed, int NextGear) CircleInGear(VehicleSpecs specs, float radius, float startSpeed, int gear, TrackWaterState? water, float depth, TireStartConditions? tires)
     {
         water?.Fill(0f);
         VehicleSimulator sim = Create(specs, water: water, tires: tires);
-        StraightDriver straight = new(sim, specs);
+        StraightDriver straight = new(sim, specs) { LimitWheelspin = water is not null && specs.TractionControl is null };
         straight.ReachSpeed(startSpeed);
         water?.Fill(depth);
         VehicleRenderSnapshot state = sim.ReadSnapshot();
         Vector2 centre = new(state.PositionMeters.X, state.PositionMeters.Y + radius);
-        float peakG = 0, peakSpeed = 0, cooldown = 0, integral = 0;
-        int gear = straight.Gear;
+        float peakG = 0, peakSpeed = 0, integral = 0;
+        if (gear == 0) gear = straight.Gear;
         for (int tick = 0; tick < 120 * Hz; tick++)
         {
             Vector2 radial = new(state.PositionMeters.X - centre.X, state.PositionMeters.Y - centre.Y);
@@ -103,8 +122,6 @@ public static class CalibrationEnvelope
             float headingError = MathF.IEEERemainder(desired - yaw, MathF.Tau);
             integral = Math.Clamp(integral + error * Dt, -20f, 20f);
             float steer = MathF.Atan(specs.WheelbaseMeters / radius) + headingError * .8f + .004f * integral;
-            cooldown = MathF.Max(0, cooldown - Dt);
-            if (cooldown <= 0 && gear < specs.ForwardGearRatios!.Length && state.EngineRpm > specs.EngineRedlineRpm * .95f) { gear++; cooldown = .4f; }
             sim.SetDriverInputs(new DriverInputs
             {
                 RequestedGear = gear, SteeringWheelAngleRad = steer * specs.SteeringRatio,
@@ -113,6 +130,7 @@ public static class CalibrationEnvelope
             });
             sim.Step(Dt);
             state = sim.ReadSnapshot();
+            if (tick > SettleTicks && gear < specs.ForwardGearRatios!.Length && state.EngineRpm > specs.EngineRedlineRpm * .95f) return (peakG, peakSpeed, gear + 1);
             // Held lateral acceleration: v²/R with the measured radius, only while the car stays on it.
             if (MathF.Abs(error) < radius * .03f && tick % 40 == 0)
             {
@@ -120,7 +138,7 @@ public static class CalibrationEnvelope
                 if (g > peakG) (peakG, peakSpeed) = (g, speed);
             }
         }
-        return (peakG, peakSpeed);
+        return (peakG, peakSpeed, 0);
     }
 
     /// <summary>Measured performance envelope used by the quasi-steady lap estimate and the reference driver.
@@ -172,7 +190,7 @@ public static class CalibrationEnvelope
         // Restart from top speed with full pedal; the ABS keeps the wheels at the slip peak.
         water?.Fill(0f);
         VehicleSimulator brakeSim = Create(specs, water: water, tires: tires);
-        StraightDriver braking = new(brakeSim, specs);
+        StraightDriver braking = new(brakeSim, specs) { LimitWheelspin = limitWheelspin };
         braking.ReachSpeed(maxSpeed - 1f, 120f);
         water?.Fill(depth);
         previous = brakeSim.ReadSnapshot().LinearVelocityMps.Length();

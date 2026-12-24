@@ -97,7 +97,7 @@ public sealed partial class VehicleConfiguration
         EngineIdleRpm = Engine.IdleRpm,
         EngineRedlineRpm = Engine.RedlineRpm,
         EngineDynamics = Engine.Dynamics,
-        IdleCombustionFluctuation = Engine.IdleCombustionFluctuation,
+        EngineCylinders = Engine.Cylinders is { } cylinders ? cylinders with { DisplacementLiters = EngineDisplacementLiters } : null,
         EngineLimiter = Engine.Limiter,
         EngineTorqueCurveNm = Engine.TorqueCurve
             .Where(point => point.Length >= 2)
@@ -110,6 +110,7 @@ public sealed partial class VehicleConfiguration
         ClutchDynamics = Gearbox.Clutch,
         ConverterDynamics = Gearbox.Converter,
         GearboxInputInertiaKgM2 = Gearbox.InputInertiaKgM2,
+        Driveshafts = Gearbox.Driveshafts,
         DrivetrainEfficiency = Gearbox.Efficiency,
         GearChange = Gearbox.ShiftDynamics,
         Drivetrain = Drivetrain,

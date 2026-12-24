@@ -16,6 +16,7 @@ public static class DriverCapabilityProbe
     private const int Hz = 400;
     private const float Dt = 1f / Hz;
     private const float G = 9.80665f;
+    private const int SettleTicks = Hz; // la mise en vitesse finit parfois au rupteur : une seconde pour se poser sur le cercle
     private const float BinMps = DriverCapability.BinMps;
 
     public static DriverCapability Measure(in VehicleSpecs source)
@@ -89,16 +90,30 @@ public static class DriverCapabilityProbe
         return sim;
     }
 
-    // Rampe lente de vitesse sur un cercle : l'accélération latérale la plus haute tenue sur le rayon.
+    // Rampe lente de vitesse sur un cercle : l'accélération latérale la plus haute tenue sur le rayon. Chaque rampe se fait à rapport
+    // fixe : un passage à la limite d'adhérence ferait partir l'arrière et la mesure dépendrait de son instant. Au rupteur, la rampe
+    // recommence du début au rapport suivant ; la meilleure valeur est gardée.
     private static (float G, float Speed) Circle(VehicleSpecs specs, float radius, float startSpeed)
+    {
+        (float G, float Speed) best = default;
+        for (int gear = 0; ;)
+        {
+            (float g, float speed, gear) = CircleInGear(specs, radius, startSpeed, gear);
+            if (g > best.G) best = (g, speed);
+            if (gear == 0) return best;
+        }
+    }
+
+    // Rampe à rapport fixe (0 : celui de la mise en vitesse) ; rend aussi le rapport à essayer ensuite, 0 si la limite d'adhérence est atteinte.
+    private static (float G, float Speed, int NextGear) CircleInGear(VehicleSpecs specs, float radius, float startSpeed, int gear)
     {
         VehicleSimulator sim = NewSimulator(specs);
         StraightDriver straight = new(sim, specs);
         straight.ReachSpeed(startSpeed);
         VehicleRenderSnapshot state = sim.ReadSnapshot();
         Vector2 centre = new(state.PositionMeters.X, state.PositionMeters.Y + radius);
-        float peakG = 0, peakSpeed = 0, cooldown = 0, integral = 0;
-        int gear = straight.Gear;
+        float peakG = 0, peakSpeed = 0, integral = 0;
+        if (gear == 0) gear = straight.Gear;
         for (int tick = 0; tick < 120 * Hz; tick++)
         {
             Vector2 radial = new(state.PositionMeters.X - centre.X, state.PositionMeters.Y - centre.Y);
@@ -113,8 +128,6 @@ public static class DriverCapabilityProbe
             float headingError = MathF.IEEERemainder(desired - yaw, MathF.Tau);
             integral = Math.Clamp(integral + error * Dt, -20f, 20f);
             float steer = MathF.Atan(specs.WheelbaseMeters / radius) + headingError * .8f + .004f * integral;
-            cooldown = MathF.Max(0, cooldown - Dt);
-            if (cooldown <= 0 && gear < specs.ForwardGearRatios!.Length && state.EngineRpm > specs.EngineRedlineRpm * .95f) { gear++; cooldown = .4f; }
             sim.SetDriverInputs(new DriverInputs
             {
                 RequestedGear = gear, SteeringWheelAngleRad = steer * specs.SteeringRatio,
@@ -123,13 +136,14 @@ public static class DriverCapabilityProbe
             });
             sim.Step(Dt);
             state = sim.ReadSnapshot();
+            if (tick > SettleTicks && gear < specs.ForwardGearRatios!.Length && state.EngineRpm > specs.EngineRedlineRpm * .95f) return (peakG, peakSpeed, gear + 1);
             if (MathF.Abs(error) < radius * .03f && tick % 40 == 0)
             {
                 float g = speed * speed / radial.Length() / G;
                 if (g > peakG) (peakG, peakSpeed) = (g, speed);
             }
         }
-        return (peakG, peakSpeed);
+        return (peakG, peakSpeed, 0);
     }
 
     private sealed class FlatRoad : ITrackQuery

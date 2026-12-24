@@ -2,13 +2,13 @@ using System.Text.Json;
 
 namespace RacingGame.Audio;
 
-/// <summary>Un réglage de <see cref="CarSynthSpec"/> : clé du manifeste, rubrique et libellé de l'atelier, bornes et accès.</summary>
+/// <summary>Un réglage de <see cref="CarSynthSpec"/> : clé du manifeste, rubrique, libellé, bornes et accès.</summary>
 public sealed record CarSynthField(string Key, string Group, string Label, double Min, double Max,
     Func<CarSynthSpec, double> Get, Action<CarSynthSpec, double> Set);
 
 /// <summary>
 /// Section <c>audio.carSynth</c> de <c>vehicle.json</c> : sons de la voiture hors moteur (boîte, pneus, air, caisse) et place des
-/// sources sur la caisse. Absente, les valeurs par défaut servent. Modifiable, pour que l'atelier règle le même objet que le jeu.
+/// sources sur la caisse. Absente, les valeurs par défaut servent.
 /// </summary>
 public sealed class CarSynthSpec
 {
@@ -23,15 +23,6 @@ public sealed class CarSynthSpec
     public double ShiftLevel { get; set; } = .6;
     public double ShiftAir { get; set; } = .4;
 
-    /// <summary>Élasticité de la transmission (<see cref="DrivelineFeel"/>) : fréquence d'oscillation au rapport 1, en Hz ; 0 : rigide.</summary>
-    public double ShaftHz { get; set; } = 19;
-    public double ShaftDamping { get; set; } = .1;
-    /// <summary>Jeu de la transmission, en degrés de vilebrequin au rapport 1 : il se rattrape d'un choc quand le couple change de sens.</summary>
-    public double ShaftLash { get; set; } = 9;
-    /// <summary>Freinage maximal du moteur par l'embrayage, en milliers de tr/min par seconde.</summary>
-    public double ClutchGrip { get; set; } = 35;
-    /// <summary>Temps où le moteur reste libre pendant une montée de rapport, en secondes.</summary>
-    public double ShiftHold { get; set; } = .06;
     /// <summary>Secousse de la transmission transmise à la caisse : coup sourd à la coupure, puis vibration du rebond.</summary>
     public double ShiftJolt { get; set; } = .7;
 
@@ -77,11 +68,6 @@ public sealed class CarSynthSpec
         new("gearRattle", "Boîte", "Cliquetis à vide", 0, 2, s => s.GearRattle, (s, v) => s.GearRattle = v),
         new("shiftLevel", "Boîte", "Claquement des crabots", 0, 2, s => s.ShiftLevel, (s, v) => s.ShiftLevel = v),
         new("shiftAir", "Boîte", "Souffle du passage de rapport", 0, 2, s => s.ShiftAir, (s, v) => s.ShiftAir = v),
-        new("shaftHz", "Transmission", "Raideur de la transmission (Hz au rapport 1, 0 : rigide)", 0, 60, s => s.ShaftHz, (s, v) => s.ShaftHz = v),
-        new("shaftDamping", "Transmission", "Amortissement du rebond", .02, 1, s => s.ShaftDamping, (s, v) => s.ShaftDamping = v),
-        new("shaftLash", "Transmission", "Jeu de la transmission (degrés)", 0, 30, s => s.ShaftLash, (s, v) => s.ShaftLash = v),
-        new("clutchGrip", "Transmission", "Mordant de l'embrayage (milliers de tr/min par s)", 5, 150, s => s.ClutchGrip, (s, v) => s.ClutchGrip = v),
-        new("shiftHold", "Transmission", "Temps libre pendant le passage (s)", 0, .2, s => s.ShiftHold, (s, v) => s.ShiftHold = v),
         new("shiftJolt", "Transmission", "Secousse de la transmission", 0, 2, s => s.ShiftJolt, (s, v) => s.ShiftJolt = v),
         new("squeal", "Pneus", "Crissement", 0, 2, s => s.Squeal, (s, v) => s.Squeal = v),
         new("squealHz", "Pneus", "Hauteur du crissement (Hz)", 300, 2000, s => s.SquealHz, (s, v) => s.SquealHz = v),

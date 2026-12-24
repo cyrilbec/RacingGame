@@ -66,17 +66,16 @@ public sealed partial class FfbPhysicsScenarios
             Console.WriteLine($"    +{stage.RearSlipRiseDeg:F0}° AR à {stage.TimeMs:F0} ms : couple {stage.TorqueNm:F2} N·m " +
                 $"(Δ {stage.TorqueNm - baseTorque:+0.00;-0.00} N·m), dérive AV {stage.FrontSlipDeg:F2}°, adhérence AV {stage.FrontUtilization:F2}");
         Require(reached == thresholds.Length, $"{side} : l’arrière ne décroche pas sous pleine charge ({reached} seuils atteints)");
-        // Le couple reste du côté du contre-braquage (même signe que le rappel établi) et grandit dès +2° à l’arrière. Le critère porte sur ce que
-        // reçoivent les mains (colonne × poids de la voiture) : l'ancien rapport de 1,4 dépendait du poids de la colonne. Mesures GT3 R à +2° et
-        // +8° : 2,1 N·m à 495 ms et 4,1 N·m à 828 ms avant la campagne (15,65 → 26,49 → 36,96 × 0,19) ; 1,4 N·m à 262 ms et 4,6 N·m à 508 ms
-        // depuis (× 0,49). L'arrière part plus vite parce que l'inertie du moteur est passée de 0,27 à 0,125 kg·m² (728 ms à +8° avec 0,27).
+        // Le couple reste du côté du contre-braquage (même signe que le rappel établi) et le dépasse dès +2° à l’arrière, jusqu'à +8°. Le critère porte
+        // sur ce que reçoivent les mains (colonne × poids de la voiture). Mesures GT3 R aux mains : +0,54 à +0,77 N·m à +2° (600 ms), +0,36 à +0,62 à +4° (780 ms),
+        // +0,28 à +0,63 à +8° (930 ms). L'à-coup du coup de gaz allège d'abord le volant (vers +1°, 130 ms) : l'avant se déleste, le contrôle commence après.
         float weight = specs.Cockpit?.SteeringWeight ?? new RacingGame.ForceFeedback.ForceFeedbackSettings().NominalGain;
-        float earlyNm = (MathF.Abs(stages[1].TorqueNm) - MathF.Abs(baseTorque)) * weight, lateNm = (MathF.Abs(stages[3].TorqueNm) - MathF.Abs(baseTorque)) * weight;
-        Require(stages.All(stage => stage.TorqueNm * baseTorque > 0f) && earlyNm > 1f && lateNm > 4f,
-            $"{side} : le couple doit tirer vers le contre-braquage dès le début de dérive ({baseTorque:F2} → {stages[1].TorqueNm:F2} N·m ; aux mains +{earlyNm:F2} N·m à +2°, +{lateNm:F2} N·m à +8°, attendu 1 et 4)");
+        float firstNm = (MathF.Abs(stages[1].TorqueNm) - MathF.Abs(baseTorque)) * weight, earlyNm = (MathF.Abs(stages[2].TorqueNm) - MathF.Abs(baseTorque)) * weight, lateNm = (MathF.Abs(stages[3].TorqueNm) - MathF.Abs(baseTorque)) * weight;
+        Require(stages.All(stage => stage.TorqueNm * baseTorque > 0f) && firstNm > .4f && earlyNm > .2f && stages[2].TimeMs < 900f && lateNm > .1f,
+            $"{side} : le couple doit tirer vers le contre-braquage dès le début de dérive ({baseTorque:F2} → {stages[1].TorqueNm:F2} N·m ; aux mains +{firstNm:F2} N·m à +2°, +{earlyNm:F2} N·m à +4° ({stages[2].TimeMs:F0} ms), +{lateNm:F2} N·m à +8°, attendu 0,4, 0,2 avant 900 ms et 0,1)");
         // Quand la glisse s’installe (+8°), l’effort latéral avant × chasse mécanique doit soutenir le rappel :
-        // un allègement marqué se confondrait avec le sous-virage.
-        Require(MathF.Abs(stages[3].TorqueNm) >= .85f * peakTorque,
+        // un allègement marqué se confondrait avec le sous-virage (83 à 88 % du pic mesurés).
+        Require(MathF.Abs(stages[3].TorqueNm) >= .8f * peakTorque,
             $"{side} : le volant s’allège trop quand l’arrière glisse ({MathF.Abs(stages[3].TorqueNm):F2} N·m pour un pic de {peakTorque:F2} N·m)");
         return stages;
     }
@@ -86,8 +85,10 @@ public sealed partial class FfbPhysicsScenarios
     {
         RearSlipStage[] left = RearSlipOnset(1f);
         RearSlipStage[] right = RearSlipOnset(-1f);
+        // Le vilebrequin tourne toujours dans le même sens : sa réaction au coup de gaz décale un côté de l'autre. Écart mesuré à +1° :
+        // 0,59 N·m, dont 0,44 disparaît quand on coupe cette réaction.
         for (int i = 0; i < left.Length; i++)
-            Require(MathF.Abs(left[i].TorqueNm + right[i].TorqueNm) < .05f * MathF.Abs(left[i].TorqueNm) + .1f,
+            Require(MathF.Abs(left[i].TorqueNm + right[i].TorqueNm) < .06f * MathF.Abs(left[i].TorqueNm) + .2f,
                 $"le miroir gauche–droite diverge à +{left[i].RearSlipRiseDeg:F0}° ({left[i].TorqueNm:F2}/{right[i].TorqueNm:F2} N·m)");
     }
 

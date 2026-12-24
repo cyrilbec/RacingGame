@@ -9,7 +9,7 @@ Configuration de référence : Mercedes-AMG GT3 Evo (2020 et après), hors BoP, 
 | Moteur | V8 6,2 L atmosphérique M159, carter sec (cylindrée 6 208 cm³) | Constructeur ; la page Haupt Racing donne 6,3 L pour la GT3 d'origine |
 | Puissance / couple | ≈ 550 ch (405 kW) à 7 300 tr/min ; ≈ 650 N·m à 4 800 tr/min, selon BoP | Constructeur (via Haupt Racing) |
 | Régime maximal | 7 600 tr/min (coupure), ralenti 1 200 | Estimation |
-| Masse | « moins de 1 285 kg » selon BoP : 1 205 kg à vide + pilote 80 kg = 1 285 kg | Constructeur ; répartition à vide estimée |
+| Masse | 1 285 kg à vide, sans pilote ni essence ni lest de BoP | [FIA, annexe J, art. 257A, 201](https://www.fia.com/sites/default/files/257a_2024.pdf) ; [tableau de BoP SRO du 26/04/2025](https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf) ; répartition entre composants estimée |
 | Dimensions | 4 746 × 2 049 × 1 238 mm | Constructeur (via Haupt Racing) |
 | Empattement | 2,63 m (base AMG GT ; l'Evo peut différer) | Estimation |
 | Voies AV / AR | 1,665 / 1,625 m | Estimation |
@@ -52,7 +52,7 @@ Réserves : (1) Godot rend uniques les noms de nœuds de tout le GLB, d'où `Tir
 
 `physics` est recalé sur l'AMG GT3 Evo. L'aérodynamique (carte, polaire de lacet, refroidissement) dérive de celle de la GT3 R mise à l'échelle (voir « Aérodynamique »).
 
-- **Masse** : 1 319 kg (1 195 kg à vide + pilote 80 + 44 de carburant), 48 % sur l'essieu avant, centre de gravité à x = −0,052 m. Composants `chassis` 850 kg (x = −0,1215 ; inertie [330 ; 1 000 ; 1 350] kg·m²), `engine` 255 kg (x = +0,78, moteur avant central), `gearbox` 90 kg (x = −1,05, transaxle), `fuel` 44 kg (x = −0,95), `driver` 80 kg. Positions et inerties : **estimations** (répartition 48/52 retenue pour une GT3 à moteur avant ; inerties propres approximatives).
+- **Masse** : 1 409 kg (1 285 kg à vide + pilote 80 + 44 de carburant), 48 % sur l'essieu avant, centre de gravité à x = −0,052 m. Composants `chassis` 940 kg (x = −0,1215 ; inertie [364,9 ; 1 105,9 ; 1 492,9] kg·m²), `engine` 255 kg (x = +0,78, moteur avant central), `gearbox` 90 kg (x = −1,05, transaxle), `fuel` 44 kg (x = −0,95), `driver` 80 kg. Positions et inerties : **estimations** (répartition 48/52 retenue pour une GT3 à moteur avant ; inerties propres approximatives).
 - **Pilote** : position estimée (x −0,35 ; y +0,33, conduite à gauche ; z 0,45), à recaler sur `DriverEye`.
 - **Moteur** : courbe de 360 N·m à 1 200 tr/min à 650 N·m à 4 800 tr/min (pic), 405 kW à 6 800–7 300 tr/min, 490 N·m au rupteur. Inertie 0,24 kg·m². Limiteur : souple 7 450, coupure 7 600, reprise 7 350 tr/min. Frein moteur 28 N·m au ralenti, 140 N·m au rupteur. Courbe reconstruite à partir des deux points constructeur : estimation.
 - **Boîte** : séquentielle à crabots, dynamique de passage et embrayage de la Porsche (capacité d'embrayage 1 000 N·m). Rapports et pont : estimations (voir plus haut).
@@ -92,7 +92,7 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 - **Carte aéro** : cellules de la Porsche, coefficients multipliés par 2,082 / 2,257 pour conserver les forces avec la nouvelle surface, balance avant relevée de +0,02 (moteur avant, 48 % de masse avant) ; hauteurs de référence 70 / 103 mm (garde mesurée 68 mm à l'avant). Modificateurs de décrochage et de flexion repris de la Porsche.
 - **`aerodynamicDragKgPerMeter`** 0,64 kg/m (loi sans bloc aéro, ½ ρ SCx avec SCx ≈ 1,04 m²).
 - **Cohérence** (`--calibrate mercedes_amg_gt3`) : SCx 1,04 / 1,03 / 1,02 m² et SCz 2,08 / 2,04 / 1,96 m² à 150 / 200 / 250 km/h, balance avant 45 %. Bilan de puissance à 288 km/h (80 m/s, ≈ 7 480 tr/min, rupteur) : traînée ≈ 323 kW + roulement ≈ 18 kW pour ≈ 360 kW disponibles aux roues, la vitesse de pointe est donc limitée par le rupteur de 6e. Le « vmax » de la calibration (270 km/h) est une valeur en fin de fenêtre d'accélération, pas l'équilibre.
-- **Sondes de caisse** : 105 points (`tools/content/generate_chassis_probes.py`, mêmes réglages, `--max-points 128`, pas 0,39 m dessous / 0,73 m dessus), fond plat à 70 mm, nez 110 mm, diffuseur 150–180 mm. 16 sphères de collision d'après l'emprise : nez (2,07), coins avant (1,95 ; ±0,72), coins arrière (−2,07 ; ±0,55), flancs (±0,45 ; ±0,75), fond plat, deux sphères de toit (1,21 et 1,17 m), et quatre sphères de passage de roue (rayon 0,20 m, bas à 6 cm ; 1,50 ; ±0,82 et −1,50 ; ±0,80) : une roue entre de 1,3 cm au plus dans un mur avant tout contact de sphère, contre 9,2 cm sans elles.
+- **Sondes de caisse** : 105 points (`tools/content/generate_chassis_probes.py`, mêmes réglages, `--max-points 128`, pas 0,39 m dessous / 0,73 m dessus), fond plat à 70 mm, nez 110 mm, diffuseur 150–180 mm sur le modèle 3D, qui montre la voiture posée. Les 64 points situés sous 0,20 m sont relevés de l’affaissement statique que le solveur ajoute (46 mm à l’avant, 48 mm à l’arrière) : garde mesurée à l’arrêt de 73 mm. Sans cela le plancher touchait à la limite et la voiture partait en tête-à-queue à la remise des gaz. 16 sphères de collision d'après l'emprise : nez (2,07), coins avant (1,95 ; ±0,72), coins arrière (−2,07 ; ±0,55), flancs (±0,45 ; ±0,75), fond plat, deux sphères de toit (1,21 et 1,17 m), et quatre sphères de passage de roue (rayon 0,20 m, bas à 6 cm ; 1,50 ; ±0,82 et −1,50 ; ±0,80) : une roue entre de 1,3 cm au plus dans un mur avant tout contact de sphère, contre 9,2 cm sans elles.
 - **Contrôles** : scénarios « sondes de caisse au repos » (aucun appui après affaissement, 105 sondes) et « virage à grand rayon avec appui aéro (Mercedes-AMG GT3) » : pic 2,01 g à 145 km/h, sans comportement aberrant (la sortie de piste du balayage est le comportement normal du scénario à vitesse croissante, comme pour la Porsche). Calage sur télémétrie : à faire.
 
 ## Écran du tableau de bord et réglages du cockpit
@@ -148,7 +148,7 @@ Cinématique de double triangle, repère et convention : voir la section [Suspen
 
 ## Masses non suspendues et pneus
 
-Masse et répartition statique à l'avant : 1 319 kg / 48 % (1 195 kg à vide + pilote 80 kg + demi-plein 44 kg), estimée. Masse non suspendue par roue AV / AR : 38 / 41 kg (estimation, jantes forgées 18"). Raideur radiale par pneu AV / AR : 280 / 290 kN/m, amortissement radial 1 300 / 1 400 N·m·s⁻¹ (repris de la Porsche, à peine ajustés). Pneus 325/680-18 AV et 325/705-18 AR : rayon retenu 0,346 m pour les deux essieux (680 mm donne 0,340 m, 705 mm donne 0,3525 m), largeur 0,325 m, charge nominale 3 300 / 4 150 N, masse de pneu 13,5 / 14,5 kg. Composé, modèle thermique, usure et plats de pneu (4,5 mm/MJ, 3 mm) repris de la Porsche : **estimations**, sans donnée du manufacturier.
+Masse et répartition statique à l'avant : 1 409 kg / 48 % (1 285 kg à vide + pilote 80 kg + demi-plein 44 kg), estimée. Masse non suspendue par roue AV / AR : 38 / 41 kg (estimation, jantes forgées 18"). Raideur radiale par pneu AV / AR : 280 / 290 kN/m, amortissement radial 1 300 / 1 400 N·m·s⁻¹ (repris de la Porsche, à peine ajustés). Pneus 325/680-18 AV et 325/705-18 AR : rayon retenu 0,346 m pour les deux essieux (680 mm donne 0,340 m, 705 mm donne 0,3525 m), largeur 0,325 m, charge nominale 3 300 / 4 150 N, masse de pneu 13,5 / 14,5 kg. Composé, modèle thermique, usure et plats de pneu (4,5 mm/MJ, 3 mm) repris de la Porsche : **estimations**, sans donnée du manufacturier.
 
 Composés (`physics.tires.compounds`) : `slick` et `wet`, valeurs de la GT3 R reprises par analogie, hors grip latéral du slick et du pluie (2,0 et 1,6, voir « Calibrage réel (sec) ») ([Masses non suspendues et pneus](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#masses-non-suspendues-et-pneus)). Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
 
@@ -180,7 +180,11 @@ Trains, assiette, pompage (2,58 Hz, ζ 0,34 contre 2,55 Hz et 0,34 à l'origine,
 
 ## Ralenti
 
-`engine.idleCombustionFluctuation` : 4 événements par tour (V8 : quatre allumages par tour de vilebrequin), amplitude périodique 0,09, variabilité de cycle 0,03. Ralenti à 1 200 tr/min, calage à 600 tr/min. Estimations (V8 de 6,2 L à gros volant, moins lobulé que le flat-six de la Porsche), à affiner par télémétrie.
+`engine.cylinders` : huit cylindres à allumages réguliers (90°), taux de compression 11,3. Ralenti à 1 200 tr/min, calage à 600 tr/min. Écart entre cylindres 0,02, variabilité d'un cycle à l'autre 0,08 au ralenti et 0,015 à pleine charge : estimations, faute de mesures sur la voiture réelle.
+
+## Arbres de transmission
+
+`gearbox.driveshafts` : 21 000 N·m/rad, 14 N·m·s/rad, jeu total de 2,5°, vus aux roues. Estimations : deux demi-arbres d’acier, joints et boîte en série ; amortissement d’environ 1 à 2 % du critique (acier).
 
 ## Audio
 
@@ -228,7 +232,7 @@ Recherche web du 2026-12-01. Cibles dans `targets/mercedes_amg_gt3.json` : six `
 
 | Grandeur | Réel (source) |
 |---|---|
-| Masse | moins de 1 285 kg selon BoP (homologation FIA), 1 285 kg en base (24h Series ; more-cars.net) : cible E6 |
+| Masse | 1 285 kg à vide, sans pilote ni essence (homologation FIA, table SRO ; 24h Series, more-cars.net), soit 1 409 kg en ordre de course : cible E6 |
 | Puissance | 550 ch (404,5 kW), 650 N·m, V8 6 208 cm³ (more-cars.net, lapmeta) |
 | Réservoir | 120 L (more-cars.net) |
 | Pneus | 325/680-18 avant, 325/705-18 arrière (24h Series) |
@@ -251,7 +255,7 @@ Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. E1 à E6, 
 
 | Réglage | Valeur | Mesure | Source ou calcul |
 |---|---|---|---|
-| `massComponents[chassis].massKg` | 850 kg | E6 1319 kg | BoP « moins de 1285 kg » pilote compris : 1205 kg à vide estimé, fluides et carrosserie à ±10 kg |
+| `massComponents[chassis].massKg` | 940 kg | E6 1409 kg | masse d'homologation 1285 kg, voiture vide sans pilote ni essence : 1285 − moteur 255 − boîte 90 |
 | `compound.front.lateralSlidingGripFraction` | 0,80 | L2 0,889 | un slick GT garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3) |
 | `compound.front.tractionSlip.peakSlipRatio` | 0,13 | L6 0,130 ; L7 0,897 | pic longitudinal d'un slick de course à 8-13 % |
 | exposant de décroissance de la chasse (retiré au plan 123) | 2,0 (avant 3,0) | L3 0,406 | calé sur la bande de référence, provisoire (plan 119) : `R98` 83,0 %, `MzRatio` 0,502 contre 0,58 avec 3,0 ; plage 2-4, non sourcé |
@@ -274,7 +278,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - L10 (angle de volant à 2·α_pic, [10-60] °) : 147 °, hors bande, cible contestée (même cause que la GT3 R) ; aucune source ne corrige la bande.
 - F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] avant la campagne « ressenti » ; depuis chasse au sol 29 mm et assistance (estimation 18 à 20 N·m), non remesuré.
 - Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
-- Masse : 850 kg de châssis (1319 kg en ordre de course) d'après la BoP « moins de 1285 kg » ; la source donne un maximum.
+- Masse : 940 kg de châssis (1409 kg en ordre de course) d'après la masse d'homologation de 1285 kg à vide ; le lest de BoP, propre à chaque épreuve, n'est pas compté.
 - Tour lancé du pilote à Imola : 2:28,552, soit 49,2 % au-dessus du QSS (M1 dans la bande) ; écart du pilote, pas de la voiture. T10 non mesurable, A1-A4 sans cible.
 - Aucun essai en jeu de l'AMG (à faire, à Sebring, mode nouveau).
 
@@ -321,7 +325,7 @@ Diagnostic du slalom à la limite (dérive arrière 9,2° contre 5,3°, perte de
 Groupe motopropulseur et freins :
 
 - Inertie moteur 0,24 → 0,20 kg·m². Calcul d'échelle : famille Porsche 0,112 pour 4,0 L ; 6,2 L (+55 %) donne 0,17 ; le V8 à manetons croisés porte plus de contrepoids ; l'arbre de transmission du tube de couple, qui tourne à la vitesse du moteur si l'embrayage est bien dans le pont (emplacement supposé, non confirmé) ([Mercedes-AMG Customer Racing : boîte séquentielle à six rapports en pont arrière, tube de couple en carbone](https://www.mercedes-amg.com/en/home/vehicles/customer-racing/mercedes-amg-gt3.html)), ajoute 0,02. Estimation ; plage 0,15 à 0,24.
-- Freins : disques acier 390 / 355 mm AV / AR, étriers fixes 6 et 4 pistons : source du modèle spécial « 130Y » (disques carbone sur cette série ; l'acier est imposé par le règlement GT3), non confirmée pour la GT3 Evo de série. Couples 3 300 / 1 900 N·m calés sur D3 à D5. Température : de 250 à 80 km/h, 1 319 kg, 2,85 MJ dont 63,5 % à l'avant, fraction 0,9 : +179 K sur un disque avant (9,5 kg), +140 K sur un arrière (7 kg), borne haute sans aide de l'appui et de la traînée. Réaliste, aucune donnée modifiée.
+- Freins : disques acier 390 / 355 mm AV / AR, étriers fixes 6 et 4 pistons : source du modèle spécial « 130Y » (disques carbone sur cette série ; l'acier est imposé par le règlement GT3), non confirmée pour la GT3 Evo de série. Couples 3 300 / 1 900 N·m calés sur D3 à D5. Température : de 250 à 80 km/h, 1 409 kg, 3,05 MJ dont 63,5 % à l'avant, fraction 0,9 : +191 K sur un disque avant (9,5 kg), +150 K sur un arrière (7 kg), borne haute sans aide de l'appui et de la traînée. Réaliste, aucune donnée modifiée.
 - Différentiel à rampes, précharge 160 N·m, rampes 81° / 84,5° : propre à la voiture, estimation ; sensibilités du bloc (0,65 / 0,3 / 0,15) sans effet à transmission arrière, **copie assumée**. Le pont en transaxle n'ajoute pas de modèle : l'inertie de l'arbre de transmission est dans l'inertie moteur ci-dessus.
 - Boîte : rapports 2,857 à 1,0, pont 3,4, inertie d'entrée 0,06 ; durées de passage à crabots et embrayage (chaleur, assistance) : **copie assumée** des Porsche ; capacité 1 000 N·m (1,54 fois le couple maxi 650 N·m) calculée.
 

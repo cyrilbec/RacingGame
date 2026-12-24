@@ -31,11 +31,16 @@ internal sealed partial class PowertrainModel
     private EngineLimiterState _limiterState;
     private float _backfireCooldown;
     private float _starterTimeRemaining;
-    private double _idleCombustionPhase;
+    /// <summary>Cylindres du moteur ; nul : couple moyen.</summary>
+    private CylinderTorque? _cylinders;
     private EngineTelemetry _engineTelemetry;
+    /// <summary>Couple indiqué demandé au dernier pas, en part du couple à pleine charge.</summary>
+    private float _combustion01;
     private PushToPassState? _pushToPass;
     private bool _previousPushToPassButton;
     private HybridSpecs? _hybrid;
+    /// <summary>Vrai si le véhicule déclare des arbres élastiques.</summary>
+    private bool _elastic;
     private double _hybridEnergyJoules;
     private float _hybridPowerKw;
 
@@ -88,6 +93,8 @@ internal sealed partial class PowertrainModel
         _engineLimiter = specs.EngineLimiter ?? EngineLimiterSpecs.FromRedline(specs.EngineRedlineRpm);
         _pushToPass = specs.PushToPass is { } p ? new PushToPassState(p.TotalSeconds, p.MaximumActivationSeconds, p.CooldownSeconds) : null;
         _hybrid = specs.Hybrid;
+        _elastic = specs.Driveshafts is not null;
+        _cylinders = specs.EngineCylinders is { } cylinders ? new CylinderTorque(cylinders, cylinders.DisplacementLiters) : null;
     }
 
     public void ResetEngine(in VehicleSpecs specs, bool running)
@@ -98,7 +105,7 @@ internal sealed partial class PowertrainModel
         _turboBoostAbsoluteBar = 1f;
         _limiterCutTimeRemaining = _limiterRecoveryElapsed = _backfireCooldown = _starterTimeRemaining = 0f;
         _limiterState = EngineLimiterState.Ready;
-        _idleCombustionPhase = 0d;
+        _cylinders?.Reset();
         _pushToPass?.Reset();
         _previousPushToPassButton = false;
         _hybridEnergyJoules = _hybrid is { } hybrid ? hybrid.InitialChargeFraction * (double)hybrid.StorageCapacityKj * 1e3d : 0d;
@@ -111,7 +118,7 @@ internal sealed partial class PowertrainModel
     {
         w.Write(_engineRpm); w.Write(_engineRunning); w.Write(_engineSeized); w.Write(_backfireTriggered);
         w.Write(_turboBoostAbsoluteBar); w.Write(_limiterCutTimeRemaining); w.Write(_limiterRecoveryElapsed);
-        w.WriteStruct(_limiterState); w.Write(_backfireCooldown); w.Write(_starterTimeRemaining); w.Write(_idleCombustionPhase);
+        w.WriteStruct(_limiterState); w.Write(_backfireCooldown); w.Write(_starterTimeRemaining);
         w.WriteStruct(_engineTelemetry);
         // Plan 112 states are written only with their block: without one the saved bytes stay the historic ones.
         if (_pushToPass is { } pushToPass)
@@ -119,6 +126,7 @@ internal sealed partial class PowertrainModel
             w.Write(_previousPushToPassButton);
             pushToPass.Save(ref w);
         }
+        if (_cylinders is { } cylinders) { cylinders.Save(ref w); w.Write(_combustion01); }
         if (_hybrid is not null) { w.Write(_hybridEnergyJoules); w.Write(_hybridPowerKw); }
         Gearbox.Save(ref w);
         SaveDrivetrain(ref w);
@@ -129,13 +137,13 @@ internal sealed partial class PowertrainModel
         _engineRpm = r.ReadSingle(); _engineRunning = r.ReadBoolean(); _engineSeized = r.ReadBoolean(); _backfireTriggered = r.ReadBoolean();
         _turboBoostAbsoluteBar = r.ReadSingle(); _limiterCutTimeRemaining = r.ReadSingle(); _limiterRecoveryElapsed = r.ReadSingle();
         _limiterState = r.ReadStruct<EngineLimiterState>(); _backfireCooldown = r.ReadSingle(); _starterTimeRemaining = r.ReadSingle();
-        _idleCombustionPhase = r.ReadDouble();
         _engineTelemetry = r.ReadStruct<EngineTelemetry>();
         if (_pushToPass is { } pushToPass)
         {
             _previousPushToPassButton = r.ReadBoolean();
             pushToPass.Load(ref r);
         }
+        if (_cylinders is { } cylinders) { cylinders.Load(ref r); _combustion01 = r.ReadSingle(); }
         if (_hybrid is not null) { _hybridEnergyJoules = r.ReadDouble(); _hybridPowerKw = r.ReadSingle(); }
         Gearbox.Load(ref r);
         LoadDrivetrain(ref r);
@@ -198,7 +206,7 @@ internal sealed partial class PowertrainModel
         availableNetTorque *= damageTorqueScale;
         float load = MathF.Pow(throttle, _engineDynamics.ThrottleExponent * (map?.ThrottleExponentScale ?? 1f));
         float dragCompensation = Unit(throttle * 4f);
-        float requestedTorque, appliedTorque;
+        float requestedTorque, appliedTorque, fullTorque;
         if (specs.EngineFriction is { } friction)
         {
             // Friction mode (plan 112): T = load*T_i - T_f - (1-load)*T_p, T_i = T_e + T_f; replaces normalDrag and dragCompensation.
@@ -220,6 +228,7 @@ internal sealed partial class PowertrainModel
             float idleFriction = (1f - dragCompensation) * Math.Clamp(
                 frictionTorque + pumpingTorque + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
             requestedTorque = load * (availableNetTorque + frictionTorque) + idleFriction;
+            fullTorque = availableNetTorque + frictionTorque;
             appliedTorque = requestedTorque * combustionScale;
             drag = EngineFriction.LossTorque(frictionTorque, pumpingTorque, combustionScale * load) *
                 (antiLag && combustionScale > 0f ? 1f - (1f - specs.Turbo.AntiLagEngineBrakingScale) * combustionScale : 1f);
@@ -231,27 +240,15 @@ internal sealed partial class PowertrainModel
             // The map is net brake torque. Opening the throttle progressively offsets pumping losses
             // before requesting useful torque, while closed throttle above idle retains engine braking.
             requestedTorque = load * availableNetTorque + dragCompensation * normalDrag + idle;
+            fullTorque = availableNetTorque + normalDrag;
             appliedTorque = requestedTorque * combustionScale;
         }
-        if (_engineRunning && combustionScale >= 0.999f && specs.IdleCombustionFluctuation is { } fluctuation)
-        {
-            float fade = Unit(1f - MathF.Abs(_engineRpm - specs.EngineIdleRpm) / 500f);
-            fade = fade * fade * (3f - 2f * fade);
-            if (fade > 0f)
-            {
-                double turns = _idleCombustionPhase / (2d * Math.PI);
-                double cycle = Math.Floor(turns);
-                float cycleFactor = MathF.Sin((float)(cycle * 2.399963229728653d));
-                float periodic = (float)Math.Sin(_idleCombustionPhase);
-                float modulation = fluctuation.PeriodicAmplitudeFraction * periodic *
-                    (1f + fluctuation.CycleVariabilityFraction * cycleFactor);
-                appliedTorque *= 1f + fade * modulation;
-            }
-        }
-        if (specs.IdleCombustionFluctuation is { } phaseSpec)
-        {
-            _idleCombustionPhase += _engineRpm / 60d * phaseSpec.EventsPerRevolution * (2d * Math.PI) * dt;
-        }
+        _combustion01 = _engineRunning && hasFuel ? Unit(requestedTorque / MathF.Max(1f, fullTorque)) : 0f;
+        // The maps give the mean of a cycle; the cylinders deliver it firing by firing. The telemetry keeps the mean.
+        float ripple = _cylinders is { } cylinders
+            ? cylinders.Step(requestedTorque, combustionScale, load, _turboBoostAbsoluteBar, _engineRpm,
+                seized ? 0f : Unit(_engineRpm / MathF.Max(100f, _engineDynamics.StallRpm)), dt) - appliedTorque
+            : 0f;
         bool safeToStart = !seized && !_engineRunning && (Gearbox.EngagedGear == 0 || inputs.Clutch >= 0.90f);
         if (!safeToStart) _starterTimeRemaining = 0f;
         else if (inputs.RestartEngine) _starterTimeRemaining = 0.65f;
@@ -267,7 +264,7 @@ internal sealed partial class PowertrainModel
         if (seized) netTorque -= SeizedBrakingNm * Unit(_engineRpm / SeizedBrakingRpm);
         _engineTelemetry = new(_engineRunning, _limiterState, cut, requestedTorque, appliedTorque,
             netTorque, _turboBoostAbsoluteBar, false);
-        return netTorque;
+        return netTorque + ripple;
     }
 
     /// <summary>Returns the torque added by the electric motor (N·m) and updates the stored energy and the published power.</summary>

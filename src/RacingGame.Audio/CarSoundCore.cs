@@ -9,8 +9,8 @@ public struct CarSoundState
 }
 
 /// <summary>
-/// Sons de la voiture hors moteur, échantillon par échantillon : boîte, pneus, air et caisse. Le jeu (<see cref="CarSynth"/>) et
-/// l'atelier s'en servent tous deux. Un seul thread, sans allocation après construction.
+/// Sons de la voiture hors moteur, échantillon par échantillon : boîte, pneus, air et caisse, que <see cref="CarSynth"/>
+/// joue dans le jeu. Un seul thread, sans allocation après construction.
 /// </summary>
 public sealed class CarSoundCore
 {
@@ -41,6 +41,9 @@ public sealed class CarSoundCore
     /// <summary>Part des chocs de roue transmise par la suspension ; réduite quand une autre voix joue déjà la vibration de la caisse.</summary>
     public double StructureShare { get; set; } = 1;
 
+    /// <summary>Part des pignons (chant et cliquetis à vide), de 0 à 1 ; les chocs de la boîte restent.</summary>
+    public double GearShare { get; set; } = 1;
+
     public void Shift(double strength, bool down) => _gearbox.Shift(strength, down);
 
     public void Clear()
@@ -52,7 +55,7 @@ public sealed class CarSoundCore
 
     public void Step(in CarSoundState c)
     {
-        double gears = _gearbox.Step(_spec, _ratios, c.InputRpm, c.Gear, c.ShaftTorqueNm, c.Knock);
+        double gears = _gearbox.Step(_spec, _ratios, c.InputRpm, c.Gear, c.ShaftTorqueNm, c.Knock) * GearShare;
         double fl = _tires[0].Step(_spec, in c.FrontLeft, c.SpeedMps), fr = _tires[1].Step(_spec, in c.FrontRight, c.SpeedMps);
         double rl = _tires[2].Step(_spec, in c.RearLeft, c.SpeedMps), rr = _tires[3].Step(_spec, in c.RearRight, c.SpeedMps);
         _air.Step(_spec, c.AirMps, c.AirYawRad, c.ShakeMps, out double windLeft, out double windRight, out double body);

@@ -51,7 +51,7 @@ internal static class TireThermalScenarios
     /// <summary>Holds a 120 m radius near the limit for 30 s; prints axle tread temperatures and slip angles.</summary>
     public static (float Front, float Rear) CorneringHeat(VehicleSpecs specs)
     {
-        const float radius = 120f, speed = 42f;
+        const float radius = 120f, speed = 41f;
         VehicleSimulator car = Seed(specs, speed);
         VehicleRenderSnapshot state = car.ReadSnapshot();
         Vector2 center = new(state.PositionMeters.X, state.PositionMeters.Y + radius);
