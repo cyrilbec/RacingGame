@@ -13,6 +13,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private long _attempt;
     private readonly ReverbSmoother _reverb = new();
     private bool _reverbJump;
+    private readonly SurroundingsProbe _surroundings = new();
     /// <summary>Réglages utilisateur, lus à chaque mise à jour.</summary>
     public AudioSettings Settings { get; set; } = AudioSettings.Default;
     /// <summary>Material under a contact point; null: Concrete.</summary>
@@ -55,6 +56,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             _attempt = requestedAttempt;
             _conditioner.Reset();
             _scrape = default;
+            _surroundings.Reset();
             _backfire?.Reset();
             _backend.Reset(_attempt);
             _haptic.Reset();
@@ -68,6 +70,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             current = vehicle;
             ConditionedAudioState conditioned = _conditioner.Process(in vehicle, deltaSeconds);
             _backend.SetVehicle(in conditioned, in vehicle);
+            _backend.SetSurroundings(_surroundings.Update(AcousticField, vehicle.EnginePositionMeters, vehicle.Forward, deltaSeconds));
             _scrape = FiniteScrape(step.Scrape);
             if (Haptics is not null || HapticLevelsEnabled)
             {
@@ -202,7 +205,9 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             oriented ? Vector3.Transform(Vector3.UnitX, orientation) : Vector3.UnitX,
             oriented ? Vector3.Transform(Vector3.UnitZ, orientation) : Vector3.UnitZ,
             s.Throttle01, available ? t.TractionTorqueFraction : 1f, float.IsFinite(damper) ? damper : 0f,
-            airSpeed, wake, yaw, stall);
+            airSpeed, wake, yaw, stall,
+            s.Vehicle.State.Gear, available ? FiniteOrZero(t.Drivetrain.TransmissionInputRpm) : 0f, available ? FiniteOrZero(t.Drivetrain.ClutchTorqueNm) : 0f,
+            available && (t.Engine.CutCause & CombustionCutCause.Shift) != 0, available ? FiniteOrZero(t.WaterTempC) : 0f);
     }
 
     /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>

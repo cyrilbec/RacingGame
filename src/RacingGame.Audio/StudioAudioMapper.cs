@@ -141,16 +141,19 @@ public sealed class StudioAudioMapper
     /// the compound's onset (<see cref="AudioProfile.TireSqueal"/>) and with the sliding speed, in proportion to the wheel load and to
     /// the paved share of the contact patch. A tyre that still holds (saturation below the onset) is silent whatever the grip it uses.
     /// </summary>
-    public float RawSkid(AudioWheelState w)
+    public float RawSkid(AudioWheelState w) => RawSkid(_profile, w);
+
+    /// <inheritdoc cref="RawSkid(AudioWheelState)"/>
+    public static float RawSkid(AudioProfile profile, AudioWheelState w)
     {
-        if (!w.Available || !w.HasContact || w.NormalLoadNewtons < _profile.MinTireLoadNewtons) return 0f;
-        TireSquealSpecs squeal = _profile.TireSqueal;
+        if (!w.Available || !w.HasContact || w.NormalLoadNewtons < profile.MinTireLoadNewtons) return 0f;
+        TireSquealSpecs squeal = profile.TireSqueal;
         float raw = Ramp(w.Saturation, squeal.OnsetSaturation, squeal.FullSaturation) *
             Ramp(w.SlideSpeedMps, squeal.OnsetSlideSpeedMps, squeal.FullSlideSpeedMps) *
-            Math.Clamp(w.NormalLoadNewtons / Math.Max(1f, _profile.TireReferenceLoadNewtons), 0f, 1f) * w.Paved01;
+            Math.Clamp(w.NormalLoadNewtons / Math.Max(1f, profile.TireReferenceLoadNewtons), 0f, 1f) * w.Paved01;
         // The squeal fades on a wet patch (water film between rubber and road); a dry patch leaves it untouched.
         float wet = w.Wet01;
-        return wet > 0f ? raw * (1f - Math.Clamp(_profile.WetSquealAttenuation, 0f, 1f) * wet) : raw;
+        return wet > 0f ? raw * (1f - Math.Clamp(profile.WetSquealAttenuation, 0f, 1f) * wet) : raw;
     }
 
     private static float Ramp(float value, float from, float to) => float.IsFinite(value) ? Math.Clamp((value - from) / Math.Max(1e-3f, to - from), 0f, 1f) : 0f;

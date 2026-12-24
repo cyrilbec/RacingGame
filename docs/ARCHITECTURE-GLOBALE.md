@@ -142,7 +142,7 @@ Transforme le couple de direction calculé par la physique en consigne pour le v
 
 ### RacingGame.Audio et Audio.Fmod : le son
 
-`Audio` transforme l'état publié par la session (régime, glissement, impacts) en signaux sonores, sans jamais influer sur la physique. `Audio.Fmod` les envoie à FMOD : FMOD Studio pour le moteur (banque propre à chaque véhicule), DSP Core pour les vibrations des roues et les essuie-glaces. Sans FMOD, le jeu tourne en silence. [README Audio](../src/RacingGame.Audio/README.md)
+`Audio` transforme l'état publié par la session (régime, glissement, impacts) en signaux sonores, sans jamais influer sur la physique. `Audio.Fmod` les envoie à FMOD : la voiture synthétisée (`audio.engineSynth`, `audio.carSynth`) ou, en repli, la banque FMOD Studio du véhicule ; DSP Core pour la synthèse, les vibrations des roues et les essuie-glaces. Sans FMOD, le jeu tourne en silence. [README Audio](../src/RacingGame.Audio/README.md)
 
 ### RacingGame.Frontend : la présentation indépendante du moteur
 

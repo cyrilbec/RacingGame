@@ -37,8 +37,11 @@ public sealed partial class OptionCatalog
             s => OptionValue.Of(s.HapticDevice), (s, v) => s with { HapticDevice = v.Choice ?? "" }, HapticDeviceChoices);
         AddOutput("outputs.hapticGain", "Gain du canal tactile", OptionKind.Integer, 0, OutputSettings.MaxHapticGainPercent, 5, "%",
             s => OptionValue.Of(s.HapticGainPercent), (s, v) => s with { HapticGainPercent = (int)v.Number });
-        Add(new(new("outputs.drivingSoundVolume", "outputs", "Volume des sons de conduite (vibreur, turbo, frein moteur, souffle)", OptionKind.Real,
+        Add(new(new("outputs.drivingSoundVolume", "outputs", "Volume des sons de conduite (boîte, pneus, vent, vibreur)", OptionKind.Real,
                 OptionApply.NextStart, AudioSettings.MinImpactVolumeDb, AudioSettings.MaxImpactVolumeDb, 1, "dB"),
             () => OptionValue.Of(_settings.Audio.DrivingSoundVolumeDb), v => _settings.SetDrivingSoundVolume((float)v.Number)));
+        Add(new(new("outputs.engineSynth", "outputs", "Sons de la voiture synthétisés", OptionKind.Toggle,
+                OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_settings.Audio.SynthEngine), v => _settings.SetSynthEngine(v.AsBool)));
     }
 }
