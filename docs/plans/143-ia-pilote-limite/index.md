@@ -58,6 +58,8 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 06 : `PneusFroids` (prompt 05) échoue depuis la correction des pneus de l'IndyCar : à rythme réduit, elle n'atteint pas sa fenêtre. Traité au prompt 07, avec l'hybride des couples sans réglage importé.
 - Prompt 07 : code écrit et compilé (pluie, plateau des pneus froids, hybride, grilles du banc), **pas encore validé** (arrêt du PC) : scénarios et banc à 31 IA à lancer avant de le passer à `Fait`.
 - Prompt 07 : garde `LimitRevisionTests` (`Pilot`) en échec sur `main`, avant et après la fusion du réglage de course (qui change `LimitControl` quand un décalage est demandé) ; correctif en cours sur `fix/tests-ia-affichage`.
+- Prompt 07 : critères fonctionnels tenus (révision `Pilot` 6, `D_f` 10 000 m mesuré, freinage pluie 0,4, L8 et L9 passent, B1 à 0 octet, sortie de mur). Reste B1 « aucun AVERT » à 31 IA : échoue pareil sur `main` (c996688c, session RDP), calcul moyen ~1 ms pour 1 ms de budget. Prompt laissé « À faire » ; le 08 est lancé quand même, le code du pilote étant prêt.
+- Prompt 07 : l'import des `.tune` de la Cup ne passe plus la validation (pertes aux nœuds 96 à 99) ; à traiter au prompt 08.
 
 ## Prompts
 
