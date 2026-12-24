@@ -182,6 +182,8 @@ Aucune donnée de manufacturier : valeurs d'estimation pour une GT3 sur slicks, 
 
 ## Ralenti
 
+Ralenti à 2 000 tr/min, calage à 650 tr/min. Estimation, faute de valeur publiée pour la 992 : [manuel de la GT3 R 2012](https://www.manualslib.com/manual/882094/Porsche-911-Gt3-R-2012.html) (p. 13), environ 2 200 tr/min ; [manuel de la 911 GT3 Cup 2017](https://www.carreracup.com.au/wp-content/uploads/2018/04/PA10_0289_Technical_Manual_GT3_Cup_991_MY_2017_V4_en.pdf) (p. 317), 2 000 ± 100 tr/min moteur chaud.
+
 `engine.cylinders` : six cylindres à allumages réguliers (120°), taux de compression 13,3 (estimation). Écart entre cylindres 0,02, variabilité d'un cycle à l'autre 0,08 au ralenti et 0,015 à pleine charge : estimations, faute de mesures sur la voiture réelle.
 
 ## Arbres de transmission

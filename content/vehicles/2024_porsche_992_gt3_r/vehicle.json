@@ -341,7 +341,7 @@
     ],
     "engine": {
       "displacementLiters": 4.194,
-      "idleRpm": 1300,
+      "idleRpm": 2000,
       "redlineRpm": 9250,
       "torqueCurve": [
         [1300, 230], [2200, 305], [3500, 365], [4700, 410],
