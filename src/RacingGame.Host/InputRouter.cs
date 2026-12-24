@@ -74,7 +74,7 @@ internal sealed class InputRouter
     }
 
     /// <summary>Vrai si une des entrées affectées à l'action est tenue. Sans allocation.</summary>
-    private bool IsActionHeld(ControlActionKind kind)
+    internal bool IsActionHeld(ControlActionKind kind)
     {
         List<ActionBindings> rows = _host.InputProfile.Bindings;
         for (int i = 0; i < rows.Count; i++)

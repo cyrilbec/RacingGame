@@ -18,6 +18,8 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 
     /// <summary>Chemin de la copie du dernier essai enregistré (<c>last.rgreplay</c>), écrite en tâche de fond à l'arrêt de l'hôte ; null hors partie enregistrée.</summary>
     public string? LastReplayPath { get; init; }
+    /// <summary>Dossier des signalements (bouton « signaler ») : le client y dépose sa capture (<see cref="HostEventKind.ReportCapture"/>).</summary>
+    public string? ReportDirectory { get; init; }
 
     /// <summary>Libellés des états du retour de force (<c>rg_ffb_sample.status</c>), un par ligne dans l'ordre des états : un client n'écrit aucun libellé ; Godot passe par <see cref="IHostBuffers.DescribeFfbStatus"/>.</summary>
     public string? FfbStatusLabels { get; init; }

@@ -24,7 +24,8 @@ public enum ControlActionKind
     PhotoMode, PhotoCapture, PhotoFocalDecrease, PhotoFocalIncrease, PhotoApertureDecrease, PhotoApertureIncrease,
     PhotoExposureDecrease, PhotoExposureIncrease,
     PushToPass, HybridDeploy, HybridRegen,
-    HeadTrackRecenter
+    HeadTrackRecenter,
+    Report
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -96,6 +97,7 @@ public static class ControlCatalog
         new(ControlActionKind.PhotoApertureIncrease, "Photo : ouverture +", false, true, ControlModes.All),
         new(ControlActionKind.PhotoExposureDecrease, "Photo : exposition −", false, true, ControlModes.All),
         new(ControlActionKind.PhotoExposureIncrease, "Photo : exposition +", false, true, ControlModes.All),
+        new(ControlActionKind.Report, "Signaler · maintenir pour parler", false, true, ControlModes.All),
         new(ControlActionKind.Telemetry, "Panneau de télémétrie FFB", false, true, ControlModes.All),
         new(ControlActionKind.FfbSettings, "Panneau des réglages FFB", false, true, ControlModes.All),
         new(ControlActionKind.ToggleInputHud, "Afficher/masquer les commandes dans le HUD", false, true, ControlModes.All),
