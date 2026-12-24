@@ -5,7 +5,8 @@ namespace EngineSound.Sim;
 
 /// <summary>État publié à l'écran, lu sans verrou.</summary>
 public readonly record struct SimulatorState(double Rpm, double Speed, int Gear, double Throttle, double Brake, double Clutch,
-    double Load, bool Cut, bool Running, double Distance, double Peak, double Boost, double Valve, bool Traction, int Pops, double Torque = 0);
+    double Load, bool Cut, bool Running, double Distance, double Peak, double Boost, double Valve, bool Traction, int Pops, double Torque = 0,
+    double ClutchSlip = 0, bool ClutchStuck = false);
 
 /// <summary>Relie mécanique, synthétiseur et écoute sur le thread audio ; l'interface poste des commandes.</summary>
 public sealed class SimulatorAudio
@@ -17,7 +18,8 @@ public sealed class SimulatorAudio
     private CarSynthSpec _place = new();
     private CarSoundCore? _body;
     private readonly DrivelineFeel _driveline = new(LoopSet.Rate);
-    private double _gain = 1, _cabinGain = 1, _popChance, _bump;
+    private double _gain = 1, _cabinGain = 1, _popChance, _bump, _box, _torque, _knock, _steady, _shake;
+    private bool _wasReal;
     private List<float>? _record;
     private readonly object _gate = new();
     private SimulatorState _state;
@@ -92,9 +94,31 @@ public sealed class SimulatorAudio
         TireSoundState front = Tire(all), rear = Tire(all + Math.Abs(car.Slip));
         return new CarSoundState
         {
-            InputRpm = car.Gear > 0 ? _driveline.BoxRpm : car.Rpm, Gear = car.Gear, ShaftTorqueNm = _driveline.TorqueNm, Knock = _driveline.Knock, SpeedMps = car.Speed, AirMps = car.Speed,
+            InputRpm = _box, Gear = car.Gear, ShaftTorqueNm = _torque, Knock = _knock, SpeedMps = car.Speed, AirMps = car.Speed,
             ShakeMps = Bumps * moving * (.3 + 40 * Math.Abs(_bump)), FrontLeft = front, FrontRight = front, RearLeft = rear, RearRight = rear
         };
+    }
+
+    /// <summary>
+    /// Régime entendu, plafond de la charge et battement du niveau. Embrayage simulé : la mécanique porte déjà glissement, rebond et
+    /// jeu. Sinon : même souplesse ajoutée que dans le jeu.
+    /// </summary>
+    private (double Rpm, double Keep, double Outside, double Cabin) Heard(Drivetrain car, double push)
+    {
+        int gear = car.Gear;
+        if (Input.RealClutch != _wasReal) _driveline.Clear();
+        _wasReal = Input.RealClutch;
+        if (_wasReal)
+        {
+            (_box, _torque, _knock) = (car.BoxRpm, car.ShaftTorque, car.Knock);
+            _steady += (_torque - _steady) * 7 / LoopSet.Rate;
+            _shake += (Math.Clamp((_torque - _steady) / 600, -1.5, 1.5) - _shake) * 200 / LoopSet.Rate;
+            double swell = _place.ShiftJolt * _shake;
+            return (car.Rpm, 1, 1 + DrivelineFeel.SwellOutside * swell, 1 + DrivelineFeel.SwellCabin * swell);
+        }
+        _driveline.Step(_place, car.Rpm, car.InputRps * 60, gear, gear > 0 ? car.Data.Ratios[gear - 1] : 0, car.ShiftCut, car.ShaftTorque, push);
+        (_box, _torque, _knock) = (gear > 0 ? _driveline.BoxRpm : car.Rpm, _driveline.TorqueNm, _driveline.Knock);
+        return (_driveline.Rpm, _driveline.LoadKeep, _driveline.Swell(_place, DrivelineFeel.SwellOutside), _driveline.Swell(_place, DrivelineFeel.SwellCabin));
     }
 
     /// <summary>Remplit un tampon stéréo entrelacé.</summary>
@@ -102,23 +126,22 @@ public sealed class SimulatorAudio
     {
         while (_commands.TryDequeue(out Action? command)) command();
         if (_synth is null || _car is null || _body is null) { Array.Clear(buffer); return; }
-        double peak = 0;
+        double peak = 0, shown = 0;
         _popChance = _spec.Pops * _spec.PopRate;
         for (int i = 0; i < buffer.Length; i += 2)
         {
-            _car.Step(Input);
+            _car.Step(Input, _place, _synth.Push);
             EngineVoices voices = default;
-            // Même souplesse de transmission que dans le jeu : le compte-tours montre le régime entendu.
-            int gear = _car.Gear;
-            _driveline.Step(_place, _car.Rpm, _car.InputRps * 60, gear, gear > 0 ? _car.Data.Ratios[gear - 1] : 0, _car.ShiftCut, _car.ShaftTorque, _synth.Push);
-            double rpm = _driveline.Rpm;
+            // Le compte-tours montre le régime entendu.
+            var (rpm, keep, outside, cabin) = Heard(_car, _synth.Push);
+            shown = rpm;
             if (rpm > 60)
             {
                 // Moteur coupé : il tourne encore sur son élan, sans combustion.
                 bool cut = _car.Cut || !_car.Running;
                 (_synth.TractionKeep, _synth.Warmth) = (_car.TractionKeep, Warmth);
-                _synth.Step(rpm, Math.Min(_car.Load, _driveline.LoadKeep), cut, out double inside);
-                double fade = Math.Min(1, rpm / 300), g = _gain * fade * _driveline.Swell(_place, DrivelineFeel.SwellOutside), c = _cabinGain * fade * _driveline.Swell(_place, DrivelineFeel.SwellCabin);
+                _synth.Step(rpm, Math.Min(_car.Load, keep), cut, out double inside);
+                double fade = Math.Min(1, rpm / 300), g = _gain * fade * outside, c = _cabinGain * fade * cabin;
                 voices = new(_synth.Exhaust * g, _synth.Side * g, _synth.Bay * g * .5, inside * c, _synth.CabinSide * c);
             }
             // Détonations du limiteur et de la montée de rapport.
@@ -133,9 +156,9 @@ public sealed class SimulatorAudio
         }
         Tap.Write(buffer);
         if (_record is not null && _record.Count < LoopSet.Rate * 2 * 600) _record.AddRange(buffer);
-        SimulatorState state = new(_driveline.Rpm, _car.Speed, _car.Gear, _car.Throttle, _car.BrakePedal, _car.ClutchPedal, _car.Load,
+        SimulatorState state = new(shown, _car.Speed, _car.Gear, _car.Throttle, _car.BrakePedal, _car.ClutchPedal, _car.Load,
             _car.Cut, _car.Running, Listening.Distance, peak,
-            _synth.Boost01 * _spec.BoostBar, _synth.Valve01, _car.TractionActive, _pops, _driveline.TorqueNm / 600);
+            _synth.Boost01 * _spec.BoostBar, _synth.Valve01, _car.TractionActive, _pops, _torque / 600, _car.ClutchSlipRpm, _car.ClutchStuck);
         lock (_gate) _state = state;
     }
 }

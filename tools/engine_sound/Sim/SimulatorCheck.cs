@@ -51,6 +51,7 @@ public sealed partial class SimulatorForm
         At(5.0, () => { i.Launch = true; i.Throttle = true; _sim.Shift(1); });
         At(6.5, () => { i.Launch = false; i.AutoGearbox = true; _sim.Listening.View = View.Around; });
         At(10, () => _sim.Listening.RightWall = 4); At(12, () => { _sim.Listening.RightWall = 0; _sim.Slide = 6; }); At(13, () => _sim.Slide = 0);
+        At(14, () => i.RealClutch = false); At(15, () => i.RealClutch = true);
         At(16, () => { i.Throttle = false; i.Brake = true; _sim.Listening.View = View.Cockpit; });
         At(19.5, () => { i.Brake = false; i.Throttle = true; _sim.Listening.View = View.Flyby; });
         At(20.5, () => { _shape = (8, CylinderLayout.Vee, 90, Crank.Crossplane); Reshape(); });

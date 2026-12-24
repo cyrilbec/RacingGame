@@ -15,7 +15,7 @@ public sealed class StatePanel : Instrument
         List<(string, string, Color)> rows =
         [
             ("gaz", $"{s.Throttle * 100:0} %", Theme.Ink), ("frein", $"{s.Brake * 100:0} %", Theme.Ink),
-            ("embrayage", $"{s.Clutch * 100:0} %", Theme.Ink), ("charge", $"{s.Load * 100:0} %", Theme.Ink),
+            Clutch(d), ("charge", $"{s.Load * 100:0} %", Theme.Ink),
             ("turbo", d.Spec.Induction == InductionKind.None ? "—" : $"{s.Boost:0.00} bar", Theme.Ink),
             ("coupure", s.Cut && s.Running ? "oui" : "non", s.Cut && s.Running ? Theme.Warm : Theme.Ink),
             ("patinage", s.Traction ? "retenu" : "non", s.Traction ? Theme.Warm : Theme.Ink),
@@ -25,6 +25,15 @@ public sealed class StatePanel : Instrument
             ("détonations", $"{s.Pops}", Theme.Ink), ("vue", d.Slow > 1.5 ? $"1/{d.Slow:0}" : "1/1", Theme.Dim)
         ];
         return rows;
+    }
+
+    /// <summary>Embrayage simulé, rapport engagé : ouvert, collé, ou écart de vitesse au disque ; sinon la pédale.</summary>
+    private static (string, string, Color) Clutch(ViewData d)
+    {
+        SimulatorState s = d.State;
+        if (!d.Input.RealClutch || s.Gear == 0) return ("embrayage", $"{s.Clutch * 100:0} %", Theme.Ink);
+        if (s.ClutchStuck) return ("embrayage", "collé", Theme.Ink);
+        return s.Clutch > .97 ? ("embrayage", "ouvert", Theme.Blue) : ("embrayage", $"glisse {Math.Abs(s.ClutchSlip):0}", Theme.Warm);
     }
 
     public override (float Min, float Best) Height(ViewData d, float width) => (Head + 6 * Line, Head + 12 * Line);
@@ -37,7 +46,7 @@ public sealed class StatePanel : Instrument
         for (int i = 0; i < rows.Count; i++)
         {
             float x = Area.X + i / per * (width + 4), y = Inner.Y + i % per * Line;
-            Theme.Text(g, columns == 2 && rows[i].Name == "détonations" ? "déton." : rows[i].Name, Theme.Small, Theme.Dim, x, y);
+            Theme.Text(g, columns == 1 ? rows[i].Name : rows[i].Name switch { "détonations" => "déton.", "embrayage" => "embr.", var name => name }, Theme.Small, Theme.Dim, x, y);
             Theme.Text(g, rows[i].Value, Theme.Mono, rows[i].Color, x + (columns == 2 ? width - 6 : Math.Min(width, 180)), y + 1, 1);
         }
     }

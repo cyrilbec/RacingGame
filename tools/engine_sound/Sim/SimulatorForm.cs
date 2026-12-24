@@ -171,6 +171,11 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _tunables.Choice("Limiteur", ["coupures sèches", "régime retenu"], _sim.Input.SoftLimiter ? 1 : 0, v => _sim.Input.SoftLimiter = v == 1);
         _tunables.Slider("Masse (kg)", 300, 3000, () => d.MassKg, v => _sim.Change(x => x.MassKg = v));
         _tunables.Slider("Rapport de pont", 1.5, 7, () => d.FinalDrive, v => _sim.Change(x => x.FinalDrive = v));
+        _tunables.Title("Embrayage simulé (simulateur seulement)");
+        _tunables.Slider("Couple transmissible (× le couple maximal)", .5, 4, () => d.ClutchFactor, v => _sim.Change(x => x.ClutchFactor = v));
+        _tunables.Slider("Ouverture à la montée de rapport (s)", .01, .3, () => d.ShiftCutSeconds, v => _sim.Change(x => x.ShiftCutSeconds = v));
+        _tunables.Slider("Reprise après le passage (s)", .02, .6, () => d.ShiftEngageSeconds, v => _sim.Change(x => x.ShiftEngageSeconds = v));
+        _tunables.Slider("Retour de la pédale (s)", .02, 1, () => d.PedalSeconds, v => _sim.Change(x => x.PedalSeconds = v));
         _tunables.Build(preset.Spec, preset.Car, _sim.Reconfigure);
         _tunables.Title("Micro et décor (simulateur seulement)");
         Listening l = _sim.Listening;
@@ -268,6 +273,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
             case Keys.R: if (press) ToggleRecording(); break;
             case Keys.G: if (press) i.AutoGearbox = !i.AutoGearbox; break;
             case Keys.H: if (press) i.AutoClutch = !i.AutoClutch; break;
+            case Keys.K: if (press) i.RealClutch = !i.RealClutch; break;
             case Keys.P: if (press) i.TractionControl = !i.TractionControl; break;
             case Keys.M: if (press) i.SoftLimiter = !i.SoftLimiter; break;
             default: return false;
@@ -291,7 +297,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _view.Data.Lamps =
         [
             ("Entrée", "moteur", state.Running), ("", "coupure", state.Cut && state.Running), ("L", "départ", i.Launch || i.PadLaunch),
-            ("H", "embrayage auto", i.AutoClutch), ("G", "boîte auto", i.AutoGearbox), ("P", "antipatinage", i.TractionControl),
+            ("H", "emb. auto", i.AutoClutch), ("K", "emb. simulé", i.RealClutch), ("G", "boîte auto", i.AutoGearbox), ("P", "antipatinage", i.TractionControl),
             ("", "patinage retenu", state.Traction), ("M", "limiteur doux", i.SoftLimiter), ("", "clapet ouvert", state.Valve > .5),
             ("T", "tunnel", _sim.Listening.Tunnel), ("R", "enregistrement", _sim.Recording), ("", "manette", _pad.Connected)
         ];

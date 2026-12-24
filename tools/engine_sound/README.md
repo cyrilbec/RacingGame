@@ -13,7 +13,7 @@ dotnet run --project tools/engine_sound -c Release -- --fit <véhicule> <wav>…
 
 ## Simulateur
 
-Choisir le véhicule, démarrer avec Entrée, conduire : `Z`/`↑` accélérateur (ou glisser la souris sur la jauge « gaz »), `S`/`↓` frein, `A`/`←` et `E`/`→` rapports, `Espace` embrayage, `L` maintenu : départ arrêté, `C` vue (habitacle, autour de la voiture, passage devant un micro, anneau), `T` tunnel, `B` détonation, `R` enregistrement WAV (dans `artifacts/engine_sound/<véhicule>/captures/`), `G` boîte automatique, `H` embrayage automatique, `P` antipatinage, `M` limiteur doux.
+Choisir le véhicule, démarrer avec Entrée, conduire : `Z`/`↑` accélérateur (ou glisser la souris sur la jauge « gaz »), `S`/`↓` frein, `A`/`←` et `E`/`→` rapports, `Espace` embrayage, `L` maintenu : départ arrêté, `C` vue (habitacle, autour de la voiture, passage devant un micro, anneau), `T` tunnel, `B` détonation, `R` enregistrement WAV (dans `artifacts/engine_sound/<véhicule>/captures/`), `G` boîte automatique, `H` embrayage automatique, `K` embrayage simulé ou comme dans le jeu, `P` antipatinage, `M` limiteur doux.
 
 Manette XInput : gâchettes gaz et frein, `RB`/`LB` rapports, `X` embrayage, `Y` départ, `A` démarrage, `B` détonation (jamais essayée sur une vraie manette).
 
@@ -22,6 +22,17 @@ Le groupe « Moteur et voiture » change l'architecture (1 à 16 cylindres, en l
 La vue montre le moteur en volume au ralenti visuel, au milieu d'un compte-tours en arc : bancs et angle du V, pistons, bielles, soupapes, allumages dans l'ordre du véhicule, bouffées dans l'échappement, turbo ou compresseur. Le moteur bascule avec le couple de l'arbre et tremble avec le régime et la charge, davantage quand l'allumage est coupé. Glisser la souris tourne le moteur, la molette zoome, un double-clic revient à la vue d'origine. Autour : allumages des 500 dernières ms au vrai régime, ordre et écarts, position du vilebrequin, état, pédales, spectre et forme d'onde du son joué, droites des rapports (régime × vitesse). La ligne « dét. » note les détonations commandées par le simulateur (limiteur, montée de rapport, `B`), pas celles que le synthétiseur tire en décélération. `Tab` masque le panneau de réglages, `F1` liste les touches ; quand la place manque, les instruments secondaires disparaissent.
 
 La mécanique (couple, rapports, masse, limiteur) vient du bloc `physics` du véhicule ; elle reste simplifiée et n'est pas la physique du jeu. Le régime est calculé à chaque échantillon.
+
+### Embrayage simulé
+
+Propre au simulateur, actif au lancement. Le disque glisse tant que l'effort dépasse le couple qu'il peut passer, puis colle ; derrière lui, l'arbre se tord et la transmission a du jeu. Le saut de régime au passage, le rebond, la secousse au lâcher et à la remise des gaz viennent de là, sans effet ajouté.
+
+- Au passage, l'assistance (`H`) ouvre l'embrayage, coupe les gaz ou donne un coup de gaz en rétrogradant, puis le referme gaz remis. Sans elle, `Espace` est la pédale : relâchée d'un coup, elle patine ou cale le moteur.
+- L'état affiche « ouvert », « glisse » avec l'écart en tr/min, ou « collé ».
+- Le groupe « Embrayage simulé » règle le couple transmissible, l'ouverture, la reprise et le retour de la pédale. Rien n'est enregistré.
+- Raideur, amortissement et jeu viennent du groupe « Transmission » ; « mordant de l'embrayage » et « temps libre » n'agissent que sans embrayage simulé.
+
+Le jeu n'a pas ce modèle : `K` revient à son passage de rapport. **Couper l'embrayage simulé avant de régler « Transmission » pour le jeu.**
 
 `--sim-check` écrit, à côté de l'image demandée, la vue pour plusieurs architectures (1400×800 et 760×560), le moteur tourné, la fenêtre à sa taille minimale, et affiche la durée de dessin d'une image.
 

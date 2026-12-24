@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using RacingGame.Audio;
 
 namespace EngineSound.Sim;
 
@@ -14,6 +15,8 @@ public sealed class DrivetrainData
     public double IdleRpm = 1900, RedlineRpm = 8750, CutRpm = 8750, ResumeRpm = 8475, MinimumCutSeconds = .045;
     public double Inertia = .12, BrakeNmAtIdle = 22, BrakeNmAtRedline = 120, IdleTorqueNm = 140;
     public double FinalDrive = 3.7, Efficiency = .94, ClutchNm = 700, ShiftCutSeconds = .05, ShiftEngageSeconds = .08;
+    /// <summary>Embrayage simulé : couple qu'il passe, en part du couple maximal, et temps de retour de la pédale au clavier.</summary>
+    public double ClutchFactor = 1.7, PedalSeconds = .2;
     public double MassKg = 1300, WheelRadius = .35, DragArea = .8, LaunchRpm = 3000;
 
     public static DrivetrainData Load(JsonObject vehicle, EnginePreset preset)
@@ -79,6 +82,8 @@ public sealed class DriverInput
 {
     public volatile bool Throttle, Brake, Clutch, Launch;
     public volatile bool AutoClutch = true, AutoGearbox, TractionControl = true;
+    /// <summary>Embrayage à glissement et transmission élastique ; faux : passage simplifié, son du jeu.</summary>
+    public volatile bool RealClutch = true;
     /// <summary>Limiteur qui retient le régime sans couper l'allumage.</summary>
     public volatile bool SoftLimiter;
     /// <summary>Accélérateur dosé à la souris, de 0 à 1 ; ignoré tant que la touche est enfoncée.</summary>
@@ -98,8 +103,12 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
     private readonly double _dt = 1.0 / rate;
     private const double CrankSeconds = .45;
     private double _omega, _throttle, _clutch = 1, _cutTimer, _shiftTimer, _blipTimer, _autoHold, _cranking, _wheel, _traction = 1;
+    private const double FootSeconds = .13;
+    private double _pedal, _command = double.NaN;
     private int _target, _shifted;
-    private bool _limiting, _catching;
+    private bool _limiting, _catching, _real;
+    private readonly ClutchShaft _shaft = new(1.0 / rate);
+    private readonly ClutchPilot _pilot = new(1.0 / rate);
 
     public DrivetrainData Data { get; } = data;
     public bool Running { get; private set; }
@@ -116,6 +125,11 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
     public bool ShiftCut { get; private set; }
     public double Throttle => _throttle;
     public double ClutchPedal => 1 - _clutch;
+    /// <summary>Embrayage simulé : écart de vitesse au disque (tr/min), disque collé, choc du jeu, arbre d'entrée (tr/min).</summary>
+    public double ClutchSlipRpm => _real && Gear > 0 ? (_omega - _shaft.Input) * 30 / Math.PI : 0;
+    public bool ClutchStuck => _shaft.Stuck;
+    public double Knock => _real ? _shaft.Knock : 0;
+    public double BoxRpm => _real && Gear > 0 ? _shaft.Input * 30 / Math.PI : Rpm;
     public double BrakePedal { get; private set; }
     /// <summary>Couple transmis par la boîte, pour le sifflement des pignons (Nm, négatif au frein moteur).</summary>
     public double ShaftTorque { get; private set; }
@@ -155,6 +169,14 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
         if (direction < 0 && wanted > 0 && OutputRps * Data.Ratios[wanted - 1] * 60 > Data.CutRpm) return;
         _target = wanted;
         _shifted = direction;
+        if (_real)
+        {
+            // Boîte à crabots : le rapport entre tout de suite, l'embrayage absorbe l'écart de vitesse.
+            Gear = wanted;
+            _shiftTimer = direction > 0 ? Data.ShiftCutSeconds : 0;
+            _pilot.Shift(direction < 0 && wanted > 0, Speed, Data);
+            return;
+        }
         _shiftTimer = Data.ShiftCutSeconds + Data.ShiftEngageSeconds;
         if (direction < 0 && wanted > 0) _blipTimer = Data.ShiftCutSeconds + .02;
     }
@@ -170,19 +192,29 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
         return t[^1].Nm * scale;
     }
 
-    public void Step(DriverInput input)
+    /// <summary>Un échantillon ; <paramref name="place"/> donne la souplesse de la transmission, <paramref name="push"/> la poussée inégale des explosions.</summary>
+    public void Step(DriverInput input, CarSynthSpec place, double push = 0)
     {
         double rpm = Rpm;
+        if (_real != input.RealClutch)
+        {
+            (_real, _shiftTimer, _target) = (input.RealClutch, 0, Gear);
+            _shaft.Release(_omega);
+            _pilot.Reset();
+        }
         Banged = false;
         (Shifted, _shifted) = (_shifted, 0);
         double pedal = input.Throttle ? 1 : Math.Clamp(Math.Max(input.Pedal, input.PadThrottle), 0, 1);
-        _throttle += (pedal - _throttle) * (pedal > _throttle ? _dt / .045 : _dt / .03);
+        // Embrayage simulé : le pied met un temps à bouger, et l'assistance reprend l'accélérateur pendant un passage.
+        _pedal += Math.Clamp(pedal - _pedal, -_dt / FootSeconds, _dt / FootSeconds);
+        if (_real) pedal = double.IsNaN(_command) ? _pedal : _command;
+        _throttle += (pedal - _throttle) * (pedal > _throttle ? _dt / .045 : _dt / (_real ? .012 : .03));
         BrakePedal += ((input.Brake ? 1 : input.PadBrake) - BrakePedal) * _dt / .05;
         bool launch = (input.Launch || input.PadLaunch) && Speed < 4;
 
-        if (input.AutoGearbox && _shiftTimer <= 0 && Gear > 0 && (_autoHold -= _dt) <= 0)
+        if (input.AutoGearbox && _shiftTimer <= 0 && !(_real && _pilot.Shifting) && Gear > 0 && (_autoHold -= _dt) <= 0)
         {
-            if (rpm > Data.CutRpm - 300 && Gear < Data.Ratios.Length && _throttle > .5) { Shift(1); _autoHold = .5; }
+            if (rpm > Data.CutRpm - 300 && Gear < Data.Ratios.Length && _pedal > .5) { Shift(1); _autoHold = .5; }
             else if (Gear > 1 && rpm < Data.RedlineRpm * (.45 + .1 * BrakePedal)) { Shift(-1); _autoHold = .35; }
         }
 
@@ -194,12 +226,25 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
             double slipStart = Data.IdleRpm * .95, full = Data.IdleRpm + 900 + 2200 * _throttle;
             if (inputRpm < Data.IdleRpm) engage = Math.Clamp((rpm - slipStart) / (full - slipStart), 0, 1);
         }
+        double engageFoot = engage;
         if (Gear == 0) engage = 0;
-        _clutch += (engage - _clutch) * (engage > _clutch ? _dt / .09 : _dt / .02);
+        if (_real)
+        {
+            _command = _pilot.Step(input, Data, rpm, InputRps * 60, Gear, _throttle, launch, _shaft.Stuck);
+            _clutch = Gear > 0 ? _pilot.Closed : Math.Min(_pilot.Closed, engageFoot);
+        }
+        else _clutch += (engage - _clutch) * (engage > _clutch ? _dt / .09 : _dt / .02);
 
         // Passage de rapport : allumage coupé et roues désaccouplées, puis réaccouplement.
         bool shifting = _shiftTimer > 0, shiftCut = false;
-        if (shifting)
+        if (shifting && _real)
+        {
+            // Sans assistance, seul l'allumage coupé aide le crabot ; avec elle, l'accélérateur se ferme et l'embrayage s'ouvre.
+            _shiftTimer -= _dt;
+            shiftCut = !input.AutoClutch;
+            Banged = _shiftTimer <= 0 && _pedal > .5;
+        }
+        else if (shifting)
         {
             _shiftTimer -= _dt;
             bool up = _target > Gear;
@@ -233,14 +278,14 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
 
         // Antipatinage : réduit le couple ; le synthétiseur saute des allumages selon `tractionSkip`.
         double allowed = 1 + .08 * Speed;
-        double wantedTraction = input.TractionControl && Slip > allowed ? Math.Clamp(1 - (Slip - allowed) / (1 + .1 * Speed), .1, 1) : 1;
+        double wantedTraction = input.TractionControl && Slip > allowed ? Math.Clamp(1 - (Slip - allowed) / (1 + .1 * Speed), _real ? .5 : .1, 1) : 1;
         _traction += (wantedTraction - _traction) * (wantedTraction < _traction ? _dt / .015 : _dt / .12);
         ShiftCut = shiftCut;
         Cut = _limiting || shiftCut;
 
         double flare = Math.Min(Data.IdleRpm * 2.2, Data.RedlineRpm * .4);
         if (_catching && _cranking <= 0 && rpm > flare) _catching = false;
-        double demand = _catching ? Math.Max(.45, _throttle) : _blipTimer > 0 ? .8 : shifting && _target > Gear ? 0 : _throttle * held * _traction;
+        double demand = _real && !_catching ? _throttle * held * _traction : _catching ? Math.Max(.45, _throttle) : _blipTimer > 0 ? .8 : shifting && _target > Gear ? 0 : _throttle * held * _traction;
         _blipTimer -= _dt;
         double friction = Data.BrakeNmAtIdle + (Data.BrakeNmAtRedline - Data.BrakeNmAtIdle) *
             Math.Clamp((rpm - Data.IdleRpm) / (Data.RedlineRpm - Data.IdleRpm), 0, 1);
@@ -251,7 +296,23 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
 
         // Frottement régularisé de l'embrayage.
         double transmitted = 0, overall = 0;
-        if (Gear > 0 && !(shifting && Gear != _target))
+        if (_real)
+        {
+            torque += push * Data.PeakTorqueNm * Data.TorqueScale;
+            if (Gear > 0)
+            {
+                overall = Data.Ratios[Gear - 1] * Data.FinalDrive;
+                double capacity = Data.ClutchFactor * Data.PeakTorqueNm * Data.TorqueScale * _clutch * _clutch;
+                _omega = _shaft.Step(_omega, torque, Data.Inertia, _wheel, Data.Ratios[Gear - 1], Data.FinalDrive, capacity, place);
+                transmitted = _shaft.TorqueNm;
+            }
+            else
+            {
+                _omega = Math.Max(0, _omega + torque / Data.Inertia * _dt);
+                _shaft.Release(_omega);
+            }
+        }
+        else if (Gear > 0 && !(shifting && Gear != _target))
         {
             overall = Data.Ratios[Gear - 1] * Data.FinalDrive;
             double slip = _omega - _wheel * overall;
@@ -260,7 +321,7 @@ public sealed class Drivetrain(DrivetrainData data, int rate)
         }
         ShaftTorque = transmitted;
 
-        _omega = Math.Max(0, _omega + (torque - transmitted) / Data.Inertia * _dt);
+        if (!_real) _omega = Math.Max(0, _omega + (torque - transmitted) / Data.Inertia * _dt);
         // Calage : l'embrayage a arrêté le moteur.
         if (Running && _cranking <= 0 && !_catching && Gear > 0 && _clutch > .5 && Rpm < Data.StallRpm) Running = false;
         if (_cranking > 0)
