@@ -34,6 +34,8 @@ public sealed class HostEvents : IHostEvents
 
     internal void EnqueueCockpit(string message) => Enqueue(new HostEvent { Kind = (int)HostEventKind.Cockpit, Text = Utf8Text64.From(message) });
 
+    internal void EnqueueReportCapture(int serial) => Enqueue(new HostEvent { Kind = (int)HostEventKind.ReportCapture, Value = serial });
+
     internal void EnqueueQuitRequested() => Enqueue(new HostEvent { Kind = (int)HostEventKind.QuitRequested });
 
     internal void EnqueueSimulationFault(string message) => Enqueue(new HostEvent { Kind = (int)HostEventKind.SimulationFault, Text = Utf8Text64.From(message) });

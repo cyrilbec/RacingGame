@@ -6,9 +6,6 @@ using RacingGame.Session;
 
 namespace RacingGame.Audio;
 
-/// <summary>Surface hit by an impact, selecting the modal profile of <see cref="ImpactSynth"/>.</summary>
-public enum ImpactMaterial : byte { None, Concrete, Armco, Tyres, Fence, Building, Grandstand, Ground }
-
 public enum AudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
 public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength)
 {
@@ -37,6 +34,12 @@ public readonly record struct AudioWheelState(bool Available, bool HasContact, V
     // Débattement de la suspension (m/s, signe conservé) et force de suspension (N) de la roue : sources du canal tactile.
     float SuspensionSpeedMps = 0f, float SuspensionForceNewtons = 0f)
 {
+    /// <summary>Braking pressure of the wheel after the ABS, in [0, 1].</summary>
+    public float Brake01 { get; init; }
+    public float FlatSpotDepthMeters { get; init; }
+    /// <summary>Teeth of the kerb under the wheel (m); zero away from a kerb.</summary>
+    public float KerbPitchMeters { get; init; }
+    public float KerbHeightMeters { get; init; }
     /// <summary>Part of the contact patch that is wet, in [0, 1]: the wet surface weight or the water depth over <see cref="FullyWetDepthMeters"/>, the larger.</summary>
     public float Wet01 => Math.Max(Clamp01(SurfaceWeights0To3.Y), Clamp01(WaterDepthMeters / FullyWetDepthMeters));
     public const float FullyWetDepthMeters = .001f;
@@ -61,7 +64,9 @@ public readonly record struct AudioVehicleState(long Attempt, long Tick, bool Te
     Vector3 Forward = default, Vector3 Up = default,
     float PedalThrottle01 = 0f, float TractionTorqueFraction = 1f, float SuspensionSpeedMps = 0f,
     // Aéro publiée : vitesse de l'air relative à la caisse (m/s), déficit de sillage estimé de 0 à 1, dérive (rad) et décrochage de 0 à 1.
-    float AirSpeedMps = 0f, float WakeDeficit01 = 0f, float AeroYawRad = 0f, float AeroStall01 = 0f);
+    float AirSpeedMps = 0f, float WakeDeficit01 = 0f, float AeroYawRad = 0f, float AeroStall01 = 0f,
+    // Boîte : rapport engagé (-1 marche arrière), régime et couple de l'arbre d'entrée ; moteur : coupure du passage de rapport, eau (°C, 0 sans modèle).
+    int Gear = 0, float GearboxInputRpm = 0f, float GearboxTorqueNm = 0f, bool ShiftCut = false, float WaterTempC = 0f);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 
@@ -121,6 +126,12 @@ public sealed record StudioParameterSet
 public sealed record AudioProfile
 {
     public string? BankPath { get; init; }
+    /// <summary>Moteur synthétisé (<c>audio.engineSynth</c>) ; non nul, toute la voiture est synthétisée et aucune banque ne sert.</summary>
+    public EngineSynthSpec? EngineSynth { get; init; }
+    /// <summary>Sons de la voiture hors moteur (<c>audio.carSynth</c>), joués avec <see cref="EngineSynth"/> à la place de la banque.</summary>
+    public CarSynthSpec CarSynth { get; init; } = new();
+    /// <summary>Rapports de la boîte, posés par l'hôte depuis le bloc physique.</summary>
+    public GearboxRatios Gearbox { get; init; } = GearboxRatios.Default;
     /// <summary>Studio event per role (<see cref="StudioRole"/> names, e.g. "engineExt"): "{guid}" (works without a strings bank) or "event:/path". Null = none.</summary>
     public IReadOnlyDictionary<string, string>? StudioEvents { get; init; }
     /// <summary>Studio parameter names and bounds (<c>audio.studioParameters</c>); defaults reproduce the Porsche bank.</summary>
@@ -174,6 +185,8 @@ public sealed record AudioProfile
             StudioCabinVibrationGain = value.StudioCabinVibrationGain ?? defaults.StudioCabinVibrationGain,
             CabinVibration = value.CabinVibration is { } section ? CabinVibrationSpec.Parse(section) : null,
             Wipers = value.Wipers is { } wipers ? WiperAudioSpec.Parse(wipers) : null,
+            EngineSynth = value.EngineSynth is { } engine ? EngineSynthSpec.Parse(engine) : null,
+            CarSynth = value.CarSynth is { } car ? CarSynthSpec.Parse(car) : defaults.CarSynth,
             EngineEvent = value.EngineEvent ?? defaults.EngineEvent,
             TurboEvent = value.TurboEvent ?? defaults.TurboEvent,
             TireEvent = value.TireEvent ?? defaults.TireEvent,
@@ -224,6 +237,8 @@ public interface IAudioBackend : IDisposable
     void SetReverb(in ReverbParams parameters, bool enabled);
     /// <summary>Gain linéaire des sons de conduite synthétisés (<see cref="AudioSettings.DrivingSoundVolumeDb"/>) ; appelé à chaque image, sans effet par défaut.</summary>
     void SetDrivingSoundGain(float gain) { }
+    /// <summary>Murs et toit autour de la voiture, pour les échos ; appelé à chaque image, sans effet par défaut.</summary>
+    void SetSurroundings(in AudioSurroundings surroundings) { }
     void Update();
 }
 
@@ -278,6 +293,8 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public void SetReverb(in ReverbParams parameters, bool enabled) { LatestReverb = parameters; ReverbOn = enabled; }
     public float DrivingSoundGain { get; private set; } = 1f;
     public void SetDrivingSoundGain(float gain) => DrivingSoundGain = gain;
+    public AudioSurroundings LatestSurroundings { get; private set; }
+    public void SetSurroundings(in AudioSurroundings surroundings) => LatestSurroundings = surroundings;
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
     public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
     public void SetListener(in AudioListener listener) => LatestListener = listener;

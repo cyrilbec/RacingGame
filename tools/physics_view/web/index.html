@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Physique de la voiture en 3D</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/" } }</script>
+</head>
+<body>
+  <header>
+    <label>Voiture <select id="vehicle"></select></label>
+    <label>Scène <select id="maneuver"></select></label>
+    <p id="summary"></p>
+    <button id="help" type="button" aria-expanded="false">Aide</button>
+  </header>
+  <nav id="views" aria-label="Rubriques"></nav>
+  <main>
+    <div id="left">
+    <section id="stage" aria-label="Vue 3D de la voiture">
+      <canvas id="canvas"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <div id="legend"></div>
+      <div id="story" aria-live="polite"><strong></strong><span></span></div>
+      <div id="map" title="Cliquer pour aller à cet endroit du tour" hidden></div>
+      <div id="hint">Cliquer sur un organe pour l'expliquer. Glisser pour tourner autour, molette pour zoomer.</div>
+      <div id="status" role="status">Chargement…</div>
+    </section>
+      <div id="tools">
+        <label>Carrosserie <input id="body" type="range" min="0" max="1" step="0.05" value="0.35"></label>
+        <label>Mouvements <select id="amplify"><option value="1">réels</option><option value="2" selected>× 2</option><option value="4">× 4</option></select></label>
+        <label>Efforts en <select id="units"><option value="kg">kilos</option><option value="N">newtons</option></select></label>
+        <label id="paint-tool">Couleur des pneus <select id="paint"><option value="grip">adhérence utilisée</option><option value="heat">température</option></select></label>
+        <span class="cameras" role="group" aria-label="Point de vue">
+          <button type="button" data-camera="three">3/4</button><button type="button" data-camera="chase">Derrière</button><button type="button" data-camera="side">Côté</button><button type="button" data-camera="front">Face</button><button type="button" data-camera="top">Dessus</button>
+        </span>
+      </div>
+    </div>
+    <aside id="panel">
+      <button id="back" type="button" hidden>← Retour à la rubrique</button>
+      <h1></h1>
+      <p id="role"></p>
+      <h2>En ce moment</h2>
+      <ul id="now"></ul>
+      <div id="tiles-block"><h2 id="tiles-title"></h2><div id="tiles"></div></div>
+      <dl id="rows"></dl>
+      <div id="chart"></div>
+      <div id="parts-block"><h2>Organes de cette rubrique</h2><div id="parts"></div></div>
+    </aside>
+  </main>
+  <footer>
+    <div class="transport">
+      <button id="play" type="button" aria-label="Lecture"></button>
+      <span class="speeds" role="group" aria-label="Vitesse de lecture"><button type="button" data-speed="0.1">1/10</button><button type="button" data-speed="0.25">1/4</button><button type="button" data-speed="0.5">1/2</button><button type="button" data-speed="1" class="on">Réel</button></span>
+      <span id="clock"></span>
+    </div>
+    <div class="track"><div id="steps"></div><input id="time" type="range" min="0" max="1" step="0.01" value="0" aria-label="Instant de la manœuvre"></div>
+    <div class="driver" aria-label="Commandes du pilote">
+      <div class="dial"><svg viewBox="-20 -20 40 40"><g id="steer"><circle r="15"/><path d="M-15 0H15M0 0V15"/><path class="mark" d="M0 -18V-12"/></g></svg></div>
+      <div class="pedal"><span>Gaz</span><i><b id="throttle"></b></i></div>
+      <div class="pedal"><span>Frein</span><i><b id="brake"></b></i></div>
+      <div class="figure"><b id="gear"></b><span>rapport</span></div>
+      <div class="figure"><b id="speed"></b><span>km/h</span></div>
+    </div>
+  </footer>
+  <dialog id="guide">
+    <h1>Lire la vue</h1>
+    <ul>
+      <li>Les mouvements viennent du vrai calcul de physique du jeu, enregistré 100 fois par seconde.</li>
+      <li>Une flèche montre un effort : plus elle est longue, plus il est fort. « 400 kg » veut dire : autant que le poids de 400 kg.</li>
+      <li>Un pneu gris roule sans forcer. Vert : il a de la marge. Jaune : il approche de sa limite. Rouge : il glisse.</li>
+      <li>La caisse bouge en réalité de quelques centimètres. Le réglage « Mouvements » agrandit ces déplacements ; les chiffres restent vrais.</li>
+      <li>Le ralenti aide à voir les suspensions, surtout sur le vibreur.</li>
+      <li>« Tour de l'IA », dans la liste des manœuvres, montre un tour complet d'un circuit. Le trait au sol est vert quand elle accélère, rouge quand elle freine. Un clic sur le plan amène à cet endroit.</li>
+      <li>1 g est l'accélération de la chute libre. À 1 g en virage, on est poussé sur le côté avec la force de son propre poids.</li>
+      <li>Clavier : Espace lit ou met en pause, ← et → avancent image par image, 1 à 8 changent de rubrique, Échap quitte un organe.</li>
+    </ul>
+    <form method="dialog"><button>Fermer</button></form>
+  </dialog>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

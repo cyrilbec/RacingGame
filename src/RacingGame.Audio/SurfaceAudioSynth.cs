@@ -13,6 +13,9 @@ public sealed class SurfaceAudioSynth(int sampleRate, SurfaceLoops? loops = null
     private float _low, _slow;
     private uint _random = 0x31415926;
 
+    /// <summary>False when the synthesized car plays the loose ground itself; the underbody scrape stays.</summary>
+    public bool SoilEnabled { get; set; } = true;
+
     public void SetVehicle(in AudioVehicleState vehicle)
     {
         float grass = 0f, gravel = 0f, sand = 0f;
@@ -20,6 +23,7 @@ public sealed class SurfaceAudioSynth(int sampleRate, SurfaceLoops? loops = null
         Accumulate(vehicle.FrontRight, ref grass, ref gravel, ref sand);
         Accumulate(vehicle.RearLeft, ref grass, ref gravel, ref sand);
         Accumulate(vehicle.RearRight, ref grass, ref gravel, ref sand);
+        if (!SoilEnabled) grass = gravel = sand = 0f;
         float speed = Unit(vehicle.VelocityMps.Length() / 25f);
         Volatile.Write(ref _grass, grass * speed * .25f);
         Volatile.Write(ref _gravel, gravel * speed * .25f);

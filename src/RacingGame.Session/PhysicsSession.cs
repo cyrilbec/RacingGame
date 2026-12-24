@@ -10,7 +10,6 @@ using RacingGame.Session.Race;
 namespace RacingGame.Session;
 
 public enum SimulationAudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
-public enum ImpactCause : byte { Body, Ground, BumpStop, Landing, KerbStrike }
 /// <param name="Zone">Zone of the body hit (Body, Ground); Floor for a wheel.</param>
 /// <param name="Wheel">0 FL, 1 FR, 2 RL, 3 RR; 255 for the body.</param>
 /// <param name="ContactPointMeters">World, ISO 8855 (x forward, y left, z up); the wheel position for a wheel impact.</param>

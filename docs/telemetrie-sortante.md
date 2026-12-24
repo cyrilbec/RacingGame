@@ -16,7 +16,7 @@ Ce n'est la disposition d'aucun autre jeu : le paquet est propre à RacingGame, 
 | `outputs.haptic` | non | Canal tactile : voir plus bas. |
 | `outputs.hapticDevice` | aucun | Périphérique audio du canal tactile. |
 | `outputs.hapticGain` | 50 % | Gain du canal tactile, 0 à 200 %. |
-| `outputs.drivingSoundVolume` | 0 dB | Volume des sons de conduite synthétisés (`audio.json`, `drivingSoundVolumeDb`, -24 à +6 dB). |
+| `outputs.drivingSoundVolume` | 0 dB | Volume des sons de conduite synthétisés : boîte, pneus, vent, vibreur (`audio.json`, `drivingSoundVolumeDb`, -24 à +6 dB). |
 
 ## Où elle est produite
 

@@ -1690,6 +1690,43 @@
     }
   },
   "audio": {
+    "carSynth": {
+      "gearWhine": 0.25,
+      "gearStraight": 0.85,
+      "gearTeeth": 52,
+      "finalWhine": 0.65,
+      "finalTeeth": 16,
+      "shaftHz": 19.2,
+      "shaftDamping": 0.12,
+      "shaftLash": 8.5,
+      "clutchGrip": 32,
+      "shiftHold": 0.055,
+      "exhaustX": 0.7,
+      "exhaustZ": 0.25,
+      "intakeX": 1.9,
+      "intakeZ": 0.7,
+      "gearboxX": -1.2,
+      "squealHz": 700,
+      "rattle": 0.45
+    },
+    "engineSynth": {
+      "enabled": true,
+      "firingOrder": [1, 5, 4, 2, 6, 3, 7, 8], "bankOfCylinder": [0, 0, 0, 0, 1, 1, 1, 1], "bankAngleDeg": 90,
+      "cylinderPattern": [-0.008, -0.134, -0.423, 0.26, -0.809, 0.027, 1.0, 0.087], "headerPattern": [-0.885, 0.663, -0.086, -0.041, 0.331, 0.565, 0.453, -1.0],
+      "sharpness": 0.421, "blowdownMs": 1.137, "crack": 1.72, "cycleJitter": 0.22, "cylinderSpread": 0.266, "turbulence": 0.223, "offLoadLevel": 0.876,
+      "headerMeters": 0.629, "headerSpreadMeters": 0.123, "collectorMeters": 1.695, "chamberMeters": 1.141, "chamberGain": 1.105, "tailpipeMeters": 2.605,
+      "muffler": 0.635, "radiation": 0.263, "drive": 3.237, "bankSkew": 0.414, "bankBalance": 0.053, "density": 1.889, "liftLevel": 0.961, "dynamics": 0.394,
+      "width": 0.277, "roughness": 0.214, "lowDb": -8.375, "presenceDb": -12.929, "airDb": 1.439, "liftHz": 1810, "idleSpread": 0.15,
+      "intakeLevel": 0.514, "intakeMeters": 0.388, "mechanical": 0.084, "body": 1.205,
+      "pops": 0.8, "popRate": 2.2, "popSize": 1.1, "popCrack": 0.65, "misfire": 0.251,
+      "heatEffect": 0.5,
+      "tractionSkip": 0.8,
+      "relight": 0.6,
+      "crankShake": 0.3,
+      "cabinExhaust": 0.9,
+      "cabinStructure": 0.7,
+      "cabinHz": 2000, "cabinBoomDb": 10
+    },
     "wipers": {"enabled": true, "friction": {"gain": 0.12, "bandHz": 2000, "bandQ": 1.5, "squeakGain": 0.08, "referenceNewtons": 10, "referenceSpeedMps": 0.4}, "motor": {"gain": 0.12, "teeth": 9, "humGainPerAmp": 0.004, "lowPassHz": 800, "clackLevel": 0.3}, "exteriorGain": 0, "limiterCeiling": 0.3, "latencyMs": 6, "fadeSeconds": 0.15},
     "bank": "audio/rss_gtm_mercer_v8.bank",
     "studioMasterBanks": [

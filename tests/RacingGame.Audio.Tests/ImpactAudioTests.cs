@@ -1,3 +1,4 @@
+using RacingGame.Audio.Fmod;
 using RacingGame.Tests.Support;
 using Xunit;
 
@@ -87,5 +88,23 @@ public sealed class ImpactAudioAllocationsTests
     public void Parc_ÉtatsSortiesVisuellesAudio_PS1()
     {
         ParcEtats.PS1(TestPaths.Vehicles);
+    }
+
+    // Ici, avec l'autre essai FMOD : un seul backend peut être actif dans le processus.
+    [Fact(DisplayName = "voiture synthétisée : aucune banque FMOD n'est ouverte, même fournie")]
+    public void NoBank()
+    {
+        List<string> log = [];
+        FmodCoreAudioBackend backend;
+        try { backend = new FmodCoreAudioBackend(new AudioProfile { EngineSynth = new EngineSynthSpec() }, new StudioBankSource(null, new byte[16]), log.Add); }
+        catch (Exception e) when (e is DllNotFoundException or InvalidOperationException) { Assert.Skip($"FMOD indisponible : {e.Message}"); return; }
+        using (backend)
+        {
+            backend.Update();
+            Assert.True(backend.EngineSynthesized);
+            Assert.False(backend.StudioActive);
+            // Une banque de 16 octets nuls serait signalée en erreur si elle était ouverte.
+            Assert.DoesNotContain(log, m => m.Contains("ERROR", StringComparison.OrdinalIgnoreCase) || m.Contains("loadBank", StringComparison.Ordinal));
+        }
     }
 }

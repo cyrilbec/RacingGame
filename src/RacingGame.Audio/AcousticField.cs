@@ -120,6 +120,13 @@ public sealed class AcousticField : IImpactMaterialLookup
         return ImpactMaterial.None;
     }
 
+    /// <summary>Material of the obstacle standing in the cell of the point itself; None when the cell is free or outside the grid.</summary>
+    public ImpactMaterial SolidAt(Vector3 isoPosition)
+    {
+        float gx = (isoPosition.X - _originX) / _cell, gy = (isoPosition.Y - _originY) / _cell;
+        return gx >= 0f && gy >= 0f && gx < _width && gy < _height ? ReadMaterial((int)gx, (int)gy) : ImpactMaterial.None;
+    }
+
     private ImpactMaterial ReadMaterial(int x, int y)
     {
         if (x < 0 || y < 0 || x >= _width || y >= _height) return ImpactMaterial.None;

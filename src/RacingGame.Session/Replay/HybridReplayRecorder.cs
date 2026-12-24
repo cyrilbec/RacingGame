@@ -6,7 +6,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Session.Replay;
 
 /// <summary>Entries stored in preallocated blocks: the simulation thread appends without allocating, the main thread supplies the blocks.</summary>
-internal sealed class BlockLog<T>(int blockLength, int tableLength) where T : struct
+internal sealed partial class BlockLog<T>(int blockLength, int tableLength) where T : struct
 {
     private readonly ConcurrentQueue<T[]> _reserve = new();
     private T[][] _blocks = new T[tableLength][];
@@ -93,7 +93,7 @@ internal struct EffectCell
 /// and the cells the others wrote on the track. Preallocated like <see cref="ReplayRecorder"/>: no allocation in the step once the main thread has supplied the blocks.
 /// Without a recorder the session pays nothing and its bits do not change.
 /// </summary>
-public sealed class HybridReplayRecorder
+public sealed partial class HybridReplayRecorder
 {
     public const int BlockLength = 1024;
     private const int CompletedCapacity = 4;
@@ -211,6 +211,13 @@ public sealed class HybridReplayRecorder
         {
             // Nobody took the earlier attempts: this one is lost, its blocks serve the next.
             Interlocked.Increment(ref _droppedAttempts);
+            if (Volatile.Read(ref _snapshots) > 0)
+            {
+                // Un instantané lit encore les blocs : ceux-ci sont abandonnés au lieu d'être réécrits.
+                _states.Detach(); _contacts.Detach(); _headers.Detach(); _cells.Detach();
+                _wakes.Detach(); _corrections.Detach(); _mobiles.Detach(); _barriers.Detach();
+                return;
+            }
             var states = _states.Detach(); _states.ReturnBlocks(states.Blocks, states.BlockCount, _reserveCap);
             var contacts = _contacts.Detach(); _contacts.ReturnBlocks(contacts.Blocks, contacts.BlockCount, 64);
             var headers = _headers.Detach(); _headers.ReturnBlocks(headers.Blocks, headers.BlockCount, 64);
@@ -318,6 +325,11 @@ public sealed class HybridReplayRecorder
     /// <summary>Gives the blocks of an attempt back (after its writing or when it is not written).</summary>
     public void Return(HybridAttempt attempt)
     {
+        if (Volatile.Read(ref _snapshots) > 0)
+        {
+            Recycle(attempt);
+            return;
+        }
         _states.ReturnBlocks(attempt.States.Blocks, attempt.States.BlockCount, _reserveCap);
         _contacts.ReturnBlocks(attempt.Contacts.Blocks, attempt.Contacts.BlockCount, 64);
         _headers.ReturnBlocks(attempt.Headers.Blocks, attempt.Headers.BlockCount, 64);
@@ -326,6 +338,11 @@ public sealed class HybridReplayRecorder
         _corrections.ReturnBlocks(attempt.Corrections.Blocks, attempt.Corrections.BlockCount, 8);
         _mobiles.ReturnBlocks(attempt.Mobiles.Blocks, attempt.Mobiles.BlockCount, 16);
         _barriers.ReturnBlocks(attempt.Barriers.Blocks, attempt.Barriers.BlockCount, 16);
+        Recycle(attempt);
+    }
+
+    private void Recycle(HybridAttempt attempt)
+    {
         attempt.Corrections = default; attempt.Mobiles = default; attempt.Barriers = default;
         attempt.States = default; attempt.Contacts = default; attempt.Headers = default; attempt.Cells = default; attempt.Wakes = default;
         _spareAttempts.Enqueue(attempt);

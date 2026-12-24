@@ -12,15 +12,15 @@ Le limiteur et l'état moteur viennent de `EngineTelemetry`. `AudioVehicleState`
 
 Les roues natives fournissent contact, charge [N], saturation du pneu, vitesse de glissement [m/s], point de contact [m] et sept poids issus du patch du pneu. La saturation, la vitesse de glissement et la charge pilotent les boucles de crissement Studio (`skidExt`/`skidInt`, section [Crissement des pneus](#crissement-des-pneus)) ; le point de contact sert à la spatialisation des vibrations en vue extérieure. Les vibrations de caisse viennent de la force de suspension (section dédiée) ; le claquement des dents d'un vibreur est synthétisé à part, à la fréquence des dents (section [Sons de conduite synthétisés](#sons-de-conduite-synthétisés)).
 
-Les événements Studio produisent le crissement et les transitoires (passage de rapport, retour de flamme). Le DSP Core ajoute un roulement d'herbe, de gravier et de sable (boucles enregistrées de [`content/audio/surfaces/`](../../content/audio/surfaces/README.md), bruit synthétisé si le fichier manque) et un frottement synthétisé du fond plat sur sol meuble ; leurs niveaux suivent la vitesse, les poids et la charge des roues ou le contact de caisse.
+Les voitures livrées sont entièrement synthétisées ([Voiture synthétisée](#voiture-synthétisée)). En repli sur la banque, les événements Studio produisent le crissement et les transitoires (passage de rapport, retour de flamme). Le DSP Core ajoute un roulement d'herbe, de gravier et de sable (boucles enregistrées de [`content/audio/surfaces/`](../../content/audio/surfaces/README.md), bruit synthétisé si le fichier manque) et un frottement synthétisé du fond plat sur sol meuble ; leurs niveaux suivent la vitesse, les poids et la charge des roues ou le contact de caisse.
 
 ## Backend FMOD réellement livré
 
 `RacingGame.Audio.Fmod` est composé par l'hôte (`HostOptions.Audio = HostAudio.Fmod`, `GameHost.CreateAudioBackend`) ; le client ne le référence pas. Il compile les liaisons C# du SDK rangées dans son dossier `Bindings/` (fmod.cs, fmod_dsp.cs, fmod_errors.cs, fmod_studio.cs) et copie depuis `fmod/` les binaires natifs x64 `fmod.dll` et `fmodstudio.dll` quand ils existent. Les bindings identifient FMOD Core 2.04 (`VERSION.number = 0x00020400`); les DLL sont natives, pas des assemblies managés. Seul `RacingGame.Host` référence cet adaptateur; Headless référence seulement `RacingGame.Audio`.
 
-Le backend crée un générateur FMOD Core DSP stéréo dans un groupe `RacingGame Core` fils du master. Le callback mélange les vibrations, les essuie-glaces, la pluie et les sons de sol, sans allocation managée, verrou ni I/O, puis borne la sortie à [-1, 1]. Sans banque Studio (`audio.bank` absent, `fmodstudio.dll` absente ou initialisation Studio en échec), le backend fonctionne en Core seul : **pas de son moteur**. Le limiteur FMOD du master n'est posé que lorsque Studio est actif.
+Le backend crée un générateur FMOD Core DSP stéréo dans un groupe `RacingGame Core` fils du master. Le callback mélange les vibrations, les essuie-glaces, la pluie et les sons de sol, sans allocation managée, verrou ni I/O, puis borne la sortie à [-1, 1]. Avec `audio.engineSynth` et l'option « Sons de la voiture synthétisés », Studio n'est pas démarré et aucune banque n'est cherchée ni chargée. Sinon, sans banque Studio (`audio.bank` absent, `fmodstudio.dll` absente ou initialisation Studio en échec), le backend fonctionne en Core seul : **pas de son moteur**. Le limiteur FMOD du master est posé dans les deux cas où le moteur sonne.
 
-Le backend dérive une atténuation et un panoramique stéréo equal-power pour chaque point de contact de roue depuis les positions et l'orientation du listener (`SetWheelSpatial`, vue extérieure des vibrations). L'atténuation suit `minDistanceMeters` et `maxDistanceMeters`. Il n'y a pas d'effet Doppler. Ce calcul est fait dans l'adaptateur ; ce n'est pas un objet de spatialisation 3D Core. Positions et listener arrivent en ISO 8855 `(X avant, Y gauche, Z haut)`, repère droit : l'hôte convertit depuis le repère du moteur, et l'initialisation choisit `FMOD_INIT_3D_RIGHTHANDED`.
+Le backend dérive une atténuation et un panoramique stéréo equal-power pour chaque point de contact de roue depuis les positions et l'orientation du listener (`SetWheelSpatial`, vue extérieure des vibrations). L'atténuation suit `minDistanceMeters` et `maxDistanceMeters`. Ces sons de roue n'ont pas d'effet Doppler ; la voiture synthétisée en a un. Ce calcul est fait dans l'adaptateur ; ce n'est pas un objet de spatialisation 3D Core. Positions et listener arrivent en ISO 8855 `(X avant, Y gauche, Z haut)`, repère droit : l'hôte convertit depuis le repère du moteur, et l'initialisation choisit `FMOD_INIT_3D_RIGHTHANDED`.
 
 Le profil générique n'a ni banque ni vibration ; les sons de sol restent disponibles. Les réglages restants du profil (`minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) alimentent le conditionneur, le crissement Studio et la spatialisation. Un champ inconnu de `audio` dans un `vehicle.json` est refusé au chargement.
 
@@ -126,13 +126,59 @@ Les paramètres physiques (précharge, rayon, coefficients de frottement, couple
 
 Contrôles : `tests/RacingGame.Audio.Tests/Son/WiperAudioScenarios.cs` et `WiperSystemScenarios` (`src/RacingGame.Harness/`) (voir [Headless](../../tests/README.md)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
 
+## Voiture synthétisée
+
+Avec `audio.engineSynth` dans `vehicle.json`, tous les sons de la voiture sont synthétisés échantillon par échantillon, sans banque ni enregistrement : le moteur (`audio.engineSynth`) et le reste (`audio.carSynth`, défauts si absent). L'option « Sons de la voiture synthétisés » (`audio.json`, `SynthEngine`, activée par défaut) désactivée revient à la banque, en entier. Réglage et écoute : le simulateur de [`tools/engine_sound`](../../tools/engine_sound/README.md). Coût mesuré hors du jeu : environ 6 % d'un cœur, pour la seule voiture du joueur.
+
+### Moteur
+
+`EngineSynthCore` porte la chaîne (bouffée de chaque cylindre, sorties ramenées au même niveau puis saturées une par une, admission, bloc, détonations, saturation finale `density`, niveau rétabli selon la charge `liftLevel` et le régime `dynamics`, habitacle), `EngineExhaust` (par banc : tubes à ondes aller et retour, soupapes, jonction vers le collecteur, chambre, bout ouvert, raidissement des fortes pressions). Le grain du moteur vient des inégalités : longueur des tubes (`headerSpreadMeters`, `headerPattern`), force des cylindres (`cylinderSpread`, `cylinderPattern`), écarts entre bancs (`bankSkew`, `bankBalance`) ; sans elles, seuls les multiples de l'allumage restent et le son devient un orgue. Celles des cylindres et de `bankBalance` s'effacent au ralenti. `EngineSynth` (état publié, limiteur, trajets du son) est appelé par le DSP Core.
+
+S'y ajoutent, tous réglables par véhicule :
+
+- **Stéréo et timbre** : chaque banc sort de son côté (`width` ; `EngineSynthCore.Side`, demi-différence gauche-droite, réduite avec la distance et dans l'habitacle). `lowDb`, `presenceDb`, `airDb` colorent la sortie avant la saturation finale ; `liftHz` l'assourdit pied levé ; `roughness` fait varier le niveau d'un allumage à l'autre, surtout en décélération.
+- **Clapet d'échappement** (`exhaustValve` : `open`, `closed`, `rpm` au-dessus de `valveOpensRpm` ; ouvert au démarrage avec `valveOpenOnStart`) : fermé, l'échappement passe par un filtre sourd.
+- **Suralimentation** (`EngineInduction`, `induction` : `none`, `turbo`, `supercharger`) : le turbo suit la pression publiée par la simulation (`boostBar` = pression relative maximale) ; sifflement, souffle, puis décharge ou pompage au lever de pied (`blowOff`). `recoveryWhine` ajoute la machine électrique. Avec une suralimentation synthétisée, ni le turbo de la banque ni celui des sons de conduite ne jouent.
+- **Ralenti** : les écarts de longueur (`headerSpreadMeters`, `bankSkew`) naissent avec le régime, entre 1,15 et 2,5 fois le ralenti ; en dessous, les allumages sonnent presque pareil. `idleSpread` en garde une part au ralenti (V8 croisé de la Mercedes).
+- **Détonations** (`EnginePop`), en partie hors saturation pour ressortir : ratés (`misfire`), fréquence (`popRate`), claquements et étalement, sécheresse, taille, hauteur, coup sourd, note, part de coups de canon (`bangs`). En décélération elles crépitent environ une seconde après le lâcher, puis se taisent.
+- **Vie** : la température d'eau publiée change le ralenti, les ratés et la hauteur des résonances (`heatEffect`). Une coupure de l'antipatinage saute des allumages entiers (`tractionSkip` ; 0 : le moteur perd du couple sans rien sauter). Une coupure de passage de rapport se rallume d'un coup (`relight`).
+- **Vibration** (`crankShake`) : chaque explosion pousse le vilebrequin un peu plus ou un peu moins fort (`EngineSynthCore.Push`, `cycleJitter`) ; le régime tremble de 5 à 15 tr/min et l'arbre élastique amplifie ce qui tombe sur sa fréquence. À 0, le son est lisse comme un orgue. Calé sur les mêmes enregistrements (écart type du régime, énergie entre les harmoniques).
+- **Habitacle** (`EngineCabin`) : l'échappement passe par l'air et les vitres (`cabinExhaust`), le bloc et la distribution par les fixations rigides, qui font sonner huit résonances de la coque (`cabinStructure`).
+
+### Boîte, pneus, air et caisse
+
+`CarSoundCore`, partagé par le jeu (`CarSynth`) et l'outil. Les 36 clés, leurs bornes et leurs libellés sont dans la table `CarSynthSpec.Fields`, que le schéma reprend.
+
+- **Boîte** (`TransmissionSynth`) : chant grave du pont (`finalWhine`, fréquence = arbre de sortie × `finalTeeth`) et sifflement aigu des pignons (`gearWhine`, arbre d'entrée × dents déduites de `gearTeeth`), plus forts avec le couple. Le contact des dents tremble, souffle et bat avec les arbres : jamais une note pure. Repère mesuré sur keir.is/revving : chant du pont environ 15 dB sous l'ensemble, dedans comme dehors. S'y ajoutent claquement au passage, air des palettes et cliquetis à vide.
+- **Transmission** (`DrivelineFeel`) : la physique relie le moteur aux roues sans élasticité, le son ajoute celle de l'arbre. À la montée, le moteur reste libre (`shiftHold`), l'embrayage le freine à couple limité (`clutchGrip`) vers la vitesse des roues, puis l'arbre le relance : le régime passe 300 à 650 tr/min sous sa cible et oscille quelques fois (`shaftHz` au rapport 1, divisé par le rapport ; `shaftDamping`). Au lever de pied et à la remise brusque des gaz, le même arbre se détord, traverse son jeu (`shaftLash`), cogne puis rebondit : environ ±100 tr/min en 3e. Réglé pour la Cup sur les passages de keir.is/revving, estimé pour les autres d'après l'embrayage et l'inertie du moteur. Le couple de l'arbre bat avec lui : il module le chant de la boîte et le niveau du moteur, et secoue la caisse (`shiftJolt`). Seul le régime entendu change : ni la physique, ni le compte-tours du jeu.
+- **Pneus** (`TireSynth`) : roulement (étouffé au-dessus de deux fois `rollHz`, pour laisser les aigus au moteur), gomme qui racle, crissement par roue (mêmes seuils que le [crissement](#crissement-des-pneus)). Le crissement naît du frottement (`StickSlip`) : trois pavés collent et glissent sur une route rugueuse, sa hauteur suit la charge.
+- **Vibreurs et méplats** (`KerbSynth`, `kerb`) : chaque dent frappe le pneu, à la fréquence vitesse / pas. Pas et hauteur viennent des bandes du circuit (`KerbTeethField.TryTeethAt`, 0,30 m partout), relief faible sur un vibreur sans dents. Le méplat publié par la physique frappe une fois par tour.
+- **Sols meubles** (`LooseGroundSynth`, `loose`) : cailloux tirés un à un, herbe, sable, bosses qui font talonner la caisse.
+- **Freins** (`BrakeSynth`, `brakes`) : plaquettes, disque qui chante à basse vitesse, grognement avant l'arrêt. Pression = pédale × modulation de l'ABS.
+- Ces voix remplacent, pour une voiture synthétisée, le vibreur de `DrivingAuxSynth` et les sols de `SurfaceAudioSynth` ; `kerb` ou `loose` à 0 rend l'ancien son. Avec une vibration de caisse, la part transmise par la coque est réduite à 35 %.
+- **Air et caisse** (`AirBodySynth`) : vent, sifflement en dérive, `openCockpit` ; cliquetis des panneaux et coups de suspension (`ModalBank`).
+
+### Moteur à tubes (`PipeEngine`)
+
+Transposition du simulateur keir.is/revving de @probabletrain, avec l'accord de l'auteur : cylindres, tubes, vilebrequin, embrayage, arbre et micro calculés échantillon par échantillon. Comparée à l'original sur 63 cas, écart maximal 2,2·10⁻⁶ ; `PipeEngineTests` en garde cinq. Utilisé par le simulateur de son ; **le jeu garde `EngineSynth`**.
+
+`PipeRealism` y ajoute sept effets, nuls par défaut (le son reste alors celui d'origine) : ondes raidies en charge, gaz chauds, cylindres inégaux, bruits mécaniques, souffle à la sortie, garnitures qui vibrent, retard entre les oreilles. Dosages estimés, à juger à l'oreille.
+
+### Place dans l'espace
+
+L'échappement, l'admission et la boîte ont chacun leur place (`exhaustX`, `intakeX`, `gearboxX`… en mètres depuis le centre, vers l'avant). `SpatialModel` calcule le trajet direct, assourdi quand l'auditeur est devant l'échappement (`directivity`), puis un écho par mur et par toit (`echo`). `SpatialSource` lit chaque trajet dans une même ligne à retard : Doppler et passage « en peigne » le long d'un muret en découlent.
+
+`SurroundingsProbe` cherche les murs à 22 m au plus et le toit dans le champ acoustique du circuit, à chaque image (moins de 10 µs). La distance suivie change de 8 m/s au plus et l'écho s'éteint avant de changer de mur, pour ne pas faire glisser sa hauteur. Sans champ acoustique, pas d'écho.
+
+**Rien de cela n'a été écouté en jeu.** Les valeurs de `carSynth` et de la vie du moteur sont des estimations, à régler à l'oreille.
+
 ## Sons de conduite synthétisés
 
 `DrivingAuxSynth` (`DrivingSoundSpec` pour les réglages) ajoute au bus Core quatre sons qui manquaient. Code pur, appelé depuis le rappel DSP (une poignée de plus dans `Context`), sans allocation ni verrou ; l'état arrive à chaque image par `SetVehicle`. **Rien de cela n'a été écouté** : toutes les valeurs de `DrivingSoundSpec` sont des estimations de départ (hors manifeste, aucune clé de `vehicle.json`), à régler à l'oreille. Volume : `audio.json`, `drivingSoundVolumeDb` (-24 à +6 dB, option `outputs.drivingSoundVolume` du launcher), appliqué par `IAudioBackend.SetDrivingSoundGain`.
 
 | Son | Source | Synthèse |
 |---|---|---|
-| Vibreur | Poids de surface « vibreur » de chaque roue (`SurfaceWeights4To6.Z`), charge de la roue, vitesse | Une impulsion par dent à la fréquence `vitesse / pas` (pas estimé à 0,12 m, borné à 0,4 fois la fréquence d'échantillonnage), filtrée par un passe-bande à 900 Hz ; amplitude selon la charge ; panoramique et distance par roue en vue extérieure. |
+| Vibreur (voiture sans synthèse ; sinon `KerbSynth`) | Poids de surface « vibreur » de chaque roue (`SurfaceWeights4To6.Z`), charge de la roue, vitesse | Une impulsion par dent à la fréquence `vitesse / pas` (pas estimé à 0,12 m, borné à 0,4 fois la fréquence d'échantillonnage), filtrée par un passe-bande à 900 Hz ; amplitude selon la charge ; panoramique et distance par roue en vue extérieure. |
 | Turbo | Suralimentation (`BoostBar`), pédale | Sifflement de 1,8 à 5,2 kHz avec la suralimentation, plus soufflement de soupape à la levée de pied au-dessus de 20 % de suralimentation. Seulement si la voiture a un turbo (`AudioProfile.HasTurbo`, posé par l'hôte depuis `Turbo.MaximumBoostAbsoluteBar > 1`) et que la banque Studio ne joue pas déjà l'événement turbo. |
 | Frein moteur | `EngineBrake01`, régime | Grondement grave (passe-bas à 220 Hz) modulé aux explosions (régime / 60 × 2, estimation neutre) ; niveau selon le frein moteur et le régime. |
 | Buffeting | Vitesse de l'air relative et sillage estimé (`AeroTelemetry`), dérive, décrochage | Souffle de bruit passe-bas à 55 Hz, niveau en carré de la vitesse de l'air (plein à 70 m/s), irrégularité (rafales de 1,5 Hz) d'autant plus profonde que le sillage, la dérive ou le décrochage sont grands. Le sillage est estimé par `1 - vitesse de l'air / vitesse sol` au-delà de 20 m/s : un vent de face ou de dos le fausse. Entendu en vue extérieure pour 15 %. |
@@ -195,13 +241,15 @@ Fichier `audio.json` dans le dossier de réglages de l'hôte, lu à la première
 | `wheelImpactsEnabled` | `true` | Chocs de roue |
 | `bodyImpactsEnabled` | `true` | Chocs et frottement de carrosserie |
 | `impactVolumeDb` | `0` | Volume des chocs, borné à −24 / +6 dB |
-| `drivingSoundVolumeDb` | `0` | Volume des sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting), borné à −24 / +6 dB |
+| `drivingSoundVolumeDb` | `0` | Volume des sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting ; boîte, pneus, air et caisse de la voiture synthétisée), borné à −24 / +6 dB |
 
 ### `content/audio/acoustics-tuning.json`
 
 Réglage de `ReverbTuning`, sans code : `wetMinDb` (−30), `wetMaxDb` (−9), `interiorWetOffsetDb` (−6, décalage en vue intérieure), `decayMinMs` (300), `decayMaxMs` (1600), `smoothingSeconds` (0,5). Bornes lues à l'exécution ; une valeur hors bornes est ramenée dans l'intervalle permis.
 
 ## FMOD Studio et manifeste véhicule
+
+Repli facultatif : cette section ne vaut que pour une voiture sans `audio.engineSynth`, ou si l'option « Sons de la voiture synthétisés » est désactivée.
 
 `FmodCoreAudioBackend` encapsule un seul système Core. Si le manifeste véhicule déclare `audio.bank`, il crée à la place un système Studio (seule source du son moteur) (`fmodstudio.dll` 2.04, `src/RacingGame.Audio.Fmod/Bindings/fmod_studio.cs`) qui possède ce même système Core, puis charge les banques maîtres en mode normal et la banque du véhicule **sans bloquer** (`LOAD_BANK_FLAGS.NONBLOCKING`, `ALLOW_MISSING_PLUGINS` à l'initialisation car les banques Assetto Corsa citent des plugins absents).
 

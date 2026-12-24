@@ -167,6 +167,23 @@ public sealed class KerbTeethField
         return true;
     }
 
+    /// <summary>Pas et hauteur des dents de la bande la plus proche, pour le son : sans effet sur la physique. Faux hors de toute bande.</summary>
+    public bool TryTeethAt(Vector2 positionXY, out float pitchMeters, out float heightMeters)
+    {
+        (pitchMeters, heightMeters) = (0f, 0f);
+        if (!_cells.TryGetValue(Key(Cell(positionXY.X), Cell(positionXY.Y)), out int[]? candidates)) return false;
+        float best = float.MaxValue;
+        foreach (int g in candidates)
+        {
+            KerbStripDefinition strip = _strips[_segStrip[g]];
+            Vector2 rel = positionXY - _start[g];
+            float distance = Vector2.Distance(rel, _tangent[g] * Math.Clamp(Vector2.Dot(rel, _tangent[g]), 0f, _segLength[g])) - strip.HalfWidthMeters;
+            if (distance >= best || distance > .25f) continue;
+            (best, pitchMeters, heightMeters) = (distance, strip.PitchMeters, strip.HeightMeters);
+        }
+        return best < float.MaxValue;
+    }
+
     private static float Smooth(float x)
     {
         x = Math.Clamp(x, 0f, 1f);

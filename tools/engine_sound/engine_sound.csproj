@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Outil autonome : aucun paquet externe ; le synthétiseur est celui du jeu, compilé depuis ses sources. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\RacingGame.Audio\EngineSynthSpec.cs" Link="Game\EngineSynthSpec.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\EngineSynthParts.cs" Link="Game\EngineSynthParts.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\EngineSynthCore.cs" Link="Game\EngineSynthCore.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\EngineSynthExhaust.cs" Link="Game\EngineSynthExhaust.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\EngineInduction.cs" Link="Game\EngineInduction.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\EngineCabin.cs" Link="Game\EngineCabin.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\CarSynthSpec.cs" Link="Game\CarSynthSpec.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\CarSoundCore.cs" Link="Game\CarSoundCore.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\DrivelineFeel.cs" Link="Game\DrivelineFeel.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\TransmissionSynth.cs" Link="Game\TransmissionSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\TireSynth.cs" Link="Game\TireSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\ImpactMaterial.cs" Link="Game\ImpactMaterial.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\ImpactSynth.cs" Link="Game\ImpactSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\ScrapeSynth.cs" Link="Game\ScrapeSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\RainAudioSynth.cs" Link="Game\RainAudioSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Session\ImpactCause.cs" Link="Game\ImpactCause.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\StickSlip.cs" Link="Game\StickSlip.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\KerbSynth.cs" Link="Game\KerbSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\LooseGroundSynth.cs" Link="Game\LooseGroundSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\BrakeSynth.cs" Link="Game\BrakeSynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\AirBodySynth.cs" Link="Game\AirBodySynth.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\ModalBank.cs" Link="Game\ModalBank.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\SpatialSource.cs" Link="Game\SpatialSource.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio\PipeEngine\*.cs" LinkBase="Game\PipeEngine" />
+  </ItemGroup>
+</Project>

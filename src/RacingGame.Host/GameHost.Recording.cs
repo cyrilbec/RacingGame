@@ -1,9 +1,13 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
+using RacingGame.Controls;
 using RacingGame.Frontend.Content;
+using RacingGame.Host.Report;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
+using RacingGame.Session.Race;
 using RacingGame.Session.Replay;
 
 namespace RacingGame.Host;
@@ -83,6 +87,10 @@ public sealed partial class GameHost
         while (recorder.TryTakeCompleted(out RecordedAttempt attempt))
         {
             HybridAttempt? hybridAttempt = TakeHybridAttempt(attempt.Attempt);
+            // Bouton « signaler » tenu pendant la fin de l'essai marqué : son replay est pris avant que ses blocs soient rendus.
+            if (Feature<ReportFeature>() is { Listening: true, HasReplay: false } report && report.Attempt == attempt.Attempt &&
+                attempt.Count >= report.MarkStep && CaptureReplay(attempt.Attempt, attempt.Count, attempt, hybridAttempt) is { } ended)
+                report.AttemptEnded(attempt.Count, ended);
             // En réseau, le replay part au serveur : aucun fichier local.
             if (_network is not null)
             {
@@ -140,14 +148,7 @@ public sealed partial class GameHost
     private void StartWrite(ReplayRecorder recorder, RecordedAttempt attempt, HybridAttempt? hybridAttempt)
     {
         ComposedSession composed = Composed;
-        _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json");
-        _stageSha ??= Fingerprint($"stages/{_stageId}/stage.json");
-        ReplayHeader header = new ReplayHeader
-        {
-            VehicleId = _vehicleId, StageId = _stageId, VehicleConfigSha256 = _vehicleSha, StageConfigSha256 = _stageSha,
-            PhysicsHz = composed.Session.Rate.FrequencyHz, Origin = ReplayOrigin.Player, Damage = _recordedDamage,
-            PhysicsModelSignature = PhysicsModelSignatureOfGrid(), LiveryId = Info.Vehicle.Visual.LiveryId,
-        }.With(in _conditions).WithSetup(PlayerSetupReader.Setup(_options, null));
+        ReplayHeader header = PlayerReplayHeader();
         VehicleSpawn spawn = composed.Spawn;
         List<HybridParticipant>? participants = hybridAttempt is { IsEmpty: false } ? HybridParticipants() : null;
         HybridTrackFootprint footprint = composed.Session.TrackFootprint;
@@ -173,6 +174,18 @@ public sealed partial class GameHost
                 if (hybridAttempt is not null) _hybrid!.Return(hybridAttempt);
             }
         }, TaskScheduler.Default);
+    }
+
+    private ReplayHeader PlayerReplayHeader()
+    {
+        _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json");
+        _stageSha ??= Fingerprint($"stages/{_stageId}/stage.json");
+        return new ReplayHeader
+        {
+            VehicleId = _vehicleId, StageId = _stageId, VehicleConfigSha256 = _vehicleSha, StageConfigSha256 = _stageSha,
+            PhysicsHz = Composed.Session.Rate.FrequencyHz, Origin = ReplayOrigin.Player, Damage = _recordedDamage,
+            PhysicsModelSignature = PhysicsModelSignatureOfGrid(), LiveryId = Info.Vehicle.Visual.LiveryId,
+        }.With(in _conditions).WithSetup(PlayerSetupReader.Setup(_options, null));
     }
 
     private static void WriteReplayFiles(string directory, string vehicleId, string stageId, ReplayFile file, TimeProvider clock)
@@ -229,6 +242,108 @@ public sealed partial class GameHost
         _hybrid?.Reset(Composed.Session.Attempt + 1);
         ServiceRecorder(null);
     }
+
+    /// <summary>Dossier des signalements ; null pendant un rejeu ou hors Godot (pas de bouton).</summary>
+    internal string? ReportDirectory => Feature<ReportFeature>()?.Root;
+
+    /// <summary>Écriture du dernier signalement (contrôles).</summary>
+    internal Task? PendingReportWrite => Feature<ReportFeature>()?.PendingWrite;
+
+    /// <summary>Appelé par <see cref="Tick"/> : bouton « signaler » tenu. Sans allocation tant que le bouton n'est pas utilisé.</summary>
+    private void ServiceReport(double delta)
+    {
+        if (Feature<ReportFeature>() is not { } report) return;
+        if (report.Service(delta) is { } done) RaiseNotice(done);
+        bool held = !IsEditingInput && _router.IsActionHeld(ControlActionKind.Report);
+        bool paused = PauseState != HostPauseState.Running;
+        if (report.Listening)
+        {
+            report.Observe(LatestStep.Attempt, LatestStep.Tick);
+            if (report.Elapse(delta) is { } listening) RaiseNotice(listening);
+            // Une pause survenue bouton tenu termine le signalement.
+            if (!held || paused && !report.StartedPaused) ReleaseReport(report);
+        }
+        else if (held && !report.WasHeld && LatestStep.Tick > 0)
+            _events.EnqueueReportCapture(report.Begin(ReportOfLatestStep(), LatestStep.Attempt, paused));
+        report.WasHeld = held;
+    }
+
+    private void ReleaseReport(ReportFeature report) =>
+        report.Release(report.HasReplay ? null : CaptureReplay(report.Attempt, report.LastStep, null, null));
+
+    /// <summary>
+    /// Replay du joueur jusqu'au pas <paramref name="steps"/> de l'essai en cours, ou de l'essai fini <paramref name="ended"/> ; null sans
+    /// enregistrement local (réseau, pilote injecté) ou si des pas manquent. Ne copie que des références : l'écriture se fait en tâche de fond.
+    /// </summary>
+    private ReportReplay? CaptureReplay(long attempt, long steps, RecordedAttempt? ended, HybridAttempt? endedHybrid)
+    {
+        if (_composed is not { Recorder: { } recorder } composed || _network is not null) return null;
+        ReplaySnapshot? commands = ended is { } finished ? recorder.Snapshot(in finished) : recorder.TrySnapshot(attempt, (int)steps);
+        if (commands is null) return null;
+        HybridReplayRecorder? hybrid = _hybrid;
+        HybridAttempt? others = hybrid is null ? null
+            : ended is null ? hybrid.TrySnapshot(attempt, steps)
+            : endedHybrid is null ? null : hybrid.Snapshot(endedHybrid);
+        // Course contre d'autres voitures sans leurs états : le replay ne redonnerait pas l'essai.
+        if (hybrid is not null && others is null)
+        {
+            commands.Dispose();
+            return null;
+        }
+        ReplayHeader header = PlayerReplayHeader();
+        VehicleSpawn spawn = composed.Spawn;
+        List<HybridParticipant>? participants = others is { IsEmpty: false } ? HybridParticipants() : null;
+        HybridTrackFootprint footprint = composed.Session.TrackFootprint;
+        return new ReportReplay(path =>
+        {
+            ReplayFile file = commands.ToFile(header, in spawn, 1f);
+            if (participants is not null) file.Hybrid = hybrid!.ToData(others!, participants, in footprint);
+            file.Save(path);
+        }, () =>
+        {
+            commands.Dispose();
+            if (others is not null) hybrid!.ReleaseSnapshot();
+        });
+    }
+
+    /// <summary>Contexte du signalement, lu sur la dernière publication (positions ISO, mètres).</summary>
+    private ReportDocument ReportOfLatestStep()
+    {
+        PublishedStep step = LatestStep;
+        Vector3 position = step.Vehicle.State.PositionMeters;
+        List<ReportOther> others = [];
+        for (int i = 0; i < step.OpponentCount; i++)
+        {
+            OpponentState other = step.Opponents[i];
+            float distance = Vector3.Distance(position, other.PositionMeters);
+            if (distance < ReportOtherRangeMeters)
+                others.Add(new(i, ReportDocument.Meters(other.PositionMeters), other.LinearVelocityMps.Length() * 3.6f, distance));
+        }
+        int? lap = null;
+        RaceStatus race = step.Race;
+        if (race.Active && race.Phase != RacingGame.Race.Protocol.RacePhase.Free)
+            for (int i = 0; i < race.Count; i++)
+                if (race.Entries[i].Participant == 0) lap = Math.Min(race.Entries[i].LapsCompleted + 1, race.TotalLaps);
+        TimeProvider clock = _loop?.Clock ?? TimeProvider.System;
+        DateTimeOffset now = clock.GetLocalNow();
+        return new ReportDocument
+        {
+            CreatedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond)),
+            VehicleId = _vehicleId,
+            StageId = _stageId,
+            Commit = ReportDocument.RunningCommit(),
+            SimulationHz = Composed.Session.Rate.FrequencyHz,
+            MarkStep = step.Tick,
+            Lap = lap,
+            StationMeters = _stage.Course.Road.Project(new Vector2(position.X, position.Y)).Station,
+            PositionMeters = ReportDocument.Meters(position),
+            SpeedKmh = step.Vehicle.State.LinearVelocityMps.Length() * 3.6f,
+            Gear = step.Vehicle.State.Gear,
+            Others = [.. others],
+        };
+    }
+
+    private const float ReportOtherRangeMeters = 100f;
 
     private void WaitForPendingWrite()
     {

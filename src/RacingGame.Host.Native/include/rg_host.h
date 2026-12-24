@@ -19,6 +19,7 @@
 #define RG_EVENT_COCKPIT           2
 #define RG_EVENT_SIMULATION_FAULT  3
 #define RG_EVENT_QUIT_REQUESTED    4
+#define RG_EVENT_REPORT_CAPTURE    5   /* bouton « signaler » : ignore par le client Unreal */
 
 #define RG_ACTION_DASHBOARD_PAGE_NEXT     7   /* rg_host_event.action (kind RG_EVENT_ACTION) = HostAction */
 #define RG_ACTION_DASHBOARD_PAGE_PREVIOUS 8

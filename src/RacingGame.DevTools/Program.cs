@@ -26,6 +26,10 @@ if (args.Contains(DeterminismReportTool.Flag, StringComparer.Ordinal))
 if (args.Contains(FeelReportTool.Flag, StringComparer.Ordinal))
     return FeelReportTool.Run(args);
 
+// --physics-view : enregistrements de la visualisation 3D de la physique (tools/physics_view/README.md).
+if (args.Contains(PhysicsViewTool.Flag, StringComparer.Ordinal))
+    return PhysicsViewTool.Run(args);
+
 // --fit-public : calage de la voiture sur les données publiques (docs/calibration-references.md, « Calage sur données publiques »).
 if (args.Contains(PublicFitTool.Flag, StringComparer.Ordinal))
     return PublicFitTool.Run(args);
@@ -65,6 +69,10 @@ if (args.Contains(AiEnvelopesTool.Flag, StringComparer.Ordinal))
 // --ai-rhythm-diagnostic : relevés autour de la perte de contrôle de l'IA (plan 141, prompt 01).
 if (args.Contains(AiRhythmDiagnosticTool.Flag, StringComparer.Ordinal))
     return AiRhythmDiagnosticTool.Run(args);
+
+// --retour : rejeu d'un signalement fait en jeu et télémétrie autour de l'instant signalé (tools/retours).
+if (args.FirstOrDefault() == RetourTool.Flag)
+    return RetourTool.Run(args);
 
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);

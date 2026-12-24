@@ -65,6 +65,8 @@ public sealed unsafe partial class FmodCoreAudioBackend
         public IntPtr ImpactsHandle;
         public IntPtr ScrapeHandle;
         public IntPtr AuxHandle;
+        public IntPtr EngineHandle;
+        public IntPtr CarHandle;
         public long ProcessedBlocks;
     }
 }
