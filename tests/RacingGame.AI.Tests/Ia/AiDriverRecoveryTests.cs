@@ -1,0 +1,65 @@
+using System.Numerics;
+using RacingGame.Harness;
+using RacingGame.Physics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+using RacingGame.Tests.Support;
+using Xunit;
+
+namespace RacingGame.AI.Tests;
+
+/// <summary>Recul du pilote de base : une voiture retenue par un mur sous gaz fait patiner ses roues motrices, que la boîte doit voir s'arrêter avant de prendre la marche arrière.</summary>
+public sealed class AiDriverRecoveryTests
+{
+    [Fact(DisplayName = "IA de base : nez contre un mur, elle passe la marche arrière malgré les roues qui patinent et repart")]
+    public void Backs_out_of_a_wall_it_is_nose_against()
+    {
+        const string id = "porsche_992_gt3_cup";
+        VehicleSpecs specs = TestVehicles.Specs(id);
+        StageSetup stage = SyntheticStage.Build([SyntheticStage.Segment.Straight(400f)], loop: false, SurfaceMaterialId.Grass, halfWidth: 30f,
+            wall: new SyntheticStage.Wall(0f, 400f, 7f));
+        RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
+        AiDriver driver = new(in specs, line, AiDriverScenarios.CapabilityOf(id, in specs), .85f);
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain));
+        PhysicsSession session = new(simulator, driver, stage.Course, stage.Terrain, rate: new SimulationRate(1000));
+        // Sur l'herbe, où les roues motrices s'emballent : en travers, le nez presque au mur de droite (face à 7 m de l'axe).
+        VehicleSpawn start = stage.GetSpawn(in specs, out _);
+        VehicleSpawn nosed = start with
+        {
+            PositionMeters = new Vector3(60f, -4.3f, start.PositionMeters.Z),
+            Orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f),
+        };
+        session.Reset(in nosed);
+
+        // Repartie : après le recul, de nouveau en marche avant, loin du mur.
+        bool reversed = false, restarted = false;
+        float farthest = 0f;
+        for (int step = 0; step < 20_000 && !restarted; step++)
+        {
+            VehicleFrame car = session.Advance().Vehicle;
+            reversed |= car.GearChange is { EngagedGear: -1 };
+            farthest = MathF.Max(farthest, Vector3.Distance(car.State.PositionMeters, nosed.PositionMeters));
+            restarted = reversed && !driver.IsRecovering && car.State.Gear > 0 && farthest > 8f && car.State.LinearVelocityMps.Length() > 2f;
+        }
+
+        Assert.True(driver.RecoveryCount >= 1, "la voiture devait être retenue par le mur et reculer");
+        Assert.True(restarted, $"la voiture reste arrêtée : marche arrière {(reversed ? "passée" : "jamais passée")}, {farthest:F1} m du départ, {driver.RecoveryCount} recul(s)");
+    }
+
+    [Fact(DisplayName = "IA de base : la marche avant refusée par des roues qui tournent encore en arrière, elle lève le pied et freine")]
+    public void Lifts_and_brakes_while_the_forward_gear_is_refused()
+    {
+        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
+        RacingLine line = RacingLine.Constant(new DrivableCorridor(SyntheticStage.Oval()), 0);
+        AiDriver driver = new(in specs, line, AiDriverScenarios.CapabilityOf(TestVehicles.ReferenceId, in specs), .85f);
+        DriverKinematics body = new(new Vector3(line.Points[0], .5f), Quaternion.Identity, Vector3.Zero, 0f);
+        GearChangeTelemetry refused = new(1, -1, GearShiftPhase.Idle, GearEngagementRefusal.Overrev, -60f, 8000f);
+
+        DriverInputs command = driver.GetCommand(new DriverStep(0, .001f), new DriverObservation(0f, 8000f, 0f, GearChange: refused, Kinematics: body));
+
+        Assert.Equal(0f, command.Throttle);
+        Assert.True(command.Brake > 0f);
+        Assert.Equal(1, command.RequestedGear);
+    }
+}

@@ -234,7 +234,8 @@ public static partial class FrontiereClientScenarios
         {
             VehicleSpecs specs = created!.Specs;
             RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
-            // Sans la correction de sous-virage : avec elle, ce pilote sur la ligne du milieu sort à Sebring et ne boucle pas son tour (défaut d'AiDriver à corriger).
+            // Sans la correction de sous-virage : avec elle, cette trajectoire précise part en tête-à-queue au virage 1 de Sebring, et les chocs qui suivent finissent par
+            // serrer le moteur (aucun recul n'y peut rien). La correction n'en est pas la cause : sans elle, le pilote part en tête-à-queue plus souvent d'un rythme à l'autre.
             return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .85f) { UnderSteerLearnRate = 0f };
         });
         // Fantôme du meilleur tour : le second essai le montre.
