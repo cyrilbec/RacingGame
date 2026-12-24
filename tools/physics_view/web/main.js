@@ -1,16 +1,18 @@
 // Page : choix de la voiture et de la manœuvre, lecture, panneau d'explication, étiquettes des flèches.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadClip, loadSheet, loadVehicles, WHEELS } from './data.js';
+import { loadClip, loadSheet, loadStage, loadStages, loadVehicles, requestLap, WHEELS } from './data.js';
 import { Car } from './car.js';
+import { Circuit, PEDAL, TrackMap } from './circuit.js';
 import { Chart } from './chart.js';
 import { COLOR } from './colors.js';
 import { force, GEAR, number, partCard, units, VIEWS } from './texts.js';
 
 const $ = (selector) => document.querySelector(selector);
 const LABEL_COLOR = { load: COLOR.load, long: COLOR.long, lat: COLOR.lat, air: COLOR.air, mass: COLOR.mass, inertia: COLOR.warning };
-const CAMERAS = { three: [3.65, 3.5, 1.9], side: [0, 6, 0.7], front: [6, 0.01, 0.8], top: [0, -0.02, 6] };
-const app = { vehicles: [], car: null, clip: null, sheet: null, view: VIEWS[0], selected: null, playing: true, speed: 1, amplify: 2, tirePaint: 'grip', bodyOpacity: 0.35, token: 0 };
+const CAMERAS = { three: [3.65, 3.5, 1.9], side: [0, 6, 0.7], front: [6, 0.01, 0.8], top: [0, -0.02, 6], chase: [-7.2, 0.01, 2.4] };
+const LAP = 'tour-';
+const app = { vehicles: [], stages: [], car: null, clip: null, sheet: null, view: VIEWS[0], selected: null, playing: true, speed: 1, amplify: 2, tirePaint: 'grip', bodyOpacity: 0.35, token: 0 };
 
 // --- Scène -------------------------------------------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas: $('#canvas'), antialias: true });
@@ -23,7 +25,7 @@ camera.up.set(0, 0, 1);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.minDistance = 0.8;
-controls.maxDistance = 14;
+controls.maxDistance = 60;
 controls.maxPolarAngle = Math.PI * 0.52;
 scene.add(new THREE.HemisphereLight('#e8f0ff', '#3a3f48', 2.1));
 const sun = new THREE.DirectionalLight('#ffffff', 2.2);
@@ -36,7 +38,7 @@ const grid = new THREE.GridHelper(120, 120 / GRID, '#3c434d', '#3c434d').rotateX
 grid.position.z = 0.001;
 road.add(surface, grid);
 scene.add(road);
-let kerb = null;
+let kerb = null, circuit = null;
 
 function buildKerb(data) {
   if (kerb) { scene.remove(kerb); kerb.geometry.dispose(); kerb = null; }
@@ -58,9 +60,23 @@ function buildKerb(data) {
   scene.add(kerb);
 }
 
+/** Remplace la route plate par le circuit d'un tour de l'IA, ou la remet. */
+function setCircuit(next) {
+  if (circuit) { scene.remove(circuit.root); circuit.dispose(); }
+  circuit = next;
+  road.visible = !next;
+  scene.fog.near = next ? 60 : 14;
+  scene.fog.far = next ? 320 : 40;
+  camera.near = next ? 0.2 : 0.05;
+  camera.far = next ? 400 : 80;
+  camera.updateProjectionMatrix();
+  if (next) scene.add(next.root);
+}
+
 /** La voiture reste au centre, face au même côté ; la route défile et tourne sous elle. */
 const world = new THREE.Matrix4(), snapped = new THREE.Vector3();
 function placeRoad() {
+  if (circuit) return circuit.update();
   const x = app.clip.get('position', 0), y = app.clip.get('position', 1), yaw = app.car.pose.yaw;
   world.makeRotationZ(-yaw).multiply(new THREE.Matrix4().makeTranslation(-x, -y, 0));
   snapped.set(Math.round(x / GRID) * GRID, Math.round(y / GRID) * GRID, 0).applyMatrix4(world);
@@ -96,7 +112,8 @@ function placeLabels(width, height) {
 // --- Rubriques et organes ----------------------------------------------------------------------------------------------
 const matches = (view, id) => view.parts === null || view.parts.some((part) => id === part || id.replace(/\d$/, '') === part);
 const viewState = () => ({ amplify: app.amplify, tirePaint: app.view.paint ? app.tirePaint : 'grip', selected: app.selected, arrows: new Set(app.view.arrows), active: (id) => (app.selected ? app.selected === id : matches(app.view, id)) });
-const chart = new Chart($('#chart'), (time) => seek(time));
+const chart = new Chart($('#chart'), (time) => seek(time)), map = new TrackMap($('#map'), (time) => seek(time));
+const TRACE = [[PEDAL.throttle, 'Trajectoire : gaz'], [PEDAL.brake, 'Trajectoire : frein']];
 let context = {}, card = null;
 
 function selectView(view) {
@@ -119,7 +136,7 @@ function renderPanel() {
   $('#tiles-block').hidden = Boolean(card) || !view.tile;
   $('#tiles-title').textContent = view.tileTitle ?? '';
   $('#paint-tool').hidden = !view.paint;
-  $('#legend').replaceChildren(...view.legend.map(([color, text]) => { const item = document.createElement('span'); item.style.setProperty('--c', color); item.textContent = text; return item; }));
+  $('#legend').replaceChildren(...[...view.legend, ...(app.clip.lap ? TRACE : [])].map(([color, text]) => { const item = document.createElement('span'); item.style.setProperty('--c', color); item.textContent = text; return item; }));
   const ids = [...app.car.parts.keys()].filter((id) => matches(view, id));
   $('#parts').replaceChildren(...ids.map((id) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = partCard(id, context).title; button.classList.toggle('on', id === selected); button.addEventListener('click', () => selectPart(id)); return button; }));
   $('#rows').replaceChildren();
@@ -158,6 +175,12 @@ function updatePanel() {
   chart.update();
 }
 
+/** Temps au tour : 2:02,4. */
+const lapTime = (seconds, digits) => {
+  const rounded = Number(seconds.toFixed(digits)), minutes = Math.floor(rounded / 60);
+  return `${minutes}:${(rounded - minutes * 60).toFixed(digits).padStart(3 + digits, '0').replace('.', ',')}`;
+};
+
 function updateDriver() {
   const { clip } = app, step = clip.step(), index = clip.steps.indexOf(step);
   setText($('#story strong'), step.title);
@@ -168,7 +191,8 @@ function updateDriver() {
   $('#brake').style.height = `${clip.get('controls', 2) * 100}%`;
   setText($('#speed'), number(clip.get('speed') * 3.6));
   setText($('#gear'), clip.near('gear') === 0 ? 'N' : GEAR(clip.near('gear')));
-  setText($('#clock'), `${number(clip.time, 1)} / ${number(clip.duration, 1)} s`);
+  setText($('#clock'), clip.lap ? `${lapTime(Math.max(0, clip.time - clip.lap.start), 1)} / ${lapTime(clip.lap.seconds, 1)}` : `${number(clip.time, 1)} / ${number(clip.duration, 1)} s`);
+  map.update();
   if (document.activeElement !== $('#time') || app.playing) $('#time').value = clip.time;
 }
 
@@ -219,7 +243,7 @@ function resize() {
 }
 function setCamera(name) {
   app.camera = name;
-  controls.target.set(-0.05, 0, 0.42);
+  controls.target.set(-0.05, 0, name === 'chase' ? 0.8 : 0.42);
   // Une fenêtre étroite recule la caméra pour garder la voiture entière.
   const { clientWidth: width, clientHeight: height } = $('#stage'), back = Math.max(1, 1.55 / (width / height)) * ((app.length ?? 4.6) / 4.6) * 1.08;
   camera.position.fromArray(CAMERAS[name]).multiplyScalar(back).add(controls.target);
@@ -234,20 +258,38 @@ function status(text) {
 
 async function openManeuver(id) {
   app.maneuver = id;
-  const token = ++app.token, vehicle = app.sheet.id, clip = await loadClip(vehicle, id);
+  const token = ++app.token, vehicle = app.sheet.id, stage = app.stages.find((item) => LAP + item.id === id);
+  if (stage) {
+    // Le premier calcul d'un couple prend le temps de deux tours simulés ; la manœuvre en cours continue pendant ce temps.
+    const started = performance.now(), tell = () => { if (token === app.token) status(`L'IA roule à ${stage.name} : un tour de chauffe, puis le tour enregistré. ${Math.round((performance.now() - started) / 1000)} s (environ une minute la première fois)`); };
+    const timer = setInterval(tell, 1000);
+    tell();
+    // L'échec d'un tour abandonné entre-temps ne concerne plus la scène affichée.
+    try { await requestLap(vehicle, stage.id); } catch (error) { if (token === app.token) throw error; } finally { clearInterval(timer); }
+    if (token !== app.token) return;
+  }
+  const [clip, ground] = await Promise.all([loadClip(vehicle, id), stage ? loadStage(stage.id) : null]);
   if (token !== app.token) return;
+  status(null);
+  setCircuit(stage ? new Circuit(ground, clip) : null);
+  // Sur un circuit la vue de derrière montre la route qui vient, sauf si un autre point de vue a été choisi.
+  if (!app.cameraChosen && Boolean(stage) !== (app.camera === 'chase')) setCamera(stage ? 'chase' : 'three');
   clip.seek(0);
   app.clip = clip;
   app.ending = 0;
   buildKerb(clip.kerb);
   const item = app.sheet.maneuvers.find((maneuver) => maneuver.id === id);
   $('#maneuver').value = id;
-  $('#summary').textContent = item.summary;
+  $('#summary').textContent = stage ? `L'IA du jeu fait un tour lancé en ${lapTime(clip.lap.seconds, 3)}, seule en piste, sur route sèche.${clip.lap.careful ? ' Pilote prudent : à la limite, elle sort de sa trajectoire ici.' : ''}` : item.summary;
+  map.show(clip);
   $('#time').max = clip.duration;
   $('#steps').replaceChildren(...clip.steps.map((step, i) => {
-    const button = document.createElement('button'), next = clip.steps[i + 1]?.t ?? clip.duration;
+    const button = document.createElement('button'), next = clip.steps.slice(i + 1).find((other) => !clip.lap || other.mark)?.t ?? clip.duration;
     button.type = 'button';
-    button.textContent = button.title = step.title;
+    button.title = step.title;
+    // Un tour compte des dizaines d'étapes : la frise n'en montre que les numéros de virage.
+    button.textContent = !clip.lap ? step.title : (next - step.t) / clip.duration > 0.028 ? step.mark ?? '' : '';
+    button.hidden = Boolean(clip.lap) && !step.mark;
     button.style.setProperty('--x', `${(step.t / clip.duration) * 100}%`);
     button.style.setProperty('--w', `${((next - step.t) / clip.duration) * 100}%`);
     button.addEventListener('click', () => seek(step.t));
@@ -267,11 +309,21 @@ async function openVehicle(id, maneuver, time = 0) {
   const load = [0, 1, 2, 3].map((k) => rest.at('load', 100, k));
   context = { sheet, restFront: (load[0] + load[1]) / load.reduce((a, b) => a + b, 0) };
   if (app.car) scene.remove(app.car.root);
+  setCircuit(null);
   Object.assign(app, { car, sheet, clip: rest, selected: null });
   scene.add(car.root);
   $('#vehicle').value = id;
-  $('#maneuver').replaceChildren(...sheet.maneuvers.map((item) => new Option(item.title, item.id)));
-  await openManeuver(sheet.maneuvers.some((item) => item.id === maneuver) ? maneuver : 'virage');
+  const group = (label, options) => { const element = document.createElement('optgroup'); element.label = label; element.append(...options); return element; };
+  $('#maneuver').replaceChildren(group('Manœuvres', sheet.maneuvers.map((item) => new Option(item.title, item.id))), group('Tour de l\'IA', app.stages.map((item) => new Option(item.name, LAP + item.id))));
+  const known = sheet.maneuvers.some((item) => item.id === maneuver) || app.stages.some((item) => LAP + item.id === maneuver);
+  let failure = null;
+  try { await openManeuver(known ? maneuver : 'virage'); } catch (error) {
+    // Un tour impossible ne bloque pas la voiture : retour à une manœuvre.
+    if (!maneuver?.startsWith(LAP)) throw error;
+    console.error(error);
+    failure = `Tour impossible avec cette voiture, retour à une manœuvre : ${error.message}`;
+    await openManeuver('virage');
+  }
   if (time) seek(time);
   if (app.length !== entry.model.length) { app.length = entry.model.length ?? 4.6; setCamera(app.camera); }
   if (entry.model.file && entry.model.length) {
@@ -285,7 +337,7 @@ async function openVehicle(id, maneuver, time = 0) {
       return status('La carrosserie ne s\'est pas chargée. Les organes restent affichés.');
     }
   }
-  if (app.car === car) status(null);
+  if (app.car === car) status(failure);
 }
 
 const fail = (error) => { console.error(error); status(`Chargement impossible : ${error.message}`); };
@@ -293,7 +345,7 @@ const fail = (error) => { console.error(error); status(`Chargement impossible : 
 // --- Commandes ---------------------------------------------------------------------------------------------------------
 $('#views').append(...VIEWS.map((view) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = view.name; button.addEventListener('click', () => { selectView(view); dirty = true; }); return button; }));
 $('#vehicle').addEventListener('change', (event) => openVehicle(event.target.value, app.maneuver).catch(fail));
-$('#maneuver').addEventListener('change', (event) => openManeuver(event.target.value).catch(fail));
+$('#maneuver').addEventListener('change', (event) => openManeuver(event.target.value).catch((error) => { fail(error); app.maneuver = app.clip.maneuver; $('#maneuver').value = app.clip.maneuver; }));
 $('#back').addEventListener('click', () => selectView(app.view));
 $('#play').addEventListener('click', () => setPlaying(!app.playing));
 $('#time').addEventListener('input', (event) => { setPlaying(false); seek(Number(event.target.value)); });
@@ -302,7 +354,7 @@ $('#amplify').addEventListener('change', (event) => { app.amplify = Number(event
 $('#units').addEventListener('change', (event) => { units.force = event.target.value; dirty = true; chart.key = null; renderPanel(); });
 $('#paint').addEventListener('change', (event) => { app.tirePaint = event.target.value; dirty = true; });
 $('#help').addEventListener('click', () => $('#guide').showModal());
-document.querySelectorAll('[data-camera]').forEach((button) => button.addEventListener('click', () => setCamera(button.dataset.camera)));
+document.querySelectorAll('[data-camera]').forEach((button) => button.addEventListener('click', () => { app.cameraChosen = true; setCamera(button.dataset.camera); }));
 document.querySelectorAll('[data-speed]').forEach((button) => button.addEventListener('click', () => { app.speed = Number(button.dataset.speed); document.querySelectorAll('[data-speed]').forEach((other) => other.classList.toggle('on', other === button)); }));
 addEventListener('keydown', (event) => {
   if (!app.clip || $('#guide').open || event.ctrlKey || event.altKey || event.metaKey || ['SELECT', 'INPUT'].includes(event.target.tagName)) return;
@@ -337,9 +389,10 @@ renderer.domElement.addEventListener('pointermove', (event) => { if (app.car && 
 async function start() {
   const query = new URLSearchParams(location.search);
   setPlaying(!query.has('t'));
-  setCamera(CAMERAS[query.get('camera')] ? query.get('camera') : 'three');
+  app.cameraChosen = Boolean(CAMERAS[query.get('camera')]);
+  setCamera(app.cameraChosen ? query.get('camera') : 'three');
   requestAnimationFrame(frame);
-  app.vehicles = await loadVehicles();
+  [app.vehicles, app.stages] = await Promise.all([loadVehicles(), loadStages()]);
   $('#vehicle').replaceChildren(...app.vehicles.map((item) => new Option(item.name, item.id)));
   app.view = VIEWS.find((view) => view.id === query.get('view')) ?? VIEWS[0];
   const wanted = app.vehicles.find((item) => item.id === query.get('vehicle')) ?? app.vehicles[0];

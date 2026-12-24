@@ -380,7 +380,10 @@ export class Car {
     const center = onBody(this.toChassis([clip.get('centerOfMass', 0), clip.get('centerOfMass', 1), clip.get('centerOfMass', 2)])), weight = clip.get('mass') * 9.80665;
     this.massBall.position.copy(center);
     this.massBall.visible = show.has('mass');
-    set(arrows.weight, show.has('mass'), center, v[2].set(0, 0, -weight / WEIGHT_NEWTONS_PER_METER), 'mass', weight, 'mass');
+    const down = v[2].set(0, 0, -weight / WEIGHT_NEWTONS_PER_METER);
+    // Sur un circuit la voiture est dessinée dans le repère de la route : le poids, lui, reste vertical.
+    if (clip.channels.road) down.applyQuaternion(q.set(clip.get('road', 3), clip.get('road', 4), clip.get('road', 5), clip.get('road', 6)).normalize().invert());
+    set(arrows.weight, show.has('mass'), center, down, 'mass', weight, 'mass');
     const ax = clip.smooth('acceleration', 0, 0.1), ay = clip.smooth('acceleration', 1, 0.1);
     set(arrows.inertia, show.has('mass'), center, v[2].set(-ax, -ay, 0).multiplyScalar(METERS_PER_G), 'inertia', Math.hypot(ax, ay) * weight, 'mass');
   }

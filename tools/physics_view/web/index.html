@@ -11,7 +11,7 @@
 <body>
   <header>
     <label>Voiture <select id="vehicle"></select></label>
-    <label>Manœuvre <select id="maneuver"></select></label>
+    <label>Scène <select id="maneuver"></select></label>
     <p id="summary"></p>
     <button id="help" type="button" aria-expanded="false">Aide</button>
   </header>
@@ -23,6 +23,7 @@
       <div id="labels" aria-hidden="true"></div>
       <div id="legend"></div>
       <div id="story" aria-live="polite"><strong></strong><span></span></div>
+      <div id="map" title="Cliquer pour aller à cet endroit du tour" hidden></div>
       <div id="hint">Cliquer sur un organe pour l'expliquer. Glisser pour tourner autour, molette pour zoomer.</div>
       <div id="status" role="status">Chargement…</div>
     </section>
@@ -32,7 +33,7 @@
         <label>Efforts en <select id="units"><option value="kg">kilos</option><option value="N">newtons</option></select></label>
         <label id="paint-tool">Couleur des pneus <select id="paint"><option value="grip">adhérence utilisée</option><option value="heat">température</option></select></label>
         <span class="cameras" role="group" aria-label="Point de vue">
-          <button type="button" data-camera="three">3/4</button><button type="button" data-camera="side">Côté</button><button type="button" data-camera="front">Face</button><button type="button" data-camera="top">Dessus</button>
+          <button type="button" data-camera="three">3/4</button><button type="button" data-camera="chase">Derrière</button><button type="button" data-camera="side">Côté</button><button type="button" data-camera="front">Face</button><button type="button" data-camera="top">Dessus</button>
         </span>
       </div>
     </div>
@@ -71,6 +72,7 @@
       <li>Un pneu gris roule sans forcer. Vert : il a de la marge. Jaune : il approche de sa limite. Rouge : il glisse.</li>
       <li>La caisse bouge en réalité de quelques centimètres. Le réglage « Mouvements » agrandit ces déplacements ; les chiffres restent vrais.</li>
       <li>Le ralenti aide à voir les suspensions, surtout sur le vibreur.</li>
+      <li>« Tour de l'IA », dans la liste des manœuvres, montre un tour complet d'un circuit. Le trait au sol est vert quand elle accélère, rouge quand elle freine. Un clic sur le plan amène à cet endroit.</li>
       <li>1 g est l'accélération de la chute libre. À 1 g en virage, on est poussé sur le côté avec la force de son propre poids.</li>
       <li>Clavier : Espace lit ou met en pause, ← et → avancent image par image, 1 à 8 changent de rubrique, Échap quitte un organe.</li>
     </ul>

@@ -4,6 +4,8 @@ Joue des manœuvres avec le solveur du jeu (`RacingGame.DevTools --physics-view`
 127.0.0.1. Bibliothèque standard seulement :
 
     python -I tools/physics_view/view.py [--vehicle id] [--rebuild] [--port n] [--no-open]
+
+Le tour de l'IA sur un circuit (`--physics-view --lap`) se calcule à la demande de la page.
 """
 
 import argparse
@@ -11,6 +13,7 @@ import json
 import re
 import subprocess
 import sys
+import threading
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,8 +23,11 @@ ROOT = HERE.parent.parent
 WEB = HERE / "web"
 DATA = ROOT / "artifacts" / "physics-view"
 VEHICLES = ROOT / "content" / "vehicles"
+STAGES = ROOT / "content" / "stages"
 # Fichiers dont dépend un enregistrement : solveur, manœuvres et outil.
 SOURCES = ("src/RacingGame.Physics", "src/RacingGame.Harness/PhysicsView", "src/RacingGame.DevTools/PhysicsViewTool.cs")
+# En plus, pour un tour de l'IA : le pilote et la session.
+LAP_SOURCES = (*SOURCES, "src/RacingGame.AI", "src/RacingGame.Session", "src/RacingGame.Race.Server")
 TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
     ".json": "application/json; charset=utf-8", ".glb": "model/gltf-binary", ".svg": "image/svg+xml",
@@ -62,10 +68,15 @@ def newest(paths):
     return max((path.stat().st_mtime for path in paths), default=0.0)
 
 
-def source_time(root=ROOT):
+def stage_entries(stages=STAGES):
+    """Circuits du contenu : identifiant et nom affiché."""
+    return [{"id": path.parent.name, "name": json.loads(path.read_text(encoding="utf-8-sig")).get("displayName", path.parent.name)} for path in sorted(stages.glob("*/stage.json"))]
+
+
+def source_time(root=ROOT, sources=SOURCES):
     """Date du dernier changement du code dont dépendent les enregistrements."""
     files = []
-    for source in SOURCES:
+    for source in sources:
         path = root / source
         files += [path] if path.is_file() else [item for item in path.rglob("*.cs") if not {"bin", "obj"} & set(item.parts)]
     return newest(files)
@@ -82,6 +93,28 @@ def stale(vehicle, sources, data=DATA, vehicles=VEHICLES):
         return True
     oldest = min(path.stat().st_mtime for path in [sheet, *clips])
     return oldest < max(sources, (vehicles / vehicle / "vehicle.json").stat().st_mtime)
+
+
+def lap_stale(vehicle, stage, sources, data=DATA, vehicles=VEHICLES, stages=STAGES):
+    """Vrai si le tour de l'IA manque ou est plus vieux que le code, le véhicule, le circuit ou la ligne de l'IA."""
+    made = [data / vehicle / f"tour-{stage}.json", data / "stages" / f"{stage}.json"]
+    if not all(path.is_file() for path in made):
+        return True
+    used = [vehicles / vehicle / "vehicle.json", stages / stage / "stage.json", stages / stage / "ai" / f"{vehicle}.line.json"]
+    return made[0].stat().st_mtime < max(sources, newest(path for path in used if path.is_file()))
+
+
+def record_lap(vehicle, stage):
+    """Fait rouler l'IA ; rend None, ou le message d'échec à afficher."""
+    print(f"Tour de l'IA : {vehicle}, {stage}…", flush=True)
+    project = str(ROOT / "src" / "RacingGame.DevTools")
+    run = subprocess.run(["dotnet", "run", "--project", project, "-c", "Release", "--", "--physics-view", "--vehicle", vehicle, "--lap", stage],
+                         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print((run.stdout + run.stderr).strip()[-2000:], flush=True)
+    if run.returncode == 0:
+        return None
+    lines = [line for line in (run.stderr + run.stdout).splitlines() if "ECHEC" in line or "error" in line]
+    return lines[0] if lines else f"l'outil a rendu le code {run.returncode}"
 
 
 def record(vehicles):
@@ -117,15 +150,39 @@ def resolve(path, web=WEB, data=DATA, vehicles=VEHICLES, entries=()):
     return target if target.is_file() else None
 
 
-def handler(entries):
+def lap_request(path, entries, stages):
+    """Véhicule et circuit demandés par `/api/lap/<véhicule>/<circuit>`, ou None s'ils ne sont pas dans les listes."""
+    parts = path.strip("/").split("/")
+    if len(parts) != 4 or parts[:2] != ["api", "lap"]:
+        return None
+    known = parts[2] in {item["id"] for item in entries} and parts[3] in {item["id"] for item in stages}
+    return (parts[2], parts[3]) if known else None
+
+
+def handler(entries, stages=()):
+    lap_lock = threading.Lock()
+
     class Handler(SimpleHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/api/vehicles":
                 return self.reply("application/json; charset=utf-8", json.dumps(entries, ensure_ascii=False).encode("utf-8"))
+            if self.path == "/api/stages":
+                return self.reply("application/json; charset=utf-8", json.dumps(stages, ensure_ascii=False).encode("utf-8"))
             target = resolve(self.path, entries=entries)
             if target is None:
                 return self.send_error(404)
             return self.reply(TYPES.get(target.suffix, "application/octet-stream"), target.read_bytes())
+
+        def do_POST(self):
+            # L'en-tête propre à la page empêche un autre site ouvert dans le navigateur de lancer un calcul.
+            wanted = lap_request(self.path, entries, stages) if self.headers.get("X-Physics-View") else None
+            if wanted is None:
+                return self.send_error(404)
+            failure, sources = None, source_time(sources=LAP_SOURCES)
+            if lap_stale(*wanted, sources):
+                with lap_lock:  # Un calcul à la fois ; une seconde demande du même tour le trouve prêt.
+                    failure = record_lap(*wanted) if lap_stale(*wanted, sources) else None
+            return self.reply("application/json; charset=utf-8", json.dumps({"error": failure}, ensure_ascii=False).encode("utf-8"))
 
         def reply(self, content_type, body):
             self.send_response(200)
@@ -167,10 +224,11 @@ def main(argv=None):
         return 1
     layout = json.loads((HERE / "layout.json").read_text(encoding="utf-8"))
     entries = [vehicle_entry(vehicle, layout=layout) for vehicle in wanted]
+    stages = stage_entries()
     try:
-        server = Server(("127.0.0.1", options.port), handler(entries))
+        server = Server(("127.0.0.1", options.port), handler(entries, stages))
     except OSError:
-        server = Server(("127.0.0.1", 0), handler(entries))
+        server = Server(("127.0.0.1", 0), handler(entries, stages))
     address = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Visualisation : {address}  (Ctrl+C pour arrêter)", flush=True)
     if not options.no_open:

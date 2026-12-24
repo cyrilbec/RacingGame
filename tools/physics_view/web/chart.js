@@ -32,10 +32,22 @@ export class Chart {
     this.svg.addEventListener('pointerdown', (event) => onSeek(timeAt(event)));
   }
 
+  /** Une valeur par image ; sur un tour entier, moyenne autour de l'image pour que la courbe reste lisible. */
+  sample(clip, spec) {
+    const raw = Array.from({ length: clip.frames }, (_, i) => clip.at(spec.channel, i, spec.k)), half = clip.lap ? 15 : 0;
+    if (!half) return raw.map((value) => (value === null ? null : value * spec.scale));
+    const sums = [0];
+    for (const value of raw) sums.push(sums[sums.length - 1] + (value ?? 0));
+    return raw.map((value, i) => {
+      const from = Math.max(0, i - half), to = Math.min(raw.length, i + half + 1);
+      return value === null ? null : ((sums[to] - sums[from]) / (to - from)) * spec.scale;
+    });
+  }
+
   show(clip, spec) {
     if (this.clip === clip && this.key === `${spec.channel}/${spec.k}`) { this.spec = spec; return; }
     Object.assign(this, { clip, spec, key: `${spec.channel}/${spec.k}`, hoverTime: null });
-    const values = Array.from({ length: clip.frames }, (_, i) => clip.at(spec.channel, i, spec.k)).map((value) => (value === null ? null : value * spec.scale)), known = values.filter((value) => value !== null);
+    const values = this.sample(clip, spec), known = values.filter((value) => value !== null);
     this.host.hidden = known.length === 0;
     if (!known.length) return;
     this.values = values;
@@ -46,10 +58,10 @@ export class Chart {
     this.line.style.stroke = spec.color;
     this.zero.setAttribute('y1', y(0));
     this.zero.setAttribute('y2', y(0));
-    this.marks.replaceChildren(...clip.steps.slice(1).map((step) => node('line', { x1: (step.t / clip.duration) * WIDTH, x2: (step.t / clip.duration) * WIDTH, y1: 0, y2: HEIGHT })));
+    this.marks.replaceChildren(...clip.steps.slice(1).filter((step) => !clip.lap || step.mark).map((step) => node('line', { x1: (step.t / clip.duration) * WIDTH, x2: (step.t / clip.duration) * WIDTH, y1: 0, y2: HEIGHT })));
     this.title.textContent = spec.title;
     this.svg.setAttribute('aria-label', spec.title);
-    this.range.textContent = `De ${spec.format(Math.min(...known))} à ${spec.format(Math.max(...known))} pendant la manœuvre`;
+    this.range.textContent = `De ${spec.format(Math.min(...known))} à ${spec.format(Math.max(...known))} pendant ${clip.lap ? 'le tour' : 'la manœuvre'}`;
     this.update();
   }
 
