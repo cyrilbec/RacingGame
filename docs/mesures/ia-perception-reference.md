@@ -45,6 +45,15 @@ Avertissement : IA : pas de bloc limit à jour pour porsche_992_gt3_cup sur oval
 | 1 000 Hz | 666,8 | 66,7 % | 0 |
 | 2 000 Hz | 896,9 | 89,7 % | 0 |
 
+## C3 : humain parmi 8 IA, sans et avec 100 ms de latence (24 décembre 2026)
+
+`-Palier reference -Only HumainCentMs` : `NetworkRig`, Sebring, 1 000 Hz, 90 s, graine 1, humain à 0,7 de la ligne. La mesure est `CarContactCount` du client de l'humain (contacts résolus, et non épisodes).
+
+| IA | 0 ms | 100 ms |
+|---|---|---|
+| sans perception (référence) | 309 | 156 |
+| avec perception | 0 | 0 |
+
 ## Comparaison avec les seuils du § 3 (inchangés)
 
 Les seuils déjà fixés ne sont pas issus de cette référence : leurs « mesuré : 0 » viennent de courses avec perception. Ils sont plus stricts que les formules appliquées ici et restent en l'état.
