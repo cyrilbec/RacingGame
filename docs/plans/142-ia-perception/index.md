@@ -36,10 +36,12 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - Prompt 04 : `TacticalPlanner` implémenté, U3 passe.
 - Prompt 05 : code des prompts 03, 05, 07 et 08 dans `main`, non validé par leurs critères (`Determinisme`, C5, C3, bancs B1 à B3).
 - Prompt 06 : réglage et seuils fusionnés (`ac0814b9`), mesurés avant la physique révision 22 et non relancés depuis (`reference` interrompu) : `W` 26,4 à 28,1 s, `T_seul` 124,78 s, `C_max` 1, `V_max` 0, `L_max` 0.
+- Prompt 01 : référence mesurée (`docs/mesures/ia-perception-reference.md`) ; `T_seul` 125,21 s, `W` 17,3 s sans perception, `R5`/`Rv`/`Rl` = 67/1/17 ; seuils déjà fixés (1/0/0), plus stricts que la formule, conservés.
+- Prompt 01 : une course de 5 tours dure environ 24 min réelles ; empreinte C5 actuelle `1162251C…`, constante du test à traiter au prompt 05.
 
 ## Prompts
 
-- [Prompt 01 — Mesure de référence : course de 16 IA, contacts et pertes de contrôle](prompt-01.md) — À faire
+- [Prompt 01 — Mesure de référence : course de 16 IA, contacts et pertes de contrôle](prompt-01.md) — Fait
 - [Prompt 02 — Squelettes et tests de la vue et du planificateur](prompt-02.md) — Fait
 - [Prompt 03 — Vue de course : `RaceView`, `RaceViewBuilder`, liaison aux pilotes](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — Fait — dépend de 03
