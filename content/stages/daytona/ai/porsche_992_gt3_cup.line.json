@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "daytona",
   "vehicleId": "porsche_992_gt3_cup",
-  "sourceHash": "ce775aa6536aa1dc2e1034e086584e46d92bbb4df3e2cdff33500ea1c7cd0e00",
+  "sourceHash": "06dade1aa787c53cece3dc58651f6af10b2951fded900c8c729864c8ede62ec5",
   "modelSignature": "m22|opp=550|porsche_992_gt3_cup:1",
   "learned": false,
   "limits": "Curbs",

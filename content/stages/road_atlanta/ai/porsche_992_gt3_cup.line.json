@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "road_atlanta",
   "vehicleId": "porsche_992_gt3_cup",
-  "sourceHash": "bf2b34752aa98951b14427e3996f10547ac337f4c55902c676702ba61814a264",
+  "sourceHash": "f4da55dea31e48171a8d9f54a7da4c1752ffe4a009f36c2a043b3b16ac623bf6",
   "modelSignature": "m22|opp=550|porsche_992_gt3_cup:1",
   "learned": true,
   "limits": "Curbs",

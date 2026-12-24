@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "road_atlanta",
   "vehicleId": "indycar_2026_road",
-  "sourceHash": "18a2e426e113251a72bb0907347c9579ae4a3107ef994e54a1d4b7ed9c86bb1d",
+  "sourceHash": "c89474099f289b963e6ede0f20cd7807d7ec5aee99fd0c75baf97e9921c3f39a",
   "modelSignature": "m22|opp=550|indycar_2026_road:1",
   "learned": false,
   "limits": "Curbs",

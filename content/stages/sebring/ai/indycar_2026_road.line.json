@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "sebring",
   "vehicleId": "indycar_2026_road",
-  "sourceHash": "2fd062ee7d47869f7953c9b9684f8c84d4c46e2b9921552ce66b29ac6ee70734",
+  "sourceHash": "139e00cf9be300fdc1c1ea985abf2c6fcfc16086c39ef7989825106e79532357",
   "modelSignature": "m22|opp=550|indycar_2026_road:1",
   "learned": true,
   "limits": "Curbs",

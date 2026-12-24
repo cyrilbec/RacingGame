@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "daytona",
   "vehicleId": "2024_porsche_992_gt3_r",
-  "sourceHash": "3929e1cb802949621042e00ed2873d4a32ddb1abf441515ea41fca537307db0a",
+  "sourceHash": "b080cbfc3336293028dc59791c796539aec7017ef30d5ae4c0fa7e1439a29222",
   "modelSignature": "m22|opp=550|2024_porsche_992_gt3_r:1",
   "learned": true,
   "limits": "Curbs",

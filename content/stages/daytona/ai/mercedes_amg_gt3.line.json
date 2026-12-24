@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "daytona",
   "vehicleId": "mercedes_amg_gt3",
-  "sourceHash": "02103df3393055e660e89e3718ecc8d433952b6de207b5165444d29c3fbe8077",
+  "sourceHash": "e1476e129bd2e5b64c813496473d5e9d36809da2260b466646340da46234e630",
   "modelSignature": "m22|opp=550|mercedes_amg_gt3:1",
   "learned": false,
   "limits": "Curbs",

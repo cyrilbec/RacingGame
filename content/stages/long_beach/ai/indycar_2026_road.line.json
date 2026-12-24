@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "indycar_2026_road",
-  "sourceHash": "c3d55f93e5b8bd9add273f67a5cb6f55d5974dc5a2b55521b0958a1be21eb238",
+  "sourceHash": "fee09b6fac06dbe4759cebed955a864c76ea6b697ec67c8688962a23524f35eb",
   "modelSignature": "m22|opp=550|indycar_2026_road:1",
   "learned": true,
   "limits": "Curbs",

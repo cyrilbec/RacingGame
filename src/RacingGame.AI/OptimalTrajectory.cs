@@ -82,14 +82,41 @@ public static class OptimalTrajectoryFile
         File.WriteAllText(path, JsonSerializer.Serialize(trajectory, OptimalTrajectoryJsonContext.Default.OptimalTrajectory));
     }
 
-    /// <summary>Fingerprint of the sources of a file: SHA-256 of the bytes of <c>vehicle.json</c> and <c>stage.json</c> and of the algorithm revision, in hexadecimal.</summary>
+    /// <summary>Sections de <c>vehicle.json</c> sans effet sur la conduite : les retoucher ne périme pas une ligne.</summary>
+    private static readonly string[] PresentationSections = ["audio", "dashboardDisplay", "lapTimerDisplay", "dashboardLights", "lamps"];
+
+    /// <summary>
+    /// Fingerprint of the sources of a file: SHA-256 of <c>vehicle.json</c> (presentation sections left out) and <c>stage.json</c>, both rewritten
+    /// without whitespace, and of the algorithm revision, in hexadecimal. A file that is not a JSON object is hashed byte for byte.
+    /// </summary>
     public static string ComputeSourceHash(string vehicleJsonPath, string stageJsonPath)
     {
         using var sha = System.Security.Cryptography.SHA256.Create();
-        sha.TransformBlock(File.ReadAllBytes(vehicleJsonPath));
-        sha.TransformBlock(File.ReadAllBytes(stageJsonPath));
+        sha.TransformBlock(Canonical(File.ReadAllBytes(vehicleJsonPath), PresentationSections));
+        sha.TransformBlock(Canonical(File.ReadAllBytes(stageJsonPath), []));
         sha.TransformFinalBlock(BitConverter.GetBytes(AlgorithmRevision), 0, 4);
         return Convert.ToHexString(sha.Hash!).ToLowerInvariant();
+    }
+
+    private static byte[] Canonical(byte[] bytes, string[] ignored)
+    {
+        ReadOnlyMemory<byte> text = bytes;
+        if (text.Span.StartsWith(System.Text.Encoding.UTF8.Preamble)) text = text[System.Text.Encoding.UTF8.Preamble.Length..];
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return bytes;
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter writer = new(buffer))
+            {
+                writer.WriteStartObject();
+                foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                    if (Array.IndexOf(ignored, property.Name) < 0) property.WriteTo(writer);
+                writer.WriteEndObject();
+            }
+            return buffer.ToArray();
+        }
+        catch (JsonException) { return bytes; }
     }
 
     private static void TransformBlock(this System.Security.Cryptography.HashAlgorithm sha, byte[] bytes) =>
