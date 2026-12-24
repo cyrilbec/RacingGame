@@ -118,6 +118,13 @@ public sealed record HostOptions
     /// <summary>Le jeu est seul écrivain des réglages de son moteur : <see cref="GameHost.Create"/> prend le verrou du dossier.</summary>
     public bool OwnsUserData { get; init; }
 
+    /// <summary>Dossier des signalements (essais) ; null : « retours » sous les données utilisateur communes (<see cref="HostPaths.UserDataRoot"/>).</summary>
+    internal string? ReportDirectory { get; init; }
+    /// <summary>Micro des signalements (essais) ; null : celui de FMOD avec <see cref="HostAudio.Fmod"/>, sinon aucun.</summary>
+    internal Func<IVoiceRecorder>? VoiceRecorderFactory { get; init; }
+    /// <summary>Attente maximale de la capture du client avant d'écrire un signalement, en secondes.</summary>
+    internal float ReportCaptureSeconds { get; init; } = 3f;
+
     /// <summary>Nom du tube du launcher ; nul = mode autonome.</summary>
     public string? LinkName { get; init; }
 }

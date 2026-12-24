@@ -76,6 +76,8 @@ public sealed class ControlProfile
     public int PhotoKeysRevision { get; set; }
     /// <summary>0 : profil écrit avant le groupe motopropulseur (plan 112), ses touches par défaut sont à ajouter (<see cref="ControlDefaults.AddPowertrainKeys"/>).</summary>
     public int PowertrainKeysRevision { get; set; }
+    /// <summary>0 : profil écrit avant le bouton « signaler », sa touche par défaut est à ajouter (<see cref="ControlDefaults.AddReportKey"/>).</summary>
+    public int ReportKeyRevision { get; set; }
     /// <summary>Total steering base rotation, lock to lock, in degrees. Configure the same value in its vendor driver.</summary>
     public float WheelRotationRangeDegrees { get; set; } = 900f;
     public ProfileFfb Ffb { get; set; } = new(FfbMode.Disabled, new(), true, 0);
@@ -107,6 +109,7 @@ public sealed class ControlProfile
         FreeCameraKeysRevision = FreeCameraKeysRevision,
         PhotoKeysRevision = PhotoKeysRevision,
         PowertrainKeysRevision = PowertrainKeysRevision,
+        ReportKeyRevision = ReportKeyRevision,
         WheelRotationRangeDegrees = WheelRotationRangeDegrees,
         Ffb = Ffb,
         Bindings = [.. Bindings]
@@ -206,7 +209,19 @@ public static class ControlDefaults
         AddFreeCameraKeys(profile);
         AddPhotoKeys(profile);
         AddPowertrainKeys(profile);
+        AddReportKey(profile);
         return profile;
+    }
+
+    /// <summary>Ajoute la touche T (même position en AZERTY) à « Signaler », sauf si une autre commande de conduite la porte déjà.</summary>
+    public static void AddReportKey(ControlProfile profile)
+    {
+        const int Key = 'T';
+        if (profile.GetBindings(ControlActionKind.Report).IsEmpty && !profile.Bindings.Any(row =>
+                !ControlCatalog.IsFreeCameraOnly(row.Action.Kind) && !ControlCatalog.IsPhotoOnly(row.Action.Kind) &&
+                (row.Primary is { Kind: InputKind.Key, Code: Key } || row.Secondary is { Kind: InputKind.Key, Code: Key })))
+            profile.SetBindings(new(ControlActionKind.Report, Primary: new DigitalBinding(KeyboardDevice, Key)));
+        profile.ReportKeyRevision = 1;
     }
 
     /// <summary>Ajoute les touches par défaut du push-to-pass et de l'hybride aux actions sans affectation, sauf si une autre
@@ -284,6 +299,7 @@ public static class ControlDefaults
         AddFreeCameraKeys(profile);
         AddPhotoKeys(profile);
         AddPowertrainKeys(profile);
+        AddReportKey(profile);
         return profile;
 
         static ActionBindings Key(ControlAction action, int key) =>

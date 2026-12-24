@@ -1,8 +1,10 @@
 using System.Numerics;
+using RacingGame.Audio;
 using RacingGame.Frontend.Scene;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Host.Presentation;
+using RacingGame.Host.Report;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Presentation;
@@ -37,6 +39,7 @@ internal static class HostFeatures
         new("driver", CreateDriver, [nameof(FrameView.Driver), nameof(FrameView.WindowNet), nameof(FrameView.View), nameof(FrameView.Keychain)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleDriverMotion.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("wipers", CreateWipers, [nameof(FrameView.Wipers)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleWiper.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#pare-brise--gouttes-simulées"), 5, 0.01),
         new("ghost", CreateGhost, [nameof(FrameView.Ghost), nameof(FrameView.GhostVisible)], new("aucune", "src/clients/RacingGame.Client.Godot/RacingGameRoot.cs", "fantôme : interpolation entre deux échantillons", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("report", CreateReport, [], new("aucune", "dérogation : sans bloc, capture demandée par HostEvents (ReportCapture)", "signalement : essai marqué puis rejoué jusqu'au pas signalé, état identique au bit", "docs/replay.md#signalements-en-jeu"), 5, 0.01),
         new("windscreen", context => new WindscreenFeature(context.BodyMotion), [], new("aucune", "dérogation : sans bloc, gouttes publiées par HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#pare-brise--gouttes-simulées"), 5, 0.01),
     ];
 
@@ -71,6 +74,17 @@ internal static class HostFeatures
             ? new TireDeformationVisualSettings(tire.RadialGain, tire.LateralGain, tire.LongitudinalGain,
                 tire.BulgeFactor, tire.InfluenceAngleDegrees * MathF.PI / 180f, tire.MaxDeflectionFraction, tire.SmoothingSeconds)
             : null);
+
+    /// <summary>Bouton « signaler » : client Godot seulement, éteint pendant un rejeu.</summary>
+    private static IHostFeature? CreateReport(HostFeatureContext context)
+    {
+        HostOptions options = context.Options;
+        if (options.ReplayPath is not null || options.Content.Engine != HostEngine.Godot) return null;
+        Action<string>? log = context.Log;
+        IVoiceRecorder? voice = options.VoiceRecorderFactory?.Invoke()
+            ?? (options.Audio == HostAudio.Fmod ? new Audio.Fmod.FmodVoiceRecorder(log) : null);
+        return new ReportFeature(options.ReportDirectory ?? Path.Combine(HostPaths.UserDataRoot(), "retours"), voice, options.ReportCaptureSeconds, log);
+    }
 
     /// <summary>Toujours composé : écrit aussi la brume de chaleur, qui ne dépend pas de l'état d'eau.</summary>
     private static IHostFeature CreateWeatherFx(HostFeatureContext context) => new WeatherFxPublisher { Shelters = context.Info.StageScene?.Underpasses };

@@ -403,6 +403,8 @@ public sealed partial class GameHost : IGameSession
             ReportLatency(loop);
         }
         if (StoppedCleanly) FlushRecorder();
+        // Arrêt bouton « signaler » tenu : le signalement se termine ; son module attend l'écriture à sa libération.
+        if (Feature<Report.ReportFeature>() is { Listening: true } report) ReleaseReport(report);
         WaitForPendingWrite();
         if (StoppedCleanly) _composed?.Session.Dispose();
         _network?.Attachment.Owner?.Dispose();

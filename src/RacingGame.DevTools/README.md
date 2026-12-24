@@ -27,6 +27,7 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--ai-lap <véhicule> --stage <id> --record fichier.rgreplay [--ai-mode regular|optimal]` : enregistrement d'un tour de l'IA (`ReplayScenariosTool`).
 - `--determinism-report <fichier>` : rapport `clé=valeur` d'empreintes de la simulation, à comparer entre machines ([`docs/determinisme.md`](../../docs/determinisme.md), `DeterminismReportTool`).
 - `--replay-info fichier.rgreplay` : lecture des informations d'un replay.
+- `--retour <dossier> [--avant s]` : rejeu d'un signalement fait en jeu, télémétrie CSV et résumé (`Harness/RetourReplay`, [retours](../../tools/retours/README.md)).
 - `--export-mltp --vehicle <id> --stage <id> [--out dossier]` : export MLTP (`MltpExportTool`).
 - `--calibrate <véhicule>` (`CAL_BALANCE=1`, `CAL_TRAIL=1`) : rapports d'équilibre et de freinage dégressif (`CalibrationScenariosTool`).
 - `--calibrate-real <véhicule> [--group dry|wet|qss] [--wetness-ref-mm x]` : calibrage sur journaux réels (`CalibrationScenariosTool`).

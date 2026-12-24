@@ -100,6 +100,10 @@ Un script à lancer à la main depuis l'éditeur s'ajoute aussi comme tâche de 
   - `-Fly` : survol de la ligne médiane (`route.json`) par une caméra libre, sans synchro ni rejeu ; lignes `PROFIL` (temps d'image, primitives, dessins par tranche de 2 % du tour) pour situer une chute durable de cadence. Voiture et rétroviseurs non mesurés.
 - **`godot/measure_windscreen_gpu.gd`** : mesure le surcoût GPU du rendu de pare-brise simulé : Porsche, vue intérieure, pluie I 60 ; sans calque, calque analytique, puis carte de hauteur `WindscreenDrops` + `WindscreenGlass` pour N gouttes × TexW. Avec affichage, sur le modèle de `verify.ps1` (`Invoke-GodotTest`) : `--script tools/godot/measure_windscreen_gpu.gd -- --windscreen-gpu <userdata contenant /windscreen-gpu-test/>` ; écrit `artifacts/pluie-simulee/gpu.txt` et des captures.
 
+## Retours en jeu
+
+- **`retours/traiter.py`** : transcrit hors ligne (whisper.cpp, installé par `retours/installer-whisper.ps1`) les signalements vocaux faits en jeu et en affiche le rapport : `python -I tools/retours/traiter.py`. Rejeu de l'instant signalé et télémétrie : `RacingGame.DevTools --retour <dossier>`. [README](retours/README.md).
+
 ## Client natif et Unreal
 
 - **`tools/native/`** : publication NativeAOT de `RacingGame.Host.Native` (`publish-host.ps1`), banc C++ et empreinte AOT (`run-bench.ps1`, `build-bench.ps1`, `find-msvc.ps1`). [README](native/README.md)
