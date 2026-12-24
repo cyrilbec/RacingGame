@@ -42,17 +42,25 @@ public static class LimitEnvelopeFile
         using FileStream stream = File.OpenRead(path);
         LimitEnvelopeRecord record = JsonSerializer.Deserialize(stream, LimitEnvelopeJsonContext.Default.LimitEnvelopeRecord)
             ?? throw new InvalidDataException($"Empty envelope file: {path}");
-        _ = new LimitEnvelope(record.Data ?? throw new InvalidDataException($"No envelope data: {path}"));
+        LimitEnvelopeData data = record.Data ?? throw new InvalidDataException($"No envelope data: {path}");
+        // « required » n'interdit pas un null écrit dans le fichier.
+        if (data.SpeedsMps is null || data.BrakeMps2 is null || data.DriveMps2 is null || data.LateralMps2 is null || data.SteerRad is null || data.SideslipRad is null || data.Pedal is null)
+            throw new InvalidDataException($"Null envelope table: {path}");
+        _ = new LimitEnvelope(data);
         return record;
     }
 
-    /// <summary>Écrit dans un fichier temporaire puis le renomme.</summary>
+    /// <summary>Écrit dans un fichier temporaire, propre au processus et au fil, puis le renomme ; une écriture refusée ne le laisse pas.</summary>
     public static void Save(string path, LimitEnvelopeRecord record)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        string temporary = path + "." + Environment.ProcessId + ".tmp";
-        File.WriteAllText(temporary, Serialize(record));
-        File.Move(temporary, path, overwrite: true);
+        string temporary = path + "." + Environment.ProcessId + "." + Environment.CurrentManagedThreadId + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, Serialize(record));
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
     }
 
     public static string Serialize(LimitEnvelopeRecord record) => JsonSerializer.Serialize(record, LimitEnvelopeJsonContext.Default.LimitEnvelopeRecord);

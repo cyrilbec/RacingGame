@@ -12,11 +12,17 @@ public static class LearnedLineFile
     public static string PathFor(string stagesDirectory, string stageId, string vehicleId) =>
         Path.Combine(stagesDirectory, stageId, "ai", vehicleId + ".line.json");
 
+    /// <summary>Lit un fichier ; un contenu illisible ou impossible lève <see cref="InvalidDataException"/> ou une erreur d'entrée-sortie ou JSON.</summary>
     public static LearnedLine Load(string path)
     {
         using FileStream stream = File.OpenRead(path);
-        return JsonSerializer.Deserialize(stream, LearnedLineJsonContext.Default.LearnedLine)
-            ?? throw new InvalidDataException($"Empty line file: {path}");
+        LearnedLine line;
+        try { line = JsonSerializer.Deserialize(stream, LearnedLineJsonContext.Default.LearnedLine) ?? throw new InvalidDataException($"Empty line file: {path}"); }
+        // La capacité se contrôle dans son constructeur, pendant la lecture.
+        catch (Exception exception) when (exception is ArgumentException or NullReferenceException) { throw new InvalidDataException($"Invalid line file: {path}", exception); }
+        // « required » n'interdit pas un null écrit dans le fichier.
+        if (line.LineOffsetsMeters is null || line.SpeedScale is null || line.Capability is null) throw new InvalidDataException($"Null values in line file: {path}");
+        return line;
     }
 
     public static void Save(string path, LearnedLine line)

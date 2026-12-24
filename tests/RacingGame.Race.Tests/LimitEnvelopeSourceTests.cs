@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using RacingGame.AI.Limit;
 using RacingGame.Harness;
 using RacingGame.Physics.Configuration;
@@ -138,5 +139,26 @@ public sealed class LimitEnvelopeSourceTests
         File.Delete(rig.ContentFile);
         Assert.Null(rig.Source(_ => null).Resolve(VehicleId, in rig.Specs, rig.Configuration, out _));
         Assert.False(File.Exists(rig.CacheFile));
+    }
+
+    [Theory(DisplayName = "IA : LimitEnvelopeSource : une table écrite null dans le fichier est un fichier illisible, mesure refaite, aucune exception")]
+    [InlineData("speedsMps")]
+    [InlineData("brakeMps2")]
+    [InlineData("driveMps2")]
+    [InlineData("lateralMps2")]
+    [InlineData("steerRad")]
+    [InlineData("sideslipRad")]
+    [InlineData("pedal")]
+    public void LimitEnvelopeSourceTests_TableNulle(string table)
+    {
+        using Rig rig = new();
+        LimitEnvelopeFile.Save(rig.ContentFile, rig.Record());
+        JsonNode record = JsonNode.Parse(File.ReadAllText(rig.ContentFile))!;
+        record["data"]![table] = null;
+        File.WriteAllText(rig.ContentFile, record.ToJsonString());
+
+        Assert.NotNull(rig.Source().Resolve(VehicleId, in rig.Specs, rig.Configuration, out LineOrigin origin));
+        Assert.Equal(LineOrigin.Computed, origin);
+        Assert.Contains("illisible", Assert.Single(rig.Warnings));
     }
 }

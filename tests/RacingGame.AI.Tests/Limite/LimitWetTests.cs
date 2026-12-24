@@ -133,6 +133,35 @@ public sealed class LimitWetTests
         Assert.True(Travelled(rain) < .97f * Travelled(free), $"{Travelled(rain):F0} m sous la pluie contre {Travelled(free):F0} m");
     }
 
+    [Fact(DisplayName = "Eau : la vitesse de ligne donnée au pilote de course (drapeaux, retour en piste, écarts) suit l'eau, comme celle du pilote historique ; inchangée sur le sec")]
+    public void Line_speed_of_the_race_driver_follows_the_water()
+    {
+        VehicleSpecs specs = TestVehicles.Specs(Car);
+        StageSetup dry = SyntheticStage.Oval();
+        TrackWaterState dryWater = new(dry.Course.Road, dry.Drainage, new TrackWaterSettings(), WeatherTimeline.Dry);
+        dryWater.Reset(InitialTrackWater.Dry);
+        (StageSetup wet, TrackWaterState water) = Rain();
+
+        float LineSpeed(StageSetup stage, TrackWaterState? state, in VehicleSpecs car)
+        {
+            // Comme dans le jeu (LimitPlan) : un cours à toutes les rangées d'adhérence.
+            DrivableCorridor corridor = new(stage, new CorridorOptions { EdgeMarginMeters = 1f });
+            LimitPath path = new(RacingLine.Constant(corridor, 0f));
+            LimitControl control = new(in car, new LimitCourse(path, LimitFixtures.Envelope(), new LimitUse(.7f, .6f, .8f), default, default));
+            AiDriver driver = new(in car, new RacingLine(corridor, path.NodeOffsets), new DriverCapability([1f, 1f], [1f, 1f], 1f, 0f, 90f)) { Limit = control, MaxWheelRateRadPerSec = 16f, BindsWetGrip = true };
+            driver.BindTrackState(state);
+            Vector2 point = path.Points[20], tangent = path.Tangents[20];
+            DriverKinematics body = new(new Vector3(point, .5f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(tangent.Y, tangent.X)), new Vector3(tangent * 20f, 0f), 0f);
+            driver.GetCommand(new DriverStep(0, .001f), new DriverObservation(20f, 5000f, 20f, Kinematics: body));
+            return driver.LineSpeedAt(driver.NodeIndex);
+        }
+
+        float free = LineSpeed(dry, null, in specs);
+        Assert.Equal(free, LineSpeed(dry, dryWater, in specs));
+        float rain = LineSpeed(wet, water, in specs);
+        Assert.True(rain < .9f * free, $"{rain} m/s sous la pluie contre {free} m/s sur le sec");
+    }
+
     [Fact(DisplayName = "Eau : le pilote lit la plus petite adhérence des 150 m qui suivent chaque nœud ; la pluie la baisse")]
     public void Rain_lowers_the_grip_ahead()
     {

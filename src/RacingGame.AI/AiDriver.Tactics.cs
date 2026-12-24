@@ -153,7 +153,14 @@ public sealed partial class AiDriver
         (_targetShift, _targetCap, _airGrip) = (tactical.LateralShiftMeters, tactical.SpeedCapMps, 1f);
     }
 
-    /// <summary>Speed the line allows at a fractional node: the profile of the lap for the historical driver, the profile of the limit at the share the driver takes for the other.</summary>
-    private float LineSpeedAt(float node) =>
-        Limit is { } limit ? limit.Course.ReadSpeed(limit.Station, limit.DriverShare, 1f) : Interpolate(_target, node);
+    /// <summary>Speed the line allows at a fractional node: the profile of the lap for the historical driver, the profile of the limit at the share the driver takes for the other.
+    /// Both follow the water under the line: the race driver reads the level and the wet weather in this speed (flags, rejoin, gaps).</summary>
+    internal float LineSpeedAt(float node)
+    {
+        if (Limit is not { } limit) return Interpolate(_target, node);
+        if (_limitWet is null) return limit.Course.ReadSpeed(limit.Station, limit.DriverShare, 1f);
+        int at = (int)limit.Path.NodeAt[limit.Station];
+        float grip = limit.DriverShare * MathF.Min(1f, _limitWet.GripAt(at));
+        return MathF.Min(limit.Course.ReadSpeed(limit.Station, grip, 1f), _limitWet.CapAt(at));
+    }
 }

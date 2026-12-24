@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using RacingGame.AI;
 using RacingGame.AI.Limit;
 using RacingGame.Harness;
@@ -158,6 +159,29 @@ public sealed class AiLineSourceLimitTests
         File.WriteAllText(w.LinePath, "{ pas du json");
         Assert.Null(w.Resolve(w.Source()));
         Assert.Contains(w.Warnings, message => message.Contains("illisible") && message.Contains(Command));
+    }
+
+    [Theory(DisplayName = "IA : pilote à la limite : un fichier de ligne aux valeurs impossibles (table nulle, capacité refusée) est illisible : pilote historique et ligne de repli, sans exception")]
+    [InlineData("""{ "lineOffsetsMeters": null }""")]
+    [InlineData("""{ "speedScale": null }""")]
+    [InlineData("""{ "capability": null }""")]
+    [InlineData("""{ "capability": { "accelerationMps2": null, "decelerationMps2": [1, 1], "lateralBaseG": 1, "lateralPerSpeedSqG": 0, "maxSpeedMps": 90 } }""")]
+    [InlineData("""{ "capability": { "accelerationMps2": [1], "decelerationMps2": [1, 1], "lateralBaseG": 1, "lateralPerSpeedSqG": 0, "maxSpeedMps": 90 } }""")]
+    public void AiLineSourceLimit_FichierAuxValeursImpossibles(string patch)
+    {
+        using Workspace w = new();
+        w.WriteContent(w.ComputedBlock());
+        JsonNode line = JsonNode.Parse(File.ReadAllText(w.LinePath))!;
+        foreach ((string name, JsonNode? value) in JsonNode.Parse(patch)!.AsObject()) line[name] = value?.DeepClone();
+        File.WriteAllText(w.LinePath, line.ToJsonString());
+        w.Warnings.Clear();
+
+        AiLineSource source = w.Source();
+        Assert.Null(w.Resolve(source));
+        Assert.Contains(w.Warnings, message => message.Contains("illisible") && message.Contains(Command));
+        LearnedLine fallback = source.Resolve(w.Stage, StageId, VehicleId, in w.Specs, w.Configuration, out LineOrigin origin);
+        Assert.NotEqual(LineOrigin.Content, origin);
+        Assert.False(fallback.Learned);
     }
 
     [Fact(DisplayName = "IA : pilote à la limite : sans enveloppe mesurable, pilote historique et un avertissement")]

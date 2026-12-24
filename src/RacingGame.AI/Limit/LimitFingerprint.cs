@@ -14,7 +14,10 @@ public static class LimitFingerprint
     /// </summary>
     public static string Physics(string vehicleJsonPath)
     {
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(vehicleJsonPath));
+        // Un document lu en mémoire refuse la marque d'ordre des octets, que le chargeur du véhicule (lecture en flux) accepte.
+        ReadOnlyMemory<byte> bytes = File.ReadAllBytes(vehicleJsonPath);
+        if (bytes.Span.StartsWith(System.Text.Encoding.UTF8.Preamble)) bytes = bytes[System.Text.Encoding.UTF8.Preamble.Length..];
+        using JsonDocument document = JsonDocument.Parse(bytes);
         JsonElement root = document.RootElement;
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer))

@@ -237,4 +237,76 @@ public sealed class LimitLineTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Fact(DisplayName = "enveloppe : une écriture refusée (cible tenue par un lecteur) ne laisse aucun fichier temporaire dans le cache")]
+    public void EnvelopeSave_Refused_LeavesNoTemporaryFile()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "rg-env-refused-" + Environment.ProcessId.ToString());
+        string path = Path.Combine(directory, "slick-1270.envelope.json");
+        LimitEnvelopeRecord record = Envelope();
+        try
+        {
+            LimitEnvelopeFile.Save(path, record);
+            using (FileStream reader = new(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.ThrowsAny<Exception>(() => LimitEnvelopeFile.Save(path, record));
+            Assert.Empty(Directory.GetFiles(directory, "*.tmp"));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact(DisplayName = "enveloppe : des écritures simultanées du même fichier laissent un fichier lisible, sans fichier temporaire")]
+    public void EnvelopeSave_Concurrent_LeavesAReadableFile()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "rg-env-concurrent-" + Environment.ProcessId.ToString());
+        string path = Path.Combine(directory, "slick-1270.envelope.json");
+        LimitEnvelopeRecord record = Envelope();
+        try
+        {
+            Thread[] writers = new Thread[8];
+            List<Exception> unexpected = [];
+            for (int w = 0; w < writers.Length; w++)
+            {
+                writers[w] = new Thread(() =>
+                {
+                    for (int n = 0; n < 25; n++)
+                    {
+                        // Sous Windows le remplacement d'un fichier qu'un autre fil remplace peut être refusé : la source le rattrape. Le fichier temporaire, lui, ne doit
+                        // pas être partagé : aucune écriture ne doit être refusée à l'ouverture.
+                        try { LimitEnvelopeFile.Save(path, record); }
+                        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                        {
+                            if (exception.StackTrace?.Contains("CreateFile", StringComparison.Ordinal) == true) lock (unexpected) unexpected.Add(exception);
+                        }
+                    }
+                });
+                writers[w].Start();
+            }
+            foreach (Thread writer in writers) writer.Join();
+            Assert.Empty(unexpected);
+            Assert.Equal(record.VehicleId, LimitEnvelopeFile.Load(path).VehicleId);
+            Assert.Empty(Directory.GetFiles(directory, "*.tmp"));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact(DisplayName = "empreinte physique : un vehicle.json avec marque d'ordre des octets, que le chargeur du véhicule accepte, a la même empreinte")]
+    public void Physics_IgnoresTheByteOrderMark()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "rg-bom-" + Environment.ProcessId.ToString());
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string plain = Path.Combine(directory, "a.json"), marked = Path.Combine(directory, "b.json");
+            const string Json = "{\"physicsModel\":{\"a\":1},\"physics\":{\"mass\":1200.5}}";
+            File.WriteAllText(plain, Json, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.WriteAllText(marked, Json, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            Assert.Equal(LimitFingerprint.Physics(plain), LimitFingerprint.Physics(marked));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static LimitEnvelopeRecord Envelope() => new()
+    {
+        ProbeRevision = LimitRevisions.Current.Probe, VehicleId = "v", PhysicsHash = "p", ModelSignature = "s", Data = LimitFixtures.Envelope().Data,
+    };
 }
