@@ -2,8 +2,8 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Harness.PhysicsView;
 
-/// <summary>Moment commenté d'une manœuvre : l'outil affiche <paramref name="Text"/> à partir de <paramref name="Seconds"/>.</summary>
-public readonly record struct PhysicsViewStep(float Seconds, string Title, string Text);
+/// <summary>Moment commenté d'une manœuvre : l'outil affiche <paramref name="Text"/> à partir de <paramref name="Seconds"/>. <paramref name="Mark"/> : repère court sur la frise et le plan (tour de circuit).</summary>
+public readonly record struct PhysicsViewStep(float Seconds, string Title, string Text, string? Mark = null);
 
 /// <summary>Manœuvre enregistrée : vitesse de départ (0 : à l'arrêt), durée, commentaires et commandes du pilote.</summary>
 public sealed record PhysicsViewManeuver(

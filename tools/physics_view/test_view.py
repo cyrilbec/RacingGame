@@ -74,6 +74,31 @@ class ViewTests(unittest.TestCase):
         (self.data / "auto" / "arret.json").unlink()
         self.assertTrue(view.stale("auto", 0, self.data, self.vehicles))
 
+    def test_tour_demande(self):
+        stages = [{"id": "piste", "name": "Piste"}]
+        self.assertEqual(view.lap_request("/api/lap/auto/piste", [self.entry()], stages), ("auto", "piste"))
+        for path in ("/api/lap/auto/autre", "/api/lap/autre/piste", "/api/lap/auto", "/api/lap/auto/piste/..", "/api/lap/auto/--out", "/data/lap/auto/piste"):
+            self.assertIsNone(view.lap_request(path, [self.entry()], stages), path)
+
+    def test_tour_perime(self):
+        stages = self.root / "stages"
+        (stages / "piste" / "ai").mkdir(parents=True)
+        (stages / "piste" / "stage.json").write_text(json.dumps({"displayName": "Piste"}), encoding="utf-8")
+        self.assertEqual(view.stage_entries(stages), [{"id": "piste", "name": "Piste"}])
+        stale = lambda sources=0: view.lap_stale("auto", "piste", sources, self.data, self.vehicles, stages)
+        self.assertTrue(stale())
+        (self.data / "stages").mkdir()
+        made = [self.data / "auto" / "tour-piste.json", self.data / "stages" / "piste.json"]
+        for path in made:
+            path.write_text("{}", encoding="utf-8")
+        now = made[0].stat().st_mtime
+        self.assertFalse(stale(now - 10))
+        self.assertTrue(stale(now + 10))
+        line = stages / "piste" / "ai" / "auto.line.json"
+        line.write_text("{}", encoding="utf-8")
+        os.utime(line, (now + 10, now + 10))
+        self.assertTrue(stale())
+
     def test_vehicules_du_depot(self):
         for vehicle in view.vehicle_ids():
             self.assertIsNotNone(view.vehicle_entry(vehicle)["model"]["length"], vehicle)

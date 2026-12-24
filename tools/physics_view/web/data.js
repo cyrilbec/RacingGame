@@ -11,10 +11,12 @@ export const WHEELS = ['avant gauche', 'avant droit', 'arrière gauche', 'arriè
 export class Clip {
   constructor(json) {
     if (json.version !== VERSION) throw new Error(`Enregistrement au format ${json.version}, page au format ${VERSION} : relancer view.py avec --rebuild.`);
+    this.maneuver = json.maneuver;
     this.hz = json.hz;
     this.frames = json.frames;
     this.steps = json.steps;
     this.kerb = json.kerb ?? null;
+    this.lap = json.lap ?? null;
     this.channels = json.channels;
     this.duration = (json.frames - 1) / json.hz;
     this.seek(0);
@@ -81,8 +83,21 @@ async function json(url) {
 export const loadVehicles = () => json('/api/vehicles');
 export const loadSheet = (vehicle) => json(`/data/${vehicle}/vehicle.json`);
 
+export const loadStages = () => json('/api/stages');
+export const loadStage = (stage) => json(`/data/stages/${stage}.json`);
+
+/** Demande le tour de l'IA au serveur, qui le calcule s'il manque ou s'il est périmé. */
+export async function requestLap(vehicle, stage) {
+  const response = await fetch(`/api/lap/${vehicle}/${stage}`, { method: 'POST', headers: { 'X-Physics-View': '1' } });
+  if (!response.ok) throw new Error(`tour de l'IA refusé (${response.status})`);
+  const { error } = await response.json();
+  if (error) throw new Error(error);
+}
+
 export async function loadClip(vehicle, maneuver) {
   const key = `${vehicle}/${maneuver}`;
+  // Un tour pèse environ trente fois une manœuvre : un seul reste en mémoire.
+  if (maneuver.startsWith('tour-')) for (const other of cache.keys()) if (other !== key && other.includes('/tour-')) cache.delete(other);
   if (!cache.has(key)) cache.set(key, json(`/data/${key}.json`).then((data) => new Clip(data)).catch((error) => { cache.delete(key); throw error; }));
   return cache.get(key);
 }

@@ -27,6 +27,8 @@ public sealed record LapRunOptions
     public bool OpponentModel { get; init; }
     /// <summary>Called with every published step of the run (diagnostic tools); null: nothing is called.</summary>
     public Action<PublishedStep>? StepObserver { get; init; }
+    /// <summary>Called by <see cref="LapSimulation.Run"/> after every step with the car itself, to read what the frame does not carry (visualisation tool); null: nothing is called.</summary>
+    public Action<VehicleSimulator>? CarObserver { get; init; }
     /// <summary>Pose of the car at the start of the run (null: the spawn of the stage). The driver places itself on its line from that pose.</summary>
     public VehicleSpawn? Spawn { get; init; }
 }
@@ -164,6 +166,7 @@ public static class LapSimulation
             PublishedStep step = session.Advance();
             steps++;
             options.StepObserver?.Invoke(step);
+            options.CarObserver?.Invoke(simulator);
             if (driver.LoopsCompleted > loopsSeen)
             {
                 loopsSeen = driver.LoopsCompleted;

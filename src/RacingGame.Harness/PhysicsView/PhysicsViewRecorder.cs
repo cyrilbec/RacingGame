@@ -55,7 +55,7 @@ public static class PhysicsViewRecorder
         return clip;
     }
 
-    private static void Capture(PhysicsViewClip clip, VehicleSimulator car, PhysicsViewDriver driver, in DriverInputs inputs, Vector3 acceleration, PhysicsViewForces forces)
+    internal static void Capture(PhysicsViewClip clip, VehicleSimulator car, PhysicsViewDriver driver, in DriverInputs inputs, Vector3 acceleration, PhysicsViewForces forces)
     {
         VehicleRenderSnapshot s = driver.State;
         PhysicsTelemetry t = driver.Telemetry;

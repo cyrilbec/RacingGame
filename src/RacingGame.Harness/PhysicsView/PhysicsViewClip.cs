@@ -5,6 +5,9 @@ namespace RacingGame.Harness.PhysicsView;
 /// <summary>Un canal : <paramref name="Width"/> nombres par image, à la suite, arrondis à <paramref name="Digits"/> décimales à l'écriture.</summary>
 public sealed record PhysicsViewChannel(int Width, int Digits, List<float> Values);
 
+/// <summary>Tour lancé enregistré : circuit, temps au tour, instant de la ligne de départ dans l'enregistrement. <c>Careful</c> : pilote prudent, celui à la limite n'ayant pas fini.</summary>
+public readonly record struct PhysicsViewLapInfo(string Stage, double Seconds, float StartSeconds, bool Careful = false);
+
 /// <summary>Enregistrement d'une manœuvre : canaux par image et points fixes de la suspension. Unités SI, repère ISO 8855 (X avant, Y gauche, Z haut).</summary>
 public sealed class PhysicsViewClip(string vehicle, PhysicsViewManeuver maneuver)
 {
@@ -16,6 +19,10 @@ public sealed class PhysicsViewClip(string vehicle, PhysicsViewManeuver maneuver
 
     public string Vehicle => vehicle;
     public PhysicsViewManeuver Maneuver => maneuver;
+    /// <summary>Commentaires ; ceux d'un tour de circuit s'écrivent après coup, d'après ce qui s'est passé.</summary>
+    public IReadOnlyList<PhysicsViewStep> Steps { get; internal set; } = maneuver.Steps;
+    /// <summary>Tour de circuit : circuit, temps au tour et instant du passage sur la ligne de départ. Nul pour une manœuvre.</summary>
+    public PhysicsViewLapInfo? Lap { get; internal set; }
     public int Frames { get; internal set; }
     public float KerbStart { get; internal set; } = float.NaN;
     public IReadOnlyDictionary<string, PhysicsViewChannel> Channels => _channels;
@@ -35,6 +42,13 @@ public sealed class PhysicsViewClip(string vehicle, PhysicsViewManeuver maneuver
         return channel.Values[frame * channel.Width + index];
     }
 
+    /// <summary>Récrit les valeurs d'un canal à l'image <paramref name="frame"/>.</summary>
+    internal void Set(string name, int frame, params ReadOnlySpan<float> values)
+    {
+        PhysicsViewChannel channel = _channels[name];
+        for (int i = 0; i < values.Length; i++) channel.Values[frame * channel.Width + i] = values[i];
+    }
+
     public void Write(Stream output)
     {
         using Utf8JsonWriter json = new(output, new JsonWriterOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
@@ -45,16 +59,26 @@ public sealed class PhysicsViewClip(string vehicle, PhysicsViewManeuver maneuver
         json.WriteNumber("hz", Hz);
         json.WriteNumber("frames", Frames);
         json.WriteStartArray("steps");
-        foreach (PhysicsViewStep step in maneuver.Steps)
+        foreach (PhysicsViewStep step in Steps)
         {
             json.WriteStartObject();
             json.WriteNumber("t", step.Seconds);
             json.WriteString("title", step.Title);
             json.WriteString("text", step.Text);
+            if (step.Mark is { } mark) json.WriteString("mark", mark);
             json.WriteEndObject();
         }
         json.WriteEndArray();
         if (float.IsFinite(KerbStart)) WriteKerb(json);
+        if (Lap is { } lap)
+        {
+            json.WriteStartObject("lap");
+            json.WriteString("stage", lap.Stage);
+            json.WriteNumber("seconds", Math.Round(lap.Seconds, 3));
+            json.WriteNumber("start", Math.Round((decimal)lap.StartSeconds, 3));
+            json.WriteBoolean("careful", lap.Careful);
+            json.WriteEndObject();
+        }
         json.WriteStartObject("channels");
         foreach ((string name, PhysicsViewChannel channel) in _channels)
         {
