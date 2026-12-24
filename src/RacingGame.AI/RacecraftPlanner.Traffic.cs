@@ -125,9 +125,8 @@ public sealed partial class RacecraftPlanner
 
     /// <summary>The edges on the path of the car: in full over the preview, then, up to two seconds ahead, less what a gentle return makes up before them.
     /// A shift is then given back before the place runs out, not in the corner that takes it.</summary>
-    private Room RoomAhead(RaceView view, int selfId, float s, float speed, float preview, float deceleration)
+    private Room RoomAhead(RaceView view, int selfId, float s, float speed, float preview, in Room near, float deceleration)
     {
-        Room near = RoomOver(view, selfId, s, preview, deceleration);
         float left = near.Left, right = near.Right, step = MathF.Max(_track.SpacingMeters, speed / 5f);
         for (float d = preview + step; d < 2f * speed + 10f; d += step)
         {

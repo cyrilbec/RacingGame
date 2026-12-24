@@ -114,7 +114,7 @@ public sealed partial class RacecraftPlanner
         bool gains = closing > Settings.AttackMinClosingMps &&
             o.Gap < closing * seconds + Settings.AttackGapMeters + Settings.AttackAggressionMeters * _aggression;
         if (!gains && _slower < Settings.AttackSlowerShare) return false;
-        Room room = RoomOver(view, selfId, now.Node, MathF.Min(Math.Clamp(Settings.AttackRoomSeconds * now.Speed, 20f, 200f), now.BrakeMeters), now.Deceleration);
+        Room room = AttackRoom(view, selfId, in now);
         int inside = _track.Turn(now.Node);
         if (inside == 0) inside = NearestSide(in o);
         if (SideIsFree(in o, inside, in room, now.Speed)) side = inside;
@@ -132,9 +132,14 @@ public sealed partial class RacecraftPlanner
         ref readonly Neighbour o = ref _cars[index];
         if (!o.Ahead || o.Gap > (Settings.AttackRangeSeconds + .4f) * now.Speed || _modeSeconds > Settings.AttackMaxSeconds) return false;
         if (o.Gap > 0f && now.BrakeMeters <= Settings.AttackAbortMeters) return false;
-        Room room = RoomOver(view, selfId, now.Node, MathF.Min(now.Speed * .6f + 10f, now.BrakeMeters), now.Deceleration);
+        // As far as at the start: a side that runs out is left while the car is still behind, not once the two overlap.
+        Room room = AttackRoom(view, selfId, in now);
         return SideIsFree(in o, _side, in room, now.Speed);
     }
+
+    /// <summary>Room over the time a pass takes, up to the braking point.</summary>
+    private Room AttackRoom(RaceView view, int selfId, in Situation now) =>
+        RoomOver(view, selfId, now.Node, MathF.Min(Math.Clamp(Settings.AttackRoomSeconds * now.Speed, 20f, 200f), now.BrakeMeters), now.Deceleration);
 
     private bool StartsDefence(int selfId, in Situation now, in Room room, out int target, out float shift)
     {
@@ -240,7 +245,8 @@ public sealed partial class RacecraftPlanner
     }
 
     /// <summary>Leaves every car alongside its clearance, and its width up to the edge. The car behind lifts when it has no right to the corner or when two cars do not fit.</summary>
-    private void KeepSides(in Situation now, in Room room, in RaceViewCar me, ref float shift, ref float cap)
+    /// <returns>The shifts between which the cars alongside are clear; reversed when two of them do not fit.</returns>
+    private (float Low, float High) KeepSides(in Situation now, in Room room, in RaceViewCar me, ref float shift, ref float cap)
     {
         float low = float.NegativeInfinity, high = float.PositiveInfinity;
         for (int i = 0; i < _count; i++)
@@ -264,5 +270,6 @@ public sealed partial class RacecraftPlanner
             if (!o.Beside || !o.Ahead || IsObstacle(in o, now.Speed)) continue;
             if (narrow || (corner && o.Distance > me.HalfLengthMeters)) cap = MathF.Min(cap, MathF.Max(o.Speed - 1f, Settings.CrawlMps));
         }
+        return (low, high);
     }
 }

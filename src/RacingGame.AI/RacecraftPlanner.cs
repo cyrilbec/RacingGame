@@ -110,7 +110,9 @@ public sealed partial class RacecraftPlanner
 
         float preview = v * .6f + 10f;
         // The place beside a slow car is given back once it is passed, not while going by.
-        Room room = GoesBy(v) ? RoomOver(view, selfId, s, 5f + .3f * v, self.DecelerationMps2) : RoomAhead(view, selfId, s, v, preview, self.DecelerationMps2);
+        bool goesBy = GoesBy(v);
+        Room near = RoomOver(view, selfId, s, goesBy ? 5f + .3f * v : preview, self.DecelerationMps2);
+        Room room = goesBy ? near : RoomAhead(view, selfId, s, v, preview, near, self.DecelerationMps2);
         if (_waiting)
         {
             SetMode(RacecraftMode.Free, -1);
@@ -159,9 +161,12 @@ public sealed partial class RacecraftPlanner
                 break;
         }
         if (_yellow) cap = MathF.Min(cap, Settings.CautionSpeedShare * self.LineSpeedMps);
-        KeepSides(in now, in room, in me, ref shift, ref cap);
+        (float low, float high) = KeepSides(in now, in room, in me, ref shift, ref cap);
         if (!_laneHeld) shift = Math.Clamp(shift, -Settings.MaxShiftMeters, Settings.MaxShiftMeters);
         shift = room.Clamp(shift);
+        // The place given back ahead of time waits for a car alongside: the shift already taken is kept, never widened, while the edges on the preview allow it.
+        if (low <= high)
+            shift = Math.Clamp(shift, MathF.Min(low, MathF.Min(near.Left, MathF.Max(_applied, 0f))), MathF.Max(high, MathF.Max(near.Right, MathF.Min(_applied, 0f))));
         cap = MathF.Min(cap, FollowCap(view, selfId, in now, shift));
         cap = MathF.Min(cap, ShiftedLineCap(in now, shift));
         cap = Unblock(in now, self.Recovering, cap, dt);

@@ -12,17 +12,26 @@ public sealed class RacecraftPlannerTests
 {
     private const float Dt = .05f, Straight = 60f, Corner = 25f, Clearance = 2.3f;
     private const int Me = 1, Other = 2;
-    private static readonly Circuit LeftHanded = new(1), RightHanded = new(-1);
+    // Pinched : avant le virage à gauche, la ligne se porte de 4,5 m à gauche ; il n'y reste plus la place d'une voiture.
+    private static readonly Circuit LeftHanded = new(1), RightHanded = new(-1), Pinched = new(1, 4.5f);
 
     private sealed class Circuit
     {
-        public Circuit(int turn)
+        public Circuit(int turn, float pinchMeters = 0f)
         {
             Segment bend = turn > 0 ? Segment.Left(60f, MathF.PI) : Segment.Right(60f, MathF.PI);
             StageSetup stage = Build([Segment.Straight(600f), bend, Segment.Straight(600f), bend], loop: true, RacingGame.Physics.Track.SurfaceMaterialId.Asphalt);
             Stage = stage;
-            Line = RacingLine.Constant(new DrivableCorridor(stage), 0f);
-            int count = Line.Corridor.Count;
+            DrivableCorridor corridor = new(stage);
+            int count = corridor.Count;
+            // Décalages du couloir : positifs à droite. Rampes douces (de 250 à 370 m, retour de 480 à 600 m), qui ne font pas un virage.
+            float[] offsets = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float s = i * corridor.SpacingMeters, rise = Math.Clamp((s - 250f) / 120f, 0f, 1f) - Math.Clamp((s - 480f) / 120f, 0f, 1f);
+                offsets[i] = -pinchMeters * rise * rise * (3f - 2f * rise);
+            }
+            Line = new RacingLine(corridor, offsets);
             Speeds = new float[count];
             for (int i = 0; i < count; i++) Speeds[i] = MathF.Abs(Line.Curvature[i]) > RacecraftTrack.StraightCurvature ? Corner : Straight;
             for (int n = 2 * count; n > 0; n--)
@@ -203,6 +212,16 @@ public sealed class RacecraftPlannerTests
         Assert.Equal(RacecraftMode.Attack, scene.DecideFor(1f, (20f, 0f, 45f)).Mode);
     }
 
+    [Fact(DisplayName = "Course : une attaque est abandonnée avant le recouvrement quand la piste ne laisse plus de place devant")]
+    public void Attack_is_abandoned_before_the_road_runs_out()
+    {
+        Scene scene = new(.5f, Pinched);
+        Assert.Equal(RacecraftMode.Attack, scene.DecideFor(.5f, (20f, 0f, 45f)).Mode);
+        // Le resserrement est à moins de 3 s, encore loin des 40 m que la voiture voit pour son décalage.
+        scene.Station = 170f;
+        Assert.Equal(RacecraftMode.Follow, scene.Decide((20f, 0f, 45f)).Mode);
+    }
+
     [Fact(DisplayName = "Course : une attaque qui n'aboutit jamais s'arrête d'elle-même")]
     public void Attack_never_lasts_for_ever()
     {
@@ -220,6 +239,22 @@ public sealed class RacecraftPlannerTests
         Assert.Equal(-.3f, plan.LateralShiftMeters, 1);
         Assert.Equal(float.PositiveInfinity, plan.SpeedCapMps);
         Assert.Equal(.3f, new Scene(.5f).Decide((-1f, -2f, 50f)).LateralShiftMeters, 1);
+    }
+
+    [Fact(DisplayName = "Course : la place rendue d'avance avant un resserrement ne ramène pas le décalage sur la voiture à côté")]
+    public void Alongside_is_not_steered_into_by_a_pinch_far_ahead()
+    {
+        // Côte à côte là où la place est entière, puis là où la ligne ne la laisse plus à une seconde et demie, l'aperçu immédiat l'ayant encore.
+        Scene scene = new(.5f, Pinched) { Station = 100f, Lateral = 2.6f };
+        scene.DecideFor(1.5f, (1f, 0f, 50f));
+        scene.Station = 250f;
+        RacecraftPlan plan = scene.Decide((1f, 0f, 50f));
+        Assert.Equal(RacecraftMode.Alongside, plan.Mode);
+        Assert.InRange(plan.LateralShiftMeters, Clearance - .01f, 3f);
+        // Sans place déjà prise, rien n'écarte la voiture plus que la piste ne le permettra.
+        Assert.True(new Scene(.5f, Pinched) { Station = 250f, Lateral = 2.6f }.Decide((1f, 0f, 50f)).LateralShiftMeters < Clearance);
+        // Les deux ne tiennent pas plus loin : la voiture de derrière lève.
+        Assert.InRange(plan.SpeedCapMps, 48.9f, 49.1f);
     }
 
     [Fact(DisplayName = "Course : à la même station et au même endroit, les deux voitures s'écartent en sens contraires")]
