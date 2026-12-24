@@ -57,7 +57,9 @@ public sealed partial class IaCourseScenarios
         CourseResult run = Run(new CourseSpec(aiCount, laps, seed, avoidance, StageId: stageId, VehicleId: vehicleId));
         return Make("C1", "CourseSeizeIa",
             [("ContactEpisodes", run.ContactEpisodes), ("Losses", run.Losses), ("Stopped", run.Stopped), ("Finishers", run.Finishers), ("Cars", aiCount + 1),
-                ("LapMedian", run.LapMedian), ("SoloLap", soloLapSeconds), ("LapRatio", run.LapMedian / soloLapSeconds), ("RealSeconds", run.RealMicroseconds / 1e6)],
+                ("LapMedian", run.LapMedian), ("SoloLap", soloLapSeconds), ("LapRatio", run.LapMedian / soloLapSeconds),
+                // Un joueur plus lent que la grille la retient : sans son tour, on lit un rythme d'IA trop haut sans en voir la cause.
+                ("PlayerLap", Median([.. run.LapSeconds[0].Skip(1)])), ("RealSeconds", run.RealMicroseconds / 1e6)],
             Describe(run), Safety(run, $"C1 graine {seed}"), run);
     }
 

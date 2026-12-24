@@ -60,3 +60,20 @@ Les seuils déjà fixés ne sont pas issus de cette référence : leurs « mesur
 - Les deux courses de 5 tours durent moins de 25 min réelles : `C1` reste sur 5 tours.
 - Aucune des deux ne se termine (14 arrivées sur 17) : les tours médians ne portent que sur les tours bouclés.
 - L'empreinte de C5 en constante dans `IaCourseTests` (`BBEA2438…`) ne correspond plus à la mesure du § 5 (`1162251C…`, 5 arrivées sur 9) : constante non modifiée.
+
+## C1 : où le temps est perdu (24 décembre 2026, avec perception)
+
+Graine 1, `T_seul` 124,91 s, 16 tours seuls de 124,14 à 125,43 s : les voitures ne sont pas en cause.
+
+- Le « joueur » (pilote historique) tourne en 145 à 146 s, les IA (pilote à la limite) en 125 s. Derrière lui, les IA roulent en train à 143 s.
+- Sur 3 tours, le mode `Follow` avec plafond actif représente environ 80 % du temps perdu (316 s sur 397). Les dépassements n'aboutissent presque que dans la longue ligne droite, 3 à 4 voitures par tour au mieux.
+- Réglages aux bornes du prompt 06, à 450 s après le vert :
+
+| Réglage | Voitures ayant doublé le joueur | Épisodes de contact | Pertes |
+|---|---|---|---|
+| actuel | 7/16 | 0 | 0 |
+| `BrakeShare` 0,8 | 8/16 | 2 | 1 |
+| `HeadwayAt*` 0,35 et 0,2, `StandstillGapMeters` 2 | 11/16 | 4 | 3 |
+| les deux, et `SideMarginMeters` 0,2 | 11/16 | 4 | 1 |
+
+- Contre-essai sur 5 tours, joueur mené par le pilote à la limite (modification temporaire, non commitée) : 0 contact, 0 perte, tour médian 127,5 s, soit 1,021 × `T_seul`.
