@@ -62,6 +62,8 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 07 : l'import des `.tune` de la Cup ne passe plus la validation (pertes aux nœuds 96 à 99) ; à traiter au prompt 08.
 - Prompt 08 : 16 couples traités (`docs/mesures/ia-pilote-limite.md`) : Cup à Sebring affinée à 122,091 s (+0,6 % sur la pole) ; repli historique pour GT3 R à Sebring (perte hors ligne) et IndyCar à Sebring et Daytona (carburant épuisé au 8e des 10 tours) ; Mercedes à Long Beach non validée sous la pluie. `IaLimite` 17/17, `LignesApprises` passe.
 - Prompt 08 : ne pas reconstruire avec `--force` un couple déjà validé sans revérifier la pluie (IndyCar Long Beach, bloc précédent rétabli) ; relancer l'outil recrée le fichier de l'IndyCar à Daytona, que `LignesApprises` refuse.
+- Prompt 09 : revue faite (`66a14b65`) ; non corrigé : plancher 0,03 rad et marge 0,006 rad non multipliés par μ (contrat-parts § 4), effet au plus +0,03 s par tour.
+- Prompt 09 : l'empreinte des lignes historiques ignore désormais son et écran de bord (`9387d9c3`) ; `LignesApprises` ne fait qu'avertir d'une ligne périmée.
 
 ## Prompts
 
@@ -73,5 +75,5 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - [Prompt 06 — Dans le jeu : trois crans, niveau et style](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Pluie et banc à 31 IA](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Génération des 16 couples](prompt-08.md) — Fait — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis), et de celle de `feature/indycar-chauffe-pneus`
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
