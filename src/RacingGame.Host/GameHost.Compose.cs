@@ -404,20 +404,27 @@ public sealed partial class GameHost
     /// <summary>Audio éteint (<see cref="HostAudio.None"/> sans fabrique du moteur) : aucun runtime, <c>UpdateAudio</c> ne fait rien.</summary>
     private bool AudioComposed => _options.Audio != HostAudio.None || _options.AudioBackendContextFactory is not null || _options.AudioBackendFactory is not null;
 
+    /// <summary>Profil du véhicule, sans les sons synthétisés si l'utilisateur préfère la banque.</summary>
+    private AudioProfile BackendAudioProfile => Settings.Audio.SynthEngine ? _audioProfile : _audioProfile with { EngineSynth = null };
+
+    /// <summary>Banque du véhicule ; aucune n'est cherchée ni chargée quand la voiture est synthétisée.</summary>
+    private StudioBankSource? Banks(Action<string> warn) =>
+        BackendAudioProfile.EngineSynth is null ? StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn) : null;
+
     private IAudioBackend CreateAudioBackend()
     {
         if (_options.AudioBackendContextFactory is { } contextFactory)
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
-            StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
-            return contextFactory(new AudioBackendContext(_audioProfile, banks, warn));
+            StudioBankSource? banks = Banks(warn);
+            return contextFactory(new AudioBackendContext(BackendAudioProfile, banks, warn));
         }
         if (_options.AudioBackendFactory is { } factory) return factory();
         if (_options.Audio == HostAudio.Fmod)
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
-            StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
-            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn, ImpactSamplesDirectory(), SurfaceSamplesDirectory());
+            StudioBankSource? banks = Banks(warn);
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(BackendAudioProfile, banks, warn, ImpactSamplesDirectory(), SurfaceSamplesDirectory());
         }
         return new NullAudioBackend();
     }

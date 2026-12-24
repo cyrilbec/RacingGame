@@ -153,7 +153,9 @@ public sealed partial class GameHost : IGameSession
         AudioProfile audio = AudioProfile.FromVehicle(definition.Audio).WithTires(definition.Physics.TireSqueal(compound), specs.MassKg) with
         {
             IdleRpm = definition.Physics.Engine.IdleRpm,
-            RedlineRpm = definition.Physics.Engine.RedlineRpm
+            RedlineRpm = definition.Physics.Engine.RedlineRpm,
+            Gearbox = new GearboxRatios([.. definition.Physics.Gearbox.ForwardRatios.Select(r => (double)r)],
+                definition.Physics.Gearbox.ReverseRatio, definition.Physics.Gearbox.FinalDriveRatio)
         };
         float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
 

@@ -9,7 +9,8 @@ public sealed record AudioSettings(
     bool WheelImpactsEnabled = true,
     bool BodyImpactsEnabled = true,
     float ImpactVolumeDb = 0f,
-    float DrivingSoundVolumeDb = 0f)
+    float DrivingSoundVolumeDb = 0f,
+    bool SynthEngine = true)
 {
     public const string FileName = "audio.json";
     public const float MinImpactVolumeDb = -24f;
