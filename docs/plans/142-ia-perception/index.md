@@ -40,6 +40,8 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - Prompt 01 : une course de 5 tours dure environ 24 min réelles ; empreinte C5 actuelle `1162251C…`, constante du test à traiter au prompt 05.
 - Prompt 03 : vue de course conforme ; U1/U2, `Determinisme`, `AiOptimalReplay`, `IaRythme` passent sans régénération.
 - Prompt 03 : références de Sebring (`b-sebring-adversaires-gt3r`, `hote-reference`) réenregistrées (`405f199c`) pour le correctif de grille `GridSpawns.Behind` de `ae1c1727`, et non pour la vue (preuve : ancien calcul rétabli, anciennes références retrouvées).
+- Prompt 05 (laissé « À faire ») : `Determinisme`, `CourseConforme`, `HoteReference`, `AiOptimalReplay`, `IaRythme`, `PremierVirage` passent (0 contact, 0 perte). Reste C5 : course sur l'ovale non terminée (5/9) ; au virage 1 les voitures poussées sortent et tombent dans le vide à 16 m de l'axe. Déjà inachevée à `ae1c1727` (7/9). Décision de l'utilisateur : élargir ou murer `SyntheticStage.Oval`, ou ne plus exiger l'arrivée du joueur ; empreinte non réécrite.
+- Prompts 06 à 08 lancés quand même : le code dont ils dépendent est en place.
 
 ## Prompts
 
