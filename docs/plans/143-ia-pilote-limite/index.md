@@ -60,6 +60,8 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 07 : garde `LimitRevisionTests` (`Pilot`) en échec sur `main`, avant et après la fusion du réglage de course (qui change `LimitControl` quand un décalage est demandé) ; correctif en cours sur `fix/tests-ia-affichage`.
 - Prompt 07 : critères fonctionnels tenus (révision `Pilot` 6, `D_f` 10 000 m mesuré, freinage pluie 0,4, L8 et L9 passent, B1 à 0 octet, sortie de mur). Reste B1 « aucun AVERT » à 31 IA : échoue pareil sur `main` (c996688c, session RDP), calcul moyen ~1 ms pour 1 ms de budget. Prompt laissé « À faire » ; le 08 est lancé quand même, le code du pilote étant prêt.
 - Prompt 07 : l'import des `.tune` de la Cup ne passe plus la validation (pertes aux nœuds 96 à 99) ; à traiter au prompt 08.
+- Prompt 08 : 16 couples traités (`docs/mesures/ia-pilote-limite.md`) : Cup à Sebring affinée à 122,091 s (+0,6 % sur la pole) ; repli historique pour GT3 R à Sebring (perte hors ligne) et IndyCar à Sebring et Daytona (carburant épuisé au 8e des 10 tours) ; Mercedes à Long Beach non validée sous la pluie. `IaLimite` 17/17, `LignesApprises` passe.
+- Prompt 08 : ne pas reconstruire avec `--force` un couple déjà validé sans revérifier la pluie (IndyCar Long Beach, bloc précédent rétabli) ; relancer l'outil recrée le fichier de l'IndyCar à Daytona, que `LignesApprises` refuse.
 
 ## Prompts
 
@@ -70,6 +72,6 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - [Prompt 05 — Hors de la ligne : départ, décalage, tête-à-queue, mur](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Dans le jeu : trois crans, niveau et style](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Pluie et banc à 31 IA](prompt-07.md) — À faire — dépend de 06 — essai en jeu
-- [Prompt 08 — Génération des 16 couples](prompt-08.md) — À faire — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis), et de celle de `feature/indycar-chauffe-pneus`
+- [Prompt 08 — Génération des 16 couples](prompt-08.md) — Fait — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis), et de celle de `feature/indycar-chauffe-pneus`
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
