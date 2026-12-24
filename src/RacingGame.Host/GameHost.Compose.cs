@@ -129,6 +129,7 @@ public sealed partial class GameHost
             _replayFile is { } recorded ? recorded.Header.LiveryId : _options.LiveryId, _options.GrassZones ? _grassCancel.Token : null) with
         {
             LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
+            ReportDirectory = _options.ReportDirectory ?? Path.Combine(HostPaths.UserDataRoot(), "retours"),
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
             TracksideObjects = TracksideObjectList.Build(_stage),
         };

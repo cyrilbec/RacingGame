@@ -63,7 +63,12 @@ internal static class Utf8Text
     }
 }
 
-public enum HostEventKind { Action = 0, Notice = 1, Cockpit = 2, SimulationFault = 3, QuitRequested = 4 }
+public enum HostEventKind
+{
+    Action = 0, Notice = 1, Cockpit = 2, SimulationFault = 3, QuitRequested = 4,
+    /// <summary>Bouton « signaler » : le client enregistre son image dans <c>SessionInfo.ReportDirectory</c>, fichier <c>.capture-N.png</c> (N : <see cref="HostEvent.Value"/>).</summary>
+    ReportCapture = 5,
+}
 
 /// <summary>Événement plat de l'hôte vers le client : action sortante (<see cref="Action"/>), avis ou message de cockpit (<see cref="Text"/>).</summary>
 public struct HostEvent

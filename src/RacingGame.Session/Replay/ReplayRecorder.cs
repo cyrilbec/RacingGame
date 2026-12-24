@@ -19,7 +19,7 @@ public readonly record struct RecordedAttempt(long Attempt, DriverInputs[][] Blo
 /// <c>new</c> (avec <c>growOnDemand</c> faux) : il prend ses blocs dans une réserve que le thread principal remplit
 /// (<see cref="Replenish"/>) et lui remet les essais finis (<see cref="TryTakeCompleted"/>, <see cref="Return"/>).
 /// </summary>
-public sealed class ReplayRecorder : IDriverCommandSource
+public sealed partial class ReplayRecorder : IDriverCommandSource
 {
     public const int BlockLength = 1024;
     /// <summary>Environ une heure à 1 000 Hz.</summary>
@@ -121,6 +121,12 @@ public sealed class ReplayRecorder : IDriverCommandSource
         {
             // Personne n'a pris les essais précédents : celui-ci est perdu, ses blocs servent au suivant.
             Interlocked.Increment(ref _droppedAttempts);
+            // Un instantané lit encore ces blocs : ils sont abandonnés au lieu d'être réécrits.
+            if (Volatile.Read(ref _snapshots) > 0)
+            {
+                Array.Clear(_blocks, 0, _blockCount);
+                _blockCount = 0;
+            }
         }
     }
 
@@ -193,7 +199,8 @@ public sealed class ReplayRecorder : IDriverCommandSource
     public void Return(in RecordedAttempt attempt)
     {
         DriverInputs[][] blocks = attempt.Blocks;
-        int cap = ReserveCap;
+        // Tant qu'un instantané est tenu, aucun bloc ne revient à la réserve (ils vont au ramasse-miettes).
+        int cap = Volatile.Read(ref _snapshots) > 0 ? 0 : ReserveCap;
         for (int i = 0; i < attempt.BlockCount; i++)
         {
             if (_reserve.Count < cap) _reserve.Enqueue(blocks[i]);
@@ -211,7 +218,7 @@ public sealed class ReplayRecorder : IDriverCommandSource
         float rubberLevel = 0f) =>
         new(header, spawn, Flatten(attempt.Blocks, attempt.Count), rubberStart, rubberLevel);
 
-    private static DriverInputs[] Flatten(DriverInputs[][] blocks, int count)
+    internal static DriverInputs[] Flatten(DriverInputs[][] blocks, int count)
     {
         DriverInputs[] commands = new DriverInputs[count];
         for (int offset = 0, block = 0; offset < count; offset += BlockLength, block++)

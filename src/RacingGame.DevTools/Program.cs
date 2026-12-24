@@ -66,6 +66,10 @@ if (args.Contains(AiEnvelopesTool.Flag, StringComparer.Ordinal))
 if (args.Contains(AiRhythmDiagnosticTool.Flag, StringComparer.Ordinal))
     return AiRhythmDiagnosticTool.Run(args);
 
+// --retour : rejeu d'un signalement fait en jeu et télémétrie autour de l'instant signalé (tools/retours).
+if (args.FirstOrDefault() == RetourTool.Flag)
+    return RetourTool.Run(args);
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 

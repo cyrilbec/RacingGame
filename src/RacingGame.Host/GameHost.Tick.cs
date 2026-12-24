@@ -135,6 +135,7 @@ public sealed partial class GameHost
             _displayedAttempt = latest.Attempt;
             LatestStep = latest;
         }
+        ServiceReport(delta);
         _replayDirector?.Present(newest, loop.RequestedAttempt);
         // The presentation clock follows the simulation clock, so slow motion and fast forward stay smooth.
         double presentationDelta = delta * (_replayDirector?.TimeScale ?? 1d);
