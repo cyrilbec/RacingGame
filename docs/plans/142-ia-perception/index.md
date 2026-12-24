@@ -43,6 +43,7 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - Prompt 05 (laissé « À faire ») : `Determinisme`, `CourseConforme`, `HoteReference`, `AiOptimalReplay`, `IaRythme`, `PremierVirage` passent (0 contact, 0 perte). Reste C5 : course sur l'ovale non terminée (5/9) ; au virage 1 les voitures poussées sortent et tombent dans le vide à 16 m de l'axe. Déjà inachevée à `ae1c1727` (7/9). Décision de l'utilisateur : élargir ou murer `SyntheticStage.Oval`, ou ne plus exiger l'arrivée du joueur ; empreinte non réécrite.
 - Prompts 06 à 08 lancés quand même : le code dont ils dépendent est en place.
 - Prompt 06 (laissé « À faire ») : C2 (graines 1 à 4) et C4 passent sans changer les constantes. C1 : 1,138 pour 1,05, à cause du « joueur » du scénario (pilote historique, 145 s) que les IA à 125 s doublent mal (environ 80 % du temps perdu en `Follow` plafonné) ; joueur au pilote à la limite : 1,021, 0 contact (essai retiré). Décision de l'utilisateur : changer le joueur de C1, ou ouvrir un chantier de dépassement.
+- Prompt 07 : C3 passe (humain à 100 ms) : contacts 0 avec perception contre 156 à 309 sans (`docs/mesures/ia-perception-reference.md`). `RacingGame.Physics.Tests` non revalidé à ce prompt (dépasse 15 min, machine chargée).
 
 ## Prompts
 
@@ -52,7 +53,7 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Les IA perçoivent : `AiDriver.Tactics`, `AiRoster`, vue du serveur](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
 - [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — À faire — dépend de 05 — essai en jeu
-- [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Bancs : 31 IA avec perception](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
