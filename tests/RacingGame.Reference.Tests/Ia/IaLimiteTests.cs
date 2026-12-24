@@ -162,6 +162,8 @@ public sealed class IaLimiteTests
         try
         {
             IaLimiteScenarios.CompositionRig rig = new(TestPaths.Content, "road_atlanta", "indycar_2026_road", cache);
+            // Le contenu porte une ligne à jour depuis la régénération à la physique 22 : le fichier périmé se fabrique dans le cache.
+            rig.MakeLineStale();
             RacingGame.AI.LearnedLine line = rig.ResolveHistorical(out RacingGame.Race.Server.LineOrigin origin);
             Assert.Equal(RacingGame.Race.Server.LineOrigin.Computed, origin);
             Assert.False(line.Learned);

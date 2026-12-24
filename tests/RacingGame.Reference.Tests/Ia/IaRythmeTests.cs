@@ -58,6 +58,7 @@ public sealed class IaRythmeTests
             best[i] = run.LapSeconds.Min();
         });
         string chiffres = $"T50 {best[0]:F3} ; T80 {best[1]:F3} ; T100 {best[2]:F3}";
+        Console.WriteLine($"IA S3 : {chiffres} ; écarts {best[0] / best[2] - 1:F4} et {best[1] / best[2] - 1:F4}");
         Assert.True(best[0] > best[1] && best[1] > best[2], chiffres);
         Assert.InRange(best[0] / best[2] - 1, AiLevel.GapOf(50) - .005, AiLevel.GapOf(50) + .005);
         Assert.InRange(best[1] / best[2] - 1, AiLevel.GapOf(80) - .005, AiLevel.GapOf(80) + .005);

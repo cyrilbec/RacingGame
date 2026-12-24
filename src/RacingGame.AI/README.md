@@ -161,7 +161,7 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 
 - **Ligne apprise** (`LearnedLine`, `LearnedLineFile`) : 20 couples circuit/véhicule livrés, appris hors ligne par la recherche de tour optimal (au moins 17 itérations par couple). À l'exécution, `AiLineSource` lit le fichier de contenu, puis le cache (`AiLineCacheDirectory`), sinon repli calculé (0,6 × `LineOptimizer` à 0,9). `LearnedLine.CreateDriver` passe `BrakeFraction` 0,85. 10 couples sur 20 ont une ligne ; les autres passent par le repli (Imola, Daytona sauf GT3 R, Sebring IndyCar, Road Atlanta Mercedes et Cup). Détail : `docs/mesures/ia-lignes.md`.
 - **Style** (`DriverStyle`, `AiDriver.Style`) : zones de freinage sur le profil de base, `LapFactor` par tour, erreur ×1,03 tirée à l'entrée de zone, eau lue au Reset (`IsWet` via `WetGripField.MeanGrip`). Sans style, le calcul est identique au bit près.
-- **Niveau** (`AiLevel`, 0 à 100) : `LapTimeSensitivity` = 0,722 ; le niveau 100 est le plus rapide, 80 par défaut côté hôte.
+- **Niveau** (`AiLevel`, 0 à 100) : `LapTimeSensitivity` = 0,55 (Sebring, Cup, physique révision 22) ; le niveau 100 est le plus rapide, 80 par défaut côté hôte.
 - **Personnalités** (`DriverPersonality`, `AiRandom`) : déterministes à partir de la graine (`aiSeed`) ; la même grille à chaque course avec la même graine.
 - **Pluie** : `AiDriver.BindsWetGrip` lit l'eau sous la ligne ; les IA roulent plus lentement sous la pluie (Sebring, 50 mm/h : ×1,76 sur un tour, sans perte).
 - Mesures : `docs/mesures/ia-rythme-sebring.md`, tests `IaRythmeTests`, `StyleTests`, `LignesApprisesTests`.

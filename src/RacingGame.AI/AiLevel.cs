@@ -5,8 +5,8 @@ public static class AiLevel
 {
     public const float MaxGap = .10f;
 
-    /// <summary>Sensibilité du temps au tour au rythme : T(f)/T(1) ≈ 1 + S·(1 − f). Mesurée au prompt 01 (Sebring, Cup) : 0,722.</summary>
-    public const float LapTimeSensitivity = .722f;
+    /// <summary>Sensibilité du temps au tour au rythme : T(f)/T(1) ≈ 1 + S·(1 − f). Mesurée à Sebring avec la Cup, physique révision 22 : 0,55 (0,722 à la mesure du plan 141).</summary>
+    public const float LapTimeSensitivity = .55f;
 
     /// <summary>Écart de tour visé : 0 au niveau 100, <see cref="MaxGap"/> au niveau 0.</summary>
     public static float GapOf(int level) => (100 - Math.Clamp(level, 0, 100)) / 100f * MaxGap;

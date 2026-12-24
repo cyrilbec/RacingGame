@@ -67,7 +67,7 @@ Paramètre `float grip = 1f` ajouté à `Fill`, `CornerSpeed` et `Propagate` :
 ## 7. Pluie
 
 - `WetGripField` est créé par `AiDriver.BindTrackState` comme aujourd'hui, sur la ligne du pilote à la limite, et relu toutes les 5 s.
-- À chaque relecture, dans des tableaux alloués une fois : `μ_e` d'un nœud = plus petite adhérence des 150 m qui suivent ; plafond d'un nœud = `SpeedCap` propagé vers l'arrière par `v² = v_suivant² + 2 × a × ds`, avec `a = 0,5 × μ_e × BrakeLimit(v_suivant)`.
+- À chaque relecture, dans des tableaux alloués une fois : `μ_e` d'un nœud = plus petite adhérence des 150 m qui suivent ; plafond d'un nœud = `SpeedCap` propagé vers l'arrière par `v² = v_suivant² + 2 × a × ds`, avec `a = 0,4 × μ_e × BrakeLimit(v_suivant)` (0,5 à l'écriture ; baissé au prompt 07, un contact de l'IndyCar à Long Beach sous 50 mm/h).
 - `μ = μ_e × μ_f`. Le pas ne fait que lire ces tableaux.
 - Le pilote lit ces tableaux à son nœud : `TrackGrip = μ_e` (× `μ_f`) et `WetCapMps` (plafond appliqué à la vitesse visée, comme un plafond imposé). Classe `LimitWet` (`src/RacingGame.AI/Limit/LimitWet.cs`) ; piste sèche liée : `μ_e = 1`, plafond infini, commandes identiques au bit.
 - `WetValidated` : posé par l'outil `--ai-limit` après un relais de pluie (50 mm/h, un tour d'échauffement et 3 tours, ni perte, ni mur, ni sortie, meilleur tour au-delà de 1,02 × son meilleur tour sec de validation). Bloc avec `WetValidated` faux et spéciale avec de l'eau : `AiRoster` fabrique le pilote historique, décidé à la composition.

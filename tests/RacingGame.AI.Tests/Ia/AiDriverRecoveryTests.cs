@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.AI.Limit;
 using RacingGame.Harness;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
@@ -9,18 +10,25 @@ using Xunit;
 
 namespace RacingGame.AI.Tests;
 
-/// <summary>Recul du pilote de base : une voiture retenue par un mur sous gaz fait patiner ses roues motrices, que la boîte doit voir s'arrêter avant de prendre la marche arrière.</summary>
+/// <summary>Recul du pilote, de base comme à la limite : une voiture retenue par un mur sous gaz fait patiner ses roues motrices, que la boîte doit voir s'arrêter avant de prendre la marche arrière.</summary>
 public sealed class AiDriverRecoveryTests
 {
-    [Fact(DisplayName = "IA de base : nez contre un mur, elle passe la marche arrière malgré les roues qui patinent et repart")]
-    public void Backs_out_of_a_wall_it_is_nose_against()
+    [Theory(DisplayName = "IA de base et à la limite : nez contre un mur, elle passe la marche arrière malgré les roues qui patinent et repart")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Backs_out_of_a_wall_it_is_nose_against(bool atTheLimit)
     {
         const string id = "porsche_992_gt3_cup";
         VehicleSpecs specs = TestVehicles.Specs(id);
-        StageSetup stage = SyntheticStage.Build([SyntheticStage.Segment.Straight(400f)], loop: false, SurfaceMaterialId.Grass, halfWidth: 30f,
+        // Le pilote à la limite ne roule que sur une boucle : la même ligne droite et son mur, refermées.
+        SyntheticStage.Segment straight = SyntheticStage.Segment.Straight(400f), turn = SyntheticStage.Segment.Left(90f, MathF.PI);
+        StageSetup stage = SyntheticStage.Build(atTheLimit ? [straight, turn, straight, turn] : [straight], loop: atTheLimit, SurfaceMaterialId.Grass, halfWidth: 30f,
             wall: new SyntheticStage.Wall(0f, 400f, 7f));
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
-        AiDriver driver = new(in specs, line, AiDriverScenarios.CapabilityOf(id, in specs), .85f);
+        AiDriver driver = new(in specs, line, AiDriverScenarios.CapabilityOf(id, in specs), .85f)
+        {
+            Limit = atTheLimit ? LimitTuning.Of(line.Offsets).CreateControl(in specs, line.Corridor, LimitFixtures.Envelope(), new LimitUse(.7f, .6f, .8f)) : null,
+        };
         VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain));
         PhysicsSession session = new(simulator, driver, stage.Course, stage.Terrain, rate: new SimulationRate(1000));
         // Sur l'herbe, où les roues motrices s'emballent : en travers, le nez presque au mur de droite (face à 7 m de l'axe).
@@ -35,7 +43,8 @@ public sealed class AiDriverRecoveryTests
         // Repartie : après le recul, de nouveau en marche avant, loin du mur.
         bool reversed = false, restarted = false;
         float farthest = 0f;
-        for (int step = 0; step < 20_000 && !restarted; step++)
+        // Le pilote à la limite finit par un demi-tour en plusieurs manœuvres, au pas : 40 s, le seuil de H4.
+        for (int step = 0; step < (atTheLimit ? 40_000 : 20_000) && !restarted; step++)
         {
             VehicleFrame car = session.Advance().Vehicle;
             reversed |= car.GearChange is { EngagedGear: -1 };

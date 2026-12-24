@@ -6,7 +6,7 @@ namespace RacingGame.AI;
 /// <summary>Recovery of <see cref="AiDriver"/>: restart of a stalled engine and back-out of a spot the car cannot leave forward.</summary>
 public sealed partial class AiDriver
 {
-    /// <summary>Set by the line follower from the last observation (<see cref="DirectionRefused"/>); the driver at the limit never sets it.</summary>
+    /// <summary>Set by both drivers from the last observation (<see cref="DirectionRefused"/>).</summary>
     private bool _directionRefused;
 
     /// <summary>

@@ -8,7 +8,7 @@ namespace RacingGame.AI.Limit;
 public sealed class LimitWet
 {
     /// <summary>Distance read ahead for the grip, in metres, and the share of the braking limit taken to slow down for a cap.</summary>
-    public const float LookAheadMeters = 150f, BrakeShare = .5f;
+    public const float LookAheadMeters = 150f, BrakeShare = .4f;
 
     /// <summary>Share of the aquaplaning cap of <see cref="WetGripField"/> the driver at the limit keeps: the lift of the tyre starts at 0.75 of the onset speed, the field caps at 0.9 of it, and a driver at the limit of the grip cannot afford to lose a third of it.</summary>
     public const float CapScale = WetCapOnsetShare / WetGripField.AquaplaningMargin;

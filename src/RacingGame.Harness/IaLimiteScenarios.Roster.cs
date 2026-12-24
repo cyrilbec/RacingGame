@@ -141,7 +141,7 @@ public sealed partial class IaLimiteScenarios
         LimitPlan plan = Lines().ResolveLimit(wet, StageId, VehicleId, in _specs, _configuration) ?? throw new InvalidOperationException("pas de pilote à la limite pour ce couple");
         AiDriver driver = plan.CreateDriver(in _specs, new TireStartConditions(wet.Weather.Evaluate(0).AirTemperatureC, wet.TireBlanketC, wet.TireBlanketC), new DriverStyle(DriverPersonality.Draw(1, 1), 100, 1, 1));
         driver.BindTrackState(water);
-        MeasuringSource source = new(driver, seconds, (int)(before * _corridor.Count / ReferenceLapSeconds));
+        MeasuringSource source = new(driver, seconds, before);
         LapSimulation.Run(wet, in _specs, driver, 1, new LapRunOptions { OpponentModel = true, MaxSimulatedSeconds = 500f }, source, water: water);
         if (source.MeasuredSeconds < seconds) throw new InvalidOperationException($"seulement {source.MeasuredSeconds:F1} s mesurées sur {seconds:F0} s");
         if (source.LapsSeen < 1) throw new InvalidOperationException("la fenêtre ne couvre aucun changement de tour");
@@ -181,25 +181,40 @@ public sealed partial class IaLimiteScenarios
     public long ZeroAllocation(float seconds, float before)
     {
         AiDriver driver = RosterDriver(1, 100);
-        MeasuringSource source = new(driver, seconds, (int)(before * _corridor.Count / ReferenceLapSeconds));
+        MeasuringSource source = new(driver, seconds, before);
         LapSimulation.Run(_stage, in _specs, driver, 1, new LapRunOptions { OpponentModel = true, MaxSimulatedSeconds = 400f }, source);
         if (source.MeasuredSeconds < seconds) throw new InvalidOperationException($"seulement {source.MeasuredSeconds:F1} s mesurées sur {seconds:F0} s");
         if (source.LapsSeen < 1) throw new InvalidOperationException("la fenêtre ne couvre aucun changement de tour");
         return source.AllocatedBytes;
     }
 
-    private sealed class MeasuringSource(AiDriver driver, float seconds, int nodesBeforeEnd) : IDriverCommandSource
+    /// <summary>Mesure les octets de <c>GetCommand</c> à partir de l'instant où la fin du premier tour est à <paramref name="before"/> s au rythme moyen tenu depuis le départ
+    /// (au sec comme sous la pluie, où le tour dure plus du double).</summary>
+    private sealed class MeasuringSource(AiDriver driver, float seconds, float before) : IDriverCommandSource
     {
         private bool _measuring;
+        private float _elapsed;
+        private int _startNode = -1;
         public long AllocatedBytes { get; private set; }
         public float MeasuredSeconds { get; private set; }
         public int LapsSeen { get; private set; }
         public bool ReadsSharedTrackState => driver.ReadsSharedTrackState;
         public void Reset() => driver.Reset();
 
+        private void Watch(float dt)
+        {
+            if (driver.LoopsCompleted != 1) return;
+            int count = driver.Line.Corridor.Count, node = driver.NodeIndex;
+            if (_startNode < 0) _startNode = node;
+            _elapsed += dt;
+            // Seconde moitié du tour : le rythme moyen depuis son début place la fenêtre.
+            int done = node - _startNode;
+            if (done > count / 2 && (count - node) * _elapsed <= before * done) _measuring = true;
+        }
+
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
         {
-            if (!_measuring && driver.LoopsCompleted == 1 && driver.NodeIndex >= driver.Line.Corridor.Count - nodesBeforeEnd) _measuring = true;
+            if (!_measuring) Watch(step.DeltaSeconds);
             if (!_measuring || MeasuredSeconds >= seconds) return driver.GetCommand(in step, in observation);
             int loops = driver.LoopsCompleted;
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -291,6 +306,26 @@ public sealed partial class IaLimiteScenarios
     /// <summary>Résolution d'un couple du contenu avec un cache à part, pour mesurer la composition : le pilote à la limite (<see cref="AiLineSource.ResolveLimit"/>) et le pilote historique (<see cref="AiLineSource.Resolve"/>).</summary>
     public sealed class CompositionRig(string contentDirectory, string stageId, string vehicleId, string cacheDirectory)
     {
+        private string? _stalePath;
+
+        /// <summary>
+        /// Remplace, pour cette résolution seulement, le fichier de ligne du contenu par une copie périmée dans le cache : empreinte des sources d'un autre contenu,
+        /// sans bloc du pilote à la limite. Le contenu n'est pas modifié.
+        /// </summary>
+        public void MakeLineStale()
+        {
+            LearnedLine line = LearnedLineFile.Load(LearnedLineFile.PathFor(Path.Combine(contentDirectory, "stages"), stageId, vehicleId));
+            _stalePath = Path.Combine(cacheDirectory, "perime", vehicleId + ".line.json");
+            LearnedLineFile.Save(_stalePath, line with { SourceHash = "périmé", Limit = null, LimitVerdict = null });
+        }
+
+        private string? Resolved(string relative)
+        {
+            if (_stalePath is not null && relative.Replace('\\', '/').EndsWith($"{stageId}/ai/{vehicleId}.line.json", StringComparison.Ordinal)) return _stalePath;
+            string path = Path.Combine(contentDirectory, relative.Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(path) ? path : null;
+        }
+
         private readonly StageSetup _stage = HarnessLoader.LoadStage(Path.Combine(contentDirectory, "stages"), stageId);
         private readonly VehicleConfiguration _configuration = VehicleConfigLoader.LoadPackage(Path.Combine(contentDirectory, "vehicles", vehicleId, "vehicle.json")).Physics;
         private readonly List<string> _warnings = [];
@@ -298,7 +333,7 @@ public sealed partial class IaLimiteScenarios
 
         public IReadOnlyList<string> Warnings => _warnings;
 
-        private AiLineSource Lines => _lines ??= new AiLineSource(relative => { string path = Path.Combine(contentDirectory, relative.Replace('/', Path.DirectorySeparatorChar)); return File.Exists(path) ? path : null; }, cacheDirectory, _warnings.Add);
+        private AiLineSource Lines => _lines ??= new AiLineSource(Resolved, cacheDirectory, _warnings.Add);
 
         public LimitPlan? ResolveLimit() { VehicleSpecs specs = _configuration.ToVehicleSpecs(); return Lines.ResolveLimit(_stage, stageId, vehicleId, in specs, _configuration); }
 

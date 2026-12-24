@@ -41,7 +41,7 @@ public sealed class LimitWetTests
         Assert.Equal(.4f, ahead[0]);
     }
 
-    [Fact(DisplayName = "Eau : le plafond d'une flaque se propage vers l'arrière à la moitié du freinage de la piste mouillée, cas écrit à la main")]
+    [Fact(DisplayName = "Eau : le plafond d'une flaque se propage vers l'arrière à 0,4 du freinage de la piste mouillée, cas écrit à la main")]
     public void Cap_is_propagated_backwards()
     {
         LimitEnvelope envelope = LimitFixtures.Envelope();
@@ -49,12 +49,12 @@ public sealed class LimitWetTests
         caps[3] = 20f;
         float[] grip = [.. Enumerable.Repeat(.5f, 6)], result = new float[6];
         LimitWet.PropagateCap(caps, grip, 5f, false, envelope, result);
-        // a = 0,5 × 0,5 × 12 = 3 m/s² ; v² = v_suivant² + 2 × 3 × 5.
+        // a = 0,4 × 0,5 × 12 = 2,4 m/s² ; v² = v_suivant² + 2 × 2,4 × 5.
         float v2 = 400f;
         Assert.Equal(20f, result[3]);
         for (int i = 2; i >= 0; i--)
         {
-            v2 += 30f;
+            v2 += 24f;
             Assert.Equal(MathF.Sqrt(v2), result[i], 3);
         }
         Assert.True(float.IsPositiveInfinity(result[4]) && float.IsPositiveInfinity(result[5]));
@@ -65,7 +65,7 @@ public sealed class LimitWetTests
         v2 = 400f;
         foreach (int i in new[] { 2, 1, 0, 5, 4 })
         {
-            v2 += 30f;
+            v2 += 24f;
             Assert.Equal(MathF.Sqrt(v2), ring[i], 3);
         }
         // Moins d'adhérence à l'arrivée, freinage plus doux : le plafond monte moins vite vers l'arrière.

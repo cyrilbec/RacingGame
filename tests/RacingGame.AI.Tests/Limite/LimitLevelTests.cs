@@ -39,7 +39,8 @@ public sealed class LimitLevelTests
     [Fact(DisplayName = "Style : les vingt premiers facteurs de tour d'une graine sont inchangés, l'écart de tour est celui qu'ils convertissent")]
     public void Lap_factors_are_unchanged()
     {
-        DriverStyle style = new(DriverPersonality.Draw(7, 3), 60, 7, 3);
+        // Sensibilité du plan 141 posée à la main : l'empreinte garde les tirages et la conversion, pas la constante mesurée (AiLevel.LapTimeSensitivity).
+        DriverStyle style = new(DriverPersonality.Draw(7, 3), 60, 7, 3, .722f);
         uint hash = 2166136261;
         for (int i = 0; i < 20; i++) hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(style.NextLapFactor(i % 3 == 0))) * 16777619;
         Assert.Equal(757859724u, hash);

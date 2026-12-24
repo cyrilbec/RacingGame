@@ -70,7 +70,10 @@ public sealed partial class AiDriver
         HeadingErrorRad = -limit.CourseErrorRad;
         YawErrorRadPerSec = limit.YawErrorRadPerSec;
         TargetSpeedMps = limit.TargetSpeedMps;
-        if (!UpdateRecovery(dt, observation.ForwardSpeedMps, speed, limit.TargetSpeedMps, HeadingErrorRad, observation.EngineRpm, out DriverInputs recovery)) return command;
+        _directionRefused = DirectionRefused(in observation);
+        if (!UpdateRecovery(dt, observation.ForwardSpeedMps, speed, limit.TargetSpeedMps, HeadingErrorRad, observation.EngineRpm, out DriverInputs recovery))
+            // Wheels still turning backwards after a back-out: the gearbox refuses the forward gear, lift and brake until it takes it.
+            return _directionRefused ? command with { Throttle = 0f, Brake = 1f } : command;
         limit.Interrupt();
         return recovery;
     }
