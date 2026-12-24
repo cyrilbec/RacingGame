@@ -26,6 +26,8 @@ Objectif : les IA dépassent, défendent, roulent côte à côte, respectent les
 
 - Prompt 01 : `RacecraftPlanner` branché dans `AiDriver` et `AiRoster`, scénarios R1 à R8 ; `unit,architecture` passés au 2026-12-23, hors deux échecs déjà présents sur `main`.
 - Prompt 02 : réglage et seuils de R1 à R7 fusionnés (`ac0814b9`), mesurés avant la physique révision 22 et non relancés depuis. R5 : « aucun dépassement sous drapeau jaune » non tenu, sans seuil. Banc à 31 IA non vérifié.
+- Prompt 02 (laissé « À faire » jusqu'au banc) : R1 à R8 passent (`6e5f1736`) : R1 1 contact → 0, R4 8/9 → 9/9 ; en R4 contacts 5 → 7 et pertes 3 → 4 (non jugés). Banc à 31 IA non lancé (machine chargée).
+- Prompt 02 : rabattre aussi sur les bords immédiats « au plus tard » dégrade R4 (25 contacts) : ne pas reprendre. Piste pour C1 (plan 142) : `TacticalPlanner` semble retirer deux fois demi-largeur + marge aux limites du couloir.
 
 ## Prompts
 
