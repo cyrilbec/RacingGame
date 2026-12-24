@@ -481,20 +481,4 @@ public partial class RacingGameRoot : Node3D
 
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    private void RunEvent(in HostEvent e, VehicleView car)
-    {
-        switch ((HostEventKind)e.Kind)
-        {
-            case HostEventKind.QuitRequested: GetTree().Quit(); break;
-            case HostEventKind.Notice: _hud?.ShowNotice(e.Text.Text()); break;
-            case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
-            case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;
-            case HostEventKind.Action:
-                // Le panneau de télémétrie suit FrameView.TelemetryPanelVisible : l'événement ne sert pas à l'affichage.
-                break;
-        }
-    }
-
-    private void OnCockpitMessage(string message) => _car?.NotifyDisplay(message, Time.GetTicksUsec() / 1e6);
-
 }

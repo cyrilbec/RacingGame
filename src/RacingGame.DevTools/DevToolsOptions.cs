@@ -16,7 +16,7 @@ internal readonly record struct DevToolsOptions(string PackagesDirectory, string
         + "         | --export-mltp --vehicle id --stage id [--out dossier]\n"
         + "         | --calibrate vehicule | --calibrate-real vehicule [--group dry|wet|qss] [--wetness-ref-mm x] | --limit vehicule [--limit-wet composé]\n"
         + "         | --offtrack-calibration | --damage-report [--stage id] | --calibration-report [--vehicle id] [--strict] [--out fichier.tsv]]\n"
-        + "         RacingGame.DevTools --write-session ... | --ffb-replay ... | --rf2-replay ...\n" + ReferenceRecordTool.Usage + "\n" + FeelReportTool.Usage + "\n" + PublicFitTool.Usage + "\n" + FfbReplay.Usage + "\n" + Rf2JournalReplay.Usage;
+        + "         RacingGame.DevTools --write-session ... | --ffb-replay ... | --rf2-replay ...\n" + ReferenceRecordTool.Usage + "\n" + FeelReportTool.Usage + "\n" + PhysicsViewTool.Usage + "\n" + PublicFitTool.Usage + "\n" + FfbReplay.Usage + "\n" + Rf2JournalReplay.Usage + "\n" + RetourTool.Usage;
 
     public static bool TryParse(string[] args, out DevToolsOptions options)
     {

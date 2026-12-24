@@ -27,6 +27,7 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--ai-lap <véhicule> --stage <id> --record fichier.rgreplay [--ai-mode regular|optimal]` : enregistrement d'un tour de l'IA (`ReplayScenariosTool`).
 - `--determinism-report <fichier>` : rapport `clé=valeur` d'empreintes de la simulation, à comparer entre machines ([`docs/determinisme.md`](../../docs/determinisme.md), `DeterminismReportTool`).
 - `--replay-info fichier.rgreplay` : lecture des informations d'un replay.
+- `--retour <dossier> [--avant s]` : rejeu d'un signalement fait en jeu, télémétrie CSV et résumé (`Harness/RetourReplay`, [retours](../../tools/retours/README.md)).
 - `--export-mltp --vehicle <id> --stage <id> [--out dossier]` : export MLTP (`MltpExportTool`).
 - `--calibrate <véhicule>` (`CAL_BALANCE=1`, `CAL_TRAIL=1`) : rapports d'équilibre et de freinage dégressif (`CalibrationScenariosTool`).
 - `--calibrate-real <véhicule> [--group dry|wet|qss] [--wetness-ref-mm x]` : calibrage sur journaux réels (`CalibrationScenariosTool`).
@@ -37,6 +38,7 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--damage-report [--stage id]` : rapport des dégâts (`DamageScenariosTool`).
 - `--calibration-report [--vehicle id] [--strict] [--out fichier.tsv]` : rapport de calibrage (`CalibrationReportTool`).
 - `--feel-report [--vehicle id] [--only préfixe[,préfixe]] [--serial] [--json fichier.json] [--compare précédent.json] [--strict]` : ressenti des voitures face à des bandes cibles (`FeelReportTool`, [`docs/vehicle-calibration.md`](../../docs/vehicle-calibration.md#rapport-de-ressenti---feel-report)).
+- `--physics-view [--vehicle id] [--only manœuvre[,manœuvre]] [--out dossier]` : enregistre les manœuvres de la visualisation 3D dans `artifacts/physics-view/<véhicule>/` (`PhysicsViewTool`, [`tools/physics_view`](../../tools/physics_view/README.md)) ; lancé par `view.py`.
 - `--fit-public <véhicule> [--threads n (4 au plus par défaut)] [--seed n] [--max-iter n (0 : sensibilités seules)] [--input fit.json] [--out proposition.json]` : calage des paramètres inconnus sur les cibles publiques (les non identifiables sont figés, une cible de contrôle reste hors calage), rapport d'identifiabilité et de sensibilité, proposition seulement ; `--fit-public <véhicule> --apply proposition.json` l'applique à `vehicle.json` (`PublicFitTool`, [`docs/vehicle-calibration.md`](../../docs/vehicle-calibration.md#calage-sur-données-publiques---fit-public)).
 - `--write-session <véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`) ; la dernière ligne de sortie est le chemin écrit.
 - `--reference-record <id|all> --justification "<texte>" [--data dossier]` : réécrit les courses de référence (`tests/RacingGame.Reference.Tests/Data/<id>.rgref`) et ajoute une ligne à `journal.tsv` (date, id, SHA-256, justification) ; code 2 sans justification de 15 caractères au moins. Enveloppe : `tools/references.ps1 -Record <id|all> -Justification <texte>`.
