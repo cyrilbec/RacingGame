@@ -398,7 +398,8 @@ public sealed partial class GameHost
             ? ReverbTuning.Load(tuningPath, warn) : new ReverbTuning();
         return new AudioRuntime(backend, _audioProfile)
         {
-            Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning
+            Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning,
+            KerbTeeth = (Terrain as Physics.Track.ITrackKerbTeeth)?.KerbTeeth
         };
     }
 

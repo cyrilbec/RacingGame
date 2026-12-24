@@ -78,6 +78,18 @@ public sealed class TunablePanel : FlowLayoutPanel
         Member(box);
     }
 
+    public void Buttons((string Name, Action Press)[] buttons)
+    {
+        FlowLayoutPanel row = new() { AutoSize = true, MaximumSize = new Size(LogicalToDeviceUnits(300), 0) };
+        foreach (var (name, press) in buttons)
+        {
+            Button b = new() { Text = name, AutoSize = true };
+            b.Click += (_, _) => press();
+            row.Controls.Add(b);
+        }
+        Member(row);
+    }
+
     public void Slider(string name, double min, double max, Func<double> get, Action<double> set)
     {
         double value = get();

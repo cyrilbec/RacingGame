@@ -38,6 +38,8 @@ public sealed class CarSoundCore
     public double Outside { get; private set; }
     public double CabinLeft { get; private set; }
     public double CabinRight { get; private set; }
+    /// <summary>Part des chocs de roue transmise par la suspension ; réduite quand une autre voix joue déjà la vibration de la caisse.</summary>
+    public double StructureShare { get; set; } = 1;
 
     public void Shift(double strength, bool down) => _gearbox.Shift(strength, down);
 
@@ -64,9 +66,11 @@ public sealed class CarSoundCore
         double left = fl * .8 + rl * .7 + (fr + rr) * .2, right = fr * .8 + rr * .7 + (fl + rl) * .2;
         left = _muffleLeft.Process(left) * (1 - .5 * open) * 1.3 + left * (.12 + .5 * open);
         right = _muffleRight.Process(right) * (1 - .5 * open) * 1.3 + right * (.12 + .5 * open);
+        double shell = .3 * StructureShare * (_tires[0].Structure + _tires[1].Structure + _tires[2].Structure + _tires[3].Structure);
+        double shellLeft = shell + .5 * StructureShare * (_tires[0].Structure + _tires[2].Structure), shellRight = shell + .5 * StructureShare * (_tires[1].Structure + _tires[3].Structure);
         double airLeft = _windLeft.Process(windLeft) * (1 - open) + windLeft * (.15 + 1.1 * open);
         double airRight = _windRight.Process(windRight) * (1 - open) + windRight * (.15 + 1.1 * open);
-        CabinLeft = gain * (left + airLeft * .9 + box * 1.05 + body);
-        CabinRight = gain * (right + airRight * .9 + box * .95 + body);
+        CabinLeft = gain * (left + airLeft * .9 + box * 1.05 + body + shellLeft);
+        CabinRight = gain * (right + airRight * .9 + box * .95 + body + shellRight);
     }
 }

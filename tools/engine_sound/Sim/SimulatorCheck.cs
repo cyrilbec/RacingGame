@@ -33,13 +33,15 @@ public sealed partial class SimulatorForm
         }
         float[] samples = sound.ToArray();
         Wav.Write(wav, samples, 2);
-        string summary = $"{_id} : {Shapes()} architectures jouées sur {Architecture.Counts.Length * 36} ; {_preset.Spec.BankOfCylinder.Length} cylindres à la fin ; {totals.Events} commandes ; " +
-            $"régime max {totals.Rpm:0} ; vitesse max {totals.Speed * 3.6:0} km/h ; rapport max {totals.Gear} ; crête {totals.Peak:0.00} ; échantillons finis {samples.All(float.IsFinite)} ; moteur en marche {_sim.State.Running}";
+        string drive = $"{totals.Events} commandes ; régime max {totals.Rpm:0} ; vitesse max {totals.Speed * 3.6:0} km/h ; rapport max {totals.Gear} ; crête {totals.Peak:0.00} ; échantillons finis {samples.All(float.IsFinite)} ; moteur en marche {_sim.State.Running}";
+        if (_pipe is not null) return $"{_id} : {drive}";
+        string summary = $"{_id} : {Shapes()} architectures jouées sur {Architecture.Counts.Length * 36} ; {_preset.Spec.BankOfCylinder.Length} cylindres à la fin ; {drive}";
         return summary + Environment.NewLine + Gallery(Path.ChangeExtension(png, null));
     }
 
     private void Script(int k, Totals totals)
     {
+        if (_pipe is not null) { PipeScript(k, totals); return; }
         DriverInput i = _sim.Input;
         void At(double when, Action action)
         {
@@ -50,12 +52,51 @@ public sealed partial class SimulatorForm
         At(3.6, () => i.Throttle = true); At(4.0, () => i.Throttle = false);
         At(5.0, () => { i.Launch = true; i.Throttle = true; _sim.Shift(1); });
         At(6.5, () => { i.Launch = false; i.AutoGearbox = true; _sim.Listening.View = View.Around; });
-        At(10, () => _sim.Listening.RightWall = 4); At(12, () => { _sim.Listening.RightWall = 0; _sim.Slide = 6; }); At(13, () => _sim.Slide = 0);
+        At(10, () => _sim.Listening.RightWall = 4); At(12, () => { _sim.Listening.RightWall = 0; _sim.Road.Slide = 6; }); At(13, () => _sim.Road.Slide = 0);
         At(14, () => i.RealClutch = false); At(15, () => i.RealClutch = true);
         At(16, () => { i.Throttle = false; i.Brake = true; _sim.Listening.View = View.Cockpit; });
         At(19.5, () => { i.Brake = false; i.Throttle = true; _sim.Listening.View = View.Flyby; });
         At(20.5, () => { _shape = (8, CylinderLayout.Vee, 90, Crank.Crossplane); Reshape(); });
         At(21.5, () => _sim.Listening.View = View.Oval);
+        Road(At);
+    }
+
+    /// <summary>Voiture de référence : coups de gaz, tous les rapports, rétrogradages, puis les vues et le tunnel par leurs touches.</summary>
+    private void PipeScript(int k, Totals totals)
+    {
+        DriverInput i = _sim.Input;
+        void At(double when, Action action)
+        {
+            if (k == (int)Math.Round(when * 100)) { action(); totals.Events++; }
+        }
+        At(.2, _sim.ToggleEngine);
+        At(2.5, () => i.Throttle = true); At(2.9, () => i.Throttle = false);
+        At(4, () => { i.Throttle = true; i.AutoGearbox = true; _sim.Shift(1); });
+        At(15, () => { i.Throttle = false; i.Brake = true; });
+        At(18, () => { i.Brake = false; i.Throttle = true; });
+        At(19, () => Key(Keys.C, true, false)); At(20.5, () => Key(Keys.C, true, false)); At(22, () => { Key(Keys.C, true, false); Key(Keys.T, true, false); });
+        At(23, () => Key(Keys.B, true, false));
+        Road(At);
+    }
+
+    /// <summary>Vibreur, glisse, roues bloquées, raclement, sols meubles, pluie et tous les chocs, par leurs touches ; compléments du moteur en fin de parcours.</summary>
+    private void Road(Action<double, Action> at)
+    {
+        RoadEffects road = _sim.Road;
+        void Hold(double from, double to, Keys key)
+        {
+            at(from, () => Key(key, true, false));
+            at(to, () => Key(key, false, false));
+        }
+        Hold(8, 8.6, Keys.V); Hold(9, 9.6, Keys.X); Hold(16.5, 17, Keys.F); Hold(17.2, 17.6, Keys.U);
+        at(10, () => road.Left = Ground.Grass); at(10.5, () => road.Left = Ground.Gravel); at(11, () => road.Left = Ground.Sand); at(11.5, () => road.Left = Ground.Road);
+        at(13.2, () => (road.Rain, road.Wet) = (1, 1)); at(13.8, () => (road.Rain, road.Wet) = (0, 0));
+        for (int i = 0; i < RoadEffects.Impacts.Length; i++)
+        {
+            Keys key = Keys.D1 + i;
+            at(12 + .2 * i, () => Key(key, true, false));
+        }
+        at(14, () => Key(Keys.J, true, false));
     }
 
     private void Shot(string path)

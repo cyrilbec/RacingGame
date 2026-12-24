@@ -40,6 +40,10 @@ public sealed class CarSynthSpec
     public double Scrub { get; set; } = .7;
     public double Roll { get; set; } = .5;
     public double RollHz { get; set; } = 850;
+    /// <summary>Dents du vibreur et méplats, sol meuble (gravier, herbe, sable), freins.</summary>
+    public double Kerb { get; set; } = .8;
+    public double Loose { get; set; } = .7;
+    public double Brakes { get; set; } = .4;
 
     public double Wind { get; set; } = .5;
     public double WindHz { get; set; } = 600;
@@ -84,6 +88,9 @@ public sealed class CarSynthSpec
         new("scrub", "Pneus", "Frottement de la gomme", 0, 2, s => s.Scrub, (s, v) => s.Scrub = v),
         new("roll", "Pneus", "Roulement", 0, 2, s => s.Roll, (s, v) => s.Roll = v),
         new("rollHz", "Pneus", "Hauteur du roulement (Hz)", 200, 2500, s => s.RollHz, (s, v) => s.RollHz = v),
+        new("kerb", "Pneus", "Vibreurs et méplats", 0, 2, s => s.Kerb, (s, v) => s.Kerb = v),
+        new("loose", "Pneus", "Gravier, herbe et sable", 0, 2, s => s.Loose, (s, v) => s.Loose = v),
+        new("brakes", "Pneus", "Freins", 0, 2, s => s.Brakes, (s, v) => s.Brakes = v),
         new("wind", "Air", "Vent", 0, 2, s => s.Wind, (s, v) => s.Wind = v),
         new("windHz", "Air", "Hauteur du vent (Hz)", 150, 3000, s => s.WindHz, (s, v) => s.WindHz = v),
         new("whistle", "Air", "Sifflement de l'air", 0, 2, s => s.Whistle, (s, v) => s.Whistle = v),

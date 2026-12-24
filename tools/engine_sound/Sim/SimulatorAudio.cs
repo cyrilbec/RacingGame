@@ -18,17 +18,24 @@ public sealed class SimulatorAudio
     private CarSynthSpec _place = new();
     private CarSoundCore? _body;
     private readonly DrivelineFeel _driveline = new(LoopSet.Rate);
-    private double _gain = 1, _cabinGain = 1, _popChance, _bump, _box, _torque, _knock, _steady, _shake;
+    private double _gain = 1, _cabinGain = 1, _popChance, _box, _torque, _knock, _steady, _shake;
     private bool _wasReal;
     private List<float>? _record;
     private readonly object _gate = new();
     private SimulatorState _state;
     private bool _wasCut;
+    private PipeRunner? _pipe;
     private int _pops;
     private EngineNoise _noise = new(5);
 
-    /// <summary>Température du moteur (0 froid, 1 chaud), glissade des quatre roues (m/s) et bosses de la route (0 à 1).</summary>
-    public double Warmth = 1, Slide, Bumps = .2;
+    /// <summary>Température du moteur (0 froid, 1 chaud).</summary>
+    public double Warmth = 1;
+
+    /// <summary>Sol, glisse, chocs et pluie, commandés à la main.</summary>
+    public RoadEffects Road { get; } = new();
+
+    /// <summary>Volume d'une voiture de référence ; 1 : le niveau du site.</summary>
+    public double PipeVolume = 1;
 
     public DriverInput Input { get; } = new();
     public Listening Listening { get; } = new(LoopSet.Rate);
@@ -47,11 +54,30 @@ public sealed class SimulatorAudio
         Drivetrain car = new(data, LoopSet.Rate);
         _commands.Enqueue(() =>
         {
+            _pipe = null;
             (_synth, _spec, _body, _place) = (synth, preset.Spec, body, preset.Car);
             (_gain, _cabinGain) = (outside * preset.Spec.Gain, cabin * preset.Spec.Gain);
             if (!keepCar || _car is null) _car = car;
         });
     }
+
+    /// <summary>Charge une voiture de référence, entendue par le modèle à tubes jusqu'au prochain chargement.</summary>
+    public void Load(PipeEngineSpec spec)
+    {
+        PipeRunner runner = new(spec);
+        _commands.Enqueue(() => _pipe = runner);
+    }
+
+    /// <summary>Change un réglage de la voiture de référence entre deux tampons.</summary>
+    public void ChangePipe(Action<PipeEngineSpec> change) => _commands.Enqueue(() =>
+    {
+        if (_pipe is null) return;
+        change(_pipe.Spec);
+        _pipe.Apply();
+    });
+
+    public bool Launching => _pipe?.Launching ?? false;
+    public void ToggleLaunch() => _commands.Enqueue(() => _pipe?.ToggleLaunch());
 
     /// <summary>Change une donnée de la voiture entre deux tampons, et accorde le synthétiseur aux régimes.</summary>
     public void Change(Action<DrivetrainData> change) => _commands.Enqueue(() =>
@@ -62,9 +88,9 @@ public sealed class SimulatorAudio
     });
 
     public void Reconfigure() => _commands.Enqueue(() => _synth?.Configure());
-    public void ToggleEngine() => _commands.Enqueue(() => { if (_car is null) return; if (_car.Running) _car.Stop(); else _car.Start(); });
-    public void Shift(int direction) => _commands.Enqueue(() => _car?.Shift(direction));
-    public void Pop() => _commands.Enqueue(() => Bang(.9));
+    public void ToggleEngine() => _commands.Enqueue(() => { if (_pipe is not null) { _pipe.ToggleEngine(); return; } if (_car is null) return; if (_car.Running) _car.Stop(); else _car.Start(); });
+    public void Shift(int direction) => _commands.Enqueue(() => { if (_pipe is not null) _pipe.Shift(direction); else _car?.Shift(direction); });
+    public void Pop() => _commands.Enqueue(() => { if (_pipe is not null) _pipe.Pop(); else Bang(.9); });
 
     public void StartRecording() => _commands.Enqueue(() => _record = new List<float>(LoopSet.Rate * 60));
 
@@ -84,19 +110,12 @@ public sealed class SimulatorAudio
         _pops++;
     }
 
-    /// <summary>Ce que la voiture simulée donne à entendre hors moteur : patinage à l'arrière, glissade et bosses réglées à la main.</summary>
+    /// <summary>Ce que la voiture simulée donne à entendre hors moteur : patinage à l'arrière, et route commandée à la main.</summary>
     private CarSoundState Sounds(Drivetrain car)
     {
-        double moving = Math.Min(1, car.Speed / 20);
-        _bump += (_noise.Next() - _bump) * 60.0 / LoopSet.Rate;
-        TireSoundState Tire(double slide) => new(Math.Clamp((slide - 1.5) / 6.5, 0, 1), slide, car.Speed + slide > .5 ? 1 : 0, 1, 0);
-        double all = Slide * Math.Min(1, car.Speed / 8);
-        TireSoundState front = Tire(all), rear = Tire(all + Math.Abs(car.Slip));
-        return new CarSoundState
-        {
-            InputRpm = _box, Gear = car.Gear, ShaftTorqueNm = _torque, Knock = _knock, SpeedMps = car.Speed, AirMps = car.Speed,
-            ShakeMps = Bumps * moving * (.3 + 40 * Math.Abs(_bump)), FrontLeft = front, FrontRight = front, RearLeft = rear, RearRight = rear
-        };
+        CarSoundState c = new() { InputRpm = _box, Gear = car.Gear, ShaftTorqueNm = _torque, Knock = _knock };
+        Road.Fill(ref c, car.Speed, Math.Abs(car.Slip), car.BrakePedal);
+        return c;
     }
 
     /// <summary>
@@ -125,8 +144,20 @@ public sealed class SimulatorAudio
     public void Render(float[] buffer)
     {
         while (_commands.TryDequeue(out Action? command)) command();
+        if (_pipe is not null)
+        {
+            _pipe.Render(buffer, Input, PipeVolume);
+            SimulatorState now = _pipe.State(0);
+            var (at, heading) = _pipe.Place;
+            Road.Mix(buffer, in now, _pipe.Spec, _pipe.SpinMps, at, heading);
+            float top = 0;
+            foreach (float x in buffer) top = Math.Max(top, Math.Abs(x));
+            Publish(buffer, now with { Peak = top });
+            return;
+        }
         if (_synth is null || _car is null || _body is null) { Array.Clear(buffer); return; }
         double peak = 0, shown = 0;
+        Road.BeginBlock(_car.Speed, Listening.View == View.Cockpit);
         _popChance = _spec.Pops * _spec.PopRate;
         for (int i = 0; i < buffer.Length; i += 2)
         {
@@ -152,13 +183,20 @@ public sealed class SimulatorAudio
             CarSoundState sounds = Sounds(_car);
             _body.Step(in sounds);
             Listening.Process(in voices, _body, _place, _car.Speed, _car.Cranking, out buffer[i], out buffer[i + 1]);
+            var (addedLeft, addedRight) = Road.Extras();
+            Road.Join(ref buffer[i], ref buffer[i + 1], addedLeft, addedRight);
             peak = Math.Max(peak, Math.Abs(buffer[i]));
         }
+        Publish(buffer, new(shown, _car.Speed, _car.Gear, _car.Throttle, _car.BrakePedal, _car.ClutchPedal, _car.Load,
+            _car.Cut, _car.Running, Listening.Distance, peak,
+            _synth.Boost01 * _spec.BoostBar, _synth.Valve01, _car.TractionActive, _pops, _torque / 600, _car.ClutchSlipRpm, _car.ClutchStuck));
+    }
+
+    /// <summary>Donne le tampon joué aux instruments et à l'enregistrement, et l'état à l'interface.</summary>
+    private void Publish(float[] buffer, in SimulatorState state)
+    {
         Tap.Write(buffer);
         if (_record is not null && _record.Count < LoopSet.Rate * 2 * 600) _record.AddRange(buffer);
-        SimulatorState state = new(shown, _car.Speed, _car.Gear, _car.Throttle, _car.BrakePedal, _car.ClutchPedal, _car.Load,
-            _car.Cut, _car.Running, Listening.Distance, peak,
-            _synth.Boost01 * _spec.BoostBar, _synth.Valve01, _car.TractionActive, _pops, _torque / 600, _car.ClutchSlipRpm, _car.ClutchStuck);
         lock (_gate) _state = state;
     }
 }

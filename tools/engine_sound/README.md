@@ -38,6 +38,19 @@ Le jeu n'a pas ce modèle : `K` revient à son passage de rapport. **Couper l'em
 
 En Bureau à distance, la réserve audio est agrandie (au moins 140 ms) et grandit encore à chaque coupure ; la latence et les coupures sont affichées.
 
+### Voiture de référence « (site) »
+
+Les fichiers de `presets/` sont joués par `PipeEngine`, transposition du simulateur keir.is/revving avec l'accord de son auteur : même son à l'échantillon près. Rien n'est écrit dans le jeu. Dans cette voiture, `L` arme ou désarme le départ, `C` suit les trois vues du site, `H` et `K` sont sans effet.
+
+- `N` coupe pneus, freins, chocs et pluie : il ne reste que le site.
+- `J` ajoute au moteur les effets du groupe « Au-delà du site ». Hors service au lancement ; l'appui répété compare les deux.
+
+### Route, pneus et chocs à l'essai
+
+Pour toutes les voitures, avec les synthèses du jeu. Maintenir `V` : vibreur sous les roues droites ; `X` : glisse ; `F` : roues bloquées ; `U` : carrosserie qui racle. Touches `1` à `7` : mur, glissière, pneus, grillage, plancher, réception de saut, coup de vibreur.
+
+Le panneau choisit le sol sous chaque côté (route, vibreur, herbe, gravier, sable), la glisse, le méplat, les dents du vibreur, les freins, les bosses (panneaux et coups de caisse), l'eau, la pluie et la force des chocs. « Vitesse d'essai » fait entendre ces bruits voiture arrêtée. Rien n'est enregistré, sauf les niveaux « Pneus » et « Caisse » des voitures du jeu.
+
 ## Régler le moteur du jeu
 
 Le simulateur compile les sources du jeu (`EngineSynth*.cs`, `EngineCabin.cs`, `CarSoundCore.cs`, `SpatialSource.cs`…, dans `src/RacingGame.Audio/`) : le timbre, l'habitacle, la place des sources et les échos sont ceux du jeu.
@@ -45,9 +58,9 @@ Le simulateur compile les sources du jeu (`EngineSynth*.cs`, `EngineCabin.cs`, `
 - « Vie du moteur » : température, allumages sautés par l'antipatinage, rallumage au passage de rapport, vibration du vilebrequin. « Ralenti irrégulier » (Échappement) : 0 pour un ralenti lisse, plus haut pour un V8 qui glougloute. « Habitacle » : part de l'échappement et part transmise par la caisse.
 - « Transmission » : rebond du régime après un passage de rapport, un lever de pied ou une remise brusque des gaz (raideur, amortissement, jeu qui se rattrape d'un choc, mordant de l'embrayage, temps libre) et secousse de la caisse. Le compte-tours montre le régime entendu. Raideur à 0 : passage sans rebond.
 - « Boîte », « Pneus », « Air », « Caisse », « Place des sources » : section `audio.carSynth`.
-- Situation d'écoute, jamais enregistrée : angle et distance du micro, mur à gauche et à droite, tunnel, température, glissade des pneus, bosses, saturation du micro, pièce et volume. Pour juger un écho, vue autour de la voiture avec un mur à 5 m ; pour la boîte, vue habitacle.
+- Situation d'écoute, jamais enregistrée : angle et distance du micro, mur à gauche et à droite, tunnel, température, saturation du micro, pièce et volume. Pour juger un écho, vue autour de la voiture avec un mur à 5 m ; pour la boîte, vue habitacle.
 
-Chaque véhicule a ses réglages. Ceux de la Cup sont calés sur un enregistrement de référence (keir.is/revving, « Porsche 911 GT3 Cup (992) ») : même régime et même charge, puis comparaison des deux voies harmonique par harmonique et par bande de fréquence, de la largeur stéréo, du bruit, des crêtes, de l'irrégularité et du niveau pied levé. Son code n'est pas repris. Les trois autres sont calées de la même façon sur le moteur le plus proche proposé par ce site, qui n'a pas le leur : GT3 R sur la Porsche 911 GT3 (992), Mercedes sur un V8 croisé Mustang 5.0 Coyote, IndyCar sur le V6 turbo hybride F1 2026 (régime rapporté au régime maximal). Leur vue habitacle, leurs détonations et le turbo de l'IndyCar restent réglés sans référence, comme la vie du moteur et toute la section `carSynth`.
+Chaque véhicule a ses réglages. Ceux de la Cup sont calés sur un enregistrement de référence (keir.is/revving, « Porsche 911 GT3 Cup (992) ») : même régime et même charge, puis comparaison des deux voies harmonique par harmonique et par bande de fréquence, de la largeur stéréo, du bruit, des crêtes, de l'irrégularité et du niveau pied levé. Ces réglages n'emploient pas le modèle du site, réservé à la voiture de référence. Les trois autres sont calées de la même façon sur le moteur le plus proche proposé par ce site, qui n'a pas le leur : GT3 R sur la Porsche 911 GT3 (992), Mercedes sur un V8 croisé Mustang 5.0 Coyote, IndyCar sur le V6 turbo hybride F1 2026 (régime rapporté au régime maximal). Leur vue habitacle, leurs détonations et le turbo de l'IndyCar restent réglés sans référence, comme la vie du moteur et toute la section `carSynth`.
 
 « Enregistrer dans le jeu » réécrit les sections `audio.engineSynth` et `audio.carSynth` de `content/vehicles/<véhicule>/vehicle.json`, prise au prochain lancement. Ralenti et régime maximal viennent du bloc physique.
 

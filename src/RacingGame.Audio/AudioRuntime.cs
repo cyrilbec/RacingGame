@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 
 namespace RacingGame.Audio;
@@ -22,6 +23,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     public AcousticField? AcousticField { get; set; }
     /// <summary>Reverb tuning read at audio start-up.</summary>
     public ReverbTuning ReverbTuning { get; set; } = new();
+    /// <summary>Kerb teeth of the stage, for their pitch; null: the usual teeth of the calendar.</summary>
+    public KerbTeethField? KerbTeeth { get; set; }
     private ChassisScrapeState _scrape;
     private readonly BackfireScheduler? _backfire = (profile?.Backfire) is { } pops ? new BackfireScheduler(pops, profile!) : null;
     private SimulationAudioEventQueue? _events;
@@ -200,7 +203,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             available ? t.EngineRpm : s.Vehicle.State.EngineRpm, redline, load,
             available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
             FiniteOrZero(s.Vehicle.State.PositionMeters), FiniteOrZero(s.Vehicle.State.LinearVelocityMps),
-            Wheel(available, t.FrontLeft), Wheel(available, t.FrontRight), Wheel(available, t.RearLeft), Wheel(available, t.RearRight),
+            Corner(available, t.FrontLeft, s.Brake01 * t.AbsBrakePressure.X), Corner(available, t.FrontRight, s.Brake01 * t.AbsBrakePressure.Y),
+            Corner(available, t.RearLeft, s.Brake01 * t.AbsBrakePressure.Z), Corner(available, t.RearRight, s.Brake01 * t.AbsBrakePressure.W),
             engineBrake, available && t.ChassisSoilContact, s.Scrape,
             oriented ? Vector3.Transform(Vector3.UnitX, orientation) : Vector3.UnitX,
             oriented ? Vector3.Transform(Vector3.UnitZ, orientation) : Vector3.UnitZ,
@@ -210,6 +214,16 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             available && (t.Engine.CutCause & CombustionCutCause.Shift) != 0, available ? FiniteOrZero(t.WaterTempC) : 0f);
     }
 
+    /// <summary>Wheel, brake and the kerb teeth under it. A painted kerb without teeth keeps a faint relief.</summary>
+    private AudioWheelState Corner(bool available, in WheelTelemetry w, float brake01)
+    {
+        AudioWheelState wheel = Wheel(available, in w);
+        float pitch = .3f, height = .006f;
+        if (wheel.SurfaceWeights4To6.Z > 0f && KerbTeeth is { } teeth && !teeth.TryTeethAt(new(wheel.PositionMeters.X, wheel.PositionMeters.Y), out pitch, out height))
+            (pitch, height) = (.3f, .002f);
+        return wheel with { Brake01 = Math.Clamp(FiniteOrZero(brake01), 0f, 1f), KerbPitchMeters = pitch, KerbHeightMeters = height };
+    }
+
     /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>
     public static AudioWheelState Wheel(bool available, in WheelTelemetry w) => new(available, w.HasContact,
         FiniteOrZero(w.ContactPositionMeters), float.IsFinite(w.TireSaturation) ? Math.Max(0f, w.TireSaturation) : 0f,
@@ -217,7 +231,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         w.SurfaceWeights0To3, w.SurfaceWeights4To6,
         float.IsFinite(w.WaterDepthMeters) ? Math.Max(0f, w.WaterDepthMeters) : 0f,
         float.IsFinite(w.Emission.WaterSprayKgPerS) ? Math.Max(0f, w.Emission.WaterSprayKgPerS) : 0f,
-        FiniteOrZero(w.SuspensionSpeedMps), FiniteOrZero(w.SuspensionForceNewtons));
+        FiniteOrZero(w.SuspensionSpeedMps), FiniteOrZero(w.SuspensionForceNewtons))
+    { FlatSpotDepthMeters = Math.Clamp(FiniteOrZero(w.FlatSpotDepthMeters), 0f, .02f) };
 
     private static float FiniteOrZero(float value) => float.IsFinite(value) ? value : 0f;
 

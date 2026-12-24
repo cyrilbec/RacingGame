@@ -25,7 +25,7 @@ public sealed class DrivingAuxSynth
 
     // Producteur (thread principal), lu par le thread de rendu.
     private readonly int[] _rumbleBits = new int[Wheels], _panBits = new int[Wheels], _spatialGainBits = new int[Wheels];
-    private int _toothHzBits, _interiorBits, _volumeBits = BitConverter.SingleToInt32Bits(1f), _turboEnabled = 1;
+    private int _toothHzBits, _interiorBits, _volumeBits = BitConverter.SingleToInt32Bits(1f), _turboEnabled = 1, _rumbleEnabled = 1;
     private int _boostBits, _pedalBits, _brakeBits, _rpmFractionBits, _rpmBits, _runningBits, _airBits, _gustDepthBits;
     private int _blowOffBits;
     private float _previousPedal, _previousBoost01;
@@ -77,6 +77,9 @@ public sealed class DrivingAuxSynth
 
     /// <summary>Faux quand l'événement Studio du turbo joue déjà : le sifflement synthétisé se tait pour ne pas doubler la banque.</summary>
     public void SetTurboEnabled(bool enabled) => Volatile.Write(ref _turboEnabled, enabled ? 1 : 0);
+
+    /// <summary>Faux quand la voiture synthétisée joue elle-même les dents du vibreur.</summary>
+    public void SetRumbleEnabled(bool enabled) => Volatile.Write(ref _rumbleEnabled, enabled ? 1 : 0);
 
     /// <summary>Vue extérieure : panoramique et gain de distance d'une roue, vus de l'auditeur.</summary>
     public void SetWheelSpatial(int wheel, float pan, float gain)
@@ -135,7 +138,7 @@ public sealed class DrivingAuxSynth
     private void Rumble(int wheel, in AudioWheelState w, bool live, float speedRamp)
     {
         float level = 0f;
-        if (live && w.Available && w.HasContact)
+        if (live && w.Available && w.HasContact && Volatile.Read(ref _rumbleEnabled) != 0)
         {
             float kerb = Unit(w.SurfaceWeights4To6.Z);
             float load = Math.Clamp(w.NormalLoadNewtons / Math.Max(1f, _spec.RumbleReferenceLoadNewtons), 0f, 1.5f);

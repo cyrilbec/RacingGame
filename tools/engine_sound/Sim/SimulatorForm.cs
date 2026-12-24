@@ -41,13 +41,9 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
 
         Controls.Add(BuildLayout());
 
-        _vehicle.Items.AddRange(project.Vehicles().ToArray<object>());
+        _vehicle.Items.AddRange([.. PipeReference.List(project), .. project.Vehicles()]);
         _vehicle.SelectedIndexChanged += (_, _) => { LoadVehicle((string)_vehicle.SelectedItem!); _view.Focus(); };
-        if (_vehicle.Items.Count > 0)
-        {
-            int cup = _vehicle.Items.IndexOf("porsche_992_gt3_cup");
-            _vehicle.SelectedIndex = Math.Max(0, cup);
-        }
+        if (_vehicle.Items.Count > 0) _vehicle.SelectedIndex = 0;
         _timer.Tick += (_, _) => Tick();
         Deactivate += (_, _) => Release();
         FormClosed += (_, _) => { _timer.Stop(); Application.RemoveMessageFilter(this); _audio?.Dispose(); };
@@ -107,11 +103,13 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         try
         {
+            if (PipeReference.Is(id)) { LoadPipe(id); return; }
             EnginePreset preset = _project.Preset(id);
             DrivetrainData data = DrivetrainData.Load(_project.Vehicle(id) ?? [], preset);
-            (_id, _preset, _data) = (id, preset, data);
+            (_id, _pipe, _preset, _data) = (id, null, preset, data);
             _shape = (0, CylinderLayout.Vee, 90, Crank.Even);
             _sim.Load(preset, data);
+            _sim.Road.Bumps = .2;
             BuildPanel();
             _message.Text = $"{preset} : {preset.Spec.BankOfCylinder.Length} cylindres. Appuyez sur Entrée pour démarrer.";
         }
@@ -184,16 +182,21 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _tunables.Slider("Mur à gauche (m, 0 : aucun)", 0, 25, () => l.LeftWall, v => l.LeftWall = v);
         _tunables.Slider("Mur à droite (m, 0 : aucun)", 0, 25, () => l.RightWall, v => l.RightWall = v);
         _tunables.Slider("Température du moteur (froid 0, chaud 1)", 0, 1, () => _sim.Warmth, v => _sim.Warmth = v);
-        _tunables.Slider("Glissade des pneus (m/s)", 0, 15, () => _sim.Slide, v => _sim.Slide = v);
-        _tunables.Slider("Bosses de la route", 0, 1, () => _sim.Bumps, v => _sim.Bumps = v);
         _tunables.Slider("Saturation du micro", 0, 1, () => l.Clip, v => l.Clip = v);
         _tunables.Slider("Volume", 0, 1, () => l.Volume, v => l.Volume = v);
         _tunables.Slider("Pièce", 0, 1, () => l.Room, v => l.Room = v);
+        RoadPanel();
         _tunables.ResumeLayout();
     }
 
     private void SavePreset()
     {
+        if (_pipe is not null)
+        {
+            _message.Text = "Voiture de référence : rien à écrire dans le jeu. « Revenir au fichier » rend les réglages du site.";
+            _view.Focus();
+            return;
+        }
         try
         {
             _project.SaveEngine(_id, _preset.Spec);
@@ -235,6 +238,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         DriverInput i = _sim.Input;
         i.Throttle = i.Brake = i.Clutch = i.Launch = false;
+        _sim.Road.KerbHeld = _sim.Road.SkidHeld = _sim.Road.LockHeld = _sim.Road.ScrapeHeld = false;
         _pad.Release(i);
     }
 
@@ -256,6 +260,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         DriverInput i = _sim.Input;
         bool press = down && !repeat;
+        if (PipeKey(key, press) || RoadKey(key, down, press)) return true;
         switch (key)
         {
             case Keys.Z or Keys.W or Keys.Up: i.Throttle = down; break;
@@ -293,6 +298,13 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         SimulatorState state = _sim.State;
         DriverInput i = _sim.Input;
+        _sim.Tap.Read(_view.Data.Sound);
+        if (_pipe is not null)
+        {
+            PipeLamps(_pipe, in state);
+            _view.Advance(state, seconds);
+            return;
+        }
         string view = _sim.Listening.View switch { View.Cockpit => "habitacle", View.Around => $"autour de la voiture, à {state.Distance:0} m", View.Oval => $"anneau, à {state.Distance:0} m", _ => $"passage devant le micro, à {state.Distance:0} m" };
         _view.Data.Lamps =
         [
@@ -301,8 +313,9 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
             ("", "patinage retenu", state.Traction), ("M", "limiteur doux", i.SoftLimiter), ("", "clapet ouvert", state.Valve > .5),
             ("T", "tunnel", _sim.Listening.Tunnel), ("R", "enregistrement", _sim.Recording), ("", "manette", _pad.Connected)
         ];
-        _view.Data.Status = $"vue d'écoute (C) : {view}" + (_audio is null ? "  ·  sans sortie audio" : $"  ·  latence {_audio.LatencyMilliseconds} ms  ·  coupures audio {_audio.Underruns}");
-        _sim.Tap.Read(_view.Data.Sound);
+        _view.Data.Status = $"vue d'écoute (C) : {view}" + AudioStatus();
         _view.Advance(state, seconds);
     }
+
+    private string AudioStatus() => _audio is null ? "  ·  sans sortie audio" : $"  ·  latence {_audio.LatencyMilliseconds} ms  ·  coupures audio {_audio.Underruns}";
 }

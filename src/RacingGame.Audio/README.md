@@ -147,12 +147,22 @@ S'y ajoutent, tous réglables par véhicule :
 
 ### Boîte, pneus, air et caisse
 
-`CarSoundCore`, partagé par le jeu (`CarSynth`) et l'outil. Les 33 clés, leurs bornes et leurs libellés sont dans la table `CarSynthSpec.Fields`, que le schéma reprend.
+`CarSoundCore`, partagé par le jeu (`CarSynth`) et l'outil. Les 36 clés, leurs bornes et leurs libellés sont dans la table `CarSynthSpec.Fields`, que le schéma reprend.
 
 - **Boîte** (`TransmissionSynth`) : chant grave du pont (`finalWhine`, fréquence = arbre de sortie × `finalTeeth`) et sifflement aigu des pignons (`gearWhine`, arbre d'entrée × dents déduites de `gearTeeth`), plus forts avec le couple. Le contact des dents tremble, souffle et bat avec les arbres : jamais une note pure. Repère mesuré sur keir.is/revving : chant du pont environ 15 dB sous l'ensemble, dedans comme dehors. S'y ajoutent claquement au passage, air des palettes et cliquetis à vide.
 - **Transmission** (`DrivelineFeel`) : la physique relie le moteur aux roues sans élasticité, le son ajoute celle de l'arbre. À la montée, le moteur reste libre (`shiftHold`), l'embrayage le freine à couple limité (`clutchGrip`) vers la vitesse des roues, puis l'arbre le relance : le régime passe 300 à 650 tr/min sous sa cible et oscille quelques fois (`shaftHz` au rapport 1, divisé par le rapport ; `shaftDamping`). Au lever de pied et à la remise brusque des gaz, le même arbre se détord, traverse son jeu (`shaftLash`), cogne puis rebondit : environ ±100 tr/min en 3e. Réglé pour la Cup sur les passages de keir.is/revving, estimé pour les autres d'après l'embrayage et l'inertie du moteur. Le couple de l'arbre bat avec lui : il module le chant de la boîte et le niveau du moteur, et secoue la caisse (`shiftJolt`). Seul le régime entendu change : ni la physique, ni le compte-tours du jeu.
-- **Pneus** (`TireSynth`) : crissement par roue (mêmes seuils que le [crissement](#crissement-des-pneus)), frottement et roulement (étouffé au-dessus de deux fois `rollHz`, pour laisser les aigus au moteur).
+- **Pneus** (`TireSynth`) : roulement (étouffé au-dessus de deux fois `rollHz`, pour laisser les aigus au moteur), gomme qui racle, crissement par roue (mêmes seuils que le [crissement](#crissement-des-pneus)). Le crissement naît du frottement (`StickSlip`) : trois pavés collent et glissent sur une route rugueuse, sa hauteur suit la charge.
+- **Vibreurs et méplats** (`KerbSynth`, `kerb`) : chaque dent frappe le pneu, à la fréquence vitesse / pas. Pas et hauteur viennent des bandes du circuit (`KerbTeethField.TryTeethAt`, 0,30 m partout), relief faible sur un vibreur sans dents. Le méplat publié par la physique frappe une fois par tour.
+- **Sols meubles** (`LooseGroundSynth`, `loose`) : cailloux tirés un à un, herbe, sable, bosses qui font talonner la caisse.
+- **Freins** (`BrakeSynth`, `brakes`) : plaquettes, disque qui chante à basse vitesse, grognement avant l'arrêt. Pression = pédale × modulation de l'ABS.
+- Ces voix remplacent, pour une voiture synthétisée, le vibreur de `DrivingAuxSynth` et les sols de `SurfaceAudioSynth` ; `kerb` ou `loose` à 0 rend l'ancien son. Avec une vibration de caisse, la part transmise par la coque est réduite à 35 %.
 - **Air et caisse** (`AirBodySynth`) : vent, sifflement en dérive, `openCockpit` ; cliquetis des panneaux et coups de suspension (`ModalBank`).
+
+### Moteur à tubes (`PipeEngine`)
+
+Transposition du simulateur keir.is/revving de @probabletrain, avec l'accord de l'auteur : cylindres, tubes, vilebrequin, embrayage, arbre et micro calculés échantillon par échantillon. Comparée à l'original sur 63 cas, écart maximal 2,2·10⁻⁶ ; `PipeEngineTests` en garde cinq. Utilisé par le simulateur de son ; **le jeu garde `EngineSynth`**.
+
+`PipeRealism` y ajoute sept effets, nuls par défaut (le son reste alors celui d'origine) : ondes raidies en charge, gaz chauds, cylindres inégaux, bruits mécaniques, souffle à la sortie, garnitures qui vibrent, retard entre les oreilles. Dosages estimés, à juger à l'oreille.
 
 ### Place dans l'espace
 
@@ -168,7 +178,7 @@ L'échappement, l'admission et la boîte ont chacun leur place (`exhaustX`, `int
 
 | Son | Source | Synthèse |
 |---|---|---|
-| Vibreur | Poids de surface « vibreur » de chaque roue (`SurfaceWeights4To6.Z`), charge de la roue, vitesse | Une impulsion par dent à la fréquence `vitesse / pas` (pas estimé à 0,12 m, borné à 0,4 fois la fréquence d'échantillonnage), filtrée par un passe-bande à 900 Hz ; amplitude selon la charge ; panoramique et distance par roue en vue extérieure. |
+| Vibreur (voiture sans synthèse ; sinon `KerbSynth`) | Poids de surface « vibreur » de chaque roue (`SurfaceWeights4To6.Z`), charge de la roue, vitesse | Une impulsion par dent à la fréquence `vitesse / pas` (pas estimé à 0,12 m, borné à 0,4 fois la fréquence d'échantillonnage), filtrée par un passe-bande à 900 Hz ; amplitude selon la charge ; panoramique et distance par roue en vue extérieure. |
 | Turbo | Suralimentation (`BoostBar`), pédale | Sifflement de 1,8 à 5,2 kHz avec la suralimentation, plus soufflement de soupape à la levée de pied au-dessus de 20 % de suralimentation. Seulement si la voiture a un turbo (`AudioProfile.HasTurbo`, posé par l'hôte depuis `Turbo.MaximumBoostAbsoluteBar > 1`) et que la banque Studio ne joue pas déjà l'événement turbo. |
 | Frein moteur | `EngineBrake01`, régime | Grondement grave (passe-bas à 220 Hz) modulé aux explosions (régime / 60 × 2, estimation neutre) ; niveau selon le frein moteur et le régime. |
 | Buffeting | Vitesse de l'air relative et sillage estimé (`AeroTelemetry`), dérive, décrochage | Souffle de bruit passe-bas à 55 Hz, niveau en carré de la vitesse de l'air (plein à 70 m/s), irrégularité (rafales de 1,5 Hz) d'autant plus profonde que le sillage, la dérive ou le décrochage sont grands. Le sillage est estimé par `1 - vitesse de l'air / vitesse sol` au-delà de 20 m/s : un vent de face ou de dos le fausse. Entendu en vue extérieure pour 15 %. |

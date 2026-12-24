@@ -291,6 +291,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     public void Update()
     {
         if (!IsAvailable) return;
+        if (_surface is not null) _surface.SoilEnabled = _car is null || _profile.CarSynth.Loose <= 0;
         _surface?.SetVehicle(in _vehicle);
         Vector3 forward = NormalizeOr(_listener.Forward, Vector3.UnitX);
         Vector3 up = NormalizeOr(_listener.Up, Vector3.UnitZ);
@@ -314,6 +315,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         if (_aux is { } aux)
         {
             // Les sons de conduite suivent l'état publié ; le vibreur est entendu roue par roue (panoramique et distance de l'auditeur).
+            aux.SetRumbleEnabled(_car is null || _profile.CarSynth.Kerb <= 0);
             aux.SetVehicle(in _vehicle);
             aux.SetTurboEnabled(_studioLayer is not { HasTurbo: true } && _profile.EngineSynth is null or { Induction: InductionKind.None });
             Span<AudioWheelState> auxWheels = stackalloc AudioWheelState[4] { _vehicle.FrontLeft, _vehicle.FrontRight, _vehicle.RearLeft, _vehicle.RearRight };

@@ -6,9 +6,6 @@ using RacingGame.Session;
 
 namespace RacingGame.Audio;
 
-/// <summary>Surface hit by an impact, selecting the modal profile of <see cref="ImpactSynth"/>.</summary>
-public enum ImpactMaterial : byte { None, Concrete, Armco, Tyres, Fence, Building, Grandstand, Ground }
-
 public enum AudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
 public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength)
 {
@@ -37,6 +34,12 @@ public readonly record struct AudioWheelState(bool Available, bool HasContact, V
     // Débattement de la suspension (m/s, signe conservé) et force de suspension (N) de la roue : sources du canal tactile.
     float SuspensionSpeedMps = 0f, float SuspensionForceNewtons = 0f)
 {
+    /// <summary>Braking pressure of the wheel after the ABS, in [0, 1].</summary>
+    public float Brake01 { get; init; }
+    public float FlatSpotDepthMeters { get; init; }
+    /// <summary>Teeth of the kerb under the wheel (m); zero away from a kerb.</summary>
+    public float KerbPitchMeters { get; init; }
+    public float KerbHeightMeters { get; init; }
     /// <summary>Part of the contact patch that is wet, in [0, 1]: the wet surface weight or the water depth over <see cref="FullyWetDepthMeters"/>, the larger.</summary>
     public float Wet01 => Math.Max(Clamp01(SurfaceWeights0To3.Y), Clamp01(WaterDepthMeters / FullyWetDepthMeters));
     public const float FullyWetDepthMeters = .001f;

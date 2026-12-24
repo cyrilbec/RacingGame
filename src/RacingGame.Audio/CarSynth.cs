@@ -7,7 +7,7 @@ namespace RacingGame.Audio;
 /// </summary>
 public sealed class CarSynth
 {
-    private const int Wheels = 4, PerWheel = 5;
+    private const int Wheels = 4, PerWheel = 13;
     private readonly AudioProfile _profile;
     private readonly CarSoundCore _core;
     private readonly SpatialSource _place;
@@ -27,7 +27,8 @@ public sealed class CarSynth
         ArgumentNullException.ThrowIfNull(profile);
         if (outputRateHz is < 8000 or > 192000) throw new ArgumentOutOfRangeException(nameof(outputRateHz));
         _profile = profile;
-        _core = new CarSoundCore(profile.CarSynth, profile.Gearbox, outputRateHz);
+        // La vibration de caisse joue déjà les chocs de roue dans l'habitacle : ceux de la coque ne font que les colorer.
+        _core = new CarSoundCore(profile.CarSynth, profile.Gearbox, outputRateHz) { StructureShare = profile.CabinVibration is null ? 1 : .35 };
         _place = new SpatialSource(outputRateHz, 1);
         _place.Set(0, new SoundPath(6, 1, 0, 1));
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
@@ -63,6 +64,14 @@ public sealed class CarSynth
         Write(ref _wheelBits[at + 2], rolls ? Math.Clamp(w.NormalLoadNewtons / Math.Max(1f, _profile.TireReferenceLoadNewtons), 0f, 1.5f) : 0f);
         Write(ref _wheelBits[at + 3], rolls ? w.Paved01 : 0f);
         Write(ref _wheelBits[at + 4], rolls ? w.Wet01 : 0f);
+        Write(ref _wheelBits[at + 5], rolls ? Unit(w.SurfaceWeights4To6.Z) : 0f);
+        Write(ref _wheelBits[at + 6], w.KerbPitchMeters > 0f ? Finite(w.KerbPitchMeters) : .3f);
+        Write(ref _wheelBits[at + 7], Math.Clamp(Finite(w.KerbHeightMeters), 0f, .05f));
+        Write(ref _wheelBits[at + 8], rolls ? Unit(w.SurfaceWeights0To3.Z) : 0f);
+        Write(ref _wheelBits[at + 9], rolls ? Unit(w.SurfaceWeights0To3.W) : 0f);
+        Write(ref _wheelBits[at + 10], rolls ? Unit(w.SurfaceWeights4To6.X + w.SurfaceWeights4To6.Y) : 0f);
+        Write(ref _wheelBits[at + 11], live && w.Available ? Unit(w.Brake01) : 0f);
+        Write(ref _wheelBits[at + 12], rolls ? Math.Clamp(1000f * Finite(w.FlatSpotDepthMeters), 0f, 20f) : 0f);
     }
 
     /// <summary>Passage de rapport : plus sec quand la boîte transmettait du couple.</summary>
@@ -109,10 +118,16 @@ public sealed class CarSynth
     private TireSoundState Tire(int i)
     {
         int at = i * PerWheel;
-        return new(Read(ref _wheelBits[at]), Read(ref _wheelBits[at + 1]), Read(ref _wheelBits[at + 2]), Read(ref _wheelBits[at + 3]), Read(ref _wheelBits[at + 4]));
+        return new(Read(ref _wheelBits[at]), Read(ref _wheelBits[at + 1]), Read(ref _wheelBits[at + 2]), Read(ref _wheelBits[at + 3]), Read(ref _wheelBits[at + 4]))
+        {
+            Kerb01 = Read(ref _wheelBits[at + 5]), KerbPitchMeters = Read(ref _wheelBits[at + 6]), KerbHeightMeters = Read(ref _wheelBits[at + 7]),
+            Grass01 = Read(ref _wheelBits[at + 8]), Gravel01 = Read(ref _wheelBits[at + 9]), Sand01 = Read(ref _wheelBits[at + 10]),
+            Brake01 = Read(ref _wheelBits[at + 11]), FlatSpotMm = Read(ref _wheelBits[at + 12])
+        };
     }
 
     private static void Write(ref int slot, float value) => Volatile.Write(ref slot, BitConverter.SingleToInt32Bits(value));
     private static float Read(ref int slot) => BitConverter.Int32BitsToSingle(Volatile.Read(ref slot));
+    private static float Unit(float x) => Math.Clamp(Finite(x), 0f, 1f);
     private static float Finite(float x) => float.IsFinite(x) ? x : 0f;
 }

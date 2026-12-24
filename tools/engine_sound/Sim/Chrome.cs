@@ -16,6 +16,8 @@ public static class Chrome
         ("Entrée", "moteur"), ("Z ↑", "gaz"), ("S ↓", "frein"), ("A ←", "rétrograder"), ("E →", "monter"), ("Espace", "embrayage"),
         ("L", "départ (maintenu)"), ("C", "vue d'écoute"), ("T", "tunnel"), ("B", "détonation"), ("R", "enregistrer"), ("G", "boîte auto"),
         ("H", "embrayage auto"), ("K", "embrayage simulé ou comme dans le jeu"), ("P", "antipatinage"), ("M", "limiteur doux"), ("Tab", "réglages"), ("F1", "liste des touches"),
+        ("V", "vibreur (maintenu)"), ("X", "glisse (maintenue)"), ("F", "roues bloquées (maintenu)"), ("U", "raclement (maintenu)"),
+        ("1 à 7", "chocs : mur, glissière, pneus, grillage, plancher, saut, vibreur"), ("N", "référence : pneus et chocs, ou site seul"), ("J", "référence : moteur au-delà du site"),
         ("glisser", "tourner le moteur"), ("molette", "zoom"), ("double-clic", "recentrer"), ("jauge gaz", "doser à la souris"),
         ("manette", "gâchettes gaz et frein, RB/LB rapports, X embrayage, Y départ, A démarrage, B détonation")
     ];
