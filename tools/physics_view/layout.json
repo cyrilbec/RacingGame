@@ -1,0 +1,7 @@
+{
+  "commentaire": "Position du moteur et de la boîte pour le dessin (m : X avant depuis le milieu des essieux, Y gauche, Z au-dessus du sol). Le solveur ne connaît que des masses : une masse « engine » ou « gearbox » du véhicule l'emporte sur cette table.",
+  "default": { "engine": [-0.6, 0, 0.36], "gearbox": [-1.15, 0, 0.32] },
+  "2024_porsche_992_gt3_r": { "engine": [-1.62, 0, 0.36], "gearbox": [-0.9, 0, 0.32] },
+  "porsche_992_gt3_cup": { "engine": [-1.62, 0, 0.36], "gearbox": [-0.9, 0, 0.32] },
+  "indycar_2026_road": { "engine": [-0.75, 0, 0.33], "gearbox": [-1.45, 0, 0.32] }
+}
