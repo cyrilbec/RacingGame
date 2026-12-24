@@ -31,7 +31,7 @@ public sealed class EngineSynthCore
     private double _valve = 1, _sinceStart;
     private EngineNoise _noise;
     private double _cycle, _tick, _drift, _driftTarget, _sinceLift = 10, _turbineCoef, _crackDecay, _hissCoef, _hiss, _inductionMean, _speedLevel, _loudness, _loudUp, _loudDown, _grain = 1, _grainTarget = 1, _grainCoef;
-    private double _gas, _skip, _relight, _recentLoad, _meanPush;
+    private double _gas, _skip, _relight, _recentLoad, _meanPush, _uneven = 1;
     private bool _wasCut;
     private int _driftCounter;
     private bool _calibrating;
@@ -168,6 +168,8 @@ public sealed class EngineSynthCore
         double rise = Math.Max(rpm * 6 * .0005, 40 - 32 * _spec.Sharpness) * (1 + .8 * (1 - load));
         // La détente ne dépasse jamais 55 degrés : à haut régime les bouffées restent distinctes au lieu de former un plateau.
         double release = 1.0 / Math.Min(_spec.BlowdownMs * .001 * _rate, 55.0 / (rpm * 6) * _rate);
+        // Au ralenti les allumages sonnent tous pareil ; les écarts entre tubes et entre bancs naissent avec le régime, sans à-coup.
+        _uneven += (Smooth((rpm / _idleRpm - 1.15) / 1.35) - _uneven) * 5 / _rate;
         DriftPipes(load * Math.Min(1, share));
         if ((_driftCounter & 31) == 1) _speedLevel = Math.Pow(share, _spec.Dynamics);
 
@@ -226,7 +228,7 @@ public sealed class EngineSynthCore
         for (int b = 0; b < (twoBanks ? 2 : 1); b++)
         {
             double bang = ((b == 0 ? pop0 : pop1) + (twoBanks ? 0 : pop1)) * 1.4;
-            double outlet = _exhaust[b].Step(_flow, _lift, bang, _spec.Turbine, ref _turbine[b], _turbineCoef, 1 + _drift);
+            double outlet = _exhaust[b].Step(_flow, _lift, bang, _spec.Turbine, ref _turbine[b], _turbineCoef, 1 + _drift, _uneven);
             // Rayonnement de la sortie : la dérivée donne le mordant, plus fort en charge.
             double wave = _outletDc[b].Process(outlet + _spec.Radiation * (.5 + load) * (outlet - _previousOut[b]) * 2.5);
             _previousOut[b] = outlet;
@@ -299,7 +301,7 @@ public sealed class EngineSynthCore
 
     private void NewCycle(int i, double load, double share, double idleness, bool overrun, bool cut, double skipped)
     {
-        double jitter = _spec.CycleJitter * (1 + (1 - load) * share + .5 * idleness + (1 - Warmth) * _spec.HeatEffect);
+        double jitter = _spec.CycleJitter * (1 + (1 - load) * share - .4 * idleness + (1 - Warmth) * _spec.HeatEffect);
         double strength = _spec.OffLoadLevel + (1 - _spec.OffLoadLevel) * load;
         // Au ralenti les cylindres se remplissent pareil ; leurs écarts naissent des ondes d'admission et d'échappement, en haut.
         double charge = strength * (1 + _bias[i] * Math.Min(1, share * 1.4)) * (1 + jitter * _noise.Next());
@@ -319,7 +321,7 @@ public sealed class EngineSynthCore
         {
             // En décélération des cycles ratent ; l'essence imbrûlée détone parfois, surtout juste après le lever de pied.
             if (_noise.Unit() < _spec.Misfire) charge *= .3;
-            if (_noise.Unit() < _spec.Pops * _spec.PopRate * .03 * (Math.Exp(-_sinceLift / .6) + .08)) Pop(.2 + .6 * _noise.Unit() * _noise.Unit());
+            if (_noise.Unit() < _spec.Pops * _spec.PopRate * .03 * (Math.Exp(-_sinceLift * _sinceLift / .8) + .06)) Pop(.2 + .6 * _noise.Unit() * _noise.Unit());
         }
         _charge[i] = Math.Max(0, charge);
         // La saturation égalise les bouffées : l'irrégularité du niveau s'applique après elle.

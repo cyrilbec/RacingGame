@@ -65,7 +65,7 @@ internal sealed class EngineExhaust
     private EngineLine[] _forward = [], _back = [];
     private double[] _length = [], _arrival = [], _lossState = [];
     private readonly EngineLine _collectorF = new(), _collectorB = new(), _chamberF = new(), _chamberB = new(), _tailF = new(), _tailB = new();
-    private double _collector, _chamber, _tail, _chamberArea = 3, _chamberCoef = .5, _headerCoef, _collectorCoef, _openCoef;
+    private double _collector, _chamber, _tail, _mean, _skew, _chamberArea = 3, _chamberCoef = .5, _headerCoef, _collectorCoef, _openCoef;
     private double _collectorState, _chamberState, _openState, _steepening, _previousTail, _previousCollector;
 
     public IReadOnlyList<int> Cylinders => _cylinders;
@@ -88,9 +88,11 @@ internal sealed class EngineExhaust
             double v = c < spec.HeaderPattern.Length ? spec.HeaderPattern[c] : (c + 1) * .7548776662 % 1.0 * 2 - 1;
             _length[k] = Math.Max(.1, spec.HeaderMeters + v * spec.HeaderSpreadMeters) / HotSpeed * rate;
         }
-        _collector = spec.CollectorMeters * skew / WarmSpeed * rate;
-        _chamber = spec.ChamberMeters * skew / WarmSpeed * rate;
-        _tail = spec.TailpipeMeters * skew / CoolSpeed * rate;
+        _mean = spec.HeaderMeters / HotSpeed * rate;
+        _skew = skew - 1;
+        _collector = spec.CollectorMeters / WarmSpeed * rate;
+        _chamber = spec.ChamberMeters / WarmSpeed * rate;
+        _tail = spec.TailpipeMeters / CoolSpeed * rate;
         _chamberArea = CollectorArea * (1 + 4 * spec.ChamberGain);
         _headerCoef = Coefficient(11000, rate);
         _collectorCoef = Coefficient(9000, rate);
@@ -115,16 +117,17 @@ internal sealed class EngineExhaust
 
     /// <summary>
     /// Un échantillon : débit de chaque soupape, levée de 0 à 1, détonation injectée au collecteur, amortissement de turbine.
-    /// Rend la pression au bout de la sortie.
+    /// <paramref name="uneven"/> dose les écarts de longueur entre tubes et entre bancs, de 0 (aucun) à 1. Rend la pression au bout de la sortie.
     /// </summary>
-    public double Step(double[] flow, double[] lift, double bang, double turbine, ref double turbineState, double turbineCoef, double drift)
+    public double Step(double[] flow, double[] lift, double bang, double turbine, ref double turbineState, double turbineCoef, double drift, double uneven)
     {
         int n = _cylinders.Length;
         if (n == 0) return 0;
-        double sum = 0;
+        double bank = 1 + _skew * uneven, collector = _collector * bank, chamber = _chamber * bank, tail = _tail * bank;
+        double sum = 0, spread = .15 + .85 * uneven;
         for (int k = 0; k < n; k++)
         {
-            double delay = _length[k] * drift;
+            double delay = (_mean + (_length[k] - _mean) * spread) * drift;
             int cylinder = _cylinders[k];
             // Soupape : fermée, l'onde revient presque entière ; ouverte, le cylindre l'absorbe.
             _forward[k].Write(flow[cylinder] + (.92 - .75 * lift[cylinder]) * _back[k].Read(delay));
@@ -132,7 +135,7 @@ internal sealed class EngineExhaust
             _lossState[k] += _headerCoef * (_arrival[k] - _lossState[k]);
             sum += _lossState[k];
         }
-        double returning = _collectorB.Read(_collector * drift);
+        double returning = _collectorB.Read(collector * drift);
         double junction = 2 * (sum + CollectorArea * returning) / (n + CollectorArea);
         for (int k = 0; k < n; k++) _back[k].Write(.97 * (junction - _lossState[k]));
 
@@ -143,28 +146,28 @@ internal sealed class EngineExhaust
             entering = (entering + (turbineState - entering) * turbine) * (1 - .4 * turbine);
         }
         _collectorF.Write(entering);
-        double atChamber = _collectorF.Read(Steep(_collector * drift, _previousCollector));
+        double atChamber = _collectorF.Read(Steep(collector * drift, _previousCollector));
         _previousCollector = atChamber;
         _collectorState += _collectorCoef * (atChamber - _collectorState);
         atChamber = _collectorState;
 
         // Collecteur -> chambre (section plus large).
-        double chamberBack = _chamberB.Read(_chamber);
+        double chamberBack = _chamberB.Read(chamber);
         double pressure = 2 * (CollectorArea * atChamber + _chamberArea * chamberBack) / (CollectorArea + _chamberArea);
         _collectorB.Write(.97 * (pressure - atChamber));
         _chamberF.Write(.98 * (pressure - chamberBack));
 
         // Chambre -> sortie (section plus étroite).
-        double atTail = _chamberF.Read(_chamber);
+        double atTail = _chamberF.Read(chamber);
         _chamberState += _chamberCoef * (atTail - _chamberState);
         atTail = _chamberState;
-        double tailBack = _tailB.Read(_tail / drift);
+        double tailBack = _tailB.Read(tail / drift);
         pressure = 2 * (_chamberArea * atTail + CollectorArea * tailBack) / (_chamberArea + CollectorArea);
         _chamberB.Write(.97 * (pressure - atTail));
         _tailF.Write(pressure - tailBack);
 
         // Bout ouvert : les graves repartent en arrière, les aigus sortent.
-        double exit = _tailF.Read(Steep(_tail / drift, _previousTail));
+        double exit = _tailF.Read(Steep(tail / drift, _previousTail));
         _previousTail = exit;
         _openState += _openCoef * (exit - _openState);
         double reflected = -.9 * _openState;
