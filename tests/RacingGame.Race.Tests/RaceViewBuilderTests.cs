@@ -147,6 +147,29 @@ public sealed class RaceViewBuilderTests
         Assert.Equal(1f, view.Car(2).HalfWidthMeters, 1e-4f);
     }
 
+    [Fact(DisplayName = "vue de course : Begin, AddAi, AddHuman, End et Due n'allouent pas")]
+    public void Build_DoesNotAllocate()
+    {
+        RaceViewBuilder builder = NewBuilder(out RaceView view);
+        VehicleState ai = StateAt(500f, 2f, 40f, 1f);
+        CarStateMessage human = HumanMessage(0, 900, StateAt(520f, -1.5f, 50f, 0f));
+        int due = 0;
+        void Pass(long step)
+        {
+            if (builder.Due(step)) due++;
+            builder.Begin(step);
+            for (int id = 1; id < RaceView.Capacity; id++) builder.AddAi(id, in ai);
+            builder.AddHuman(0, in human);
+            builder.End();
+        }
+        Pass(1000);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int pass = 1; pass <= 50; pass++) Pass(1000 + pass * 10);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(allocated == 0, $"allocation {allocated} o ({due})");
+        Assert.Equal(RaceView.Capacity, view.Count);
+    }
+
     [Fact(DisplayName = "vue de course : la construction n'est due que tous les StepsPerBuild pas")]
     public void Due_OnlyEveryStepsPerBuild()
     {

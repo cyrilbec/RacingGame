@@ -91,6 +91,8 @@ internal static class LimitCostProbe
         public bool UsesTarmacAssist => ((IDriverCommandSource)driver).UsesTarmacAssist;
         public bool ReadsSharedTrackState => ((IDriverCommandSource)driver).ReadsSharedTrackState;
         public void BindTrackState(TrackWaterState? water) => ((IDriverCommandSource)driver).BindTrackState(water);
+        public bool UsesRaceView => ((IDriverCommandSource)driver).UsesRaceView;
+        public void BindRaceView(Session.Race.RaceView? view, int participantId) => ((IDriverCommandSource)driver).BindRaceView(view, participantId);
         public void Reset() => ((IDriverCommandSource)driver).Reset();
 
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
