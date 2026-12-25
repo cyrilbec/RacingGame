@@ -1,6 +1,6 @@
 # Chantier « pilote à la limite dans le jeu » — contexte
 
-Conception du plan : faits établis, décisions, réserves. Aucun prompt ne lit ce fichier. Pas de fiche de cadrage : l'utilisateur a délégué les choix, consignés ici. Mesures de départ : [ia-rythme-reel.md](../../mesures/ia-rythme-reel.md), § 8.
+Conception du plan : faits établis, décisions, réserves. Aucun prompt ne lit ce fichier. Pas de fiche de cadrage : l'utilisateur a délégué les choix, consignés ici. Mesures de départ : [ia-rythme-reel.md](../../../mesures/ia-rythme-reel.md), § 8.
 
 ## Faits établis (2026-12-22, lus dans le code et les journaux)
 

@@ -2,7 +2,7 @@
 
 Modèle : Sonnet, thinking high (comportement de course, aucun contact ajouté)
 
-Contrats à lire : [contrat-scenario.md](contrat-scenario.md), [contrat-course.md](../../144-ia-course/contrat-course.md).
+Contrats à lire : [contrat-scenario.md](contrat-scenario.md), [contrat-course.md](../144-ia-course/contrat-course.md).
 
 - **Objectif.** Faire passer D1 en corrigeant la cause établie au prompt 01 (`docs/mesures/ia-depassement.md`, Acquis).
 - **Fichiers de départ.** `src/RacingGame.AI/RacecraftPlanner.cs`, `src/RacingGame.AI/RacecraftPlanner.Modes.cs`, `src/RacingGame.AI/RacecraftPlanner.Traffic.cs`, `src/RacingGame.AI/RacecraftSettings.cs`, `tests/RacingGame.AI.Tests` (tests de `RacecraftPlanner`).

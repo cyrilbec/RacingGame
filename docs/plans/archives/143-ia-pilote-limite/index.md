@@ -64,6 +64,8 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - Prompt 08 : ne pas reconstruire avec `--force` un couple déjà validé sans revérifier la pluie (IndyCar Long Beach, bloc précédent rétabli) ; relancer l'outil recrée le fichier de l'IndyCar à Daytona, que `LignesApprises` refuse.
 - Prompt 09 : revue faite (`66a14b65`) ; non corrigé : plancher 0,03 rad et marge 0,006 rad non multipliés par μ (contrat-parts § 4), effet au plus +0,03 s par tour.
 - Prompt 09 : l'empreinte des lignes historiques ignore désormais son et écran de bord (`9387d9c3`) ; `LignesApprises` ne fait qu'avertir d'une ligne périmée.
+- Prompt 07 (abandonné à la clôture) : L8 et L9 passent et 0 octet ; non tenus : banc au repos du 25 décembre 2026 (48/48, 0 octet) : cadence à 31 IA non tenue (`AVERT`), peloton `AiRoster` sec 764 pas/s en série et 940 à 2 travailleurs, pluie 635, pour 1 000 ; 99e centile du lot 1,5 ms (pipeline) et 2,6 ms (avec vue) pour 1 ms ; `PneusFroids` échoue (IndyCar ne se stabilise pas sous 1 °C par tour) ; L2 à 0,0264 pour une borne de 0,025.
+- Prompt 10 : clôture demandée par l'utilisateur ; contrôles ciblés seulement ; essais en jeu non faits.
 
 ## Prompts
 
@@ -73,7 +75,7 @@ L'utilisateur fait une seule série d'essais après les trois plans d'IA. À pr�
 - [Prompt 04 — Outil de génération relançable, tests longs déplacés](prompt-04.md) — Fait — dépend de 02, 03
 - [Prompt 05 — Hors de la ligne : départ, décalage, tête-à-queue, mur](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Dans le jeu : trois crans, niveau et style](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Pluie et banc à 31 IA](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 07 — Pluie et banc à 31 IA](prompt-07.md) — Abandonné — dépend de 06 — essai en jeu
 - [Prompt 08 — Génération des 16 couples](prompt-08.md) — Fait — dépend de 07 — et de la fusion de `feature/ia-indycar-rythme`, faite hors du plan (ligne « Fusion IndyCar faite » dans Acquis), et de celle de `feature/indycar-chauffe-pneus`
 - [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09

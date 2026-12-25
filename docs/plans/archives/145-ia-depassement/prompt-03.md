@@ -2,7 +2,7 @@
 
 Modèle : Sonnet, thinking high (réglage conjoint de marges et de contacts)
 
-Contrats à lire : [contrat-scenario.md](contrat-scenario.md), [contrat-planificateur.md](../../142-ia-perception/contrat-planificateur.md) (§ 3), [contrat-course.md](../../144-ia-course/contrat-course.md).
+Contrats à lire : [contrat-scenario.md](contrat-scenario.md), [contrat-planificateur.md](../142-ia-perception/contrat-planificateur.md) (§ 3), [contrat-course.md](../144-ia-course/contrat-course.md).
 
 - **Objectif.** `TacticalPlanner.SelfAt` ne retire la demi-largeur qu'une fois (`m` = max(0, demi-largeur − marge déjà retirée par le couloir) + `EdgeMarginMeters`), sans dégrader R3, R5, R7 ni `LesIaRoulent` ; puis C1 passe.
 - **Fichiers de départ.** `src/RacingGame.AI/TacticalPlanner.cs` (`SelfAt`, `TacticalSettings`), `src/RacingGame.AI/DrivableCorridor.cs` (constructeur), `src/RacingGame.AI/RacecraftPlanner.cs` (`RoomOver` dans les fichiers partiels), `tests/RacingGame.AI.Tests/Ia/TacticalPlannerTests.cs`.

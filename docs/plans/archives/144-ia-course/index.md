@@ -28,8 +28,9 @@ Objectif : les IA dépassent, défendent, roulent côte à côte, respectent les
 - Prompt 02 : réglage et seuils de R1 à R7 fusionnés (`ac0814b9`), mesurés avant la physique révision 22 et non relancés depuis. R5 : « aucun dépassement sous drapeau jaune » non tenu, sans seuil. Banc à 31 IA non vérifié.
 - Prompt 02 (laissé « À faire » jusqu'au banc) : R1 à R8 passent (`6e5f1736`) : R1 1 contact → 0, R4 8/9 → 9/9 ; en R4 contacts 5 → 7 et pertes 3 → 4 (non jugés). Banc à 31 IA non lancé (machine chargée).
 - Prompt 02 : rabattre aussi sur les bords immédiats « au plus tard » dégrade R4 (25 contacts) : ne pas reprendre. Piste pour C1 (plan 142) : `TacticalPlanner` semble retirer deux fois demi-largeur + marge aux limites du couloir.
+- Prompt 02 (abandonné à la clôture) : C1 à C5 et R1 à R8 passent (13/13, 25 décembre 2026) ; seul le banc manque : banc au repos du 25 décembre 2026 (48/48, 0 octet) : cadence à 31 IA non tenue (`AVERT`), peloton `AiRoster` sec 764 pas/s en série et 940 à 2 travailleurs, pluie 635, pour 1 000 ; 99e centile du lot 1,5 ms (pipeline) et 2,6 ms (avec vue) pour 1 ms.
 
 ## Prompts
 
 - [Prompt 01 — Code du pilote de course](prompt-01.md) — Fait
-- [Prompt 02 — Mesure, seuils et réglage](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 02 — Mesure, seuils et réglage](prompt-02.md) — Abandonné — dépend de 01 — essai en jeu
