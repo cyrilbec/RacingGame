@@ -53,7 +53,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     public void Update(PublishedStep? newest, long requestedAttempt, SimulationAudioEventQueue events,
         in AudioListener listener, float deltaSeconds, CabinVibrationQueue? cabinVibration = null, float cabinViewGain01 = 0f,
         WiperAudioQueue? wiperAudio = null, float rain01 = 0f, bool paused = false,
-        DrivelineQueue? driveline = null)
+        DrivelineQueue? driveline = null, ContactQueue? contacts = null)
     {
         _events = events;
         if (requestedAttempt != _attempt)
@@ -96,6 +96,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         AudioSettings settings = Settings ?? AudioSettings.Default;
         _backend.SetDrivingSoundGain(settings.DrivingSoundGain);
         float impactGain = settings.ImpactGain;
+        ContactGains gains = new(settings.DrivingSoundGain, settings.WheelImpactsEnabled ? impactGain : 0f, settings.BodyImpactsEnabled ? impactGain : 0f);
+        _backend.SetContacts(contacts, MaterialLookup, in gains);
         _backend.SetScrape(in _scrape, _scrape.Active ? MaterialFor(ImpactCause.Body, _scrape.ContactPointMeters) : ImpactMaterial.None,
             settings.BodyImpactsEnabled ? impactGain : 0f);
         while (events.TryRead(out SimulationAudioEvent e))

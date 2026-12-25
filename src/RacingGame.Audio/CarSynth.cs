@@ -12,6 +12,7 @@ public sealed class CarSynth
     private readonly CarSoundCore _core;
     private readonly SpatialSource _place;
     private readonly double _viewAlpha;
+    private readonly Crossfeed _crossfeed;
 
     // Producteur (thread principal).
     private readonly int[] _wheelBits = new int[Wheels * PerWheel];
@@ -30,6 +31,7 @@ public sealed class CarSynth
         // La vibration de caisse joue déjà les chocs de roue dans l'habitacle : ceux de la coque ne font que les colorer.
         _core = new CarSoundCore(profile.CarSynth, profile.Gearbox, outputRateHz) { StructureShare = profile.CabinVibration is null ? 1 : .35 };
         _place = new SpatialSource(outputRateHz, 1);
+        _crossfeed = new Crossfeed(outputRateHz);
         _place.Set(0, new SoundPath(6, 1, 0, 1));
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
     }
@@ -38,6 +40,11 @@ public sealed class CarSynth
     public IDrivelineSound? Driveline { get; init; }
     /// <summary>Faux si le moteur joue déjà le chant des pignons : il ne reste ici que les chocs de la boîte.</summary>
     public bool Gears { init => _core.GearShare = value ? 1 : 0; }
+
+    /// <summary>Vrai si les pneus sont calculés par <see cref="ContactVoice"/> : il ne reste ici que leurs freins.</summary>
+    public bool ContactsElsewhere { get; init; }
+    /// <summary>Écoute au casque.</summary>
+    public bool Headphones { get => _place.Headphones; set => _place.Headphones = value; }
 
     public void SetVehicle(in AudioVehicleState v)
     {
@@ -59,10 +66,10 @@ public sealed class CarSynth
 
     private void Wheel(int i, in AudioWheelState w, bool live)
     {
-        bool rolls = live && w.Available && w.HasContact;
+        bool touches = live && w.Available && w.HasContact, rolls = touches && !ContactsElsewhere;
         int at = i * PerWheel;
         Write(ref _wheelBits[at], rolls ? StudioAudioMapper.RawSkid(_profile, w) : 0f);
-        Write(ref _wheelBits[at + 1], rolls ? Math.Clamp(Finite(w.SlideSpeedMps), 0f, 60f) : 0f);
+        Write(ref _wheelBits[at + 1], touches ? Math.Clamp(Finite(w.SlideSpeedMps), 0f, 60f) : 0f);
         Write(ref _wheelBits[at + 2], rolls ? Math.Clamp(w.NormalLoadNewtons / Math.Max(1f, _profile.TireReferenceLoadNewtons), 0f, 1.5f) : 0f);
         Write(ref _wheelBits[at + 3], rolls ? w.Paved01 : 0f);
         Write(ref _wheelBits[at + 4], rolls ? w.Wet01 : 0f);
@@ -113,8 +120,10 @@ public sealed class CarSynth
         _view += (Read(ref _viewBits) - _view) * _viewAlpha;
         _volume += (Read(ref _volumeBits) - _volume) * _viewAlpha;
         _place.Next(_core.Outside, 0, 1 - _view, 0, out double l, out double r);
-        left = (float)Math.Tanh((l + _core.CabinLeft * _view) * _volume);
-        right = (float)Math.Tanh((r + _core.CabinRight * _view) * _volume);
+        double inLeft = _core.CabinLeft * _view, inRight = _core.CabinRight * _view;
+        if (Headphones) _crossfeed.Process(ref inLeft, ref inRight);
+        left = (float)Math.Tanh((l + inLeft) * _volume);
+        right = (float)Math.Tanh((r + inRight) * _volume);
     }
 
     private TireSoundState Tire(int i)

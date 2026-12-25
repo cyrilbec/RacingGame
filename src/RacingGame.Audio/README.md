@@ -145,7 +145,7 @@ Avec `audio.pipeEngine` dans `vehicle.json`, tous les sons de la voiture sont sy
 
 ### Contacts calculés
 
-`Contact/ContactVoice` calcule les pneus et la carrosserie depuis les efforts de la physique, sans enregistrement ni événement. **Elle ne joue que dans le [simulateur](../../tools/engine_sound/README.md#contacts-calculés)** : le jeu garde `TireSynth`, `KerbSynth`, `ImpactSynth`, `ScrapeSynth` et les échantillons tant qu'elle n'est pas validée à l'oreille.
+`Contact/ContactVoice` calcule les pneus et la carrosserie depuis les efforts de la physique, sans enregistrement ni événement. Elle joue dans le jeu pour toute voiture synthétisée (`AudioProfile.ComputedContacts`) et dans le [simulateur](../../tools/engine_sound/README.md#contacts-calculés). `TireSynth`, `KerbSynth`, `LooseGroundSynth`, `ImpactSynth`, `ScrapeSynth` et les échantillons se taisent alors ; ils restent ceux des voitures à banque FMOD. Les réglages gardent leur rôle : volume de conduite pour les pneus, volume des chocs et leurs deux interrupteurs pour les roues et la caisse. **Jamais écoutée en jeu.**
 
 **Chaîne.** Le solveur publie un `ContactSample` par pas (`IContactSource`) : charge, efforts, glisse, part de l'empreinte qui glisse, température et sol de chaque roue ; impulsion, vitesse d'approche, glissement et zone de chaque contact de caisse. `ContactQueue` le porte au rendu, où `StepReader` le lit comme la file du moteur. Le solveur ne relit jamais ces données.
 
@@ -159,9 +159,13 @@ Avec `audio.pipeEngine` dans `vehicle.json`, tous les sons de la voiture sont sy
 | Raclement de caisse | Aspérités, poteaux et joints franchis à la vitesse de glissement ; hurlement entretenu sur le métal |
 | Pièces desserrées, débris | Masses entre deux butées secouées par la coque ; morceaux en chute libre qui rebondissent |
 
-La pression est calculée en pascals à un mètre, puis tassée par un limiteur (`FullScalePa`).
+**Place (vue extérieure).** `ContactPlaces` donne sa source à chaque pneu, à chacun des six côtés de la caisse, au point touché (obstacle et débris) et à la coque. Chacune a cinq trajets : direct, deux murs, toit et, pour la caisse, reflet du sol. La caisse assourdit ce qui est de l'autre côté, et un son latéral arrive aux deux voies avec un léger décalage (points d'écoute à 20 cm). `SetListener` reçoit la voiture, l'auditeur et les murs. Une source qui apparaît est placée d'un coup, puis glisse de 4 m/s au plus le long de la caisse. Au bord de la piste, le même calcul donne le passage : Doppler, montée et retombée du niveau.
 
-**Estimé, non mesuré** (constantes commentées dans `Contact/`) : épaisseur et pertes de la gomme, matériaux des panneaux et des obstacles, part de la coque dans un choc, rendement acoustique du frottement. **Limites** : la vitesse de glissement entre deux voitures est inconnue du contact, donc pas de raclement entre elles ; le détail des ruptures et des débris est tiré au hasard. Contrôles : `ContactVoiceTests`, `ContactSampleTests`.
+**Place (habitacle).** `CockpitSound` part de la position de chaque source autour de la tête du pilote ; tourner la tête la déplace. La coque arrête les aigus selon sa masse, le reste passe par les ouvertures (`openCockpit` : tout, pour une monoplace). Dedans, quatre retards aux dimensions de la cabine (empattement et voie de la voiture) rendent ses résonances. L'écho des murs longés entre aussi, atténué.
+
+**Niveau.** La pression est calculée en pascals à un mètre et rapportée à `FullScalePa`. `LookAheadLimiter` retarde le son de 4 ms pour baisser le niveau avant la crête : l'attaque garde sa forme. Sous la moitié de l'échelle, rien ne change ; au-dessus, le niveau monte lentement jusqu'à 0,95, atteint 58 dB plus haut. Un choc violent reste ainsi plus fort qu'un moyen.
+
+**Estimé, non mesuré** (constantes commentées dans `Contact/`) : épaisseur et pertes de la gomme, matériaux des panneaux et des obstacles, part de la coque dans un choc, rendement acoustique du frottement. **Limites** : la vitesse de glissement entre deux voitures est inconnue du contact, donc pas de raclement entre elles ; le détail des ruptures et des débris est tiré au hasard. Fuites, absorption et hauteur de la cabine sont estimées. Contrôles : `ContactVoiceTests`, `ContactPlacesTests`, `HeadphoneTests`, `ContactSampleTests`, `ContactSamplesTests`.
 
 ### Moteur à tubes (`PipeEngine`)
 
@@ -187,6 +191,15 @@ La voix coupe le vent du modèle si `carSynth.wind` > 0. La force du n-ième cyl
 **Écoute.** Dedans : la prise de son embarquée stéréo du modèle, plus les échos de l'échappement sur les murs, réduits à 30 %. Dehors : l'échappement et le compartiment moteur (avec le sifflement des pignons), placés autour de l'auditeur. Les gains sont mesurés à la création de la voix (pleine charge à 85 % du régime maximal) : toutes les voitures ont le même niveau de crête. Le modèle tire lui-même les détonations au lever de pied ; le retour de flamme de la simulation en déclenche une de plus. **La voix conduite par la physique n'a pas été écoutée en jeu**.
 
 `PipeRealism` ajoute au modèle sept effets, nuls par défaut (le son reste alors celui d'origine) : ondes raidies en charge, gaz chauds, cylindres inégaux, bruits mécaniques, souffle à la sortie, garnitures qui vibrent, retard entre les oreilles. Dosages estimés, à juger à l'oreille. Le schéma de `vehicle.json` ne les expose pas.
+
+### Casque ou haut-parleurs
+
+Le réglage `output` choisit ; `Auto` prend le casque quand le nom du périphérique Windows le dit (`HeadphoneNames`), lu au démarrage : changer de périphérique en cours de jeu ne change pas l'écoute.
+
+- **Casque** : `EarPair` rend chaque trajet à chaque oreille. Le son contourne la tête (jusqu'à 0,66 ms de retard), y perd ses aigus du côté opposé, et devient plus sourd derrière. Moteur, échappement, boîte et contacts passent par là. Ce qui n'a que deux voies (cabine du moteur, pluie, vent, essuie-glaces) passe par `Crossfeed`, deux enceintes virtuelles à 30°.
+- **Haut-parleurs** : gauche et droite par le niveau, avec un léger décalage pour les contacts.
+
+Tête sphérique moyenne : pas de hauteur (au-dessus, au-dessous) ni d'oreille personnelle. Les banques FMOD et les adversaires gardent la spatialisation de FMOD. Contrôle : `HeadphoneTests`.
 
 ### Place dans l'espace
 
@@ -265,6 +278,7 @@ Fichier `audio.json` dans le dossier de réglages de l'hôte, lu à la première
 | `wheelImpactsEnabled` | `true` | Chocs de roue |
 | `bodyImpactsEnabled` | `true` | Chocs et frottement de carrosserie |
 | `impactVolumeDb` | `0` | Volume des chocs, borné à −24 / +6 dB |
+| `output` | `Auto` | Écoute : `Auto`, `Headphones` ou `Speakers`, prise au prochain démarrage ([détail](#casque-ou-haut-parleurs)) |
 | `drivingSoundVolumeDb` | `0` | Volume des sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting ; boîte, pneus, air et caisse de la voiture synthétisée), borné à −24 / +6 dB |
 
 ### `content/audio/acoustics-tuning.json`
