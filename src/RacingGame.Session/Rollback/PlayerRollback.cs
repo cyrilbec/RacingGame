@@ -33,7 +33,7 @@ internal sealed class PlayerRollback : IDisposable
 
     private readonly ContactCorrection[] _incoming = new ContactCorrection[IncomingCapacity];
     private readonly SpreadSlot[] _spread = new SpreadSlot[SpreadSlots];
-    private int _incomingCount, _restarts;
+    private int _incomingCount, _restarts, _journalThread;
     private long _jobStart, _jobReceivedAt;
 
     /// <summary>Sans historique : toute correction va au présent.</summary>
@@ -112,6 +112,7 @@ internal sealed class PlayerRollback : IDisposable
     public void BeginStep(long step, in DriverInputs command)
     {
         PlayerHistory? h = _history;
+        if (h is not null && _journalThread != Environment.CurrentManagedThreadId) TakeJournalStorage();
         if (h is not null && _worker!.Active && (_worker.Faulted || !h.IsReadable(_jobStart, step))) Abandon(step);
         int batch = 0;
         bool needsJob = false;
@@ -227,6 +228,16 @@ internal sealed class PlayerRollback : IDisposable
     }
 
     // ---- immédiat et bascule ---------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Les journaux de la piste sont <c>[ThreadStatic]</c> : leur stockage est alloué au premier accès d'un thread. Pris au premier pas de ce thread,
+    /// pas à son premier rollback immédiat (0 octet par rollback).
+    /// </summary>
+    private void TakeJournalStorage()
+    {
+        ShadowRun.Unbind(_run!.Bind());
+        _journalThread = Environment.CurrentManagedThreadId;
+    }
 
     private void Resimulate(long start, long step)
     {
