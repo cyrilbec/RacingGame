@@ -15,6 +15,7 @@ public sealed class PipeEngineVoice
     private readonly PipeEngine _pipes;
     private readonly DrivelineFeed _feed;
     private readonly SpatialSource _exhaust, _bay;
+    private readonly Crossfeed _crossfeed;
     private readonly double _outsideGain, _cabinGain, _viewAlpha, _runAlpha;
     private readonly float[] _left = new float[PipeEngine.BlockSize], _right = new float[PipeEngine.BlockSize];
     private readonly float[] _exhaustOut = new float[PipeEngine.BlockSize], _sideOut = new float[PipeEngine.BlockSize], _bayOut = new float[PipeEngine.BlockSize];
@@ -40,6 +41,7 @@ public sealed class PipeEngineVoice
         _pipes.Rephase();
         _exhaust = new SpatialSource(outputRateHz);
         _bay = new SpatialSource(outputRateHz, 1);
+        _crossfeed = new Crossfeed(outputRateHz);
         _exhaust.Set(0, new SoundPath(6, 1, 0, 1));
         _bay.Set(0, new SoundPath(6, 1, 0, 1));
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
@@ -64,6 +66,9 @@ public sealed class PipeEngineVoice
         for (int i = 0; i < SpatialModel.Paths && i < exhaust.Length; i++) _exhaust.Set(i, in exhaust[i]);
         _bay.Set(0, in bay);
     }
+
+    /// <summary>Écoute au casque : dehors, chaque source autour de la tête ; dedans, la prise stéréo sort de la tête.</summary>
+    public bool Headphones { get => _exhaust.Headphones; set => _exhaust.Headphones = _bay.Headphones = value; }
 
     /// <summary>Retour de flamme publié par la simulation.</summary>
     public void Pop(float strength)
@@ -106,8 +111,10 @@ public sealed class PipeEngineVoice
         _exhaust.Next(_exhaustOut[i], _sideOut[i], 1 - _view, 1 - (1 - CabinEcho) * _view, out double exhaustLeft, out double exhaustRight);
         _bay.Next(_bayOut[i], 0, 1 - _view, 0, out double bayLeft, out double bayRight);
         double outside = _outsideGain * _level, cabin = _cabinGain * _level * _view;
-        left = (float)Limit((exhaustLeft + bayLeft) * outside + _left[i] * cabin);
-        right = (float)Limit((exhaustRight + bayRight) * outside + _right[i] * cabin);
+        double inLeft = _left[i] * cabin, inRight = _right[i] * cabin;
+        if (Headphones) _crossfeed.Process(ref inLeft, ref inRight);
+        left = (float)Limit((exhaustLeft + bayLeft) * outside + inLeft);
+        right = (float)Limit((exhaustRight + bayRight) * outside + inRight);
     }
 
     /// <summary>Le véhicule fait foi pour ce que la physique connaît ; le vent est joué par la voix de la voiture.</summary>

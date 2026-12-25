@@ -51,7 +51,7 @@ public static partial class OptionsScenarios
         .. Enum.GetValues<HostRenderSetting>().OrderBy(s => s == HostRenderSetting.SceneryLevel ? 0 : 1).Select(RenderSettingTable.OptionId),
         "simulation.rate", "simulation.tracksidePhysics", "simulation.tireBarriers",
         "outputs.sharedMemory", "outputs.udp", "outputs.udpAddress", "outputs.udpPort", "outputs.rateHz", "outputs.haptic", "outputs.hapticDevice",
-        "outputs.hapticGain", "outputs.drivingSoundVolume", "outputs.engineSynth",
+        "outputs.hapticGain", "outputs.drivingSoundVolume", "outputs.engineSynth", "outputs.listening",
     ];
 
     // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.

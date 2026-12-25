@@ -10,7 +10,8 @@ public sealed record AudioSettings(
     bool BodyImpactsEnabled = true,
     float ImpactVolumeDb = 0f,
     float DrivingSoundVolumeDb = 0f,
-    bool SynthEngine = true)
+    bool SynthEngine = true,
+    SoundOutput Output = SoundOutput.Auto)
 {
     public const string FileName = "audio.json";
     public const float MinImpactVolumeDb = -24f;
@@ -25,7 +26,7 @@ public sealed record AudioSettings(
     public float ImpactGain => MathF.Pow(10f, NormalizedImpactVolumeDb / 20f);
 
     /// <summary>Volume ramené dans [-24, +6] dB ; non fini : 0.</summary>
-    public AudioSettings Normalized() => this with { ImpactVolumeDb = NormalizedImpactVolumeDb, DrivingSoundVolumeDb = NormalizedDrivingSoundVolumeDb };
+    public AudioSettings Normalized() => this with { Output = Enum.IsDefined(Output) ? Output : SoundOutput.Auto, ImpactVolumeDb = NormalizedImpactVolumeDb, DrivingSoundVolumeDb = NormalizedDrivingSoundVolumeDb };
 
     private float NormalizedDrivingSoundVolumeDb => float.IsFinite(DrivingSoundVolumeDb) ? Math.Clamp(DrivingSoundVolumeDb, MinImpactVolumeDb, MaxImpactVolumeDb) : 0f;
 

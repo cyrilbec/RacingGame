@@ -86,7 +86,7 @@ public sealed partial class GameHost : IGameSession
         _definition = definition;
         _specs = specs;
         _stage = stage;
-        _audioProfile = audioProfile with { HasTurbo = specs.Turbo.MaximumBoostAbsoluteBar > 1f };
+        _audioProfile = audioProfile with { HasTurbo = specs.Turbo.MaximumBoostAbsoluteBar > 1f, Contacts = ContactAcoustics.From(in specs, audioProfile.CarSynth.OpenCockpit) };
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _replayFile = replayFile;
         _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,

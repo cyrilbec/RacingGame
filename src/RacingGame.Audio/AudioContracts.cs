@@ -130,10 +130,16 @@ public sealed record AudioProfile
     public PipeEngineSpec? PipeEngine { get; init; }
     /// <summary>Vrai si la voiture est synthétisée, sans banque.</summary>
     public bool Synthesized => PipeEngine is not null;
+    /// <summary>Vrai si pneus et carrosserie sont calculés depuis la physique : voiture synthétisée, dont l'hôte a décrit les contacts.</summary>
+    public bool ComputedContacts => Synthesized && Contacts is not null;
     /// <summary>Couple maximal du moteur, posé par l'hôte depuis le bloc physique ; 0 : inconnu.</summary>
     public float PeakTorqueNm { get; init; }
     /// <summary>Sons de la voiture hors moteur (<c>audio.carSynth</c>), joués avec <see cref="PipeEngine"/> à la place de la banque.</summary>
     public CarSynthSpec CarSynth { get; init; } = new();
+    /// <summary>Ce que la physique dit de la voiture aux sons de contact, posé par l'hôte ; nul : anciens sons de pneus et de chocs.</summary>
+    public ContactAcoustics? Contacts { get; init; }
+    /// <summary>Casque ou haut-parleurs, choisi par l'utilisateur.</summary>
+    public SoundOutput Output { get; init; }
     /// <summary>Rapports de la boîte, posés par l'hôte depuis le bloc physique.</summary>
     public GearboxRatios Gearbox { get; init; } = GearboxRatios.Default;
     /// <summary>Studio event per role (<see cref="StudioRole"/> names, e.g. "engineExt"): "{guid}" (works without a strings bank) or "event:/path". Null = none.</summary>
@@ -237,6 +243,11 @@ public interface IAudioBackend : IDisposable
     /// <summary>Engine and driveline of the physics, step by step (null disconnects); called every render frame, ignored by default.</summary>
     void SetDriveline(DrivelineQueue? queue) { }
     /// <summary>
+    /// Tyre forces and body contacts of the physics, step by step (null disconnects), the material under a contact point and the user's
+    /// levels; called every render frame, ignored by default.
+    /// </summary>
+    void SetContacts(ContactQueue? queue, IImpactMaterialLookup? materials, in ContactGains gains) { }
+    /// <summary>
     /// Connects the physics-rate wiper queue (null disconnects), sets the interior-view gain in [0, 1] and gives the world position
     /// of each source (index 0 the motor, then the blades), for the pan and the distance of the exterior views; called every render
     /// frame. Backends without the layer ignore all of it.
@@ -308,6 +319,9 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public void SetReverb(in ReverbParams parameters, bool enabled) { LatestReverb = parameters; ReverbOn = enabled; }
     public float DrivingSoundGain { get; private set; } = 1f;
     public void SetDrivingSoundGain(float gain) => DrivingSoundGain = gain;
+    public ContactQueue? Contacts { get; private set; }
+    public ContactGains ContactGains { get; private set; }
+    public void SetContacts(ContactQueue? queue, IImpactMaterialLookup? materials, in ContactGains gains) { Contacts = queue; ContactGains = gains; }
     public AudioSurroundings LatestSurroundings { get; private set; }
     public void SetSurroundings(in AudioSurroundings surroundings) => LatestSurroundings = surroundings;
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);

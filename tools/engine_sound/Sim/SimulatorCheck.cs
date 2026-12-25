@@ -141,7 +141,7 @@ public sealed partial class SimulatorForm
         Press(19, Keys.C);
         At(20, () => { _car!.Tuned.Pipes.Muffler = Math.Min(1, _car.Tuned.Pipes.Muffler + .3); Tune(); });
         Press(20.5, Keys.N); Press(21, Keys.N);
-        Press(22, Keys.C); Press(23, Keys.B);
+        Press(22, Keys.C); Press(22.4, Keys.K); Press(22.7, Keys.C); Press(23, Keys.B);
         return events;
     }
 

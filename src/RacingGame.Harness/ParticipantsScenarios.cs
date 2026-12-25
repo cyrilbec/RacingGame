@@ -148,7 +148,8 @@ public static class ParticipantsScenarios
     }
 
     public const double TeleportStartSeconds = 20, TeleportEverySeconds = 3, TeleportMeters = 50, CheatSeconds = 90;
-    public const float HonestPace = 1f;
+    /// <summary>Aux masses réelles, à l'allure 1 le pilote dépasse la limite, perd du temps et ne rejoint plus l'IA ; à 0,97 il la touche vers 75 s.</summary>
+    public const float HonestPace = .97f;
 
     /// <param name="Violations">Violations comptées par le serveur pour A, puis pour B.</param>
     /// <param name="ByKind">Pour B : vitesse, gain de vitesse, téléportation.</param>
