@@ -284,6 +284,7 @@ public static class SettingPages
             Command("Volume des chocs, de la pluie et du raclement", "Niveau de ces bruits d'essai.", "muets", "forts", 0, 2, () => road.Volume, v => road.Volume = v),
             Command("Tour de la voiture", "Place d'écoute à l'extérieur : 0° derrière, 180° devant.", "", "", -180, 180, () => l.Angle, v => l.Angle = v) with { Unit = "°", Decimals = 0, When = Outside },
             Command("Distance", "Éloignement de la voiture.", "tout près", "au loin", 3, 80, () => l.Radius, v => l.Radius = v) with { Unit = "m", Decimals = 0, When = Outside },
+            Command("Écart au bord de la piste", "Distance entre l'auditeur et la trajectoire, voiture qui passe (touche C).", "contre le rail", "en tribune", 3, 60, () => l.PostMeters, v => l.PostMeters = v) with { Unit = "m", Decimals = 0 },
             Command("Volume", "Volume d'écoute du simulateur. 1 : le niveau du jeu.", "muet", "niveau du jeu", 0, 1, () => sim.Volume, v => sim.Volume = v)
         ];
     }

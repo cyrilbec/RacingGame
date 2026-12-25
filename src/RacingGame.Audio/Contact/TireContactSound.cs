@@ -72,6 +72,8 @@ internal sealed class TireContactSound
 
     /// <summary>Force que le choc envoie dans la suspension (N), sans la charge établie.</summary>
     public double Structure { get; private set; }
+    /// <summary>Niveau des secousses choisi par l'utilisateur.</summary>
+    public double BumpGain { get; set; } = 1;
 
     public void Clear()
     {
@@ -207,7 +209,7 @@ internal sealed class TireContactSound
     {
         _slowLoad += (_load - _slowLoad) * 2 * Math.PI * 30 * _dt;
         double shock = _loadB.Process(_loadA.Process(_load - _slowLoad));
-        Structure = _spec.Bumps * shock;
+        Structure = _spec.Bumps * BumpGain * shock;
         double slap = 0;
         if (_slapLeft > 0)
         {
@@ -216,7 +218,7 @@ internal sealed class TireContactSound
             slap = _slap * at * at * (1 + .5 * _noise.Next());
             _slapLeft--;
         }
-        return _spec.Bumps * .25 * _carcass.Step(shock + slap);
+        return _spec.Bumps * BumpGain * .25 * _carcass.Step(shock + slap);
     }
 
     /// <summary>Part de l'adhérence gardée à une vitesse de glissement : la loi de la physique, sans exponentielle.</summary>

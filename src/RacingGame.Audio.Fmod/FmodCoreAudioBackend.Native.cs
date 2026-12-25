@@ -67,6 +67,18 @@ public sealed unsafe partial class FmodCoreAudioBackend
         public IntPtr AuxHandle;
         public IntPtr EngineHandle;
         public IntPtr CarHandle;
+        public IntPtr ContactsHandle;
+        public IntPtr CrossfeedHandle;
         public long ProcessedBlocks;
     }
+
+    private static void Check(FMOD.RESULT result, string operation)
+    {
+        if (result != FMOD.RESULT.OK)
+            throw new InvalidOperationException($"FMOD Core {operation} failed: {result}.");
+    }
+
+    // La poignée est un emplacement non managé : la voix se retrouve sans allouer.
+    private static T? Voice<T>(IntPtr handle) where T : class =>
+        handle == IntPtr.Zero ? null : System.Runtime.CompilerServices.Unsafe.As<T>(GCHandle.FromIntPtr(handle).Target);
 }

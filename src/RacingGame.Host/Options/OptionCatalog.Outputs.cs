@@ -43,5 +43,9 @@ public sealed partial class OptionCatalog
         Add(new(new("outputs.engineSynth", "outputs", "Sons de la voiture synthétisés", OptionKind.Toggle,
                 OptionApply.NextStart, 0, 1, 1, ""),
             () => OptionValue.Of(_settings.Audio.SynthEngine), v => _settings.SetSynthEngine(v.AsBool)));
+        Add(new(new("outputs.listening", "outputs", "Écoute", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_settings.Audio.Output.ToString().ToLowerInvariant()),
+            v => _settings.SetSoundOutput(Enum.TryParse(v.Choice, true, out SoundOutput output) ? output : SoundOutput.Auto))
+        { Choices = () => [new("auto", "Automatique"), new("headphones", "Casque"), new("speakers", "Haut-parleurs")] });
     }
 }

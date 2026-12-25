@@ -1,4 +1,6 @@
 using RacingGame.Audio.Fmod;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
 using RacingGame.Tests.Support;
 using Xunit;
 
@@ -105,6 +107,31 @@ public sealed class ImpactAudioAllocationsTests
             Assert.False(backend.StudioActive);
             // Une banque de 16 octets nuls serait signalée en erreur si elle était ouverte.
             Assert.DoesNotContain(log, m => m.Contains("ERROR", StringComparison.OrdinalIgnoreCase) || m.Contains("loadBank", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory(DisplayName = "contacts calculés : le fil audio de FMOD lit la file de la physique, au casque comme aux haut-parleurs")]
+    [InlineData(SoundOutput.Headphones, true)]
+    [InlineData(SoundOutput.Speakers, false)]
+    public void ContactsArePlayed(SoundOutput output, bool headphones)
+    {
+        AudioProfile profile = new() { PipeEngine = new PipeEngineSpec(), Contacts = new ContactAcoustics(TireAcoustics.Default, TireAcoustics.Default, new BodyAcoustics(1300, [.. Enumerable.Repeat(150000.0, 16)], [.. Enumerable.Repeat(200.0, 16)])), Output = output };
+        FmodCoreAudioBackend backend;
+        try { backend = new FmodCoreAudioBackend(profile, offline: true); }
+        catch (Exception e) when (e is DllNotFoundException or InvalidOperationException) { Assert.Skip($"FMOD indisponible : {e.Message}"); return; }
+        using (backend)
+        {
+            Assert.Equal(headphones, backend.Headphones);
+            ContactQueue queue = new(1000);
+            backend.SetContacts(queue, null, new ContactGains(1, 1, 1));
+            long written = 0;
+            for (int image = 0; image < 200 && written - queue.Count < 500; image++)
+            {
+                for (int i = 0; i < 10; i++)
+                    if (queue.TryWrite(new ContactSample { SpeedMps = 20 })) written++;
+                backend.Update();
+            }
+            Assert.True(written - queue.Count >= 500, $"{written} pas écrits, {queue.Count} non lus, {backend.ProcessedBlocks} blocs");
         }
     }
 }
