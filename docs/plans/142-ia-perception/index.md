@@ -40,7 +40,7 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - Prompt 01 : une course de 5 tours dure environ 24 min réelles ; empreinte C5 actuelle `1162251C…`, constante du test à traiter au prompt 05.
 - Prompt 03 : vue de course conforme ; U1/U2, `Determinisme`, `AiOptimalReplay`, `IaRythme` passent sans régénération.
 - Prompt 03 : références de Sebring (`b-sebring-adversaires-gt3r`, `hote-reference`) réenregistrées (`405f199c`) pour le correctif de grille `GridSpawns.Behind` de `ae1c1727`, et non pour la vue (preuve : ancien calcul rétabli, anciennes références retrouvées).
-- Prompt 05 (laissé « À faire ») : `Determinisme`, `CourseConforme`, `HoteReference`, `AiOptimalReplay`, `IaRythme`, `PremierVirage` passent (0 contact, 0 perte). Reste C5 : course sur l'ovale non terminée (5/9) ; au virage 1 les voitures poussées sortent et tombent dans le vide à 16 m de l'axe. Déjà inachevée à `ae1c1727` (7/9). Décision de l'utilisateur : élargir ou murer `SyntheticStage.Oval`, ou ne plus exiger l'arrivée du joueur ; empreinte non réécrite.
+- Prompt 05 : C5 passe avec un mur extérieur sur `SyntheticStage.Oval` (9/9 à l'arrivée) ; empreinte reprise (l'ancienne était déjà périmée sans le mur). Le mur a révélé un NaN : une voiture tombée sous le terrain était vue enfoncée de 1 628 m, corrigé (`9530d0d0`).
 - Prompts 06 à 08 lancés quand même : le code dont ils dépendent est en place.
 - Prompt 06 (laissé « À faire ») : C2 (graines 1 à 4) et C4 passent sans changer les constantes. C1 : 1,138 pour 1,05, à cause du « joueur » du scénario (pilote historique, 145 s) que les IA à 125 s doublent mal (environ 80 % du temps perdu en `Follow` plafonné) ; joueur au pilote à la limite : 1,021, 0 contact (essai retiré). Décision de l'utilisateur : changer le joueur de C1, ou ouvrir un chantier de dépassement.
 - Prompt 07 : C3 passe (humain à 100 ms) : contacts 0 avec perception contre 156 à 309 sans (`docs/mesures/ia-perception-reference.md`). `RacingGame.Physics.Tests` non revalidé à ce prompt (dépasse 15 min, machine chargée).
@@ -54,7 +54,7 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - [Prompt 02 — Squelettes et tests de la vue et du planificateur](prompt-02.md) — Fait
 - [Prompt 03 — Vue de course : `RaceView`, `RaceViewBuilder`, liaison aux pilotes](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Les IA perçoivent : `AiDriver.Tactics`, `AiRoster`, vue du serveur](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
+- [Prompt 05 — Les IA perçoivent : `AiDriver.Tactics`, `AiRoster`, vue du serveur](prompt-05.md) — Fait — dépend de 01, 04 — essai en jeu
 - [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Bancs : 31 IA avec perception](prompt-08.md) — À faire — dépend de 07
