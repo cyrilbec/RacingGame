@@ -143,6 +143,26 @@ Avec `audio.pipeEngine` dans `vehicle.json`, tous les sons de la voiture sont sy
 - Ces voix remplacent, pour une voiture synthétisée, le vibreur de `DrivingAuxSynth` et les sols de `SurfaceAudioSynth` ; `kerb` ou `loose` à 0 rend l'ancien son. Avec une vibration de caisse, la part transmise par la coque est réduite à 35 %.
 - **Air et caisse** (`AirBodySynth`) : vent, sifflement en dérive, `openCockpit` ; cliquetis des panneaux et coups de suspension (`ModalBank`).
 
+### Contacts calculés
+
+`Contact/ContactVoice` calcule les pneus et la carrosserie depuis les efforts de la physique, sans enregistrement ni événement. **Elle ne joue que dans le [simulateur](../../tools/engine_sound/README.md#contacts-calculés)** : le jeu garde `TireSynth`, `KerbSynth`, `ImpactSynth`, `ScrapeSynth` et les échantillons tant qu'elle n'est pas validée à l'oreille.
+
+**Chaîne.** Le solveur publie un `ContactSample` par pas (`IContactSource`) : charge, efforts, glisse, part de l'empreinte qui glisse, température et sol de chaque roue ; impulsion, vitesse d'approche, glissement et zone de chaque contact de caisse. `ContactQueue` le porte au rendu, où `StepReader` le lit comme la file du moteur. Le solveur ne relit jamais ces données.
+
+| Son | Calcul |
+|---|---|
+| Crissement | La gomme est une couche élastique qui accroche et glisse. Son frottement baisse quand elle glisse plus vite, ce qui entretient la vibration. Hauteur = quart d'onde de cisaillement, tirée de la raideur de brosse de `physics`, de l'épaisseur de gomme et de la température |
+| Raclement, roulement, colonne d'air | Bruit dont le niveau suit la puissance dissipée, la charge et la vitesse |
+| Vibreurs, bosses, réceptions | Variations de la charge sur les modes du pneu et de la jante. La physique lisse la route sur l'empreinte : un claquement bref par montée de charge rend le coin de la dent |
+| Écrasement | L'énergie de l'impulsion est rendue à la force d'écrasement de la zone (loi de dégâts de la voiture) : un choc plus violent dure plus longtemps. Chaque rupture frappe le panneau ; tailles en loi de puissance |
+| Panneaux et obstacles | Modes d'une plaque mince calculés depuis dimensions, module, masse et pertes (`ModalPanel`), rayonnement compris |
+| Raclement de caisse | Aspérités, poteaux et joints franchis à la vitesse de glissement ; hurlement entretenu sur le métal |
+| Pièces desserrées, débris | Masses entre deux butées secouées par la coque ; morceaux en chute libre qui rebondissent |
+
+La pression est calculée en pascals à un mètre, puis tassée par un limiteur (`FullScalePa`).
+
+**Estimé, non mesuré** (constantes commentées dans `Contact/`) : épaisseur et pertes de la gomme, matériaux des panneaux et des obstacles, part de la coque dans un choc, rendement acoustique du frottement. **Limites** : la vitesse de glissement entre deux voitures est inconnue du contact, donc pas de raclement entre elles ; le détail des ruptures et des débris est tiré au hasard. Contrôles : `ContactVoiceTests`, `ContactSampleTests`.
+
 ### Moteur à tubes (`PipeEngine`)
 
 Voix du moteur des voitures qui déclarent `audio.pipeEngine` (`PipeEngineVoice`). Le modèle est commun à toutes : cylindres, tubes et micro calculés échantillon par échantillon, au régime et avec les allumages que donne la physique (`PipeEngine.Follow`, `PipeDrive`). Il transpose le simulateur keir.is/revving de @probabletrain, avec l'accord de l'auteur. `PipeEngineTests` compare ses niveaux, avec les blocs des quatre voitures, à `Son/pipe-drive.json`.

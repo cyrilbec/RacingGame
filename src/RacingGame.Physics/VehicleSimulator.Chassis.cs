@@ -124,7 +124,7 @@ public sealed partial class VehicleSimulator
                     Vector3 arm = offset - normal * radius;
                     bool impact = Vector3.Dot(VelocityAtOffset(arm), normal) < -RestitutionThreshold &&
                         WasClearOfTerrain(start + Vector3.Transform(localOffset, startOrientation), radius);
-                    AddChassisContact(contacts, ref count, arm, normal, depth, ChassisSurfaceFriction(in ground, friction), impact ? restitution : 0, spheres[i].Zone);
+                    AddChassisContact(contacts, ref count, arm, normal, depth, ChassisSurfaceFriction(in ground, friction), impact ? restitution : 0, spheres[i].Zone, ground: true);
                 }
             }
 
@@ -202,7 +202,7 @@ public sealed partial class VehicleSimulator
             _chassisSoilContact |= _surfaceCatalog.Get(ground.Surface).LayerDepthMeters > 0f;
             bool impact = Vector3.Dot(VelocityAtOffset(offset), normal) < -RestitutionThreshold &&
                 WasClearOfTerrain(start + Vector3.Transform(localOffset, startOrientation), 0);
-            AddChassisContact(contacts, ref count, offset, normal, depth, ChassisSurfaceFriction(in ground, probes.Friction), impact ? probes.Restitution : 0, DamageZone.Floor);
+            AddChassisContact(contacts, ref count, offset, normal, depth, ChassisSurfaceFriction(in ground, probes.Friction), impact ? probes.Restitution : 0, DamageZone.Floor, ground: true);
         }
     }
 
@@ -220,9 +220,9 @@ public sealed partial class VehicleSimulator
         surface.MaterialId == SurfaceMaterialId.Curb ? Vector3.UnitZ : NormalizedUp(surface.Normal);
 
     private static void AddChassisContact(Span<ChassisContact> contacts, ref int count, Vector3 offset,
-        Vector3 normal, float depth, float friction, float restitution, DamageZone zone)
+        Vector3 normal, float depth, float friction, float restitution, DamageZone zone, bool ground = false)
     {
-        ChassisContact contact = new() { Offset = offset, Normal = normal, Depth = depth, Friction = friction, Restitution = restitution, Zone = zone };
+        ChassisContact contact = new() { Offset = offset, Normal = normal, Depth = depth, Friction = friction, Restitution = restitution, Zone = zone, Ground = ground };
         for (int i = 0; i < count; i++)
         {
             if (Vector3.DistanceSquared(offset, contacts[i].Offset) > .002f * .002f ||
@@ -303,6 +303,7 @@ public sealed partial class VehicleSimulator
             _angularVelocity = Vector3.Lerp(beforeSpin, _angularVelocity, scale);
         }
         _chassisImpulse += netImpulse * scale;
+        NoteBodyContacts(contacts, scale, beforeVelocity, beforeSpin, inverse);
         if (_damage is not null) RecordDamage(contacts, scale, normalLinearWork, normalQuadraticWork, inverse);
     }
 
@@ -366,6 +367,7 @@ public sealed partial class VehicleSimulator
         public Vector3 Offset, Normal, TangentImpulse;
         public float Depth, Friction, Restitution, InverseNormalMass, TargetSpeed, NormalImpulse, PositionImpulse;
         public DamageZone Zone;
+        public bool Ground;
     }
 
     private readonly record struct ChassisMotion(Vector3 Position, Vector3 Travel, Vector3 TravelCorrection,

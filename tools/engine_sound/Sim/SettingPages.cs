@@ -26,13 +26,14 @@ public static class SettingPages
             new("Turbo et hybride", "Sifflements et souffles de la suralimentation. Sans effet sur une voiture atmosphérique, sauf le moteur électrique.", Boost()),
             new("Sifflement de la boîte", "Le sifflement qui monte avec la vitesse : les dents des pignons qui s'engrènent. Deux notes : celle du pont suit la vitesse, celle de la boîte suit le régime.", Whine(car, fitted)),
             new("Passages de rapport", "Chocs et souffle de la boîte à chaque changement de rapport (A et E, ou G pour la boîte automatique).", Shifts()),
-            new("Pneus et freins", "Ce que les pneus et les freins font entendre. Sans effet sur le moteur. La page « Route d'essai » choisit le sol et la glisse.", Tyres()),
+            new("Pneus et freins", "Ce que les pneus et les freins font entendre. Sans effet sur le moteur. Les pneus réglés ici sont les anciens : touche H pour les entendre.", Tyres()),
             new("Air et caisse", "Vent sur la carrosserie, panneaux et suspension. Sans effet sur le moteur.", Body()),
             new("Prise de son", "Le micro et l'habitacle : ils ne créent aucun bruit, ils colorent tout le son du moteur entendu à bord.", Recording()),
             new("Vue extérieure", "D'où sortent les bruits quand on écoute hors de la voiture (touche C).", Places()),
             new("Compléments", "Effets à l'essai, ajoutés au moteur par la touche J. Jamais enregistrés : le jeu ne les joue pas.", Extras()),
-            new("Route d'essai", "Commandes du simulateur, pour faire entendre pneus, freins et pluie. Jamais enregistrées.", Road(sim.Road)),
-            new("Chocs et écoute", "Chocs à la demande, place d'écoute et volume. Jamais enregistrés.", Bench(sim))
+            new("Contacts calculés", "Pneus et carrosserie calculés depuis les efforts de la physique, sans enregistrement. Le jeu ne les joue pas encore. Jamais enregistrés.", Contacts(car, sim)),
+            new("Route d'essai", "Commandes du simulateur, pour faire entendre pneus, freins et pluie. Jamais enregistrées. Avec les contacts calculés, le sol agit sur la physique ; vitesse d'essai, glisse et méplat n'y agissent pas.", Road(sim.Road)),
+            new("Chocs et écoute", "Anciens chocs à la demande, place d'écoute et volume. Jamais enregistrés.", Bench(sim))
         ];
     }
 
@@ -164,7 +165,7 @@ public static class SettingPages
 
     private static Setting[] Tyres()
     {
-        const string Sliding = "en glisse (touche X maintenue)";
+        const string Sliding = "anciens sons (touche H), en glisse (touche X maintenue)";
         return
         [
             Car("squeal", "Crissement", "Cri de la gomme qui glisse.", "muet", "hurlant", Sliding),
@@ -227,6 +228,32 @@ public static class SettingPages
         ];
     }
 
+    /// <summary>Niveaux et matériaux des sons de contact : 1 est le niveau que le calcul donne.</summary>
+    private static Setting[] Contacts(GameVehicle car, SimulatorAudio sim)
+    {
+        ContactSoundSpec c = car.Contacts;
+        ContactPlayer p = sim.Contacts;
+        static Setting Level(string name, string what, Func<double> get, Action<double> set) => Command(name, what, "muet", "3 fois plus fort", 0, 3, get, set);
+        return
+        [
+            Command("Sons joués", "Touche H. Les anciens sont ceux du jeu actuel.", "", "", 0, 1, () => p.Computed ? 0 : 1, v => { if (v > 0) sim.EndTrial(); p.Computed = v == 0; }) with { Choices = ["calculés", "anciens"] },
+            Command("Lancer un essai", "Une seconde voiture, lancée par le solveur du jeu. Aussi aux touches 1 à 9 et 0.", "", "", 0, 1, () => 0, _ => { }) with { Actions = [.. ContactBench.Names.Select((x, i) => ($"{(i + 1) % 10} {x}", (Action)(() => sim.Try(i))))] },
+            Command("Vitesse des essais", "Vitesse d'arrivée, donc violence du choc ou de la glisse.", "lente", "très rapide", 0, 1, () => p.Strength, v => p.Strength = v),
+            Command("Volume des contacts", "Tous les sons de contact ensemble.", "muets", "forts", 0, 2, () => p.Volume, v => p.Volume = v),
+            Level("Crissement", "Gomme qui accroche et glisse. Sa hauteur vient de sa raideur et de son épaisseur.", () => c.Squeal, v => c.Squeal = v),
+            Command("Épaisseur de gomme", "Une gomme mince crisse plus aigu.", "aigu", "grave", 2, 10, () => c.TreadMm, v => c.TreadMm = v) with { Unit = "mm", Decimals = 1 },
+            Command("Pertes de la gomme", "Une gomme molle amortit : le crissement devient un râle.", "crie", "souffle", .04, .5, () => c.TreadLoss, v => c.TreadLoss = v),
+            Level("Frottement des pneus", "Souffle râpeux de la gomme qui glisse.", () => c.Scrub, v => c.Scrub = v),
+            Level("Roulement", "Souffle grave du pneu qui roule.", () => c.Roll, v => c.Roll = v),
+            Level("Vibreurs et bosses", "Coups de la charge sur le pneu et la jante.", () => c.Bumps, v => c.Bumps = v),
+            Level("Sol meuble", "Herbe, gravier, sable.", () => c.Loose, v => c.Loose = v),
+            Level("Écrasement", "Choc, tôle qui plie, composite qui éclate, pièces qui cliquettent.", () => c.Crush, v => c.Crush = v),
+            Command("Finesse des ruptures", "Longueur écrasée entre deux ruptures.", "crépite", "claque, coup par coup", 1, 20, () => c.RuptureMm, v => c.RuptureMm = v) with { Unit = "mm", Decimals = 1 },
+            Level("Raclement", "Carrosserie qui frotte.", () => c.Scrape, v => c.Scrape = v),
+            Level("Débris", "Morceaux qui retombent et rebondissent.", () => c.Debris, v => c.Debris = v)
+        ];
+    }
+
     private static Setting[] Road(RoadEffects road)
     {
         string[] grounds = ["route", "vibreur", "herbe", "gravier", "sable"];
@@ -252,7 +279,7 @@ public static class SettingPages
         Listening l = sim.Listening;
         return
         [
-            Command("Déclencher un choc", "Aussi aux touches 1 à 7.", "", "", 0, 1, () => 0, _ => { }) with { Actions = [.. RoadEffects.Impacts.Select((x, i) => ($"{i + 1} {x.Name}", (Action)(() => road.Strike(i))))] },
+            Command("Déclencher un choc", "Anciens sons : aussi aux touches 1 à 7 quand les contacts calculés sont coupés (H).", "", "", 0, 1, () => 0, _ => { }) with { Actions = [.. RoadEffects.Impacts.Select((x, i) => ($"{i + 1} {x.Name}", (Action)(() => road.Strike(i))))] },
             Command("Force du choc", "Violence des chocs déclenchés.", "effleurement", "violent", .05, 1, () => road.Strength, v => road.Strength = v),
             Command("Volume des chocs, de la pluie et du raclement", "Niveau de ces bruits d'essai.", "muets", "forts", 0, 2, () => road.Volume, v => road.Volume = v),
             Command("Tour de la voiture", "Place d'écoute à l'extérieur : 0° derrière, 180° devant.", "", "", -180, 180, () => l.Angle, v => l.Angle = v) with { Unit = "°", Decimals = 0, When = Outside },

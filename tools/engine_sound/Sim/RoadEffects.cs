@@ -38,6 +38,8 @@ public sealed class RoadEffects
     public double Slide, Wet, FlatSpotMm, KerbPitch = .3, KerbHeightMm = 7, BrakeRub = 1, Bumps, Rain, Strength = .7, TestKmh, Volume = 1;
     /// <summary>Faux : le moteur joue seul, sans la voiture, ses pneus ni les chocs.</summary>
     public volatile bool Enabled = true;
+    /// <summary>Vrai : les sons de contact calculés remplacent ceux des pneus et de la carrosserie ; les commandes de glisse sont alors sans effet.</summary>
+    public volatile bool Computed;
 
     public void Strike(int index)
     {
@@ -55,8 +57,8 @@ public sealed class RoadEffects
         DrivelineSample s = car.Sample;
         double speed = Speed(car.Speed), moving = Math.Min(1, speed / 20);
         _bump += (_noise.NextDouble() * 2 - 1 - _bump) * .16;
-        double slide = Math.Max(Slide, SkidHeld ? 7 : 0) * Math.Min(1, speed / 8);
-        if (LockHeld) slide = speed;
+        double slide = Computed ? 0 : Math.Max(Slide, SkidHeld ? 7 : 0) * Math.Min(1, speed / 8);
+        if (LockHeld && !Computed) slide = speed;
         // Vibreur et sol meuble font travailler la suspension : panneaux et coups de caisse suivent.
         double rough = Bumps + (Right == Ground.Kerb || Left == Ground.Kerb || KerbHeld ? .15 : 0) + (Left > Ground.Kerb || Right > Ground.Kerb ? .4 : 0);
         double shake = Math.Max(car.DamperMps, rough * moving * (.3 + 3.3 * Math.Abs(_bump)));
@@ -73,7 +75,8 @@ public sealed class RoadEffects
     {
         Vector4 dry = new(ground == Ground.Road ? 1 : 0, 0, ground == Ground.Grass ? 1 : 0, ground == Ground.Gravel ? 1 : 0);
         Vector3 other = new(ground == Ground.Sand ? 1 : 0, 0, ground == Ground.Kerb ? 1 : 0);
-        return new AudioWheelState(true, true, default, slide > 0 ? profile.TireSqueal.FullSaturation : 0, (float)slide,
+        // Pneu calculé : l'ancien se tait, le frein reste.
+        return new AudioWheelState(true, !Computed, default, slide > 0 ? profile.TireSqueal.FullSaturation : 0, (float)slide,
             speed + slide > .5 ? profile.TireReferenceLoadNewtons : 0, SurfaceType.TarmacDry, dry, other, (float)Wet * AudioWheelState.FullyWetDepthMeters)
         {
             Brake01 = (float)brake, FlatSpotDepthMeters = (float)(FlatSpotMm / 1000), KerbPitchMeters = (float)KerbPitch, KerbHeightMeters = (float)(KerbHeightMm / 1000)
@@ -85,7 +88,7 @@ public sealed class RoadEffects
     {
         double speed = Speed(carMps);
         _impacts.Interior01 = _scrape.Interior01 = inside ? 1 : 0;
-        _scrape.SetTarget(ScrapeHeld, (float)Math.Max(speed, 4), 4000, ImpactMaterial.Armco, ScrapeLevel);
+        _scrape.SetTarget(ScrapeHeld && !Computed, (float)Math.Max(speed, 4), 4000, ImpactMaterial.Armco, ScrapeLevel);
         _rain.SetRain((float)Rain, (float)speed);
         _rain.SetViewGain(inside ? 1 : 0);
         for (int i = 0; i < 4; i++) _rain.SetWheel(i, (float)(3 * Wet * Math.Min(1, speed / 30)), i % 2 == 0 ? -.6f : .6f, 1);

@@ -135,6 +135,8 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
 
     private void Load(ref StateReader r)
     {
+        // Contacts waiting for the sound belong to the state being replaced.
+        _bodyContactCount = 0;
         _systems.Load(ref r);
         RebuildMassProperties(_systems.AppliedFuelKg);
         _inputs = r.ReadStruct<DriverInputs>();

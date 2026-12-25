@@ -35,6 +35,8 @@ public sealed class GameVehicle
     /// <summary>Réglages entendus, que les curseurs modifient.</summary>
     public Tuned Tuned { get; }
     public EngineShape Shape { get; }
+    /// <summary>Matériaux et niveaux des sons de contact.</summary>
+    public ContactSoundSpec Contacts { get; } = new();
 
     public static GameVehicle Load(Project project, string id, PipeRealism extra) => new(project, id, extra);
 

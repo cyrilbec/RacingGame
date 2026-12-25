@@ -16,12 +16,15 @@ public sealed partial class VehicleSimulator : IWheelContactBody, IExternalImpul
     public void ApplyContactImpulse(Vector3 worldPointMeters, Vector3 impulseNs)
     {
         if (!_configured) return;
+        NoteExternalContact(worldPointMeters, impulseNs);
         AccumulateImpulse(impulseNs, Vector3.Cross(worldPointMeters - _position, impulseNs));
     }
 
     public void ApplyExternalImpulse(Vector3 linearNs, Vector3 angularNmsAboutPosition, Vector3 shiftMeters)
     {
         if (!_configured) return;
+        // The point of the line of the impulse closest to the centre of mass.
+        NoteExternalContact(_position + Vector3.Cross(linearNs, angularNmsAboutPosition) / MathF.Max(linearNs.LengthSquared(), 1e-9f), linearNs);
         AccumulateImpulse(linearNs, angularNmsAboutPosition);
         _pendingPositionShift += shiftMeters;
     }

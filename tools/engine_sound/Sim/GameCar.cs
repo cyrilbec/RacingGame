@@ -27,6 +27,7 @@ public sealed class GameCar
     private const float Step = 1f / Hz, RoadAirC = 25f;
 
     private readonly VehicleSimulator _car;
+    private readonly TestRoad _road = new();
     private readonly VehicleSpecs _specs;
     private readonly float[] _ratios;
     private PhysicsTelemetry _telemetry;
@@ -41,7 +42,7 @@ public sealed class GameCar
         _specs = physics.ToVehicleSpecs();
         _ratios = _specs.ForwardGearRatios ?? [];
         // Adhérence optimale : piste sèche propre, pneus au milieu de leur fenêtre de température.
-        _car = new VehicleSimulator(new SimulationSetup(_specs, new FlatRoad()) { Tires = TireStartConditions.Optimal(in _specs, RoadAirC) });
+        _car = new VehicleSimulator(new SimulationSetup(_specs, _road) { Tires = TireStartConditions.Optimal(in _specs, RoadAirC) });
         _car.Reset(new VehicleSpawn(new Vector3(0, 0, _specs.CenterOfMassHeightMeters - .05f), Quaternion.Identity, 0));
         _telemetry = _car.ReadTelemetry();
     }
@@ -91,8 +92,8 @@ public sealed class GameCar
         else if (Gear > 1 && lower < .55 + .2 * Brake) (_wanted, _hold) = (Gear - 1, .35);
     }
 
-    /// <summary>Avance la physique de <paramref name="seconds"/> et remplit la file des voix, et celle des voix qui s'effacent.</summary>
-    public void Advance(double seconds, ReadOnlySpan<DrivelineQueue> heard)
+    /// <summary>Avance la physique de <paramref name="seconds"/> et remplit la file des voix, celle des voix qui s'effacent, et celle des contacts.</summary>
+    public void Advance(double seconds, ReadOnlySpan<DrivelineQueue> heard, ContactPlayer contacts)
     {
         for (_due += seconds * Hz; _due >= 1; _due--)
         {
@@ -105,6 +106,8 @@ public sealed class GameCar
             _car.Advance(Step, inputs);
             _car.ReadDriveline(out _sample);
             foreach (DrivelineQueue queue in heard) queue.TryWrite(in _sample);
+            _car.TakeContacts(out ContactSample contact);
+            contacts.Follow(in contact);
         }
         _telemetry = _car.ReadTelemetry();
         VehicleRenderSnapshot shown = _car.ReadSnapshot();
@@ -113,6 +116,9 @@ public sealed class GameCar
         double spin = .5 * (shown.WheelAngularSpeedRearLeftRadPerSec + shown.WheelAngularSpeedRearRightRadPerSec);
         SpinMps = Math.Max(0, Math.Abs(spin * _specs.WheelRadiusMeters - Speed) - .03 * Math.Abs(Speed));
     }
+
+    /// <summary>Sol que la physique trouve sous chaque côté de la voiture ; dents du vibreur en mètres.</summary>
+    public void SetGround(Ground left, Ground right, double toothM, double heightM) => (_road.Left, _road.Right, _road.ToothM, _road.HeightM) = (left, right, (float)toothM, (float)heightM);
 
     /// <summary>Tient la voiture dans l'axe.</summary>
     private float Straight()
@@ -124,11 +130,22 @@ public sealed class GameCar
         return Math.Clamp(-(yaw * 8f + rate * 1.2f + state.PositionMeters.Y * .25f), -3f, 3f);
     }
 
-    private sealed class FlatRoad : ITrackQuery
+    /// <summary>Route plate sans fin, dont chaque côté peut changer de sol.</summary>
+    private sealed class TestRoad : ITrackQuery
     {
+        public Ground Left, Right;
+        public float ToothM = .3f, HeightM = .006f;
+
         public bool TryQuery(in Vector3 position, out TrackSurfaceSample sample)
         {
-            sample = new TrackSurfaceSample { HeightMeters = 0f, Normal = Vector3.UnitZ, GripScale = 1f, Surface = SurfaceType.TarmacDry };
+            Ground ground = position.Y > .35f ? Left : position.Y < -.35f ? Right : Ground.Road;
+            sample = new TrackSurfaceSample
+            {
+                Normal = Vector3.UnitZ, GripScale = 1f,
+                Surface = ground switch { Ground.Kerb => SurfaceType.Curb, Ground.Grass => SurfaceType.Grass, Ground.Gravel => SurfaceType.Gravel, Ground.Sand => SurfaceType.Sand, _ => SurfaceType.TarmacDry }
+            };
+            // Dents arrondies ; l'empreinte du pneu en lisse la moitié, comme le champ de dents des circuits.
+            if (ground == Ground.Kerb) sample.HeightMeters = .25f * HeightM * (1f - MathF.Cos(2f * MathF.PI * (position.X / ToothM % 1f)));
             return true;
         }
     }
