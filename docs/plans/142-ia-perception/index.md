@@ -45,6 +45,7 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - Prompt 06 (laissé « À faire ») : C2 (graines 1 à 4) et C4 passent sans changer les constantes. C1 : 1,138 pour 1,05, à cause du « joueur » du scénario (pilote historique, 145 s) que les IA à 125 s doublent mal (environ 80 % du temps perdu en `Follow` plafonné) ; joueur au pilote à la limite : 1,021, 0 contact (essai retiré). Décision de l'utilisateur : changer le joueur de C1, ou ouvrir un chantier de dépassement.
 - Prompt 07 : C3 passe (humain à 100 ms) : contacts 0 avec perception contre 156 à 309 sans (`docs/mesures/ia-perception-reference.md`). `RacingGame.Physics.Tests` non revalidé à ce prompt (dépasse 15 min, machine chargée).
 - Prompt 08 (laissé « À faire ») : perception sans allocation ni surcoût face à `main` (vue 481 / 750 µs par lot à 1 000 / 2 000 Hz ; `RaceViewBench` 111 µs). « Sans AVERT » non atteint à 31 IA (p99 > 1 ms), pareil sur `main` (6d073337) ; mesuré avec un éditeur Unreal ouvert.
+- Prompt 09 : revue faite, une correction (`8b2502ff`, plafond nul du pilote de base) ; `CourseSeizeIa` reste à 1,144. Lu, non reproduit : `Unblock` pourrait ne jamais lever un plafond nul donné par `FollowCap` pour une voiture ni bloqueuse ni à côté (à voir au plan 145).
 - Prompt 06, essai 2 : C1 reste à 1,144. Marge de couloir comptée deux fois dans `TacticalPlanner` (réel, conforme au contrat § 3), mais la corriger ne change pas C1 et dégrade R3, R5, R7 et `LesIaRoulent` : non retenu (`artifacts/ia-course-tests/prompt06-marge-couloir.patch`). `ShiftRateMps` et `PlanPeriodSeconds` aux extrêmes : sans effet. Pas de troisième essai : décision de l'utilisateur.
 
 ## Prompts
@@ -57,5 +58,5 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Bancs : 31 IA avec perception](prompt-08.md) — À faire — dépend de 07
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
