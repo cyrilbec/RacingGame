@@ -25,10 +25,19 @@ public static class SyntheticStage
     public const float StartStation = 35f;
     public const float AsphaltHalfWidth = 6f;
 
-    /// <summary>A stadium: two straights of <paramref name="straight"/> metres joined by two half-circles.</summary>
+    /// <summary>Distance from the axis to the face of the wall of <see cref="Oval"/>: past the run-off, before the edge of the terrain.</summary>
+    public const float OvalWallMeters = 14f;
+
+    /// <summary>A stadium: two straights of <paramref name="straight"/> metres joined by two half-circles, walled on the outside so that no car leaves the terrain there.</summary>
     public static StageSetup Oval(float straight = 300f, float radius = 90f, SurfaceMaterialId? surface = null) =>
-        Build([Segment.Straight(straight), Segment.Left(radius, MathF.PI), Segment.Straight(straight), Segment.Left(radius, MathF.PI)],
-            loop: true, surface ?? SurfaceMaterialId.Asphalt);
+        Build(OvalSegments(straight, radius), loop: true, surface ?? SurfaceMaterialId.Asphalt, wall: OvalWall(straight, radius));
+
+    private static Segment[] OvalSegments(float straight, float radius) =>
+        [Segment.Straight(straight), Segment.Left(radius, MathF.PI), Segment.Straight(straight), Segment.Left(radius, MathF.PI)];
+
+    // One lap of panels: the road runs past the finish over its first metres, which must not be walled twice. Half a metre of slack keeps the last panel.
+    private static Wall OvalWall(float straight, float radius) =>
+        new(0f, OvalSegments(straight, radius).Sum(s => s.LengthMeters) + .5f, OvalWallMeters);
 
     /// <summary>A point-to-point stage with a left and a right bend between straights.</summary>
     public static StageSetup Chicane() =>
@@ -50,8 +59,7 @@ public static class SyntheticStage
     public static void WriteOval(string directory, float straight = 300f, float radius = 90f)
     {
         Directory.CreateDirectory(directory);
-        foreach ((string name, byte[] bytes) in Files([Segment.Straight(straight), Segment.Left(radius, MathF.PI), Segment.Straight(straight), Segment.Left(radius, MathF.PI)],
-                     loop: true, SurfaceMaterialId.Asphalt, AsphaltHalfWidth, null))
+        foreach ((string name, byte[] bytes) in Files(OvalSegments(straight, radius), loop: true, SurfaceMaterialId.Asphalt, AsphaltHalfWidth, OvalWall(straight, radius)))
             File.WriteAllBytes(Path.Combine(directory, name), bytes);
     }
 
