@@ -19,11 +19,12 @@ Objectif : les IA dépassent une voiture lente sans rester bloquées derrière e
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : D1 (grille portée à 8 IA) : `Passed` = 4/8, 0 contact ; 44 attaques sur 45 abandonnées avant recouvrement, 29 `Side` (toutes par le bord de piste, 26 à moins de 0,5 m près) et 13 `Braking`, puis 3 à 6 s d'attente.
+- Prompt 01, hypothèse : la marge manquante est de l'ordre de la demi-largeur retirée deux fois par `SelfAt` ; les refus à place nulle viennent de la fenêtre de 3 s.
 
 ## Prompts
 
-- [Prompt 01 — Scénario D1 et diagnostic](prompt-01.md) — À faire
+- [Prompt 01 — Scénario D1 et diagnostic](prompt-01.md) — Fait
 - [Prompt 02 — Les attaques aboutissent](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Marge latérale retirée une seule fois, puis C1](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Revue](prompt-04.md) — À faire — dépend de 03
