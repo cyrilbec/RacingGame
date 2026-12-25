@@ -24,6 +24,8 @@ $root = $context.Root
 $store = $context.Store
 $extensions = '.glb', '.hdr'
 $extraFiles = @('fmod\fmod.dll')
+# Gardes dans le magasin mais plus utilises par le jeu (banques FMOD : tous les sons sont calcules) : jamais copies.
+$unused = '.bank'
 # Textures d'un circuit importe : regle par chemin (content\stages\<piste>\ et son materials\), pas par extension.
 $stageTextures = '^content\\stages\\[^\\]+\\(materials\\)?[^\\]+\.(png|jpg)$'
 $junctions = 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside'
@@ -112,6 +114,7 @@ $keptFiles = foreach ($top in 'src', 'content', 'fmod', 'Godot_exe') {
     if ([IO.Directory]::Exists($dir)) { ([IO.DirectoryInfo]$dir).EnumerateFiles('*', [IO.SearchOption]::AllDirectories) }
 }
 foreach ($kept in $keptFiles) {
+    if ($unused -contains $kept.Extension.ToLower()) { continue }
     $relative = $kept.FullName.Substring($store.Length + 1)
     $place = Join-Path $root $relative
     $info = New-Object IO.FileInfo $place
