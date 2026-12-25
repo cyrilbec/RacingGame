@@ -118,11 +118,11 @@ public sealed partial class RacecraftPlanner
         bool gains = closing > Settings.AttackMinClosingMps &&
             o.Gap < closing * seconds + Settings.AttackGapMeters + Settings.AttackAggressionMeters * _aggression;
         if (!gains && _slower < Settings.AttackSlowerShare) return Refuse(o.Id, AttackRefusal.Gain);
-        Room room = AttackRoom(view, selfId, in now);
+        Room room = AttackRoom(view, selfId, in now, in o);
         int inside = _track.Turn(now.Node);
         if (inside == 0) inside = NearestSide(in o);
-        if (SideIsFree(in o, inside, in room, now.Speed)) side = inside;
-        else if (MathF.Max(closing, LineSpeedAt(in o) - o.Speed) > Settings.AttackOutsideMps && SideIsFree(in o, -inside, in room, now.Speed)) side = -inside;
+        if (SideIsFree(in o, inside, in room, now.Speed, AttackShift(in o, inside))) side = inside;
+        else if (MathF.Max(closing, LineSpeedAt(in o) - o.Speed) > Settings.AttackOutsideMps && SideIsFree(in o, -inside, in room, now.Speed, AttackShift(in o, -inside))) side = -inside;
         else return Refuse(o.Id, AttackRefusal.Side);
         target = o.Id;
         return true;
@@ -139,13 +139,40 @@ public sealed partial class RacecraftPlanner
         if (_modeSeconds > Settings.AttackMaxSeconds) return Abort(AttackAbort.Time);
         if (o.Gap > 0f && now.BrakeMeters <= Settings.AttackAbortMeters) return Abort(AttackAbort.Braking);
         // As far as at the start: a side that runs out is left while the car is still behind, not once the two overlap.
-        Room room = AttackRoom(view, selfId, in now);
-        return SideIsFree(in o, _side, in room, now.Speed) || Abort(AttackAbort.Side);
+        Room room = AttackRoom(view, selfId, in now, in o);
+        return SideIsFree(in o, _side, in room, now.Speed, AttackShift(in o, _side)) || Abort(AttackAbort.Side);
     }
 
-    /// <summary>Room over the time a pass takes, up to the braking point.</summary>
-    private Room AttackRoom(RaceView view, int selfId, in Situation now) =>
-        RoomOver(view, selfId, now.Node, MathF.Min(Math.Clamp(Settings.AttackRoomSeconds * now.Speed, 20f, 200f), now.BrakeMeters), now.Deceleration);
+    /// <summary>Distance the own car travels before it comes up with the tail of the target, both run on the speeds of the line, the target at the share of them it holds now;
+    /// +∞ when it does not get there before the next apex.</summary>
+    private float MeetMeters(in Neighbour o, in Situation now)
+    {
+        float limit = MathF.Min(_track.ApexMeters(now.Node), Settings.MeetMaxMeters), step = _track.SpacingMeters, acceleration = Settings.MeetAccelerationMps2;
+        float share = MathF.Min(1f, o.Speed / MathF.Max(LineSpeedAt(in o), 1f));
+        float own = MathF.Max(now.Speed, 5f), other = MathF.Max(o.Speed, 1f), gap = o.Gap, node = o.Node;
+        for (float x = 0f; x < limit; x += step)
+        {
+            float next = MathF.Min(MathF.Sqrt(own * own + 2f * acceleration * step), _track.Speed(_track.Node(_track.Move(now.Node, x + step))) * _speedScale);
+            float seconds = step / MathF.Max(.5f * (own + next), 5f);
+            own = next;
+            other = MathF.Min(MathF.Sqrt(other * other + 2f * acceleration * other * seconds), _track.Speed(_track.Node(node)) * _speedScale * share);
+            node = _track.Move(node, other * seconds);
+            gap += other * seconds - step;
+            if (gap <= 0f) return x + step;
+        }
+        return float.PositiveInfinity;
+    }
+
+    /// <summary>Room over what the attack drives: up to a little past the point where it reaches its target, the next apex at most. A side that runs out further on does not count.
+    /// Out of reach, the time a pass takes up to the braking point. Never less than what the car sees for its own shift.</summary>
+    private Room AttackRoom(RaceView view, int selfId, in Situation now, in Neighbour o)
+    {
+        float meet = MeetMeters(in o, in now);
+        float meters = float.IsFinite(meet) ? meet + Settings.AttackRoomAfterSeconds * now.Speed
+            : MathF.Min(Math.Clamp(Settings.AttackRoomSeconds * now.Speed, 20f, 200f), now.BrakeMeters);
+        meters = MathF.Max(MathF.Min(meters, _track.ApexMeters(now.Node)), .6f * now.Speed + 10f);
+        return RoomOver(view, selfId, now.Node, meters, now.Deceleration);
+    }
 
     private bool StartsDefence(int selfId, in Situation now, in Room room, out int target, out float shift)
     {
@@ -192,8 +219,8 @@ public sealed partial class RacecraftPlanner
         float reach = o.Distance + MathF.Min(10f, o.Distance - o.Gap + 1f + .3f * now.Speed), pass = reach * now.Speed / MathF.Max(now.Speed - o.Speed, 1f);
         Room room = RoomOver(view, selfId, now.Node, MathF.Min(MathF.Max(reach, pass), 200f), now.Deceleration);
         int first = _bypassSide != 0 ? _bypassSide : NearestSide(in o);
-        if (SideIsFree(in o, first, in room, now.Speed)) _bypassSide = first;
-        else if (SideIsFree(in o, -first, in room, now.Speed)) _bypassSide = -first;
+        if (SideIsFree(in o, first, in room, now.Speed, o.Offset + first * (o.Clearance + Settings.ExtraClearanceMeters))) _bypassSide = first;
+        else if (SideIsFree(in o, -first, in room, now.Speed, o.Offset - first * (o.Clearance + Settings.ExtraClearanceMeters))) _bypassSide = -first;
         else
         {
             _bypassSide = 0;
@@ -201,6 +228,13 @@ public sealed partial class RacecraftPlanner
         }
         shift = o.Offset + _bypassSide * (o.Clearance + Settings.ExtraClearanceMeters);
         return true;
+    }
+
+    /// <summary>Shift that passes a car on one side: from the line, as far as its clearance asks and never towards it. A line that already goes by clear is kept.</summary>
+    private float AttackShift(in Neighbour o, int side)
+    {
+        float beside = o.Offset + side * (o.Clearance + Settings.ExtraClearanceMeters);
+        return side > 0 ? MathF.Max(beside, 0f) : MathF.Min(beside, 0f);
     }
 
     // Side whose clearance is closest to the line, the left one when both are equal.
@@ -232,9 +266,8 @@ public sealed partial class RacecraftPlanner
     }
 
     // A free side holds the clearance within the edges, and no other car is there or about to be.
-    private bool SideIsFree(in Neighbour target, int side, in Room room, float speed)
+    private bool SideIsFree(in Neighbour target, int side, in Room room, float speed, float wanted)
     {
-        float wanted = target.Offset + side * (target.Clearance + Settings.ExtraClearanceMeters);
         float shift = room.Clamp(Math.Clamp(wanted, -Settings.MaxShiftMeters, Settings.MaxShiftMeters));
         if (side * (shift - target.Offset) < target.Clearance) return false;
         for (int i = 0; i < _count; i++)

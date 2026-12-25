@@ -25,7 +25,30 @@ Sebring, `porsche_992_gt3_cup`, graine 1, 1 000 Hz, 3 tours, joueur au pilote hi
 
 La répartition bord / voiture, les marges et les vitesses à l'abandon viennent d'une sonde temporaire dans `SideIsFree`, non commitée.
 
+## Prompt 02 — préparer l'attaque et juger la place de la manœuvre
+
+La cause qui bloquait D1 est le suivi : plafonnée à 20 à 45 m du joueur, l'IA perd son avantage, qui est au freinage et en virage. Trois règles changent (`contrat-course.md` § 1 et § 2) :
+
+1. Derrière une voiture plus lente sur 3 s (au moins 1,5 %), en suivi comme en attaque : 3 m + 0,1 s, avec 90 % de la décélération.
+2. En attaque, le décalage part de la ligne aussi loin que le dégagement le demande, et jamais vers la cible.
+3. La place d'une attaque est jugée sur la manœuvre (0,5 s après le point de rattrapage prévu, prochain point de corde au plus), et non sur 3 s.
+
+| D1 (8 IA, graine 1) | Avant | Après |
+|---|---|---|
+| `Passed` (seuil 8) | 4 | **8** |
+| `FollowSeconds` | 318,9 s | 203,9 s |
+| `Attacks` | 45 | 27 |
+| `Aborts` : `Braking` / `Side` / `Time` / `Lost` / `Other` | 13 / 29 / 0 / 0 / 2 | 0 / 26 / 0 / 0 / 1 |
+| `Refused` : `Cooldown` / `Speed` / `Range` / `Braking` / `Gain` / `Side` | 3201 / 0 / 393 / 1464 / 7 / 606 | 1955 / 0 / 0 / 1064 / 63 / 678 |
+| `ContactEpisodes`, `Losses` | 0, 0 | 0, 0 |
+
+Graines 2 et 3 (sonde temporaire, mêmes seuils) : `Passed` 4 puis 5 avant, 8 et 8 après, sans contact ni perte.
+
+Avec ces règles, R1 à R8, C2 et C4 passent. C1 passe aussi dans la sonde temporaire (0 épisode de contact, 0 perte, 17 voitures arrivées sur 17, rapport au tour 1,006), pas encore par le lanceur officiel.
+
+Essayé et non retenu : ne plus retirer deux fois la demi-largeur des bords (D1 reste à 4 seul, tombe à 7 ajouté aux trois règles, graine 1) ; tenir l'attaque dans le freinage tant que le recouvrement est atteignable (aucun gain, l'abandon à 15 m du freinage est inchangé).
+
 ## À vérifier par les prompts suivants
 
-- Les abandons `Side` manquant de peu (26 sur 29 sous 0,5 m) sont de l'ordre de la demi-largeur retirée deux fois par `TacticalPlanner.SelfAt` (hypothèse, non mesurée ; ce correctif seul ne changeait pas C1).
-- Les refus `Side` à place nulle viennent de la fenêtre de 3 s, où la ligne touche un bord quelque part.
+- 26 attaques sur 27 finissent encore en `Side` avant le recouvrement : les dépassements se font sans passage d'attaque à côte à côte, ce qui n'a pas été tracé.
+- La demi-largeur retirée deux fois par `TacticalPlanner.SelfAt` reste en l'état.

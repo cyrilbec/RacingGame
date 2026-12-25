@@ -142,7 +142,7 @@ public sealed partial class RacecraftPlanner
     /// Under a yellow flag the gap is doubled and a car on another path is not passed either, unless it is an obstacle.</summary>
     private float FollowCap(RaceView view, int selfId, in Situation now, float shift)
     {
-        float cap = float.PositiveInfinity, brake = Tactics.Settings.BrakeShare * now.Deceleration, factor = _yellow ? Settings.CautionGapFactor : 1f;
+        float cap = float.PositiveInfinity, factor = _yellow ? Settings.CautionGapFactor : 1f;
         for (int i = 0; i < _count; i++)
         {
             ref readonly Neighbour o = ref _cars[i];
@@ -153,6 +153,8 @@ public sealed partial class RacecraftPlanner
             overlaps |= Converges(view, selfId, in now, in o, shift);
             if (!held && !overlaps) continue;
             float limit;
+            bool prepare = Preparing(in o, now.Speed);
+            float brake = (prepare ? Settings.PrepareBrakeShare : Tactics.Settings.BrakeShare) * now.Deceleration;
             if (o.Gap <= 0f) limit = MathF.Max(o.Speed - (overlaps ? 2f : .5f), Settings.CrawlMps);
             else
             {
@@ -163,7 +165,7 @@ public sealed partial class RacecraftPlanner
                     cap = MathF.Min(cap, MathF.Max(Settings.CrawlMps, MathF.Sqrt(2f * brake * MathF.Max(o.Gap - Settings.StoppedGapMeters, 0f))));
                     continue;
                 }
-                float standoff = factor * (Tactics.Settings.StandstillGapMeters + Tactics.HeadwaySeconds * o.Speed);
+                float standoff = factor * (Tactics.Settings.StandstillGapMeters + (prepare ? Settings.PrepareHeadwaySeconds : Tactics.HeadwaySeconds) * o.Speed);
                 if (stopped) standoff = MathF.Max(standoff, Settings.StoppedGapMeters);
                 float free = o.Gap - standoff;
                 limit = free >= 0f ? MathF.Sqrt(o.Speed * o.Speed + 2f * brake * free) : MathF.Max(0f, o.Speed + .5f * free);
@@ -172,6 +174,10 @@ public sealed partial class RacecraftPlanner
         }
         return cap;
     }
+
+    /// <summary>The slower car ahead that this one closes on to pass it: in a race, one it may attack.</summary>
+    private bool Preparing(in Neighbour o, float speed) => _racing && _mode is RacecraftMode.Follow or RacecraftMode.Attack
+        && o.Id == _slowerId && _slower >= Settings.AttackSlowerShare && !o.Beside && !IsObstacle(in o, speed);
 
     /// <summary>A car ahead that is clear of the path now and will not be when this one gets there: it moves across the line, or it drives a line of its own (a human),
     /// and two lines metres apart before a corner meet at its apex. The second one is taken to stay where it is on the road, while the own line crosses it.</summary>

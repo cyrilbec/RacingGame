@@ -34,7 +34,7 @@ public sealed partial class RacecraftPlanner
     private int _count;
 
     private RacecraftMode _mode;
-    private bool _yellow;
+    private bool _yellow, _racing;
     private float _modeSeconds, _cooldown, _shift, _applied, _base, _speedScale;
     private int _target, _side;
     // Slower car ahead, and the side chosen round an obstacle.
@@ -76,7 +76,7 @@ public sealed partial class RacecraftPlanner
         _drawnOnset = _defendedOnset = -2;
         Array.Clear(_stray);
         ResetCounters();
-        _yellow = _drawn = _seen = _waiting = _laneHeld = _startProtected = false;
+        _yellow = _racing = _drawn = _seen = _waiting = _laneHeld = _startProtected = false;
     }
 
     /// <summary>Decides from the view and the state of the car, without any allocation. The only draw (whether to defend) depends on the car and the corner alone.</summary>
@@ -126,7 +126,7 @@ public sealed partial class RacecraftPlanner
         Situation now = new(s, v, _track.BrakeMeters(s), self.LineSpeedMps, self.DecelerationMps2, Blocker());
         UpdateSlower(in now, dt);
 
-        bool racing = !_startProtected && !race.Finished;
+        bool racing = _racing = !_startProtected && !race.Finished && !_yellow;
         RacecraftMode wanted = Select(view, selfId, in now, in room, rejoining, blue, racing, out int target, out int side, out float defendShift);
         // A change that comes too early goes through the plain following, whose plan always exists.
         if (wanted != _mode && !MayEnter(wanted)) (wanted, target) = (RacecraftMode.Follow, now.Blocker < 0 ? -1 : _cars[now.Blocker].Id);
@@ -145,7 +145,7 @@ public sealed partial class RacecraftPlanner
                 break;
             case RacecraftMode.Attack:
                 ref readonly Neighbour attacked = ref _cars[Find(_target)];
-                shift = attacked.Offset + _side * (attacked.Clearance + Settings.ExtraClearanceMeters);
+                shift = AttackShift(in attacked, _side);
                 break;
             case RacecraftMode.Defend:
                 shift = _defendShift;
@@ -155,7 +155,8 @@ public sealed partial class RacecraftPlanner
                 break;
             case RacecraftMode.Follow:
                 Avoid(view, selfId, in now, in tactics, ref shift);
-                cap = tactics.SpeedCapMps;
+                // The following of the tactics keeps its distance: not from the car that is about to be passed.
+                if (now.Blocker < 0 || !Preparing(in _cars[now.Blocker], v)) cap = tactics.SpeedCapMps;
                 break;
             // The neighbour of the grid does not keep a car behind one that has stalled ahead of it.
             case RacecraftMode.Alongside:
