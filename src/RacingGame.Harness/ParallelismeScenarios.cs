@@ -258,10 +258,28 @@ public static class ParallelismeScenarios
         (PhysicsSession session, _) = AdversairesScenarios.Build(specs, new SimulationRate(1000),
             new AdversairesScenarios.ManeuverDriver(maneuver, specs.SteeringRatio), 0f, opponents, workers: 4);
         for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
-        long before = GC.GetTotalAllocatedBytes(precise: true);
-        for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
-        long bytes = GC.GetTotalAllocatedBytes(precise: true) - before;
-        Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots (31 adversaires, 4 travailleurs)");
+        RequireNoAllocation(session, measured, "31 adversaires, 4 travailleurs");
+        session.Dispose();
+    }
+
+    /// <summary>
+    /// 0 octet sur <paramref name="batches"/> lots, compté sur les seuls fils du code testé : l'appelant (fil de simulation) et les travailleurs
+    /// adverses. Le total du processus (JIT en arrière-plan, finaliseur, exécuteur de tests, restes d'autres tests) n'est qu'affiché. Échoue aussi
+    /// si aucun travailleur n'a pris de grappe : leur zéro ne prouverait rien.
+    /// </summary>
+    internal static void RequireNoAllocation(PhysicsSession session, int batches, string label)
+    {
+        long clusters = session.OpponentWorkerClusters, workers = session.OpponentWorkerAllocatedBytes;
+        long process = GC.GetTotalAllocatedBytes(precise: true);
+        long own = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < batches; i++) session.AdvanceBatch(out _);
+        own = GC.GetAllocatedBytesForCurrentThread() - own;
+        workers = session.OpponentWorkerAllocatedBytes - workers;
+        clusters = session.OpponentWorkerClusters - clusters;
+        process = GC.GetTotalAllocatedBytes(precise: true) - process;
+        Console.WriteLine($"    {label} : {own} octet(s) sur le fil de simulation, {workers} sur les travailleurs ({clusters} grappes), {process} sur le processus");
+        Require(clusters > 0, $"aucune grappe prise par un travailleur sur {batches} lots ({label})");
+        Require(own == 0 && workers == 0, $"{own} octet(s) alloués par le fil de simulation et {workers} par les travailleurs sur {batches} lots ({label})");
     }
 
     // ---- 5. défaillance au plus petit indice -----------------------------------------------------------------------
