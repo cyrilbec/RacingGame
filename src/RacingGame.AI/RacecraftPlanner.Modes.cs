@@ -283,9 +283,28 @@ public sealed partial class RacecraftPlanner
         return true;
     }
 
+    /// <summary>Offset from the line of a car alongside, the closest to the own path now and where the line leads in the next second. A car on a line of its own stays where it is
+    /// on the road while this line moves across it: its place is owed there too, less what the driver can still move before getting there.</summary>
+    private float OffsetAhead(RaceView view, int selfId, in Situation now, in Neighbour o)
+    {
+        float offset = o.Offset;
+        // A car that holds its lane of the grid does not go where the line goes.
+        if (_laneHeld || _stray[o.Id] < Settings.StrayMps) return offset;
+        float length = MathF.Abs(o.Distance) - o.Gap;
+        for (int k = 1; k <= 4; k++)
+        {
+            float t = .25f * k * Settings.AlongsideAheadSeconds;
+            if (MathF.Abs(o.Distance + (o.Speed - now.Speed) * t) > length + Tactics.Settings.AlongsideMeters) continue;
+            float there = o.RoadLateral - Tactics.SelfAt(view, selfId, _track.Move(now.Node, now.Speed * t), 0f, now.Deceleration).LineLateralMeters;
+            float spare = .5f * AiDriver.MinShiftAccelerationMps2 * t * t;
+            offset = o.OnLeft ? MathF.Min(offset, there + spare) : MathF.Max(offset, there - spare);
+        }
+        return offset;
+    }
+
     /// <summary>Leaves every car alongside its clearance, and its width up to the edge. The car behind lifts when it has no right to the corner or when two cars do not fit.</summary>
     /// <returns>The shifts between which the cars alongside are clear; reversed when two of them do not fit.</returns>
-    private (float Low, float High) KeepSides(in Situation now, in Room room, in RaceViewCar me, ref float shift, ref float cap)
+    private (float Low, float High) KeepSides(RaceView view, int selfId, in Situation now, in Room room, in RaceViewCar me, ref float shift, ref float cap)
     {
         float low = float.NegativeInfinity, high = float.PositiveInfinity;
         for (int i = 0; i < _count; i++)
@@ -295,8 +314,9 @@ public sealed partial class RacecraftPlanner
             // A car that comes closer gets up to half a metre more.
             float clearance = o.Clearance + Math.Clamp((o.OnLeft ? -.3f : .3f) * o.LateralSpeed, 0f, .5f);
             bool obstacle = IsObstacle(in o, now.Speed);
-            if (o.OnLeft) high = MathF.Min(high, (obstacle ? o.Offset : MathF.Min(o.Offset, room.Left)) - clearance);
-            else low = MathF.Max(low, (obstacle ? o.Offset : MathF.Max(o.Offset, room.Right)) + clearance);
+            float offset = OffsetAhead(view, selfId, in now, in o);
+            if (o.OnLeft) high = MathF.Min(high, (obstacle ? offset : MathF.Min(offset, room.Left)) - clearance);
+            else low = MathF.Max(low, (obstacle ? offset : MathF.Max(offset, room.Right)) + clearance);
         }
         // Two cars that do not fit between the edges, or a car squeezed between two others.
         bool narrow = low > high + .2f || high < room.Right - .2f || low > room.Left + .2f;

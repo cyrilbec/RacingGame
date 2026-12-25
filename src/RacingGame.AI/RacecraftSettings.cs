@@ -20,6 +20,8 @@ public sealed record RacecraftSettings
     /// <summary>Mean drift over which a car is taken to drive a line of its own, and the time of that mean.</summary>
     public float StrayMps { get; init; } = 1.2f;
     public float StraySeconds { get; init; } = 3f;
+    /// <summary>How far ahead in time the own line is read for a car alongside that drives a line of its own.</summary>
+    public float AlongsideAheadSeconds { get; init; } = 1f;
     /// <summary>Speed at which a shift is given back to an edge that comes closer.</summary>
     public float EdgeReturnMps { get; init; } = 1.2f;
 

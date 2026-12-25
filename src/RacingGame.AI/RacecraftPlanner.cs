@@ -165,7 +165,7 @@ public sealed partial class RacecraftPlanner
                 break;
         }
         if (_yellow) cap = MathF.Min(cap, Settings.CautionSpeedShare * self.LineSpeedMps);
-        (float low, float high) = KeepSides(in now, in room, in me, ref shift, ref cap);
+        (float low, float high) = KeepSides(view, selfId, in now, in room, in me, ref shift, ref cap);
         if (!_laneHeld) shift = Math.Clamp(shift, -Settings.MaxShiftMeters, Settings.MaxShiftMeters);
         shift = room.Clamp(shift);
         // The place given back ahead of time waits for a car alongside: the shift already taken is kept, never widened, while the edges on the preview allow it.

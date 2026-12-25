@@ -341,6 +341,22 @@ public sealed class RacecraftPlannerTests
         Assert.InRange(plan.SpeedCapMps, 48.9f, 49.1f);
     }
 
+    [Fact(DisplayName = "Course : à côté d'une voiture sur sa propre trajectoire, la place est prise avant que la ligne ne vienne sur elle")]
+    public void Alongside_is_not_crossed_by_the_own_line()
+    {
+        // La ligne se porte de 3 m à gauche ; l'autre, à gauche, roule droit : sa dérive par rapport à la ligne le dit.
+        Circuit closing = new(1, 3f);
+        Scene scene = new(.5f, closing) { Station = 310f, Lateral = 1.5f };
+        scene.DecideFor(6f, (1f, 4.1f, 50f));
+        (scene.Station, scene.Lateral) = (260f, 0f);
+        RacecraftPlan plan = scene.Decide((1f, 2.5f, 50f));
+        Assert.Equal(RacecraftMode.Alongside, plan.Mode);
+        // Elle est dégagée maintenant (2,5 m pour 2,3 m) et ne le serait plus 50 m plus loin.
+        Assert.InRange(plan.LateralShiftMeters, -1f, -.3f);
+        // Une voiture qu'on n'a pas vue quitter la ligne est prise pour la suivre : rien d'avance.
+        Assert.Equal(0f, new Scene(.5f, closing) { Station = 260f }.Decide((1f, 2.5f, 50f)).LateralShiftMeters, 2);
+    }
+
     [Fact(DisplayName = "Course : à la même station et au même endroit, les deux voitures s'écartent en sens contraires")]
     public void Alongside_is_antisymmetric()
     {
