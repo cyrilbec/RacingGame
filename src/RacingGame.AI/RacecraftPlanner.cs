@@ -75,6 +75,7 @@ public sealed partial class RacecraftPlanner
         _target = _slowerId = _bypassId = -1;
         _drawnOnset = _defendedOnset = -2;
         Array.Clear(_stray);
+        ResetCounters();
         _yellow = _drawn = _seen = _waiting = _laneHeld = _startProtected = false;
     }
 
@@ -89,6 +90,7 @@ public sealed partial class RacecraftPlanner
         float s = self.FractionalNode, v = MathF.Max(me.SpeedAlongMps, 0f);
         _modeSeconds += _dt = dt;
         _deceleration = self.DecelerationMps2;
+        _abort = AttackAbort.Other;
         _cooldown = MathF.Max(0f, _cooldown - dt);
         _applied = Approach(_applied, _shift, DriverShiftRateMps * dt);
         _base = Approach(_base, 0f, Settings.ReturnRateMps * dt);
@@ -103,6 +105,7 @@ public sealed partial class RacecraftPlanner
         Scan(view, selfId, in me, s, self.DecelerationMps2, horizon, behind);
         if (_count == 0 && !_yellow && !blue)
         {
+            _abort = AttackAbort.Lost;
             SetMode(RacecraftMode.Free, -1);
             _base = _shift = _blockedSeconds = _creepSeconds = 0f;
             return RacecraftPlan.Neutral;
@@ -215,6 +218,7 @@ public sealed partial class RacecraftPlanner
     {
         if (mode != _mode)
         {
+            CountModeChange(mode, target);
             // An attack that did not lead alongside, or a car alongside that stayed ahead: wait before the next one.
             int previous = Find(_target);
             if ((_mode == RacecraftMode.Attack && mode != RacecraftMode.Alongside) ||

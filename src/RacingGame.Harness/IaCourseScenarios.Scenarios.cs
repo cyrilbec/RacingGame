@@ -136,6 +136,72 @@ public sealed partial class IaCourseScenarios
             [.. Describe(run), $"empreinte complète : {run.Fingerprint}"], violations, run);
     }
 
+    // ---- D1 --------------------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>D1 (plan 145) : C1 en court. Le joueur part devant <paramref name="aiCount"/> IA ; combien le passent avant qu'il ait fini son 2e tour, et ce qui retient les autres.</summary>
+    public Outcome VoitureLente(int aiCount = 8, int laps = 3, ulong seed = 1)
+    {
+        const int Player = 0;
+        AiDriver[] drivers = new AiDriver[aiCount];
+        double[] follow = new double[aiCount], passedAt = new double[aiCount];
+        Array.Fill(passedAt, double.NaN);
+        AttackAbort[] abortCauses = Enum.GetValues<AttackAbort>();
+        AttackRefusal[] refusalCauses = Enum.GetValues<AttackRefusal>();
+        int[] attacks = new int[aiCount];
+        int[,] aborts = new int[aiCount, abortCauses.Length], refusals = new int[aiCount, refusalCauses.Length];
+        // Chaque attaque : son début, et ce qui l'a suivie ; chaque côte-à-côte : comment il a fini.
+        RacecraftMode[] mode = new RacecraftMode[aiCount];
+        double[] since = new double[aiCount], startGap = new double[aiCount];
+        int[] targets = new int[aiCount];
+        List<string> episodes = [];
+        int passed = -1, alongside = 0, alongsidePassed = 0;
+        CourseResult run = Run(new CourseSpec(aiCount, laps, seed, WrapAi: (i, driver) => drivers[i] = driver, Observe: s =>
+        {
+            if (!s.Green) return;
+            if (passed < 0 && s.Progress[Player] >= 2d * s.LapMeters) passed = Enumerable.Range(1, aiCount).Count(c => s.Progress[c] > s.Progress[Player]);
+            for (int i = 0; i < aiCount; i++)
+            {
+                RacecraftPlanner race = drivers[i].Racecraft!;
+                double gap = s.Progress[Player] - s.Progress[i + 1];
+                if (double.IsNaN(passedAt[i]) && gap < 0) passedAt[i] = s.SecondsSinceGreen;
+                RacecraftMode now = s.Mode[i + 1];
+                if (now == RacecraftMode.Follow && race.TargetId == Player && double.IsNaN(passedAt[i])) follow[i] += .05;
+                attacks[i] = race.Attacks(Player);
+                string cause = "";
+                for (int k = 0; k < abortCauses.Length; k++)
+                {
+                    int count = race.Aborts(Player, abortCauses[k]);
+                    if (count > aborts[i, k]) cause = " " + abortCauses[k];
+                    aborts[i, k] = count;
+                }
+                for (int k = 0; k < refusalCauses.Length; k++) refusals[i, k] = race.Refusals(Player, refusalCauses[k]);
+                if (now == mode[i]) continue;
+                // Attaques et côte-à-côte avec le joueur seulement, pas entre IA.
+                bool onPlayer = targets[i] == Player;
+                if (mode[i] == RacecraftMode.Alongside && onPlayer)
+                {
+                    alongside++;
+                    if (gap < 0) alongsidePassed++;
+                }
+                if (onPlayer && mode[i] is RacecraftMode.Attack or RacecraftMode.Alongside && double.IsNaN(passedAt[i]))
+                    episodes.Add($"IA{i + 1} {mode[i]} de {F(since[i])} à {F(s.SecondsSinceGreen)} s, à {F((s.Progress[i + 1] % s.LapMeters + s.LapMeters) % s.LapMeters)} m, "
+                        + $"écart {F(startGap[i])} puis {F(gap)} m, {F(s.Speed[i + 1] * 3.6)} contre {F(s.Speed[Player] * 3.6)} km/h, suite {now}{cause}");
+                (mode[i], since[i], startGap[i], targets[i]) = (now, s.SecondsSinceGreen, gap, race.TargetId);
+            }
+        }));
+        int Sum(int[,] table, int k) => Enumerable.Range(0, aiCount).Sum(i => table[i, k]);
+        List<string> lines = [.. Enumerable.Range(0, aiCount).Select(i =>
+            $"IA{i + 1} : passe {(double.IsNaN(passedAt[i]) ? "jamais" : "à " + F(passedAt[i]) + " s")}, Follow {F(follow[i])} s, attaques {attacks[i]}, "
+            + $"abandons {string.Join(" ", abortCauses.Select((c, k) => $"{c}={aborts[i, k]}"))}, refus {string.Join(" ", refusalCauses.Select((c, k) => $"{c}={refusals[i, k]}"))}")];
+        lines.Add($"tours du joueur : {string.Join(" ", run.LapSeconds[Player].Select(F))} s ; côte-à-côte terminés {alongside}, dont le joueur passé {alongsidePassed}");
+        lines.AddRange(episodes.Take(80));
+        return Make("D1", "VoitureLente",
+            [("Passed", Math.Max(passed, 0)), ("FollowSeconds", follow.Sum()), ("Attacks", attacks.Sum()),
+                .. abortCauses.Select((c, k) => ($"Aborts{c}", (double)Sum(aborts, k))), .. refusalCauses.Select((c, k) => ($"Refused{c}", (double)Sum(refusals, k))),
+                ("ContactEpisodes", run.ContactEpisodes), ("Losses", run.Losses)],
+            [.. lines, .. Describe(run)], Safety(run, "D1"), run);
+    }
+
     // ---- R1 à R8 ---------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>R1 : le joueur tient 95 % du rythme ; combien d'IA le dépassent, et en combien de tours.</summary>
@@ -308,7 +374,7 @@ public sealed partial class IaCourseScenarios
     public Outcome MemeCourse() => MemeGraineCourse(3, 8, 1, "R8", "MemeCourse");
 
     /// <summary>Les identifiants des scénarios que <see cref="RunScenario"/> sait lancer.</summary>
-    public static readonly string[] ScenarioIds = ["C1", "C2", "C3", "C4", "C5", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"];
+    public static readonly string[] ScenarioIds = ["C1", "C2", "C3", "C4", "C5", "D1", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"];
 
     /// <summary>Lance un scénario par son identifiant, avec ses paramètres du contrat.</summary>
     public Outcome RunScenario(string id) => id.ToUpperInvariant() switch
@@ -318,6 +384,7 @@ public sealed partial class IaCourseScenarios
         "C3" => HumainCentMs(),
         "C4" => MemeGraineCourse(),
         "C5" => SansVueIdentique(),
+        "D1" => VoitureLente(),
         "R1" => Depassement(),
         "R2" => CoteACote(),
         "R3" => Defense(),

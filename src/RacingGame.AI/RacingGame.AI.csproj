@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.AI.Tests" />
+    <!-- Compteurs des attaques, pour le diagnostic des courses (plan 145). -->
+    <InternalsVisibleTo Include="RacingGame.Harness" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />

@@ -106,20 +106,24 @@ public sealed partial class RacecraftPlanner
     private bool StartsAttack(RaceView view, int selfId, in Situation now, out int target, out int side)
     {
         (target, side) = (-1, 0);
-        if (now.Blocker < 0 || _cooldown > 0f || now.Speed < Settings.AttackMinSpeedMps) return false;
+        if (now.Blocker < 0) return false;
         ref readonly Neighbour o = ref _cars[now.Blocker];
-        if (IsObstacle(in o, now.Speed) || o.Gap > Settings.AttackRangeSeconds * now.Speed) return false;
-        if (now.BrakeMeters < MathF.Max(2f * Settings.AttackAbortMeters, Settings.AttackMinSeconds * now.Speed)) return false;
+        if (_cooldown > 0f) return Refuse(o.Id, AttackRefusal.Cooldown);
+        if (now.Speed < Settings.AttackMinSpeedMps) return Refuse(o.Id, AttackRefusal.Speed);
+        // A car to drive round is not attacked: not a refusal.
+        if (IsObstacle(in o, now.Speed)) return false;
+        if (o.Gap > Settings.AttackRangeSeconds * now.Speed) return Refuse(o.Id, AttackRefusal.Range);
+        if (now.BrakeMeters < MathF.Max(2f * Settings.AttackAbortMeters, Settings.AttackMinSeconds * now.Speed)) return Refuse(o.Id, AttackRefusal.Braking);
         float closing = now.Speed - o.Speed, seconds = MathF.Min(now.BrakeMeters / now.Speed, 8f);
         bool gains = closing > Settings.AttackMinClosingMps &&
             o.Gap < closing * seconds + Settings.AttackGapMeters + Settings.AttackAggressionMeters * _aggression;
-        if (!gains && _slower < Settings.AttackSlowerShare) return false;
+        if (!gains && _slower < Settings.AttackSlowerShare) return Refuse(o.Id, AttackRefusal.Gain);
         Room room = AttackRoom(view, selfId, in now);
         int inside = _track.Turn(now.Node);
         if (inside == 0) inside = NearestSide(in o);
         if (SideIsFree(in o, inside, in room, now.Speed)) side = inside;
         else if (MathF.Max(closing, LineSpeedAt(in o) - o.Speed) > Settings.AttackOutsideMps && SideIsFree(in o, -inside, in room, now.Speed)) side = -inside;
-        else return false;
+        else return Refuse(o.Id, AttackRefusal.Side);
         target = o.Id;
         return true;
     }
@@ -128,13 +132,15 @@ public sealed partial class RacecraftPlanner
     {
         target = _target;
         int index = Find(_target);
-        if (index < 0) return false;
+        if (index < 0) return Abort(AttackAbort.Lost);
         ref readonly Neighbour o = ref _cars[index];
-        if (!o.Ahead || o.Gap > (Settings.AttackRangeSeconds + .4f) * now.Speed || _modeSeconds > Settings.AttackMaxSeconds) return false;
-        if (o.Gap > 0f && now.BrakeMeters <= Settings.AttackAbortMeters) return false;
+        if (!o.Ahead) return Abort(AttackAbort.Other);
+        if (o.Gap > (Settings.AttackRangeSeconds + .4f) * now.Speed) return Abort(AttackAbort.Lost);
+        if (_modeSeconds > Settings.AttackMaxSeconds) return Abort(AttackAbort.Time);
+        if (o.Gap > 0f && now.BrakeMeters <= Settings.AttackAbortMeters) return Abort(AttackAbort.Braking);
         // As far as at the start: a side that runs out is left while the car is still behind, not once the two overlap.
         Room room = AttackRoom(view, selfId, in now);
-        return SideIsFree(in o, _side, in room, now.Speed);
+        return SideIsFree(in o, _side, in room, now.Speed) || Abort(AttackAbort.Side);
     }
 
     /// <summary>Room over the time a pass takes, up to the braking point.</summary>
