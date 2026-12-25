@@ -1,4 +1,4 @@
-# Ressources lourdes (modeles .glb, banques FMOD .bank, ciel .hdr, textures de circuit, DLL FMOD) et Godot (Godot_exe/) :
+# Ressources lourdes (modeles .glb, ciel .hdr, textures de circuit, DLL FMOD) et Godot (Godot_exe/) :
 # hors de git, rangees dans <depot>-ressources, dossier voisin du depot principal et hors de tout arbre de travail, sous le
 # meme chemin relatif que dans le depot. Seuls src/, content/, fmod/ et Godot_exe/ y sont repris : le reste (sources AC,
 # Blender) n'est jamais copie. Resolution et rangement : AssetStore.psm1.
@@ -7,7 +7,7 @@
 # Dans un worktree de travail (ni HEAD detache, ni redaction de plan), amorce aussi les caches d'import (seed-caches.ps1).
 # Usage : ./tools/content/sync-assets.ps1                 met chaque fichier range a sa place dans l'arbre courant
 #         ./tools/content/sync-assets.ps1 -Collect        range d'abord les fichiers lourds nouveaux ou modifies du depot
-#                                                 principal (export Blender, banque reconstruite), puis copie
+#                                                 principal (export Blender), puis copie
 #         ./tools/content/sync-assets.ps1 -Target <arbre> remplit un autre arbre de travail
 #         ./tools/content/sync-assets.ps1 -AllWorktrees   remplit tous les arbres (git worktree list)
 #         ./tools/content/sync-assets.ps1 -Check          signale sans rien modifier (ABSENT, DIFFERE, jonction), code 1 si ecart
@@ -22,8 +22,10 @@ $root = if ($Target) { $Target } else { Split-Path -Parent (Split-Path -Parent $
 $context = Get-AssetContext $root
 $root = $context.Root
 $store = $context.Store
-$extensions = '.glb', '.bank', '.hdr'
-$extraFiles = 'fmod\fmod.dll', 'fmod\fmodstudio.dll'
+$extensions = '.glb', '.hdr'
+$extraFiles = @('fmod\fmod.dll')
+# Gardes dans le magasin mais plus utilises par le jeu (banques FMOD : tous les sons sont calcules) : jamais copies.
+$unused = '.bank'
 # Textures d'un circuit importe : regle par chemin (content\stages\<piste>\ et son materials\), pas par extension.
 $stageTextures = '^content\\stages\\[^\\]+\\(materials\\)?[^\\]+\.(png|jpg)$'
 $junctions = 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside'
@@ -112,6 +114,7 @@ $keptFiles = foreach ($top in 'src', 'content', 'fmod', 'Godot_exe') {
     if ([IO.Directory]::Exists($dir)) { ([IO.DirectoryInfo]$dir).EnumerateFiles('*', [IO.SearchOption]::AllDirectories) }
 }
 foreach ($kept in $keptFiles) {
+    if ($unused -contains $kept.Extension.ToLower()) { continue }
     $relative = $kept.FullName.Substring($store.Length + 1)
     $place = Join-Path $root $relative
     $info = New-Object IO.FileInfo $place

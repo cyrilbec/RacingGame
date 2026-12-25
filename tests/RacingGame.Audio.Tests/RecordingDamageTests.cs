@@ -7,18 +7,6 @@ namespace RacingGame.Audio.Tests;
 [Collection("Allocations")]
 public sealed class RecordingDamageAllocationsTests
 {
-    [Fact(DisplayName = "synthèse des chocs : déterminisme, niveaux, matières, vue, voix, allocations")]
-    public void ImpactSynthScenarios_Verify()
-    {
-        ImpactSynthScenarios.Verify();
-    }
-
-    [Fact(DisplayName = "frottement contre un mur : silence, niveau, hauteur, déterminisme, allocations")]
-    public void ScrapeSynthScenarios_Verify()
-    {
-        ScrapeSynthScenarios.Verify();
-    }
-
     [Fact(DisplayName = "champ acoustique : lecture, interpolation, matière, absences")]
     public void AcousticFieldScenarios_Verify()
     {
@@ -29,16 +17,10 @@ public sealed class RecordingDamageAllocationsTests
 /// <summary>Contrôles portés de Registres/RecordingDamageChecks.cs (plan 126).</summary>
 public sealed class RecordingDamageTests
 {
-    [Fact(DisplayName = "branchement des chocs : filtrage par réglage, matière, gain, frottement, Studio muet")]
+    [Fact(DisplayName = "branchement des chocs : réglages de roue et de carrosserie sur les contacts calculés et le canal tactile")]
     public void ImpactRoutingScenarios_Verify()
     {
         ImpactRoutingScenarios.Verify();
-    }
-
-    [Fact(DisplayName = "échantillons de choc : manifeste, paliers, variantes, fichiers absents")]
-    public void ImpactSampleScenarios_Verify()
-    {
-        ImpactSampleScenarios.Verify();
     }
 
     [Fact(DisplayName = "réverbération : modèle, lissage, réglages")]

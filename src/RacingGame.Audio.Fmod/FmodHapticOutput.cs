@@ -5,7 +5,7 @@ namespace RacingGame.Audio.Fmod;
 
 /// <summary>
 /// Canal tactile : un second système FMOD Core, ouvert sur le périphérique choisi (<c>setDriver</c> avant <c>init</c>), indépendant du
-/// système du jeu (son moteur Studio, vibrations de caisse). Un générateur DSP y rend le signal de <see cref="HapticSynth"/> sans
+/// système du jeu (moteur, contacts, vibrations de caisse). Un générateur DSP y rend le signal de <see cref="HapticSynth"/> sans
 /// allocation ni verrou. Le périphérique doit être distinct de la sortie du jeu, sans quoi le signal se mélange au son.
 /// </summary>
 /// <remarks>Jamais essayé sur un vibreur réel ni sur un second périphérique : à contrôler en jeu.</remarks>

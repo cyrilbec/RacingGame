@@ -46,14 +46,14 @@ public sealed class CarSynthTests
         Assert.Equal(0, Rms(Whine(0, 0)), 4);
     }
 
-    [Fact(DisplayName = "voiture synthétisée : la glisse, la vitesse, les bosses et le passage de rapport s'entendent")]
+    [Fact(DisplayName = "voiture synthétisée : le freinage, la vitesse, les bosses et le passage de rapport s'entendent")]
     public void Driving()
     {
-        double still = Drive(new CarSoundState()), rolling = Drive(Car(40, 0, .02)), sliding = Drive(Car(40, 8, .02)), fast = Drive(Car(80, 0, .02)), rough = Drive(Car(40, 0, .8));
+        double still = Drive(new CarSoundState()), rolling = Drive(Car(40, 0, .02)), braking = Drive(Car(40, 1, .02)), fast = Drive(Car(80, 0, .02)), rough = Drive(Car(40, 0, .8));
         Assert.Equal(0, still, 4);
         Assert.True(rolling > 1e-3);
         Assert.True(fast > 2 * rolling, $"vitesse : {fast} contre {rolling}");
-        Assert.True(sliding > 3 * rolling, $"glisse : {sliding} contre {rolling}");
+        Assert.True(braking > rolling, $"freinage : {braking} contre {rolling}");
         Assert.True(rough > 1.3 * rolling, $"bosses : {rough} contre {rolling}");
         Assert.True(Drive(new CarSoundState(), shift: true) > 10 * Math.Max(still, 1e-5), "passage de rapport muet");
     }
@@ -155,10 +155,10 @@ public sealed class CarSynthTests
         Assert.Equal(default, probe.Update(null, Vector3.Zero, Vector3.UnitX, .02f));
     }
 
-    private static CarSoundState Car(double speed, double slide, double shake)
+    private static CarSoundState Car(double speed, double brake, double shake)
     {
-        TireSoundState tire = new(Math.Clamp((slide - 1.5) / 6.5, 0, 1), slide, 1, 1, 0);
-        return new CarSoundState { SpeedMps = speed, AirMps = speed, ShakeMps = shake, FrontLeft = tire, FrontRight = tire, RearLeft = tire, RearRight = tire };
+        WheelBrakeState wheel = new(brake, 0);
+        return new CarSoundState { SpeedMps = speed, AirMps = speed, ShakeMps = shake, FrontLeft = wheel, FrontRight = wheel, RearLeft = wheel, RearRight = wheel };
     }
 
     private static double Drive(CarSoundState state, bool shift = false)

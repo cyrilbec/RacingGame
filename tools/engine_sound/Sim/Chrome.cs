@@ -18,7 +18,6 @@ public static class Chrome
         ("N", "moteur seul, ou avec la voiture"), ("Tab", "réglages"), ("F1", "liste des touches"), ("Échap", "arrêter le repérage"),
         ("V", "vibreur (maintenu)"), ("X", "dérive (maintenue)"), ("F", "roues bloquées (maintenu)"), ("U", "raclement (maintenu)"),
         ("1 à 9, 0", "essais : mur, mur en biais, glissière, voiture, saut, roues bloquées, dérive, patinage, vibreur, gravier"),
-        ("H", "contacts calculés, ou anciens sons"),
         ("glisser", "tourner le moteur"), ("molette", "zoom"), ("double-clic", "recentrer"), ("jauge gaz", "doser à la souris"),
         ("manette", "gâchettes gaz et frein, RB/LB rapports, X embrayage, A relancer, B détonation")
     ];

@@ -50,7 +50,7 @@ internal static partial class VehicleContractScenariosTool
         Feature("écran de tableau de bord", package.DashboardDisplay is not null);
         Feature("afficheur de chrono", package.LapTimerDisplay is not null);
         Feature("LED du tableau de bord", package.DashboardLights is not null);
-        Feature("banque FMOD Studio", package.Audio?.Bank is not null);
+        Feature("moteur synthétisé (audio.pipeEngine)", package.Audio?.PipeEngine is not null);
         Feature("vibrations des vibreurs", package.Audio?.CabinVibration is { ValueKind: System.Text.Json.JsonValueKind.Object });
         Feature("porte-clés (visual.keychain)", package.Visual.KeychainEnabled);
         Feature("essuie-glaces (visual.wipers) : " + (package.Visual.Wipers?.Blades.Count ?? 0) + " balai(s)", package.Visual.Wipers is not null);

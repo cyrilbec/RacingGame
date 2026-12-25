@@ -13,21 +13,18 @@ bool FRacingHostApi::Load(const FString& DllPath)
 		return false;
 	}
 
-	// Les DLL FMOD voisines doivent etre trouvees : SetDllDirectory sur le dossier de la DLL.
+	// La DLL FMOD voisine doit etre trouvee : SetDllDirectory sur le dossier de la DLL.
 	const FString Dir = FPaths::GetPath(DllPath);
 	FPlatformProcess::PushDllDirectory(*Dir);
 	Handle = FPlatformProcess::GetDllHandle(*DllPath);
 	// Le DllImport « fmod » de l'hote est resolu plus tard, a la creation (apres PopDllDirectory) :
-	// on precharge les DLL FMOD voisines pour que la resolution par nom les trouve deja chargees.
+	// on precharge fmod.dll, voisine, pour que la resolution par nom la trouve deja chargee.
 	if (Handle)
 	{
-		for (const TCHAR* Name : { TEXT("fmod.dll"), TEXT("fmodstudio.dll") })
+		const FString Path = FPaths::Combine(Dir, TEXT("fmod.dll"));
+		if (FPaths::FileExists(Path))
 		{
-			const FString Path = FPaths::Combine(Dir, Name);
-			if (FPaths::FileExists(Path))
-			{
-				if (void* Fmod = FPlatformProcess::GetDllHandle(*Path)) FmodHandles.Add(Fmod);
-			}
+			if (void* Fmod = FPlatformProcess::GetDllHandle(*Path)) FmodHandles.Add(Fmod);
 		}
 	}
 	FPlatformProcess::PopDllDirectory(*Dir);

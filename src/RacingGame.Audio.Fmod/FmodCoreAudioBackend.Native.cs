@@ -10,8 +10,7 @@ public sealed unsafe partial class FmodCoreAudioBackend
         Justification = "Location vide en NativeAOT (repli sur AppContext.BaseDirectory, deja prevu) ; comportement Godot inchange.")]
     private static IntPtr ResolveFmodLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
-        bool core = string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase);
-        if (!core && !string.Equals(libraryName, FMOD.Studio.STUDIO_VERSION.dll, StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
+        if (!string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
 
         string fileName = OperatingSystem.IsWindows() ? $"{libraryName}.dll" :
             OperatingSystem.IsMacOS() ? $"lib{libraryName}.dylib" : $"lib{libraryName}.so";
@@ -61,9 +60,6 @@ public sealed unsafe partial class FmodCoreAudioBackend
         public IntPtr CabinHandle;
         public IntPtr WipersHandle;
         public IntPtr RainHandle;
-        public IntPtr SurfaceHandle;
-        public IntPtr ImpactsHandle;
-        public IntPtr ScrapeHandle;
         public IntPtr AuxHandle;
         public IntPtr EngineHandle;
         public IntPtr CarHandle;

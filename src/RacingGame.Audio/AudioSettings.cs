@@ -10,7 +10,6 @@ public sealed record AudioSettings(
     bool BodyImpactsEnabled = true,
     float ImpactVolumeDb = 0f,
     float DrivingSoundVolumeDb = 0f,
-    bool SynthEngine = true,
     SoundOutput Output = SoundOutput.Auto)
 {
     public const string FileName = "audio.json";
@@ -19,7 +18,7 @@ public sealed record AudioSettings(
 
     public static AudioSettings Default { get; } = new();
 
-    /// <summary>Gain linéaire des sons de conduite synthétisés (vibreur, turbo, frein moteur, buffeting), borné à [-24, +6] dB.</summary>
+    /// <summary>Gain linéaire des sons de conduite synthétisés (boîte, pneus, vent, frein moteur), borné à [-24, +6] dB.</summary>
     public float DrivingSoundGain => MathF.Pow(10f, NormalizedDrivingSoundVolumeDb / 20f);
 
     /// <summary>Gain linéaire des chocs, volume borné à [-24, +6] dB (non fini : 0 dB).</summary>

@@ -66,7 +66,7 @@ public sealed class SimulatorAudio
     private double _frame;
     private int _fade, _gear;
 
-    /// <summary>Sol, glisse, chocs et pluie, commandés à la main.</summary>
+    /// <summary>Sol, bosses et pluie, commandés à la main.</summary>
     public RoadEffects Road { get; } = new();
     /// <summary>Pneus et carrosserie calculés depuis la physique.</summary>
     public ContactPlayer Contacts { get; } = new();
@@ -170,9 +170,7 @@ public sealed class SimulatorAudio
             car.Drive(Input, Frame);
         }
         Listening.Advance((Contacts.TrialMps ?? car.Speed) * seconds);
-        Road.Computed = Contacts.Computed;
-        bool real = Contacts.Computed;
-        car.SetGround(real ? Road.Left : Ground.Road, real ? Road.Right : Ground.Road, Road.KerbPitch, Road.KerbHeightMm / 1000);
+        car.SetGround(Road.Left, Road.Right, Road.KerbPitch, Road.KerbHeightMm / 1000);
         car.Advance(seconds, _queues, Contacts);
         // Ce que le jeu annonce à part : retour de flamme de la physique, et passage de rapport.
         if (car.Backfired) Pop(1f);

@@ -158,7 +158,7 @@ Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` 
 ## Rendu, audio, tableau de bord, réglage
 
 - **Rendu** : `VehicleDamageVisualizer` (`IVehicleVisualExtension`, fabrique `null` sans forme ni pièce `dmg_*`) pose le poids de chaque forme `dmg_<zone>` à `ZoneWeight01` (`CrushMeters / maxCrushMeters`, calculé par l'hôte) et masque `dmg_splitter` / `dmg_wing` ; `Reset` remet tout à zéro. Il ne lit que `FrameView.Damage` (`DamageView`).
-- **Audio** : la force de l'événement `Impact` vaut `somme(LastEventEnergyJ) / PhysicsSession.ImpactReferenceEnergyJ` (150 kJ, environ un frontal à 60 km/h) quand `Damage` est publié et qu'un événement a absorbé de l'énergie ; sinon impulsion / 120 N·s, seuil 22 N·s inchangé. Aucun nouveau son FMOD (banque non fournie).
+- **Audio** : la force de l'événement `Impact` vaut `somme(LastEventEnergyJ) / PhysicsSession.ImpactReferenceEnergyJ` (150 kJ, environ un frontal à 60 km/h) quand `Damage` est publié et qu'un événement a absorbé de l'énergie ; sinon impulsion / 120 N·s, seuil 22 N·s inchangé. Cette force ne sert qu'au canal tactile : le son du choc est calculé depuis les efforts de contact.
 - **Tableau de bord** : `damageWarning` (`DashboardSignal.DamageWarning`) vaut 1 si pièce détachée, roue cassée, fuite de pneu ou `EngineDamage01 > 0,2` ; mêmes conditions de disponibilité que `engineDamage01`. Aucune LED Porsche branchée (pas de nœud libre vérifié) ; configurable dans `dashboardLights` si besoin.
 - **Réglage** : `VehicleUserSettings.DamageMode` (défaut `Full`, par véhicule) → `SessionCompositionRequest.Damage` → `SimulationSetup.Damage` au lancement ; choix dans l'écran des réglages (« Dégâts »). Un rejeu impose le mode de son en-tête.
 

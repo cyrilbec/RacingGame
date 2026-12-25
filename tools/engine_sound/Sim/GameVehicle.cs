@@ -21,7 +21,7 @@ public sealed class GameVehicle
         Physics = package.Physics;
         Specs = Physics.ToVehicleSpecs();
         // Comme l'hôte du jeu.
-        _profile = AudioProfile.FromVehicle(package.Audio).WithTires(Physics.TireSqueal(), Specs.MassKg).WithPowertrain(Physics);
+        _profile = AudioProfile.FromVehicle(package.Audio).WithPowertrain(Physics);
         Tuned = new Tuned(PipeEngineVoice.Fit(_profile.PipeEngine ?? throw new InvalidDataException($"{id} : audio.pipeEngine absent."), _profile), _profile.CarSynth, extra);
         _saved = Tuned.Copy();
         Name = project.Vehicle(id)?["displayName"]?.GetValue<string>() ?? id;
