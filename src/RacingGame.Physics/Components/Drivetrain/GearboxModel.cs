@@ -6,7 +6,7 @@ namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Per-substep values the gearbox reads from the driver and the rest of the solver.</summary>
 internal readonly record struct GearboxInputs(int RequestedGear, bool ManualGate, bool ManualClutch, float Clutch,
-    float EngineRpm, float EngineCutRpm, Vector3 Velocity, Quaternion Orientation);
+    float EngineRpm, float EngineCutRpm, Vector3 Velocity, Quaternion Orientation, float Throttle = 0f);
 
 /// <summary>Gear selection state machine: shift phases, engagement checks and the torque, blip and clutch commands of a shift.</summary>
 internal sealed class GearboxModel
@@ -18,6 +18,10 @@ internal sealed class GearboxModel
     private float _shiftElapsed;
     private float _shiftDrivenWheelSpeed;
     private float _shiftTargetInputRpm;
+    /// <summary>Throttle plate opening during a shift, in [0, 1]: the downshift blip, and the whole shift with actuators.</summary>
+    private float _plateOpening;
+    /// <summary>Travel of the clutch actuator, 1 = closed.</summary>
+    private float _clutchTravel = 1f;
     private GearShiftPhase _shiftPhase;
     private GearEngagementRefusal _gearRefusal;
 
@@ -51,7 +55,8 @@ internal sealed class GearboxModel
     public void Reset(int gear)
     {
         _engagedGear = _shiftOriginGear = _shiftTargetGear = gear;
-        _shiftElapsed = _shiftDrivenWheelSpeed = _shiftTargetInputRpm = 0f;
+        _shiftElapsed = _shiftDrivenWheelSpeed = _shiftTargetInputRpm = _plateOpening = 0f;
+        _clutchTravel = 1f;
         _shiftPhase = GearShiftPhase.Idle;
         _gearRefusal = GearEngagementRefusal.None;
     }
@@ -60,14 +65,14 @@ internal sealed class GearboxModel
     internal void Save(ref StateWriter w)
     {
         w.Write(_engagedGear); w.Write(_shiftOriginGear); w.Write(_shiftTargetGear);
-        w.Write(_shiftElapsed); w.Write(_shiftDrivenWheelSpeed); w.Write(_shiftTargetInputRpm);
+        w.Write(_shiftElapsed); w.Write(_shiftDrivenWheelSpeed); w.Write(_shiftTargetInputRpm); w.Write(_plateOpening); w.Write(_clutchTravel);
         w.WriteStruct(_shiftPhase); w.WriteStruct(_gearRefusal);
     }
 
     internal void Load(ref StateReader r)
     {
         _engagedGear = r.ReadInt32(); _shiftOriginGear = r.ReadInt32(); _shiftTargetGear = r.ReadInt32();
-        _shiftElapsed = r.ReadSingle(); _shiftDrivenWheelSpeed = r.ReadSingle(); _shiftTargetInputRpm = r.ReadSingle();
+        _shiftElapsed = r.ReadSingle(); _shiftDrivenWheelSpeed = r.ReadSingle(); _shiftTargetInputRpm = r.ReadSingle(); _plateOpening = r.ReadSingle(); _clutchTravel = r.ReadSingle();
         _shiftPhase = r.ReadStruct<GearShiftPhase>(); _gearRefusal = r.ReadStruct<GearEngagementRefusal>();
     }
 
@@ -93,6 +98,8 @@ internal sealed class GearboxModel
 
         if (_shiftPhase == GearShiftPhase.Idle || request != _shiftTargetGear)
         {
+            // A shift asked for while the last one ends starts from where the actuators are.
+            (float plate, float travel) = _shiftPhase == GearShiftPhase.Idle || !tune.HasActuators ? (inputs.Throttle, 1f) : (_plateOpening, _clutchTravel);
             _shiftTargetGear = request;
             SetShiftPhase(GearShiftPhase.Idle);
             if (request == _engagedGear)
@@ -105,6 +112,7 @@ internal sealed class GearboxModel
             _gearRefusal = CheckGearEngagement(in specs, in inputs, in settings, manualGate);
             if (_gearRefusal != GearEngagementRefusal.None) return (1f, -1f, 0f);
             SetShiftPhase(GearShiftPhase.TorqueReduction);
+            if (UsesActuators(in tune, manualGate)) (_plateOpening, _clutchTravel) = (plate, travel);
         }
 
         if (_shiftPhase == GearShiftPhase.TorqueReduction && _shiftElapsed >= settings.TorqueReductionSeconds)
@@ -112,11 +120,16 @@ internal sealed class GearboxModel
             if (!_behavior.KeepsGearEngagedDuringShift) _engagedGear = 0;
             SetShiftPhase(GearShiftPhase.Synchronization);
         }
+        // Clutch open, the dogs only have the light input shaft to stop: they do not wait for the engine speed.
+        if (_shiftPhase == GearShiftPhase.Synchronization && _engagedGear == 0 && UsesActuators(in tune, manualGate) &&
+            _shiftElapsed >= tune.DogEngageSeconds &&
+            CheckGearEngagement(in specs, in inputs, in settings, manualGate) == GearEngagementRefusal.None)
+            _engagedGear = _shiftTargetGear;
         if (_shiftPhase == GearShiftPhase.Synchronization && _shiftElapsed >= settings.SynchronizationSeconds)
         {
-            bool dogStillMatching = _behavior.MatchesDogDownshift && _shiftOriginGear > _shiftTargetGear &&
-                _shiftTargetGear > 0 && settings.BlipThrottle > 0f &&
-                MathF.Abs(inputs.EngineRpm - _shiftTargetInputRpm) > settings.ManualMatchToleranceRpm &&
+            // The blip only raises the engine speed: an engine already above the target has nothing to wait for.
+            bool dogStillMatching = Blips(in settings, manualGate) &&
+                _shiftTargetInputRpm - inputs.EngineRpm > tune.BlipMatchToleranceRpm &&
                 _shiftElapsed < settings.SynchronizationSeconds + tune.BlipSettleSeconds;
             if (!dogStillMatching) SetShiftPhase(GearShiftPhase.Engagement);
         }
@@ -135,6 +148,7 @@ internal sealed class GearboxModel
              _shiftElapsed >= settings.TorqueRecoverySeconds + tune.RecoveryExcessTimeoutSeconds))
             SetShiftPhase(GearShiftPhase.Idle);
 
+        StepActuators(in inputs, in settings, manualGate, dt);
         var command = ShiftCommand(in inputs, in settings, manualGate);
         _shiftElapsed += dt;
         return command;
@@ -168,8 +182,9 @@ internal sealed class GearboxModel
     {
         if (_shiftPhase == GearShiftPhase.Idle || manualGate) return (1f, -1f, 0f);
 
+        if (UsesActuators(settings.Tune, manualGate))
+            return (1f, _plateOpening, inputs.ManualClutch ? 0f : 1f - _clutchTravel * _clutchTravel);
         bool forwardShift = _shiftOriginGear > 0 && _shiftTargetGear > 0;
-        bool dogDownshift = forwardShift && _behavior.MatchesDogDownshift && _shiftTargetGear < _shiftOriginGear;
         float torqueScale = !forwardShift ? 1f : _behavior.ForwardShiftTorqueScale;
         float clutch = _behavior.UsesFixedShiftClutch ? _behavior.FixedShiftClutch : inputs.ManualClutch ? 0f : 1f;
 
@@ -190,18 +205,45 @@ internal sealed class GearboxModel
                     Unit((speedExcess - tune.RecoveryExcessOnsetRpm) / tune.RecoveryExcessSpanRpm));
             return (recovery, -1f, clutch * (1f - blend));
         }
-        if (dogDownshift && _gearRefusal == GearEngagementRefusal.None)
-        {
-            // Feed the gap into a bounded throttle request. The combustion controller still owns the cut.
-            float blip = Math.Clamp((_shiftTargetInputRpm + settings.Tune.BlipTargetMarginRpm - inputs.EngineRpm) / settings.Tune.BlipSpanRpm, 0f, 1f) *
-                settings.BlipThrottle;
-            return (1f, blip, clutch);
-        }
+        // The combustion controller still owns the cut.
+        if (DogDownshift && _gearRefusal == GearEngagementRefusal.None) return (1f, _plateOpening, clutch);
         return (torqueScale, -1f, clutch);
     }
 
+    private bool DogDownshift => _behavior.MatchesDogDownshift && _shiftTargetGear > 0 && _shiftTargetGear < _shiftOriginGear;
+
+    private bool Blips(in GearChangeSpecs settings, bool manualGate) => DogDownshift && !manualGate && settings.BlipThrottle > 0f;
+
+    private bool UsesActuators(in GearShiftTuning tune, bool manualGate) =>
+        tune.HasActuators && !manualGate && _shiftOriginGear > 0 && _shiftTargetGear > 0;
+
+    /// <summary>
+    /// Throttle plate and clutch of the shift, each with its own lag. The blip request follows the speed gap and the plate follows the
+    /// request; it starts to open while the old gear unloads. With actuators the plate closes for an upshift and goes back to the
+    /// driver as the dogs engage, then the clutch closes on the new gear: the engine speed is whatever these torques make of it.
+    /// </summary>
+    private void StepActuators(in GearboxInputs inputs, in GearChangeSpecs settings, bool manualGate, float dt)
+    {
+        GearShiftTuning tune = settings.Tune;
+        bool open = Blips(in settings, manualGate) && _gearRefusal == GearEngagementRefusal.None &&
+            _shiftPhase is GearShiftPhase.TorqueReduction or GearShiftPhase.Synchronization or GearShiftPhase.Engagement;
+        float request = open
+            ? Unit((_shiftTargetInputRpm + tune.BlipTargetMarginRpm - inputs.EngineRpm) / tune.BlipSpanRpm) * settings.BlipThrottle
+            : 0f;
+        if (UsesActuators(in tune, manualGate))
+        {
+            bool closing = _shiftPhase == GearShiftPhase.TorqueRecovery;
+            if (closing || _shiftPhase == GearShiftPhase.Engagement && _gearRefusal == GearEngagementRefusal.None) request = inputs.Throttle;
+            _clutchTravel = Follow(_clutchTravel, closing ? 1f : 0f, closing ? tune.ClutchCloseSeconds : tune.ClutchOpenSeconds, dt);
+        }
+        _plateOpening = Follow(_plateOpening, request, request > _plateOpening ? tune.BlipOpenSeconds : tune.BlipCloseSeconds, dt);
+    }
+
+    private static float Follow(float value, float target, float seconds, float dt) =>
+        value + (target - value) * (seconds > 0f ? 1f - MathF.Exp(-dt / seconds) : 1f);
+
     private float RecoverySpeedExcess(in GearboxInputs inputs, in GearChangeSpecs settings) =>
-        !inputs.ManualClutch && _behavior.LimitsRecoverySpeedExcess &&
+        !inputs.ManualClutch && _behavior.LimitsRecoverySpeedExcess && !settings.Tune.HasActuators &&
         _shiftOriginGear > 0 && _shiftTargetGear > _shiftOriginGear
             ? inputs.EngineRpm - _shiftTargetInputRpm
             : 0f;
@@ -210,6 +252,7 @@ internal sealed class GearboxModel
     {
         _shiftPhase = phase;
         _shiftElapsed = 0f;
+        if (phase == GearShiftPhase.Idle) (_plateOpening, _clutchTravel) = (0f, 1f);
     }
 
     private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;

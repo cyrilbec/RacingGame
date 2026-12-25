@@ -32,6 +32,7 @@ internal sealed class CockpitSound
     private readonly double[] _ring;
     private readonly EarPair[] _ears;
     private readonly int[] _silent;
+    private readonly double[] _level, _levelNow;
     private readonly double[][] _lines = new double[Lines][];
     private readonly int[] _lineAt = new int[Lines];
     private readonly double[] _keep = new double[Lines], _tone = new double[Lines], _out = new double[Lines];
@@ -49,6 +50,9 @@ internal sealed class CockpitSound
         while (size < 2 * _center + 2) size *= 2;
         (_mask, _ring, _ears, _silent) = (size - 1, new double[size * sources], new EarPair[sources], new int[sources]);
         Array.Fill(_silent, size);
+        (_level, _levelNow) = (new double[sources], new double[sources]);
+        Array.Fill(_level, 1);
+        Array.Fill(_levelNow, 1);
         _shellAlpha = 1 - Math.Exp(-2 * AirImpedance / shell.SurfaceMass / rate);
         (_shell, _leak, _wet) = (1 - cabin.Open01, Leak + (1 - Leak) * cabin.Open01, .9 * (1 - cabin.Open01));
         _toneAlpha = 1 - Math.Exp(-2 * Math.PI * 4500 / rate);
@@ -86,6 +90,9 @@ internal sealed class CockpitSound
     {
         Vector3 wall = Vector3.Clamp(source, _low, _high), way = Vector3.Lerp(wall, source, _open) - Vector3.Clamp(head, _low, _high + new Vector3(0, 0, _open));
         float length = way.Length();
+        // Le son est donné à un mètre : sans toit, il s'affaiblit jusqu'au pilote. Fermé, la part qui entre par la paroi le compte déjà.
+        _level[index] = 1 / (1 + _open * Math.Max(0, length - 1));
+        if (snap) _levelNow[index] = _level[index];
         way = length > 1e-3f ? way / length : facing;
         _ears[index].Aim(Vector3.Dot(way, right), Vector3.Dot(way, facing), headphones, .1 / SoundSpeed * _rate, _rate, snap);
     }
@@ -97,7 +104,8 @@ internal sealed class CockpitSound
         else if (_silent[index] > _mask) return;
         else _silent[index]++;
         int line = index * (_mask + 1);
-        _ring[line + _at] = x;
+        _levelNow[index] += (_level[index] - _levelNow[index]) * _glide;
+        _ring[line + _at] = x * _levelNow[index];
         ref EarPair ears = ref _ears[index];
         ears.Glide(_glide);
         double left = Read(line, _center + ears.Lag), right = Read(line, _center - ears.Lag);

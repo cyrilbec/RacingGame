@@ -57,11 +57,16 @@ public sealed record ContactAcoustics(TireAcoustics Front, TireAcoustics Rear, B
     /// <summary>Demi-empattement, puis demi-voies avant et arrière (m) : d'où sort le son de chaque pneu.</summary>
     public Vector3 Layout { get; init; } = new(1.3f, .82f, .8f);
 
+    /// <summary>Niveau du roulement des pneus ; 1 : le niveau calculé.</summary>
+    public double RollLevel { get; init; } = 1;
+
     /// <param name="openCockpit01">1 : monoplace, sans toit.</param>
-    public static ContactAcoustics From(in VehicleSpecs specs, double openCockpit01 = 0) =>
+    /// <param name="rollLevel">Niveau du roulement des pneus de cette voiture.</param>
+    public static ContactAcoustics From(in VehicleSpecs specs, double openCockpit01 = 0, double rollLevel = 1) =>
         new(TireAcoustics.From(in specs, true), TireAcoustics.From(in specs, false), BodyAcoustics.From(in specs))
         {
             Cabin = CabinAcoustics.From(in specs, openCockpit01),
+            RollLevel = rollLevel,
             CenterOfMass = specs.CenterOfMassFromAxleMidpointMeters,
             Layout = .5f * new Vector3(specs.WheelbaseMeters, specs.FrontTrackMeters, specs.RearTrackMeters)
         };

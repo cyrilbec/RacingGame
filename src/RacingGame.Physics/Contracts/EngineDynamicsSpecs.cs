@@ -10,6 +10,13 @@ public sealed record EngineDynamicsSpecs
     public float EngineBrakeNmAtIdle { get; set; } = 20f;
     public float EngineBrakeNmAtRedline { get; set; } = 44f;
     public float ThrottleExponent { get; set; } = 1.12f;
+    /// <summary>
+    /// Time constant with which the cylinders get their full charge back once the throttle reopens after a fuel cut, in s: residual gas
+    /// and wall film make the first cycles weaker. 0: full torque at once. Default 0.
+    /// </summary>
+    public float ChargeRecoverySeconds { get; set; }
+    /// <summary>Time constant with which the charge fades on a closed throttle above idle (overrun fuel cut), in s. Default 0.1.</summary>
+    public float ChargeDecaySeconds { get; set; } = 0.1f;
 
     internal bool IsValid(float idleRpm) =>
         InertiaKgM2 is >= 0.02f and <= 4f &&
@@ -17,7 +24,8 @@ public sealed record EngineDynamicsSpecs
         StallRpm >= 100f && StallRpm < idleRpm &&
         EngineBrakeNmAtIdle is > 0f and <= 200f &&
         EngineBrakeNmAtRedline >= EngineBrakeNmAtIdle && EngineBrakeNmAtRedline <= 500f &&
-        ThrottleExponent is >= 0.4f and <= 4f;
+        ThrottleExponent is >= 0.4f and <= 4f &&
+        ChargeRecoverySeconds is >= 0f and <= 1f && ChargeDecaySeconds is >= 0.005f and <= 1f;
 }
 
 /// <summary>

@@ -49,13 +49,14 @@ internal static class TransmissionAuditScenarios
         Console.WriteLine("  Différentiels : blocage 320 / 360 N·m (précharge comptée une fois), visco-coupleur c·Δω sans plafond de 40 %.");
     }
 
-    /// <summary>Constantes de pilotage lues du manifeste, défauts égaux aux anciennes valeurs, bornes refusées, schéma accepté.</summary>
+    /// <summary>Constantes de pilotage lues du manifeste, défauts attendus, bornes refusées, schéma accepté.</summary>
     public static void Tuning(string porscheManifest)
     {
         GearShiftTuning gear = new();
         Require(gear.RecoveryExcessOnsetRpm == 180f && gear.RecoveryExcessSpanRpm == 720f && gear.RecoveryExcessReduction == 0.84f &&
-            gear.RecoveryExcessTimeoutSeconds == 0.33f && gear.BlipSettleSeconds == 0.10f && gear.BlipTargetMarginRpm == 80f &&
-            gear.BlipSpanRpm == 600f && gear.MatchToleranceBaseRpm == 200f && gear.MatchToleranceFraction == 0.13f &&
+            gear.RecoveryExcessTimeoutSeconds == 0.33f && gear.BlipSettleSeconds == 0.25f && gear.BlipTargetMarginRpm == 150f &&
+            gear.BlipSpanRpm == 800f && gear.BlipMatchToleranceRpm == 200f && gear.BlipOpenSeconds == 0.05f && gear.BlipCloseSeconds == 0.012f &&
+            gear.ClutchCloseSeconds == 0f && gear.ClutchOpenSeconds == 0.004f && gear.DogEngageSeconds == 0f && gear.MatchToleranceBaseRpm == 200f && gear.MatchToleranceFraction == 0.13f &&
             gear.SynchronizerTorqueLimitNm == 70f, "défauts de la boîte");
         TurboTuning turbo = new();
         Require(turbo.RestrictorReferenceDiameterMm == 34f && turbo.RestrictorLossCeiling == 0.65f &&
@@ -71,6 +72,8 @@ internal static class TransmissionAuditScenarios
             {
                 ["recoveryExcessOnsetRpm"] = 150, ["recoveryExcessSpanRpm"] = 800, ["recoveryExcessReduction"] = 0.7,
                 ["recoveryExcessTimeoutSeconds"] = 0.4, ["blipSettleSeconds"] = 0.2, ["blipTargetMarginRpm"] = 60, ["blipSpanRpm"] = 500,
+                ["blipMatchToleranceRpm"] = 120, ["blipOpenSeconds"] = 0.03, ["blipCloseSeconds"] = 0.02,
+                ["clutchCloseSeconds"] = 0.04, ["clutchOpenSeconds"] = 0.01, ["dogEngageSeconds"] = 0.02,
                 ["matchToleranceBaseRpm"] = 250, ["matchToleranceFraction"] = 0.1, ["synchronizerTorqueLimitNm"] = 90,
             };
             ((JsonObject)r["physics"]!["engine"]!)["turbo"] = new JsonObject
@@ -88,6 +91,8 @@ internal static class TransmissionAuditScenarios
         GearShiftTuning g = specs.GearChange!.Value.Tune;
         Require(g.RecoveryExcessOnsetRpm == 150f && g.RecoveryExcessSpanRpm == 800f && g.RecoveryExcessReduction == 0.7f &&
             g.RecoveryExcessTimeoutSeconds == 0.4f && g.BlipSettleSeconds == 0.2f && g.BlipTargetMarginRpm == 60f && g.BlipSpanRpm == 500f &&
+            g.BlipMatchToleranceRpm == 120f && g.BlipOpenSeconds == 0.03f && g.BlipCloseSeconds == 0.02f &&
+            g.ClutchCloseSeconds == 0.04f && g.ClutchOpenSeconds == 0.01f && g.DogEngageSeconds == 0.02f &&
             g.MatchToleranceBaseRpm == 250f && g.MatchToleranceFraction == 0.1f && g.SynchronizerTorqueLimitNm == 90f, "tuning de la boîte lu du manifeste");
         TurboTuning t = specs.Turbo.Tune;
         Require(t.RestrictorReferenceDiameterMm == 30f && t.RestrictorLossCeiling == 0.5f && t.RestrictorOnsetFullBoostRatio == 1.2f &&
@@ -108,7 +113,7 @@ internal static class TransmissionAuditScenarios
             catch (InvalidDataException) { refused = true; }
             Require(refused, $"{label} doit être refusé");
         }
-        Console.WriteLine("  Constantes de pilotage : défauts = anciennes valeurs, lecture du manifeste (boîte, turbo, différentiels), 3 refus.");
+        Console.WriteLine("  Constantes de pilotage : défauts attendus, lecture du manifeste (boîte, turbo, différentiels), 3 refus.");
     }
 
     /// <summary>Le régime de route à l'engagement utilise le rayon des roues motrices (avant en traction), pas toujours le rayon arrière.</summary>

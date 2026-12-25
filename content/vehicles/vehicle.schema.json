@@ -2130,6 +2130,20 @@
                   "minimum": 0.4,
                   "maximum": 4,
                   "default": 1.12
+                },
+                "chargeRecoverySeconds": {
+                  "type": "number",
+                  "description": "Time constant with which the cylinders get their full charge back when the throttle reopens after an overrun fuel cut (s, 0 to 1). 0: full torque at once.",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
+                },
+                "chargeDecaySeconds": {
+                  "type": "number",
+                  "description": "Time constant with which that charge fades on a closed throttle above idle (s, 0.005 to 1).",
+                  "minimum": 0.005,
+                  "maximum": 1,
+                  "default": 0.1
                 }
               },
               "additionalProperties": false
@@ -2564,9 +2578,15 @@
                     "recoveryExcessSpanRpm": { "type": "number", "description": "Excess above the onset over which the limitation reaches its full reduction (rpm, 0 excluded to 10000).", "exclusiveMinimum": 0, "maximum": 10000, "default": 720 },
                     "recoveryExcessReduction": { "type": "number", "description": "Fraction of the torque removed from the recovery at full excess (0 to 1).", "minimum": 0, "maximum": 1, "default": 0.84 },
                     "recoveryExcessTimeoutSeconds": { "type": "number", "description": "Longest wait beyond torqueRecoverySeconds while the speed excess persists (s, 0 to 2).", "minimum": 0, "maximum": 2, "default": 0.33 },
-                    "blipSettleSeconds": { "type": "number", "description": "Longest wait beyond synchronizationSeconds for a dog downshift blip to match the speed (s, 0 to 2).", "minimum": 0, "maximum": 2, "default": 0.1 },
-                    "blipTargetMarginRpm": { "type": "number", "description": "Margin added to the target input speed by the downshift blip (rpm, 0 to 2000).", "minimum": 0, "maximum": 2000, "default": 80 },
-                    "blipSpanRpm": { "type": "number", "description": "Speed gap that opens the blip fully (rpm, 0 excluded to 10000).", "exclusiveMinimum": 0, "maximum": 10000, "default": 600 },
+                    "blipSettleSeconds": { "type": "number", "description": "Longest wait beyond synchronizationSeconds for a dog downshift blip to match the speed (s, 0 to 2).", "minimum": 0, "maximum": 2, "default": 0.25 },
+                    "blipTargetMarginRpm": { "type": "number", "description": "Margin added to the target input speed by the downshift blip (rpm, 0 to 2000).", "minimum": 0, "maximum": 2000, "default": 150 },
+                    "blipSpanRpm": { "type": "number", "description": "Speed gap that opens the blip fully (rpm, 0 excluded to 10000).", "exclusiveMinimum": 0, "maximum": 10000, "default": 800 },
+                    "blipMatchToleranceRpm": { "type": "number", "description": "Engine speed still missing under which the blip has matched the target and the dogs may engage (rpm, 0 excluded to 4000).", "exclusiveMinimum": 0, "maximum": 4000, "default": 200 },
+                    "blipOpenSeconds": { "type": "number", "description": "Time constant of the throttle plate that opens for the blip (s, 0 to 1).", "minimum": 0, "maximum": 1, "default": 0.05 },
+                    "blipCloseSeconds": { "type": "number", "description": "Time constant of the throttle plate that closes after the blip (s, 0 to 1).", "minimum": 0, "maximum": 1, "default": 0.012 },
+                    "clutchCloseSeconds": { "type": "number", "description": "Time constant of the clutch actuator that closes after a forward shift (s, 0 to 1); capacity follows the square of its travel. 0: no actuator, clutch and torque return together over the recovery.", "minimum": 0, "maximum": 1, "default": 0 },
+                    "clutchOpenSeconds": { "type": "number", "description": "With an actuator: time constant of the clutch that opens for a forward shift (s, 0 to 1).", "minimum": 0, "maximum": 1, "default": 0.004 },
+                    "dogEngageSeconds": { "type": "number", "description": "With an actuator: time from the start of the synchronization to the dogs engaging the new gear, clutch still open (s, 0 to 1).", "minimum": 0, "maximum": 1, "default": 0 },
                     "matchToleranceBaseRpm": { "type": "number", "description": "Constant part of the engagement speed tolerance with the clutch open (rpm, 0 to 4000).", "minimum": 0, "maximum": 4000, "default": 200 },
                     "matchToleranceFraction": { "type": "number", "description": "Part of that tolerance proportional to the target input speed (0 to 1).", "minimum": 0, "maximum": 1, "default": 0.13 },
                     "synchronizerTorqueLimitNm": { "type": "number", "description": "Torque limit of the synchronizer (N.m, 0 to 1000).", "minimum": 0, "maximum": 1000, "default": 70 }
@@ -2846,6 +2866,7 @@
             "windHz": { "type": "number", "minimum": 150, "maximum": 3000, "description": "Hauteur du vent (Hz)" },
             "whistle": { "type": "number", "minimum": 0, "maximum": 2, "description": "Sifflement de l'air" },
             "openCockpit": { "type": "number", "minimum": 0, "maximum": 1, "description": "Habitacle ouvert" },
+            "tireRoll": { "type": "number", "minimum": 0, "maximum": 2, "description": "Roulement des pneus" },
             "rattle": { "type": "number", "minimum": 0, "maximum": 2, "description": "Vibrations de la caisse" },
             "thump": { "type": "number", "minimum": 0, "maximum": 2, "description": "Coups de suspension" },
             "exhaustX": { "type": "number", "minimum": -4, "maximum": 4, "description": "Échappement, vers l'avant (m)" },
@@ -3048,7 +3069,7 @@
             },
             "electricWhine": {
               "type": "number",
-              "description": "Whine of an electric machine on the crank.",
+              "description": "Whine of the hybrid motor, following its torque; silent without engine.hybrid.",
               "minimum": 0,
               "maximum": 3
             },

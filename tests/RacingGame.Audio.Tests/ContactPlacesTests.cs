@@ -92,6 +92,28 @@ public sealed class ContactPlacesTests
         Assert.InRange((rear - front) * 1000.0 / Rate, 10.5, 13);
     }
 
+    [Theory(DisplayName = "contacts dans l'espace : sans toit, un son s'affaiblit avec la distance du pilote ; fermé, il entre par la paroi")]
+    [InlineData(1, .5)]
+    [InlineData(0, 1)]
+    public void DistanceInTheCockpit(double open, double expected)
+    {
+        PlateMaterial shell = new(60e9, 1550, .002, .03);
+        double Heard(float ahead)
+        {
+            CockpitSound cockpit = new(Rate, new(1.9, 1.4, 1.02, open), in shell, 1);
+            cockpit.Set(0, new Vector3(ahead, 0, .8f), new Vector3(0, 0, .8f), -Vector3.UnitY, Vector3.UnitX, headphones: false, snap: true);
+            double sum = 0;
+            for (int i = 0; i < Rate / 2; i++)
+            {
+                cockpit.Add(0, Math.Sin(2 * Math.PI * 300 * i / Rate));
+                cockpit.Step(0, 0, out double left, out _);
+                if (i > Rate / 4) sum += left * left;
+            }
+            return Math.Sqrt(sum);
+        }
+        Assert.InRange(Heard(4) / Heard(2), expected - .02, expected + .02);
+    }
+
     [Fact(DisplayName = "limiteur : sous le seuil, le son sort intact, seulement retardé")]
     public void QuietIsUntouched()
     {

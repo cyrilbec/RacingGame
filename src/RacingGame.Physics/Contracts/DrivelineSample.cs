@@ -23,6 +23,8 @@ public struct DrivelineSample
     /// <summary>Throttle that reaches the engine, driver aids and blips included.</summary>
     public float Throttle01;
     public float BoostAbsoluteBar;
+    /// <summary>Torque of the hybrid motor, driving or recovering, as a fraction of its largest one; 0 without a hybrid.</summary>
+    public float HybridTorque01;
     /// <summary>Speed of the gearbox input shaft.</summary>
     public float InputRpm;
     /// <summary>Torque carried by the shafts, seen at the gearbox input (N·m).</summary>

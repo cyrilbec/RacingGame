@@ -132,7 +132,7 @@ Avec `audio.pipeEngine` dans `vehicle.json`, tous les sons de la voiture sont sy
 
 ### Boîte, freins, air et caisse
 
-`CarSoundCore`, joué par `CarSynth`. Les 24 clés, leurs bornes et leurs libellés sont dans la table `CarSynthSpec.Fields`, que le schéma reprend.
+`CarSoundCore`, joué par `CarSynth`. Les 25 clés, leurs bornes et leurs libellés sont dans la table `CarSynthSpec.Fields`, que le schéma reprend.
 
 - **Boîte** (`TransmissionSynth`) : chant grave du pont (`finalWhine`, fréquence = arbre de sortie × `finalTeeth`) et sifflement aigu des pignons (`gearWhine`, arbre d'entrée × dents déduites de `gearTeeth`), plus forts avec le couple. Le contact des dents tremble, souffle et bat avec les arbres : jamais une note pure. Repère mesuré sur keir.is/revving : chant du pont environ 15 dB sous l'ensemble, dedans comme dehors. S'y ajoutent claquement au passage, air des palettes et cliquetis à vide. Avec `pipeEngine.gearWhine` > 0 (les quatre voitures livrées), `PipeEngine` joue le chant avec ses propres dents : il reste ici le claquement au passage, l'air des palettes, le choc du jeu et le coup de l'arbre ; chant et cliquetis à vide sont coupés. Ce chant-là n'est que dans la prise de son embarquée : il ne s'entend pas en vue extérieure.
 - **Transmission** : la boîte lit dans la file de la physique le régime de l'entrée de boîte, le couple des arbres et le choc du jeu (`IDrivelineSound` du moteur à tubes), sans rien ajouter : élasticité, jeu et embrayage sont ceux de la physique. Le couple des arbres fait le chant de la boîte et secoue la caisse (`shiftJolt`).
@@ -149,7 +149,7 @@ Avec `audio.pipeEngine` dans `vehicle.json`, tous les sons de la voiture sont sy
 | Son | Calcul |
 |---|---|
 | Crissement | La gomme est une couche élastique qui accroche et glisse. Son frottement baisse quand elle glisse plus vite, ce qui entretient la vibration. Hauteur = quart d'onde de cisaillement, tirée de la raideur de brosse de `physics`, de l'épaisseur de gomme et de la température |
-| Raclement, roulement, colonne d'air | Bruit dont le niveau suit la puissance dissipée, la charge et la vitesse |
+| Raclement, roulement, colonne d'air | Bruit dont le niveau suit la puissance dissipée, la charge et la vitesse ; `carSynth.tireRoll` règle le roulement de chaque voiture |
 | Vibreurs, bosses, réceptions | Variations de la charge sur les modes du pneu et de la jante. La physique lisse la route sur l'empreinte : un claquement bref par montée de charge rend le coin de la dent |
 | Écrasement | L'énergie de l'impulsion est rendue à la force d'écrasement de la zone (loi de dégâts de la voiture) : un choc plus violent dure plus longtemps. Chaque rupture frappe le panneau ; tailles en loi de puissance |
 | Panneaux et obstacles | Modes d'une plaque mince calculés depuis dimensions, module, masse et pertes (`ModalPanel`), rayonnement compris |
@@ -158,7 +158,7 @@ Avec `audio.pipeEngine` dans `vehicle.json`, tous les sons de la voiture sont sy
 
 **Place (vue extérieure).** `ContactPlaces` donne sa source à chaque pneu, à chacun des six côtés de la caisse, au point touché (obstacle et débris) et à la coque. Chacune a cinq trajets : direct, deux murs, toit et, pour la caisse, reflet du sol. La caisse assourdit ce qui est de l'autre côté, et un son latéral arrive aux deux voies avec un léger décalage (points d'écoute à 20 cm). `SetListener` reçoit la voiture, l'auditeur et les murs. Une source qui apparaît est placée d'un coup, puis glisse de 4 m/s au plus le long de la caisse. Au bord de la piste, le même calcul donne le passage : Doppler, montée et retombée du niveau.
 
-**Place (habitacle).** `CockpitSound` part de la position de chaque source autour de la tête du pilote ; tourner la tête la déplace. La coque arrête les aigus selon sa masse, le reste passe par les ouvertures (`openCockpit` : tout, pour une monoplace). Dedans, quatre retards aux dimensions de la cabine (empattement et voie de la voiture) rendent ses résonances. L'écho des murs longés entre aussi, atténué.
+**Place (habitacle).** `CockpitSound` part de la position de chaque source autour de la tête du pilote ; tourner la tête la déplace. La coque arrête les aigus selon sa masse, le reste passe par les ouvertures (`openCockpit` : tout, pour une monoplace, affaibli par la distance de chaque source au pilote). Dedans, quatre retards aux dimensions de la cabine (empattement et voie de la voiture) rendent ses résonances. L'écho des murs longés entre aussi, atténué.
 
 **Niveau.** La pression est calculée en pascals à un mètre et rapportée à `FullScalePa`. `LookAheadLimiter` retarde le son de 4 ms pour baisser le niveau avant la crête : l'attaque garde sa forme. Sous la moitié de l'échelle, rien ne change ; au-dessus, le niveau monte lentement jusqu'à 0,95, atteint 58 dB plus haut. Un choc violent reste ainsi plus fort qu'un moyen.
 
@@ -179,13 +179,15 @@ Voix du moteur des voitures qui déclarent `audio.pipeEngine` (`PipeEngineVoice`
 
 | Source | Grandeurs |
 |---|---|
-| Physique, pas par pas | Régime, angle du vilebrequin, couple de combustion demandé, accélérateur (aides et coups de gaz compris), suralimentation, régime de l'entrée de boîte, couple des arbres, choc du jeu, vitesse, rapport, force de chaque allumage, moteur en marche, coupure (rupteur ou passage) |
+| Physique, pas par pas | Régime, angle du vilebrequin, couple de combustion demandé, accélérateur (aides et coups de gaz compris), suralimentation, couple de l'hybride, régime de l'entrée de boîte, couple des arbres, choc du jeu, vitesse, rapport, force de chaque allumage, moteur en marche, coupure (rupteur ou passage) |
 | `physics` du `vehicle.json`, par `AudioProfile` | Ralenti, régime maximal, rapports, pont, couple maximal (plus grand point de `torqueCurve`) |
 | `audio.pipeEngine` | Allumages et bancs, longueurs des tubes, silencieux, détonations, sifflements (pignons, turbo, machine électrique), prise de son et habitacle ([champs](../../content/vehicles/README.md#moteur-à-tubes-audiopipeengine)) |
 
 La voix coupe le vent du modèle si `carSynth.wind` > 0. La force du n-ième cylindre de la physique va au n-ième allumage du bloc par angle croissant : les deux nombres doivent être égaux, ce que le chargeur ne vérifie pas. Sans `physics.engine.cylinders`, les allumages sont égaux (nuls pendant une coupure) et le modèle garde sa propre phase.
 
 **Écoute.** Dedans : la prise de son embarquée stéréo du modèle, plus les échos de l'échappement sur les murs, réduits à 30 %. Dehors : l'échappement et le compartiment moteur (avec le sifflement des pignons), placés autour de l'auditeur. Les gains sont mesurés à la création de la voix (pleine charge à 85 % du régime maximal) : toutes les voitures ont le même niveau de crête. Le modèle tire lui-même les détonations au lever de pied ; le retour de flamme de la simulation en déclenche une de plus. **La voix conduite par la physique n'a pas été écoutée en jeu**.
+
+**Sans triche.** Un passage de rapport ne s’entend que par ce que la physique en fait. Le palier `architecture` (`SonSansTricheTests`) refuse qu’un son cite les phases d’un passage ou les commandes du pilote, que la voix du moteur lise autre chose que `DrivelineSample`, qu’on écrive cet échantillon ou le régime hors du solveur, et tout enregistrement. `SonSuitLaPhysiqueTests` vérifie pendant un passage que le régime est l’intégrale des couples, et que le son n’entend que des valeurs comprises entre deux pas.
 
 `PipeRealism` ajoute au modèle sept effets, nuls par défaut (le son reste alors celui d'origine) : ondes raidies en charge, gaz chauds, cylindres inégaux, bruits mécaniques, souffle à la sortie, garnitures qui vibrent, retard entre les oreilles. Dosages estimés, à juger à l'oreille. Le schéma de `vehicle.json` ne les expose pas.
 

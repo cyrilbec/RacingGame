@@ -87,6 +87,27 @@ public sealed class ContactVoiceTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
+    [Fact(DisplayName = "contacts : le niveau de roulement d'une voiture ne change que le roulement")]
+    public void RollLevelOfTheCar()
+    {
+        double Heard(double level, ContactSoundSpec spec, ContactSample wheels)
+        {
+            ContactQueue queue = new(Steps);
+            ContactVoice voice = new(Car with { RollLevel = level }, spec, Rate);
+            voice.Attach(queue);
+            float[] sound = new float[Rate];
+            for (int block = 0; block < Rate / Block; block++)
+            {
+                for (int i = 0; i < Block * Steps / Rate; i++) queue.TryWrite(in wheels);
+                voice.BeginBlock(Block);
+                for (int i = 0; i < Block; i++) voice.NextSample(out sound[block * Block + i], out _);
+            }
+            return Level(sound);
+        }
+        Assert.InRange(Heard(.5, Only(s => s.Roll = 1), Tire(0, 0)) / Heard(1, Only(s => s.Roll = 1), Tire(0, 0)), .49, .51);
+        Assert.Equal(Heard(1, Only(s => s.Scrub = 1), Tire(4, 1)), Heard(.5, Only(s => s.Scrub = 1), Tire(4, 1)));
+    }
+
     private static ContactSoundSpec Only(Action<ContactSoundSpec> set)
     {
         ContactSoundSpec spec = new() { Squeal = 0, Scrub = 0, Roll = 0, Bumps = 0, Loose = 0, Crush = 0, Scrape = 0, Debris = 0 };

@@ -286,6 +286,8 @@ public sealed class PipeEngineTests
             // Sans angle publié, le modèle tourne sur sa lancée.
             CrankDeg = t is > 6 and < 6.2 ? -1 : _angle;
             (InputRpm, ShaftTorqueNm, BoostBar) = (gear == 0 ? 0 : rpm, shaft, spec.Induction == PipeInduction.None ? 0 : boost * spec.Boost);
+            // L'hybride pousse dans la seconde montée et récupère au lever de pied.
+            Hybrid01 = t is > 2.6 and < 3.8 ? 1 : t is > 3.8 and < 5 ? .5 : 0;
             Running = t < 6.5;
             for (int c = 0; c < Strength.Length; c++) Strength[c] = cut ? 0 : c == 2 && t is > 3 and < 3.3 ? .6 : 1 - .01 * c;
         }

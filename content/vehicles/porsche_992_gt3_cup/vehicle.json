@@ -1497,20 +1497,22 @@
         "pmepClosedThrottleBar": 0.6, "strokeMm": 81.5
       },
       "dynamics": {
-        "inertiaKgM2": 0.112,
+        "inertiaKgM2": 0.1,
         "idleControlTorqueNm": 140,
         "stallRpm": 650,
         "engineBrakeNmAtIdle": 22,
         "engineBrakeNmAtRedline": 122,
-        "throttleExponent": 0.95
+        "throttleExponent": 0.95,
+        "chargeRecoverySeconds": 0.06,
+        "chargeDecaySeconds": 0.1
       },
       "cylinders": { "count": 6, "compressionRatio": 13.3, "cylinderSpreadFraction": 0.02, "idleVariabilityFraction": 0.08, "fullLoadVariabilityFraction": 0.015 },
       "limiter": {
-        "softRpm": 8550,
+        "softRpm": 8710,
         "cutRpm": 8750,
-        "resumeRpm": 8475,
-        "minimumCutSeconds": 0.045,
-        "recoverySeconds": 0.075
+        "resumeRpm": 8706,
+        "minimumCutSeconds": 0.04,
+        "recoverySeconds": 0.01
       }
     },
     "gearbox": {
@@ -1524,23 +1526,27 @@
       ],
       "reverseRatio": 3.55,
       "finalDriveRatio": 3.7375,
-      "inputInertiaKgM2": 0.055,
-      "driveshafts": { "stiffnessNmPerRad": 18000, "dampingNmsPerRad": 12, "lashDeg": 2.5 },
+      "inputInertiaKgM2": 0.008,
+      "driveshafts": { "stiffnessNmPerRad": 12000, "dampingNmsPerRad": 2, "lashDeg": 1.5 },
       "efficiency": 0.94,
       "shiftDynamics": {
         "kind": "dog",
-        "torqueReductionSeconds": 0.018,
-        "synchronizationSeconds": 0.032,
-        "engagementSeconds": 0.016,
-        "torqueRecoverySeconds": 0.065,
+        "torqueReductionSeconds": 0.003,
+        "synchronizationSeconds": 0.047,
+        "engagementSeconds": 0.017,
+        "torqueRecoverySeconds": 0.15,
         "manualMatchToleranceRpm": 550,
-        "blipThrottle": 0.8
+        "blipThrottle": 1,
+        "tuning": {
+          "blipTargetMarginRpm": 230, "blipMatchToleranceRpm": 60, "blipOpenSeconds": 0.05, "blipCloseSeconds": 0.012,
+          "clutchCloseSeconds": 0.018, "clutchOpenSeconds": 0.015
+        }
       },
       "clutch": {
         "bitePedalPosition": 0.6,
         "engagementExponent": 1.35,
         "staticCapacityNm": 700.0,
-        "dynamicCapacityRatio": 0.86,
+        "dynamicCapacityRatio": 1.0,
         "heatCapacityJPerC": 850,
         "coolingTimeSeconds": 70,
         "fadeStartC": 145,

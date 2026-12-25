@@ -41,12 +41,34 @@ internal record struct GearShiftTuning
     public float RecoveryExcessReduction { get; set; } = 0.84f;
     /// <summary>Longest wait, in s, beyond the recovery time before the recovery ends although the speed excess persists. Default 0.33.</summary>
     public float RecoveryExcessTimeoutSeconds { get; set; } = 0.33f;
-    /// <summary>Longest wait, in s, beyond the synchronization time for a dog downshift blip to match the speed. Default 0.10.</summary>
-    public float BlipSettleSeconds { get; set; } = 0.10f;
-    /// <summary>Margin, in rpm, added to the target input speed by the downshift blip. Default 80.</summary>
-    public float BlipTargetMarginRpm { get; set; } = 80f;
-    /// <summary>Speed gap, in rpm, that opens the blip fully. Default 600.</summary>
-    public float BlipSpanRpm { get; set; } = 600f;
+    /// <summary>Longest wait, in s, beyond the synchronization time for a dog downshift blip to match the speed. Default 0.25.</summary>
+    public float BlipSettleSeconds { get; set; } = 0.25f;
+    /// <summary>Margin, in rpm, added to the target input speed by the downshift blip. Default 150.</summary>
+    public float BlipTargetMarginRpm { get; set; } = 150f;
+    /// <summary>Speed gap, in rpm, that opens the blip fully. Default 800.</summary>
+    public float BlipSpanRpm { get; set; } = 800f;
+    /// <summary>Engine speed still missing, in rpm, under which the blip has matched the target and the dogs may engage. Default 200.</summary>
+    public float BlipMatchToleranceRpm { get; set; } = 200f;
+    /// <summary>Time constant of the throttle plate that opens for the blip, in s. Default 0.05.</summary>
+    public float BlipOpenSeconds { get; set; } = 0.05f;
+    /// <summary>Time constant of the throttle plate that closes after the blip, in s. Default 0.012.</summary>
+    public float BlipCloseSeconds { get; set; } = 0.012f;
+    /// <summary>
+    /// Time constant of the clutch actuator that closes after a forward shift, in s; its capacity follows the square of its travel. 0: no
+    /// actuator, clutch and torque return together over the recovery. With an actuator the throttle plate, not the ignition, takes the
+    /// torque away and gives it back, with <see cref="BlipCloseSeconds"/> and <see cref="BlipOpenSeconds"/>. Default 0.
+    /// </summary>
+    public float ClutchCloseSeconds { get; set; }
+    /// <summary>Time constant of the clutch actuator that opens for a forward shift, in s. Default 0.004.</summary>
+    public float ClutchOpenSeconds { get; set; } = 0.004f;
+
+    /// <summary>
+    /// With an actuator: time, in s, from the start of the synchronization to the dogs engaging the new gear, clutch still open. The
+    /// synchronization and engagement times then only hold the clutch open. Default 0.
+    /// </summary>
+    public float DogEngageSeconds { get; set; }
+
+    internal readonly bool HasActuators => ClutchCloseSeconds > 0f;
     /// <summary>Constant part of the speed tolerance of the engagement with the clutch open, in rpm. Default 200.</summary>
     public float MatchToleranceBaseRpm { get; set; } = 200f;
     /// <summary>Part of the tolerance proportional to the target input speed (dimensionless). Default 0.13.</summary>
@@ -57,6 +79,9 @@ internal record struct GearShiftTuning
     internal bool IsValid => InRange(RecoveryExcessOnsetRpm, 0f, 5000f) && RecoveryExcessSpanRpm is > 0f and <= 10000f &&
         InRange(RecoveryExcessReduction, 0f, 1f) && InRange(RecoveryExcessTimeoutSeconds, 0f, 2f) &&
         InRange(BlipSettleSeconds, 0f, 2f) && InRange(BlipTargetMarginRpm, 0f, 2000f) && BlipSpanRpm is > 0f and <= 10000f &&
+        BlipMatchToleranceRpm is > 0f and <= 4000f && InRange(BlipOpenSeconds, 0f, 1f) && InRange(BlipCloseSeconds, 0f, 1f) &&
+        InRange(ClutchCloseSeconds, 0f, 1f) && InRange(ClutchOpenSeconds, 0f, 1f) &&
+        InRange(DogEngageSeconds, 0f, 1f) &&
         InRange(MatchToleranceBaseRpm, 0f, 4000f) && InRange(MatchToleranceFraction, 0f, 1f) &&
         InRange(SynchronizerTorqueLimitNm, 0f, 1000f);
 

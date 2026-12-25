@@ -50,6 +50,7 @@ public sealed class DrivelineFeed(int outputRate) : PipeDrive, IDrivelineSound
         Combustion01 = Mix(_from.Combustion01, _to.Combustion01);
         Throttle01 = Mix(_from.Throttle01, _to.Throttle01);
         BoostBar = Mix(_from.BoostAbsoluteBar, _to.BoostAbsoluteBar) - 1;
+        Hybrid01 = Mix(_from.HybridTorque01, _to.HybridTorque01);
         // L'angle du pas suivant, ramené à l'instant présent par le régime.
         if (_to.CylinderCount == 0) CrankDeg = -1;
         else

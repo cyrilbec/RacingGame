@@ -74,6 +74,8 @@ internal sealed class TireContactSound
     public double Structure { get; private set; }
     /// <summary>Niveau des secousses choisi par l'utilisateur.</summary>
     public double BumpGain { get; set; } = 1;
+    /// <summary>Niveau du roulement choisi pour la voiture.</summary>
+    public double RollGain { get; set; } = 1;
 
     public void Clear()
     {
@@ -134,7 +136,7 @@ internal sealed class TireContactSound
         double dissipated = force * slide * _sliding * _paved * (1 - .7 * wet);
         _scrubPa = _spec.Scrub * Math.Sqrt(ScrubEfficiency * dissipated * AirDensity * SoundSpeed / (4 * Math.PI));
         _scrub.Tune(Math.Clamp(slide / TextureM, 260, 2600), .55, _rate);
-        _rollPa = _spec.Roll * .45 * Math.Pow(tread / 28, 1.6) * Math.Pow(load / 3000, .3) * _paved * (1 - .4 * wet);
+        _rollPa = _spec.Roll * RollGain * .45 * Math.Pow(tread / 28, 1.6) * Math.Pow(load / 3000, .3) * _paved * (1 - .4 * wet);
         double corner = Math.Min((slide + .1 * tread) / TextureM, _rate / 6.0);
         _roughAlpha = 1 - Math.Exp(-2 * Math.PI * corner / _rate);
         _roughGain = .1 * Math.Sqrt(3 * (2 - _roughAlpha) / Math.Max(_roughAlpha, 1e-6));

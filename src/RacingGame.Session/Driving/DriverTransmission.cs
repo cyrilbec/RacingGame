@@ -83,7 +83,10 @@ internal sealed class DriverTransmission(GearboxConfiguration gearbox, bool anti
         }
         if (!manualGate && (Gear == 0 || gear < Gear) && policy?.WouldOverrev(gear, in observation) == true)
             return ShiftRefusal.Overrev;
-        if (observation.GearChange is { Phase: not GearShiftPhase.Idle } && !manualGate)
+        // The lower gear is in once the torque recovers: the next downshift of a series need not wait for the end of the recovery.
+        bool shifting = observation.GearChange is { Phase: not GearShiftPhase.Idle } change &&
+            !(change.Phase == GearShiftPhase.TorqueRecovery && gear > 0 && gear < Gear);
+        if (shifting && !manualGate)
             return ShiftRefusal.ShiftCooldown;
         return RequestGear(step, gear, allowImmediateReverseFromNeutral && Gear == 0 && gear == -1)
             ? ShiftRefusal.None : ShiftRefusal.ShiftCooldown;

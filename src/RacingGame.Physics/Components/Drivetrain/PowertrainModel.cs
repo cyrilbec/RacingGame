@@ -36,6 +36,8 @@ internal sealed partial class PowertrainModel
     private EngineTelemetry _engineTelemetry;
     /// <summary>Couple indiqué demandé au dernier pas, en part du couple à pleine charge.</summary>
     private float _combustion01;
+    /// <summary>Part of the full charge the cylinders burn, in [0, 1]; moves only with <see cref="EngineDynamicsSpecs.ChargeRecoverySeconds"/>.</summary>
+    private float _charge = 1f;
     private PushToPassState? _pushToPass;
     private bool _previousPushToPassButton;
     private HybridSpecs? _hybrid;
@@ -68,6 +70,8 @@ internal sealed partial class PowertrainModel
         _predictWheelSpeeds = predictWheelSpeeds;
     }
 
+    /// <summary>Throttle under which, above this multiple of the idle speed, the overrun cuts the fuel.</summary>
+    private const float OverrunThrottle = .03f, OverrunIdleMultiple = 1.4f;
     /// <summary>Braking torque of a seized engine at <see cref="SeizedBrakingRpm"/> and above (N·m).</summary>
     private const float SeizedBrakingNm = 1500f;
     private const float SeizedBrakingRpm = 200f;
@@ -105,6 +109,7 @@ internal sealed partial class PowertrainModel
         _turboBoostAbsoluteBar = 1f;
         _limiterCutTimeRemaining = _limiterRecoveryElapsed = _backfireCooldown = _starterTimeRemaining = 0f;
         _limiterState = EngineLimiterState.Ready;
+        _charge = 1f;
         _cylinders?.Reset();
         _pushToPass?.Reset();
         _previousPushToPassButton = false;
@@ -128,6 +133,7 @@ internal sealed partial class PowertrainModel
         }
         if (_cylinders is { } cylinders) { cylinders.Save(ref w); w.Write(_combustion01); }
         if (_hybrid is not null) { w.Write(_hybridEnergyJoules); w.Write(_hybridPowerKw); }
+        if (_engineDynamics.ChargeRecoverySeconds > 0f) w.Write(_charge);
         Gearbox.Save(ref w);
         SaveDrivetrain(ref w);
     }
@@ -145,6 +151,7 @@ internal sealed partial class PowertrainModel
         }
         if (_cylinders is { } cylinders) { cylinders.Load(ref r); _combustion01 = r.ReadSingle(); }
         if (_hybrid is not null) { _hybridEnergyJoules = r.ReadDouble(); _hybridPowerKw = r.ReadSingle(); }
+        if (_engineDynamics.ChargeRecoverySeconds > 0f) _charge = r.ReadSingle();
         Gearbox.Load(ref r);
         LoadDrivetrain(ref r);
     }
@@ -244,6 +251,15 @@ internal sealed partial class PowertrainModel
             appliedTorque = requestedTorque * combustionScale;
         }
         _combustion01 = _engineRunning && hasFuel ? Unit(requestedTorque / MathF.Max(1f, fullTorque)) : 0f;
+        if (_engineDynamics.ChargeRecoverySeconds > 0f)
+        {
+            // The sound reads the request above and burns its own charge; the losses follow the plate, not the charge.
+            bool overrun = throttle < OverrunThrottle && _engineRpm > specs.EngineIdleRpm * OverrunIdleMultiple;
+            _charge += ((overrun ? 0f : 1f) - _charge) *
+                (1f - MathF.Exp(-dt / (overrun ? _engineDynamics.ChargeDecaySeconds : _engineDynamics.ChargeRecoverySeconds)));
+            requestedTorque *= _charge;
+            appliedTorque *= _charge;
+        }
         // The maps give the mean of a cycle; the cylinders deliver it firing by firing. The telemetry keeps the mean.
         float ripple = _cylinders is { } cylinders
             ? cylinders.Step(requestedTorque, combustionScale, load, _turboBoostAbsoluteBar, _engineRpm,

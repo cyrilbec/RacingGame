@@ -10,6 +10,8 @@ internal sealed partial class PowertrainModel
         sample = new DrivelineSample
         {
             EngineRpm = _engineRpm, Combustion01 = _combustion01, Throttle01 = throttle01, BoostAbsoluteBar = _turboBoostAbsoluteBar,
+            HybridTorque01 = _hybrid is { } hybrid ? MathF.Min(1f, MathF.Abs(_hybridPowerKw) * 1000f /
+                (MathF.Max(1f, _engineRpm / RpmPerRadPerSecond) * hybrid.MotorMaxTorqueNm)) : 0f,
             InputRpm = _transmissionInputSpeed * RpmPerRadPerSecond, ShaftTorqueNm = _shaftTorque, LashImpactRadPerSec = _lashImpact,
             SpeedMps = speedMps, Gear = Gearbox.EngagedGear, Running = _engineRunning,
             Cut = (_engineTelemetry.CutCause & (CombustionCutCause.Limiter | CombustionCutCause.Shift)) != 0

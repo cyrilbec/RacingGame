@@ -68,8 +68,9 @@ public sealed partial class PipeEngine
         if (p.ElectricWhine > 0)
         {
             Advance(ref _electric, s.Rpm * .16);
-            double a = _electric * 2 * Math.PI, wanted = s.Overrun ? .6 : load > .5 ? load * load : .03;
-            _electricLevel += (wanted - _electricLevel) * _dt / .15;
+            double a = _electric * 2 * Math.PI;
+            // Les efforts magnétiques suivent le couple de la machine : sans déploiement ni récupération, elle se tait.
+            _electricLevel += (PipeMath.Clamp(_drive.Hybrid01, 0, 1) - _electricLevel) * _dt / .02;
             sum += (Math.Sin(a) + .12 * Math.Sin(2 * a)) * p.ElectricWhine * _electricLevel * Math.Min(1, s.Share * 1.5) * .022;
         }
         return sum;

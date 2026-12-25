@@ -14,6 +14,8 @@ public abstract class PipeDrive
     public double Throttle01 { get; protected set; }
     /// <summary>Suralimentation au-dessus de l'atmosphère (bar).</summary>
     public double BoostBar { get; protected set; }
+    /// <summary>Couple de la machine électrique, moteur ou générateur, en part de son maximum.</summary>
+    public double Hybrid01 { get; protected set; }
     public double InputRpm { get; protected set; }
     /// <summary>Couple des arbres vu de l'entrée de boîte (N·m).</summary>
     public double ShaftTorqueNm { get; protected set; }

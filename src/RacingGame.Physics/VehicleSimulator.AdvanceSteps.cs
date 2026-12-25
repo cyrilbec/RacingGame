@@ -88,7 +88,8 @@ public sealed partial class VehicleSimulator
         };
         float drivenWheelSpeed = frontSpeed * frontDriveShare + rearSpeed * (1f - frontDriveShare);
         GearboxInputs gearboxInputs = new(_inputs.RequestedGear, _inputs.ManualGate, _inputs.ManualClutch, _inputs.Clutch,
-            _powertrain.EngineRpm, _powertrain.Limiter.CutRpm, _velocity, _orientation);
+            _powertrain.EngineRpm, _powertrain.Limiter.CutRpm, _velocity, _orientation,
+            ShapedThrottle(_inputs.Throttle) * _aids.TractionTorqueFraction * _systems.PitCap);
         var (shiftScale, blip, clutch) = _powertrain.Gearbox.Update(in _specs, in gearboxInputs, drivenWheelSpeed, dt);
         shiftClutch = clutch;
         UpdateDriverAids(frontDriveShare, dt);

@@ -39,7 +39,7 @@ public static class ContactCheck
     {
         const int Block = 480;
         ContactQueue queue = new(GameCar.Hz);
-        ContactVoice voice = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit), fullScalePa > 0 ? vehicle.Contacts with { FullScalePa = fullScalePa } : vehicle.Contacts, AudioOut.Rate);
+        ContactVoice voice = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit, vehicle.Tuned.Car.TireRoll), fullScalePa > 0 ? vehicle.Contacts with { FullScalePa = fullScalePa } : vehicle.Contacts, AudioOut.Rate);
         voice.Attach(queue);
         voice.SetMaterials(ContactBench.Materials(trial));
         // De trois quarts arrière, à gauche, comme à l'ouverture du simulateur.

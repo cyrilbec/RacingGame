@@ -27,7 +27,7 @@ public static class SettingPages
             new("Sifflement de la boîte", "Le sifflement qui monte avec la vitesse : les dents des pignons qui s'engrènent. Deux notes : celle du pont suit la vitesse, celle de la boîte suit le régime.", Whine(car, fitted)),
             new("Passages de rapport", "Chocs et souffle de la boîte à chaque changement de rapport (A et E, ou G pour la boîte automatique).", Shifts()),
             new("Freins", "Ce que les freins font entendre. Les pneus sont à la page « Contacts calculés ».", Brakes()),
-            new("Air et caisse", "Vent sur la carrosserie, panneaux et suspension. Sans effet sur le moteur.", Body()),
+            new("Air et caisse", "Vent sur la carrosserie, roulement des pneus, panneaux et suspension. Sans effet sur le moteur.", Body()),
             new("Prise de son", "Le micro et l'habitacle : ils ne créent aucun bruit, ils colorent tout le son du moteur entendu à bord.", Recording()),
             new("Vue extérieure", "D'où sortent les bruits quand on écoute hors de la voiture (touche C).", Places()),
             new("Compléments", "Effets à l'essai, ajoutés au moteur par la touche J. Jamais enregistrés : le jeu ne les joue pas.", Extras()),
@@ -115,7 +115,7 @@ public static class SettingPages
             Pipe("Pompage : hauteur", "Hauteur de chaque battement.", "grave", "aigu", 200, 2000, p => p.FlutterPitchHz, (p, v) => p.FlutterPitchHz = v) with { Unit = "Hz", Decimals = 0, When = Surge },
             Pipe("Pompage : coup sourd", "Hauteur du coup grave qui accompagne chaque battement.", "très grave", "plus haut", 40, 400, p => p.FlutterPitchEndHz, (p, v) => p.FlutterPitchEndHz = v) with { Unit = "Hz", Decimals = 0, When = Surge },
             Pipe("Pompage : souffle", "Part d'air dans les battements.", "net", "soufflé", 0, 2, p => p.FlutterHiss, (p, v) => p.FlutterHiss = v) with { When = Surge },
-            Pipe("Moteur électrique", "Sifflement de la machine hybride, proportionnel au régime du moteur.", "aucun", "bien audible", 0, 1, p => p.ElectricWhine, (p, v) => p.ElectricWhine = v) with { When = "à pleins gaz ou au frein moteur" }
+            Pipe("Moteur électrique", "Sifflement de la machine hybride : sa hauteur suit le régime, son niveau suit le couple calculé.", "aucun", "bien audible", 0, 1, p => p.ElectricWhine, (p, v) => p.ElectricWhine = v) with { When = "quand l'hybride pousse ou récupère" }
         ];
     }
 
@@ -175,6 +175,7 @@ public static class SettingPages
         Car("windHz", "Hauteur du vent", "Couleur de ce souffle ; il devient aussi plus aigu avec la vitesse.", "grondement", "chuintement aigu", "à haute vitesse") with { Unit = "Hz", Decimals = 0 },
         Car("whistle", "Sifflement de l'air", "Filet d'air qui siffle dans les joints, plus aigu et plus fort avec la vitesse. À ne pas confondre avec la boîte.", "aucun", "sifflant", "à haute vitesse, surtout voiture en travers (dans le jeu)"),
         Car("openCockpit", "Habitacle ouvert", "Laisse entrer le vent et les pneus sans filtre.", "fermé, étouffé", "ouvert, plein vent", Inside),
+        Car("tireRoll", "Roulement des pneus", "Souffle grave des pneus qui roulent. 1 : le niveau calculé par la physique.", "muet", "deux fois plus fort", "en roulant"),
         Car("rattle", "Vibrations de la caisse", "Cliquetis des panneaux quand la suspension travaille.", "caisse neuve", "tout vibre", "sur les bosses (Route d'essai)"),
         Car("thump", "Coups de suspension", "Choc sourd sur une bosse franche.", "aucun", "lourd", "sur les bosses (Route d'essai)"),
         Car("gain", "Niveau général hors moteur", "Volume de tout ce qui n'est pas le moteur ni le sifflement de la boîte : pneus, vent, caisse, passages.", "moteur seul", "couvre le moteur")
@@ -232,7 +233,6 @@ public static class SettingPages
             Command("Épaisseur de gomme", "Une gomme mince crisse plus aigu.", "aigu", "grave", 2, 10, () => c.TreadMm, v => c.TreadMm = v) with { Unit = "mm", Decimals = 1 },
             Command("Pertes de la gomme", "Une gomme molle amortit : le crissement devient un râle.", "crie", "souffle", .04, .5, () => c.TreadLoss, v => c.TreadLoss = v),
             Level("Frottement des pneus", "Souffle râpeux de la gomme qui glisse.", () => c.Scrub, v => c.Scrub = v),
-            Level("Roulement", "Souffle grave du pneu qui roule.", () => c.Roll, v => c.Roll = v),
             Level("Vibreurs et bosses", "Coups de la charge sur le pneu et la jante.", () => c.Bumps, v => c.Bumps = v),
             Level("Sol meuble", "Herbe, gravier, sable.", () => c.Loose, v => c.Loose = v),
             Level("Écrasement", "Choc, tôle qui plie, composite qui éclate, pièces qui cliquettent.", () => c.Crush, v => c.Crush = v),

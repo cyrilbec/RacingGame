@@ -29,7 +29,7 @@ public sealed class ContactVoice
     private long _attempt;
     private double _view;
     private int _viewBits, _reset, _headphones;
-    private int _tireBits = One, _bumpBits = One, _bodyBits = One;
+    private int _tireBits = One, _bumpBits = One, _bodyBits = One, _rollBits = One;
     private double _tireGain = 1, _bodyGain = 1;
     private static readonly int One = BitConverter.SingleToInt32Bits(1f);
 
@@ -47,6 +47,7 @@ public sealed class ContactVoice
         _cockpit = new CockpitSound(outputRateHz, car.Cabin, spec.Panel, Sources);
         _limiter = new LookAheadLimiter(outputRateHz);
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
+        RollLevel = (float)car.RollLevel;
     }
 
     private double StructureShare { get; }
@@ -64,6 +65,9 @@ public sealed class ContactVoice
 
     /// <summary>Écoute au casque : chaque son arrive à chaque oreille comme autour d'une tête.</summary>
     public bool Headphones { get => Volatile.Read(ref _headphones) != 0; set => Volatile.Write(ref _headphones, value ? 1 : 0); }
+
+    /// <summary>Niveau du roulement des pneus, de 0 à 4 ; au départ, celui de la voiture.</summary>
+    public float RollLevel { get => (float)Read(ref _rollBits); set => Write(ref _rollBits, value); }
 
     public void SetGains(in ContactGains gains)
     {
@@ -83,7 +87,7 @@ public sealed class ContactVoice
         if (_reader.BeginBlock(frames) || cleared) Silence();
         _places.Refresh();
         _places.Headphones = Headphones;
-        foreach (TireContactSound tire in _tires) tire.BumpGain = Read(ref _bumpBits);
+        foreach (TireContactSound tire in _tires) (tire.BumpGain, tire.RollGain) = (Read(ref _bumpBits), Read(ref _rollBits));
         for (int i = 0; i < Tires; i++) Place(i, _car.Wheel(i), ground: false, snap: false);
         for (int i = 0; i < BodyContactSound.Sources; i++) PlaceBody(i);
     }

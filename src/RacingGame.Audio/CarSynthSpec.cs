@@ -33,6 +33,8 @@ public sealed class CarSynthSpec
     public double Whistle { get; set; } = .15;
     /// <summary>Habitacle ouvert, de 0 à 1 : le vent y entre sans filtre.</summary>
     public double OpenCockpit { get; set; }
+    /// <summary>Roulement des pneus, joué par <see cref="ContactVoice"/> : 1, le niveau calculé.</summary>
+    public double TireRoll { get; set; } = 1;
 
     public double Rattle { get; set; } = .4;
     public double Thump { get; set; } = .5;
@@ -66,6 +68,7 @@ public sealed class CarSynthSpec
         new("windHz", "Air", "Hauteur du vent (Hz)", 150, 3000, s => s.WindHz, (s, v) => s.WindHz = v),
         new("whistle", "Air", "Sifflement de l'air", 0, 2, s => s.Whistle, (s, v) => s.Whistle = v),
         new("openCockpit", "Air", "Habitacle ouvert", 0, 1, s => s.OpenCockpit, (s, v) => s.OpenCockpit = v),
+        new("tireRoll", "Pneus", "Roulement des pneus", 0, 2, s => s.TireRoll, (s, v) => s.TireRoll = v),
         new("rattle", "Caisse", "Vibrations de la caisse", 0, 2, s => s.Rattle, (s, v) => s.Rattle = v),
         new("thump", "Caisse", "Coups de suspension", 0, 2, s => s.Thump, (s, v) => s.Thump = v),
         new("exhaustX", "Place des sources", "Échappement, vers l'avant (m)", -4, 4, s => s.ExhaustX, (s, v) => s.ExhaustX = v),

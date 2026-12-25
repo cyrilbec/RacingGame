@@ -39,6 +39,12 @@ public sealed class ContactPlayer
         voice.Attach(_queue);
     }
 
+    /// <summary>Niveau du roulement des pneus, réglé sans remonter la voix.</summary>
+    public void SetRoll(float level)
+    {
+        if (_voice is { } voice) voice.RollLevel = level;
+    }
+
     /// <summary>Calcule un essai hors du thread audio, puis le joue ; <paramref name="post"/> remet l'action au thread audio.</summary>
     public void Play(int trial, Action<Action> post)
     {

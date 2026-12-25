@@ -90,7 +90,7 @@ public sealed class SimulatorAudio
         GameCar car = new(vehicle.Physics);
         Heard heard = new(new Voices(vehicle, vehicle.Tuned with { Extra = new PipeRealism() }), null, false);
         AudioProfile profile = vehicle.Profile(vehicle.Tuned.Car);
-        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit), vehicle.Contacts, AudioOut.Rate);
+        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit, vehicle.Tuned.Car.TireRoll), vehicle.Contacts, AudioOut.Rate);
         _commands.Enqueue(() =>
         {
             (_car, _profile, _frame, _gear) = (car, profile, 0, 0);
@@ -108,7 +108,12 @@ public sealed class SimulatorAudio
         Voices with = null!;
         Parallel.Invoke(() => with = new Voices(vehicle, tuned), () => other = without is null ? null : new Voices(vehicle, without));
         Heard heard = new(with, other, alone);
-        _commands.Enqueue(() => Play(heard, _heard));
+        float roll = (float)tuned.Car.TireRoll;
+        _commands.Enqueue(() =>
+        {
+            Contacts.SetRoll(roll);
+            Play(heard, _heard);
+        });
     }
 
     private void Play(Heard heard, Heard? leaving)

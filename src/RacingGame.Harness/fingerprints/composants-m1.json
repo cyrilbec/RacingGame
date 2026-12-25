@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "physicsModelRevision": 23,
+  "physicsModelRevision": 24,
   "fingerprints": [
     {
       "variant": "awd-embrayage",
@@ -70,7 +70,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "908f28a13abfe251b95b42067cd5886eb3f1e4d3a266a03bb59aab576193dbc2"
+      "sha256": "69a0e66105d19e59160c2a1c9bccc330fb8c3c4590222a3c26392f4690daee0f"
     },
     {
       "variant": "awd-embrayage",
@@ -147,7 +147,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "d38db2f03cfee0d663cbd732161fee9619947440b92e87050d8b26d7f643576c"
+      "sha256": "992c4a759b4230499ec1fdaaf114c381a166d9ef49d88d2288a5844ae7834797"
     },
     {
       "variant": "awd-visqueux",
@@ -217,7 +217,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "62f628ee75721cc397bcc5cec0e845f2750a02266d7adbc6b166086ebacec480"
+      "sha256": "ce5a68fe1ab92f98263c8c2b939b9df49b6ae6483e3247899c75f1bfc551ae9a"
     },
     {
       "variant": "essieu-rigide",
@@ -287,7 +287,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "dc684664a8afe5d64b6375160c74e3f134e022714268dc9faad8598b569efb3a"
+      "sha256": "3917ce7e6c324a283bc8a819feaec5892ac7e0fa7944d0255ae3b46241774710"
     },
     {
       "variant": "frein-sans-thermique",
@@ -357,7 +357,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "00e691d0e12ee236a4df1ab88e2c199482c2ee1b723ed338047fdd2015a71880"
+      "sha256": "f2d350050b89a36cecd1d69c3f00043fcd82a49105eaf09fccda3e19f15e772f"
     },
     {
       "variant": "fwd-embrayage",
@@ -434,7 +434,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "5a31bd0b6353ea43a9925415f391b17464e5a1c29c2212d06f853e769e1332bf"
+      "sha256": "c6bdb79019d91b805b414bf99725f51ba9ebc0f08578e3fa6651b62052ec8c07"
     },
     {
       "variant": "rwd-sans-rampe",
@@ -504,7 +504,7 @@
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "db872ed9a85ed3e40b4f670da8bb24e45fa452b86e7022567b48d96259c8a212"
+      "sha256": "b8a90a1b6bc37dd933e090b5ccaf91edb9b14e2b3717cf2a8dadd994c6251012"
     },
     {
       "variant": "sans-cinematique",
