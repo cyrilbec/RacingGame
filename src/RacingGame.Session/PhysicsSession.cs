@@ -359,6 +359,7 @@ public sealed partial class PhysicsSession(
             commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z, _playerStep.WheelSpeedsRadPerSec);
         DriverInputs command = HoldingForTrack ? HeldCommand(in step) : commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
+        long steeringRead = HoldingForTrack ? 0L : commands.SteeringReadTimestamp;
         _smoother?.Advance();
         AdvanceHumanContacts(nextTick);
         _rollback?.BeginStep(nextTick, in command);
@@ -434,7 +435,7 @@ public sealed partial class PhysicsSession(
         _lastBackfire = backfire;
         ForceFeedbackOutput torque = _playerStep.ForceFeedback.GetValueOrDefault();
         SteeringTorqueSample instant = SteeringTorqueSample.From(in torque, Attempt, _tick, 0,
-            lockExcess, command.SteeringWheelAngleRad);
+            lockExcess, command.SteeringWheelAngleRad) with { SteeringReadTimestamp = steeringRead };
         if (_smoother is not null) instant = SmoothTorque(in instant);
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)

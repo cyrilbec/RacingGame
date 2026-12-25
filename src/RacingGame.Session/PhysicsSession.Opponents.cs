@@ -19,6 +19,11 @@ public sealed partial class PhysicsSession
     /// <summary>Opponent steps done serially since construction.</summary>
     public long SerialOpponentSteps => _world.SerialOpponentSteps;
 
+    /// <summary>Allocation checks: managed bytes of the opponent worker threads and clusters they ran (see <see cref="Race.CarWorld"/>).</summary>
+    internal long OpponentWorkerAllocatedBytes => _world.WorkerAllocatedBytes;
+
+    internal long OpponentWorkerClusters => _world.WorkerClusters;
+
     /// <summary>Planification des adversaires du mode nouveau, null sans eux (contrôles).</summary>
     internal OpponentScheduler? Scheduler => _world.Scheduler;
 

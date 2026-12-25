@@ -120,6 +120,23 @@ public sealed partial class CarWorld
 
     private static readonly long WorkerIdleSpinTicks = Stopwatch.Frequency * 50 / 1_000_000;
 
+    // Read by the allocation checks: the cumulated managed bytes of each worker and the clusters it ran, written by the worker itself
+    // after each cluster (before the phase is counted done, so the simulation thread sees them) and before it falls asleep.
+    private long[] _workerAllocatedBytes = [], _workerClusters = [];
+
+    /// <summary>Managed bytes allocated by the worker threads since their start, as of their last cluster or sleep.</summary>
+    internal long WorkerAllocatedBytes => Sum(_workerAllocatedBytes);
+
+    /// <summary>Clusters run by the worker threads (those of the simulation thread are not counted).</summary>
+    internal long WorkerClusters => Sum(_workerClusters);
+
+    private static long Sum(long[] values)
+    {
+        long total = 0;
+        for (int n = 0; n < values.Length; n++) total += Volatile.Read(ref values[n]);
+        return total;
+    }
+
     /// <summary>Creates the worker threads once (first Reset, on the simulation thread whose priority they take).</summary>
     private void EnsureWorkerThreads()
     {
@@ -129,11 +146,13 @@ public sealed partial class CarWorld
         // The first blocking wait allocates the event's lock object: take it now, not at the first sleep of a worker (possibly mid-batch).
         _wake.Wait(1);
         Volatile.Write(ref _workersStarted, 0);
+        _workerAllocatedBytes = new long[count];
+        _workerClusters = new long[count];
         Thread[] threads = new Thread[count];
         for (int n = 0; n < count; n++)
         {
             threads[n] = new Thread(WorkerLoop) { IsBackground = true, Name = $"RacingGame.OpponentWorker.{n}", Priority = Thread.CurrentThread.Priority };
-            threads[n].Start();
+            threads[n].Start(n);
         }
         // A thread allocates while it starts: wait for every worker so that none starts late, inside a batch (0 byte per step holds from here on).
         SpinWait spin = default;
@@ -164,31 +183,41 @@ public sealed partial class CarWorld
         _wake!.Reset();
     }
 
-    private void WorkerLoop()
+    private void WorkerLoop(object? index)
     {
+        int worker = (int)index!;
         ManualResetEventSlim wake = _wake!;
         // The thread-static storage of the journals is allocated at the first access: take it now, not at the first cluster of the thread (0 byte per step).
         TrackWaterState.JournalOnThisThread = null;
         TrackRubberState.JournalOnThisThread = null;
+        PublishAllocatedBytes(worker);
         Interlocked.Increment(ref _workersStarted);
         long idleSince = Stopwatch.GetTimestamp();
         while (!_stopWorkers)
         {
-            if (TryRunCluster()) { idleSince = Stopwatch.GetTimestamp(); continue; }
+            if (TryRunCluster(worker)) { idleSince = Stopwatch.GetTimestamp(); continue; }
             if (_batchActive || Stopwatch.GetTimestamp() - idleSince < WorkerIdleSpinTicks) { Thread.SpinWait(8); continue; }
+            PublishAllocatedBytes(worker);
             wake.Wait();
             idleSince = Stopwatch.GetTimestamp();
         }
     }
 
-    /// <summary>Takes the next cluster of the current phase and runs it. False when none is left; true also after a lost compare-exchange.</summary>
-    private bool TryRunCluster()
+    private void PublishAllocatedBytes(int worker) => Volatile.Write(ref _workerAllocatedBytes[worker], GC.GetAllocatedBytesForCurrentThread());
+
+    /// <summary>Takes the next cluster of the current phase and runs it (<paramref name="worker"/>: -1 on the simulation thread). False when none is left; true also after a lost compare-exchange.</summary>
+    private bool TryRunCluster(int worker)
     {
         long claim = Volatile.Read(ref _claim);
         int index = (int)(claim & 0xFF);
         if (index >= (int)((claim >> 8) & 0xFF)) return false;
         if (Interlocked.CompareExchange(ref _claim, claim + 1, claim) != claim) return true;
         RunCluster(index);
+        if (worker >= 0)
+        {
+            PublishAllocatedBytes(worker);
+            Volatile.Write(ref _workerClusters[worker], _workerClusters[worker] + 1);
+        }
         Interlocked.Increment(ref _clustersDone);
         return true;
     }
@@ -219,7 +248,7 @@ public sealed partial class CarWorld
         Volatile.Write(ref _clustersDone, 0);
         Volatile.Write(ref _claim, (++_generation << 16) | ((long)clusters << 8));
         // The simulation thread takes clusters like a worker: a late wake-up costs parallelism, never a wait.
-        while (TryRunCluster()) { }
+        while (TryRunCluster(-1)) { }
         while (Volatile.Read(ref _clustersDone) < clusters) Thread.SpinWait(4);
 
         int faulted = -1;

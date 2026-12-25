@@ -25,6 +25,8 @@ public readonly record struct SteeringTorqueSample(
     public float SpeedMps { get; init; }
     /// <summary>Steering wheel angle applied to the solver, in radians, positive to the left.</summary>
     public float SteeringWheelAngleRad { get; init; }
+    /// <summary>Stopwatch timestamp of the reading of the physical wheel behind the angle, or zero when unknown.</summary>
+    public long SteeringReadTimestamp { get; init; }
 
     /// <summary>Builds the sample published for one solver step from the solver output.</summary>
     public static SteeringTorqueSample From(in RacingGame.Physics.Contracts.ForceFeedbackOutput torque, long attempt, long tick,
@@ -43,14 +45,18 @@ public readonly record struct SteeringTorqueSample(
 public struct SteeringTorqueAccumulator
 {
     private int _count;
-    private bool _valid;
-    private float _torque, _left, _right, _lateral, _vertical, _longitudinal, _speed, _angle;
+    private bool _valid, _readsDated;
+    private long _firstRead, _readOffsets;
+    private float _torque, _left, _right, _lateral, _vertical, _longitudinal, _speed, _angle, _excess;
 
     public readonly int Count => _count;
 
     public void Add(in SteeringTorqueSample sample)
     {
         _valid = _count == 0 ? sample.IsValid : _valid && sample.IsValid;
+        if (_count == 0) (_firstRead, _readOffsets, _readsDated) = (sample.SteeringReadTimestamp, 0L, true);
+        _readsDated &= sample.SteeringReadTimestamp != 0;
+        _readOffsets += sample.SteeringReadTimestamp - _firstRead;
         _count++;
         _torque += sample.SteeringWheelTorqueNm;
         _left += sample.FrontLeftPivotMomentNm;
@@ -60,9 +66,13 @@ public struct SteeringTorqueAccumulator
         _longitudinal += sample.LongitudinalNm;
         _speed += sample.SpeedMps;
         _angle += sample.SteeringWheelAngleRad;
+        _excess += sample.SteeringLockExcessRad;
     }
 
-    /// <summary>Mean of the accumulated samples, with the identity, lock excess and tick of the newest one.</summary>
+    /// <summary>
+    /// Mean of the accumulated samples, with the identity and tick of the newest one. The lock excess is averaged with the angle: their sum is
+    /// the mean angle of the physical wheel, dated by the mean of the reading times (zero if one of them is unknown).
+    /// </summary>
     public readonly SteeringTorqueSample Mean(in SteeringTorqueSample newest)
     {
         if (_count == 0) return newest;
@@ -72,7 +82,8 @@ public struct SteeringTorqueAccumulator
             IsValid = _valid, SteeringWheelTorqueNm = _torque * scale,
             FrontLeftPivotMomentNm = _left * scale, FrontRightPivotMomentNm = _right * scale,
             LateralNm = _lateral * scale, VerticalNm = _vertical * scale, LongitudinalNm = _longitudinal * scale,
-            SpeedMps = _speed * scale, SteeringWheelAngleRad = _angle * scale
+            SpeedMps = _speed * scale, SteeringWheelAngleRad = _angle * scale, SteeringLockExcessRad = _excess * scale,
+            SteeringReadTimestamp = _readsDated ? _firstRead + _readOffsets / _count : 0L
         };
     }
 }

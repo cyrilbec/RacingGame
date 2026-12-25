@@ -162,6 +162,6 @@ public sealed class HybridReplayData(int stateIntervalSteps, IReadOnlyList<Hybri
 
     public bool IsEmpty => Participants.Count == 0 && States.Length == 0 && Contacts.Length == 0 && Effects.Length == 0 && Wakes.Length == 0 && Corrections.Length == 0 && Mobiles.Length == 0 && Barriers.Length == 0;
 
-    /// <summary>One sample every round(Hz / 60) steps.</summary>
+    /// <summary>One sample of the player every round(Hz / 60) steps; the other cars are sampled as their motion asks.</summary>
     public static int IntervalFor(int hz) => Math.Max(1, (int)MathF.Round(hz / 60f));
 }

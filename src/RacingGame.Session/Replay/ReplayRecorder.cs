@@ -60,6 +60,7 @@ public sealed partial class ReplayRecorder : IDriverCommandSource
 
     public bool UsesTarmacAssist => _inner.UsesTarmacAssist;
     public float SteeringLockExcessRadians => _inner.SteeringLockExcessRadians;
+    public long SteeringReadTimestamp => _inner.SteeringReadTimestamp;
 
     /// <summary>Lit, au <see cref="Reset"/>, la grille de gomme du départ du nouvel essai (posée avant le reset par la session).</summary>
     public Func<RubberGrid?>? RubberStartProvider { get; set; }

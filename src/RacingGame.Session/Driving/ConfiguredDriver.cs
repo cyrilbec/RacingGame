@@ -23,6 +23,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
     private FastAxes _fastAxes;
     private long _captureTimestamp;
     private long _inputTimestamp;
+    private long _steeringReadTimestamp;
     private bool _requestOverflow;
     private bool _restartEnginePending;
     private bool _wiperSweepPending;
@@ -71,6 +72,9 @@ public sealed class ConfiguredDriver : IDriverCommandSource
 
     /// <inheritdoc />
     public long InputTimestamp => Volatile.Read(ref _inputTimestamp);
+
+    /// <inheritdoc />
+    public long SteeringReadTimestamp => Volatile.Read(ref _steeringReadTimestamp);
 
     /// <summary>Vrai tant que le volant est analogique (ni clavier ni touches de direction) et que les commandes sont actives.</summary>
     public bool IsAnalogSteering
@@ -167,6 +171,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
         {
             _lockExcess = 0f;
             Volatile.Write(ref _inputTimestamp, 0L);
+            Volatile.Write(ref _steeringReadTimestamp, 0L);
             if (_capturedAttempt != step.Attempt)
                 return new DriverInputs { RequestedGear = _settings.Mode == TransmissionMode.Automatic ? 1 : 0, Cockpit = _controls.Cockpit };
 
@@ -246,6 +251,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
         {
             controls = controls with { Steering = ClampFinite(fast.Steering, -1f) };
             Volatile.Write(ref _inputTimestamp, fast.Timestamp);
+            Volatile.Write(ref _steeringReadTimestamp, fast.Timestamp);
         }
         if ((fast.Valid & FastAxisMask.Throttle) != 0 && !controls.DigitalThrottle)
             controls = controls with { Throttle = ClampFinite(fast.Throttle) };

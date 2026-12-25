@@ -118,17 +118,18 @@ internal static class FfbProcessingScenarios
         {
             SimulatedForceFeedbackOutput output = new();
             ForceFeedbackProcessor processor = new(new(NominalGain: 1f, GainRampSeconds: 0f, SoftLockRampRadians: .06f, FilterHertz: 0f), 100);
+            // The published angle stays at the vehicle lock (3 rad here): only the excess moves.
             float into = 0f, away = 0f;
             for (int tick = 1; tick <= 100; tick++)
             {
-                SteeringTorqueSample sample = Components(tick, angle: 3f + .01f * tick) with { SteeringLockExcessRad = .02f };
+                SteeringTorqueSample sample = Components(tick, angle: 3f) with { SteeringLockExcessRad = .0002f * tick };
                 processor.Update(sample, 1, true, Step * tick, output);
                 into = output.Command;
             }
             ForceFeedbackProcessor second = new(new(NominalGain: 1f, GainRampSeconds: 0f, SoftLockRampRadians: .06f, FilterHertz: 0f), 100);
             for (int tick = 1; tick <= 100; tick++)
             {
-                SteeringTorqueSample sample = Components(tick, angle: 3f - .01f * tick) with { SteeringLockExcessRad = .02f };
+                SteeringTorqueSample sample = Components(tick, angle: 3f) with { SteeringLockExcessRad = .02f + .0002f * (100 - tick) };
                 second.Update(sample, 1, true, Step * tick, output);
                 away = output.Command;
             }
@@ -217,11 +218,15 @@ internal static class FfbProcessingScenarios
             ForceFeedbackProcessor processor = new(new(NominalGain: 1f, ReferenceTorqueNm: 10f, OutputLimit: 0.5f, Sign: sign,
                 FilterHertz: 0f, GainRampSeconds: 0f, SoftLockRampRadians: 0.06f), 30);
             long tick = 0;
+            // Each value is held until the wheel speed has died out: only the spring remains.
             float Send(float torque, float excess)
             {
-                tick++;
-                processor.Update(new SteeringTorqueSample(1, tick, Step * tick, true, torque, SteeringLockExcessRad: excess),
-                    1, true, Step * tick, output);
+                for (int held = 0; held < 100; held++)
+                {
+                    tick++;
+                    processor.Update(new SteeringTorqueSample(1, tick, Step * tick, true, torque, SteeringLockExcessRad: excess),
+                        1, true, Step * tick, output);
+                }
                 return output.Command;
             }
 
