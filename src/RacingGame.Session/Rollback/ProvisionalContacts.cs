@@ -4,7 +4,8 @@ namespace RacingGame.Session.Rollback;
 
 /// <summary>
 /// Contacts que la cible a appliqués sans attendre le résolveur (contrat-contacts.md, section 2) : paire (résolveur), pas <c>c'</c>, correction appliquée au
-/// contact en attente. Anneau préalloué de 32 ; le définitif de la même paire à moins de <c>W</c> pas les remplace, un provisoire que personne ne confirme sort au bout de son horizon.
+/// contact en attente. Anneau préalloué de 32. Le définitif de la même paire à moins de <c>W</c> pas en retire ce qu'il remplace (<see cref="Consume"/>), le reste sort
+/// quand le résolveur se tait (<see cref="Replace"/>) ; un provisoire que personne ne confirme reste appliqué et sort au bout de son horizon.
 /// </summary>
 internal sealed class ProvisionalContacts
 {
@@ -74,7 +75,18 @@ internal sealed class ProvisionalContacts
     /// </summary>
     public int Replace(byte resolver, long firstStep, long lastStep, int window, Span<ContactCorrection> removals, out int count)
     {
-        int taken = 0, kept = 0;
+        double budget = double.PositiveInfinity;
+        return Consume(resolver, firstStep, lastStep, window, ref budget, removals, out count);
+    }
+
+    /// <summary>
+    /// Comme <see cref="Replace"/>, mais ne retire que <paramref name="budget"/> (somme des normes de ΔV des définitifs reçus), des plus anciens aux plus récents ; un
+    /// provisoire entamé garde le reste. Les deux voitures ne découpent pas un contact aux mêmes pas : retirer tout un provisoire au premier définitif, qui n'en porte
+    /// qu'une partie, ferait perdre à la cible le reste du choc jusqu'aux définitifs suivants. Rend le nombre de provisoires épuisés ; <paramref name="budget"/> rend le solde.
+    /// </summary>
+    public int Consume(byte resolver, long firstStep, long lastStep, int window, ref double budget, Span<ContactCorrection> removals, out int count)
+    {
+        int emptied = 0, taken = 0, kept = 0;
         count = 0;
         double weight = 0, weightedStep = 0;
         long earliest = 0, previous = 0;
@@ -82,7 +94,7 @@ internal sealed class ProvisionalContacts
         for (int i = 0; i < _count; i++)
         {
             Entry e = _entries[i];
-            if (e.Resolver == resolver && e.Step >= firstStep - window && e.Step <= lastStep + window)
+            if (e.Resolver == resolver && e.Step >= firstStep - window && e.Step <= lastStep + window && (budget > 0 || e.Weight <= 0))
             {
                 bool open = taken > 0;
                 if (open && count < removals.Length - 1 && (e.FirstStep - previous > MergeGapSteps || e.Step - earliest >= MergeSpanSteps))
@@ -91,21 +103,32 @@ internal sealed class ProvisionalContacts
                     open = false;
                 }
                 if (!open) { weight = weightedStep = 0; linear = angular = shift = default; earliest = e.FirstStep; }
-                double w = e.LinearDeltaV.Length();
+                bool whole = e.Weight <= budget;
+                double part = whole ? 1d : budget / e.Weight;
+                float share = (float)part;
+                Vector3 removedLinear = e.LinearDeltaV * share, removedAngular = e.AngularDeltaW * share, removedShift = e.Shift * share;
+                double w = removedLinear.Length();
                 weight += w;
                 weightedStep += w * e.Step;
                 previous = e.LastStep;
-                linear -= e.LinearDeltaV;
-                angular -= e.AngularDeltaW;
-                shift -= e.Shift;
+                linear -= removedLinear;
+                angular -= removedAngular;
+                shift -= removedShift;
                 taken++;
+                budget = whole ? budget - e.Weight : 0;
+                if (whole) { emptied++; continue; }
+                e.LinearDeltaV -= removedLinear;
+                e.AngularDeltaW -= removedAngular;
+                e.Shift -= removedShift;
+                e.Weight *= 1 - part;
+                e.WeightedStep *= 1 - part;
             }
-            else _entries[kept++] = e;
+            _entries[kept++] = e;
         }
         _count = kept;
-        Replaced += taken;
+        Replaced += emptied;
         if (taken > 0) removals[count++] = Close(earliest, weight, weightedStep, in linear, in angular, in shift);
-        return taken;
+        return emptied;
     }
 
     private static ContactCorrection Close(long earliest, double weight, double weightedStep, in Vector3 linear, in Vector3 angular, in Vector3 shift) =>

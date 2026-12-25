@@ -10,7 +10,8 @@ namespace RacingGame.Session;
 /// <summary>
 /// Contacts entre deux humains (plan 138, contrat-contacts.md). Le plus petit identifiant résout : il applique sa part au pas même et poste celle de l'autre.
 /// La cible applique sa propre détection comme provisoire (<see cref="ProvisionalContacts"/>), reçoit le définitif relayé par le serveur, le fait passer par
-/// le rollback avec, de signe opposé, les provisoires de la même paire à moins de <c>W</c> pas, puis accuse réception (<see cref="RaceEventKind.ContactApplied"/>).
+/// le rollback avec, de signe opposé, la part des provisoires de la même paire à moins de <c>W</c> pas qu'il remplace, puis accuse réception
+/// (<see cref="RaceEventKind.ContactApplied"/>). Ce qui reste de ces provisoires sort quand le résolveur se tait : la cible a alors appliqué exactement les définitifs.
 /// </summary>
 public sealed partial class PhysicsSession
 {
@@ -26,7 +27,11 @@ public sealed partial class PhysicsSession
         public long FirstArrival, LastArrival, First, Last;
         public int Clusters;
         public uint MaxSequence;
+        public double DeltaVSum;
     }
+
+    // The steps covered by the definitives of one resolver since its last silence: what is left of the provisionals there leaves at the next one.
+    private struct Exchange { public bool Open; public long First, Last, Applied; }
 
     private struct HeldCluster
     {
@@ -38,6 +43,7 @@ public sealed partial class PhysicsSession
     private const int MaxClusters = 4;
 
     private readonly ProvisionalContacts _provisional = new();
+    private readonly Exchange[] _exchanges = new Exchange[ParticipantId.MaxParticipants];
     private readonly ContactCorrection[] _removals = new ContactCorrection[MaxClusters];
     private readonly PendingAck[] _acks = new PendingAck[AckCapacity];
     private readonly HeldGroup[] _held = new HeldGroup[ParticipantId.MaxParticipants];
@@ -64,6 +70,9 @@ public sealed partial class PhysicsSession
     // A burst is closed after 30 ms without a new impulse (the jitter of the link spreads the arrivals), or after 100 ms.
     private int HoldQuietSteps => Math.Max(2, Rate.FrequencyHz / 33);
     private int HoldMaxSteps => Rate.FrequencyHz / 20;
+    // How long a definitive can still be on its way: the reliable stream stalls behind each retransmission (2,4 s for five of them on each hop under the reference
+    // conditions). A provisional is matched by its contact step, not by its age, so keeping it long cannot pair it with another contact.
+    private int ProvisionalHorizon => 3 * Rate.FrequencyHz;
 
     private void ConfigureHumanContacts()
     {
@@ -79,6 +88,7 @@ public sealed partial class PhysicsSession
         _lastAtPresent = 0;
         DefinitiveReceived = DefinitiveBatches = AcknowledgementsPosted = 0;
         Array.Clear(_held);
+        Array.Clear(_exchanges);
         Array.Clear(_heldClusters);
         Array.Fill(_orientationSteps, -1L);
     }
@@ -126,6 +136,7 @@ public sealed partial class PhysicsSession
         g.First = Math.Min(g.First, step);
         g.Last = Math.Max(g.Last, step);
         g.MaxSequence = Math.Max(g.MaxSequence, message.ContactSequence);
+        g.DeltaVSum += deltaV.Length();
         int baseIndex = message.Resolver.Value * MaxClusters;
         bool join = g.Clusters > 0 && (g.Clusters == MaxClusters ||
             (step - _heldClusters[baseIndex + g.Clusters - 1].Last <= ProvisionalContacts.MergeGapSteps && step - _heldClusters[baseIndex + g.Clusters - 1].First < ProvisionalContacts.MergeSpanSteps));
@@ -142,13 +153,22 @@ public sealed partial class PhysicsSession
 
     /// <summary>
     /// Before the step <paramref name="step"/>: a burst of definitives that went quiet becomes one late correction, dated at its mean step weighted by the impulses (the first
-    /// moment is kept); the provisionals of the same pair within the window of the burst leave as one correction of opposite sign; the acknowledgement goes out once the correction acts.
+    /// moment is kept); of the provisionals of the same pair within the window of the burst, as much ΔV as the burst brings leaves as a correction of opposite sign;
+    /// the acknowledgement goes out once the correction acts. A resolver silent for <paramref name="settleSteps"/> has sent the whole contact: the rest of them leaves.
     /// </summary>
     private void AdvanceHumanContacts(long step)
     {
+        int settleSteps = 2 * ProvisionalWindow + 2 * (_connection?.LatencySteps ?? 0);
         for (int id = 0; id < _held.Length; id++)
         {
             ref HeldGroup g = ref _held[id];
+            ref Exchange x = ref _exchanges[id];
+            if (x.Open && !g.Open && step - x.Applied >= settleSteps)
+            {
+                _provisional.Replace((byte)id, x.First, x.Last, ProvisionalWindow, _removals, out int rest);
+                for (int k = 0; k < rest; k++) InjectLateCorrection(in _removals[k]);
+                x = default;
+            }
             if (!g.Open || (step - g.LastArrival < HoldQuietSteps && step - g.FirstArrival < HoldMaxSteps)) continue;
             int baseIndex = id * MaxClusters;
             for (int k = 0; k < g.Clusters; k++)
@@ -157,8 +177,10 @@ public sealed partial class PhysicsSession
                 InjectLateCorrection(new ContactCorrection((long)Math.Round(c.WeightedStep / c.Weight), c.DeltaV, c.DeltaW, c.Shift));
             }
             Array.Clear(_heldClusters, baseIndex, MaxClusters);
-            if (_provisional.Replace((byte)id, g.First, g.Last, ProvisionalWindow, _removals, out int removed) > 0)
-                for (int k = 0; k < removed; k++) InjectLateCorrection(in _removals[k]);
+            double budget = g.DeltaVSum;
+            _provisional.Consume((byte)id, g.First, g.Last, ProvisionalWindow, ref budget, _removals, out int removed);
+            for (int k = 0; k < removed; k++) InjectLateCorrection(in _removals[k]);
+            x = new Exchange { Open = true, First = x.Open ? Math.Min(x.First, g.First) : g.First, Last = x.Open ? Math.Max(x.Last, g.Last) : g.Last, Applied = step };
             if (_ackCount == AckCapacity)
             {
                 Array.Copy(_acks, 1, _acks, 0, AckCapacity - 1);
