@@ -48,6 +48,14 @@ internal sealed class OpponentScheduler : ISimulationStateStore
         }
     }
 
+    /// <summary>Ce que rendra le prochain <see cref="TryAdvance"/> de l'adversaire <paramref name="index"/>, sans compter le tick.</summary>
+    public bool WillAdvance(int index, out int ticks)
+    {
+        if (!_scheduled[index]) { ticks = 1; return true; }
+        ticks = _ticksSinceStep[index] + 1;
+        return _accumulator[index] + _opponentHz >= _playerHz;
+    }
+
     /// <summary>
     /// Compte un tick de session pour l'adversaire <paramref name="index"/> ; vrai s'il avance à ce tick, avec <paramref name="ticks"/> le nombre
     /// de ticks écoulés depuis son dernier pas (son <c>dt</c> est ce nombre fois le pas de session). Une voiture non planifiée avance toujours (1 tick).

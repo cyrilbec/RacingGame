@@ -14,6 +14,12 @@ public interface IDriverCommandSource
     /// <summary>True (cautious) when <see cref="GetCommand"/> reads the shared rubber or water state: the opponent step then stays serial.</summary>
     bool ReadsSharedTrackState => true;
 
+    /// <summary>
+    /// Whether the <see cref="GetCommand"/> about to be asked for <paramref name="step"/> may read the shared state: true at least every time it does (a false
+    /// negative breaks the equality of the serial and parallel orders). <see cref="ReadsSharedTrackState"/> by default.
+    /// </summary>
+    bool ReadsSharedTrackStateAt(in DriverStep step) => ReadsSharedTrackState;
+
     /// <summary>Hands the water of the track to the source when the world is configured (or when the source is added after that). Ignored by default.</summary>
     void BindTrackState(TrackWaterState? water) { }
 

@@ -100,6 +100,10 @@ public sealed partial class AiDriver : IDriverCommandSource
     public IReadOnlyList<float>? SpeedScale { get; }
     public RacingLine Line => _line;
     public bool ReadsSharedTrackState => _wetGrip is not null;
+    /// <summary>The water is only read by the first command of a styled driver (<see cref="StartStyle"/>) and when <see cref="RefreshWetProfile"/>
+    /// comes due, with the same clock and the same step as there.</summary>
+    public bool ReadsSharedTrackStateAt(in DriverStep step) =>
+        _wetGrip is not null && ((_style is not null && !_styleStarted) || !(_wetClock + step.DeltaSeconds < WetGripField.RefreshSeconds));
     /// <summary>Vrai : à <see cref="BindTrackState"/>, avec une eau non nulle, le pilote crée son propre champ d'adhérence mouillée (s'il n'en a pas) et
     /// ralentit sous la pluie. Faux (défaut) : le pilote ignore l'eau et reste identique au bit près.</summary>
     public bool BindsWetGrip { get; init; }

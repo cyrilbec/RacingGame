@@ -159,7 +159,8 @@ public static class ParallelismeScenarios
         return new VehicleSpawn(point, orientation, player.InitialGear);
     }
 
-    private static ComposedSession Compose(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, int hz, int workers, bool offRoad)
+    private static ComposedSession Compose(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, int hz, int workers, bool offRoad,
+        Func<StageSetup, Func<int, IDriverCommandSource>>? drivers = null)
     {
         StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
@@ -178,7 +179,7 @@ public static class ParallelismeScenarios
         Require(spawns.Count == expected, $"{spawns.Count} poses au lieu de {expected}");
         OpponentRequest[] opponents = spawns.Select(s => new OpponentRequest(configuration, specs, s, null)).ToArray();
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: _ => NewDriver()));
+            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, Race: LocalRaceComposer.Attach, OpponentDriverFactory: drivers?.Invoke(stage) ?? (_ => NewDriver())));
         composed.Session.ConfigureOpponentWorkers(workers);
         composed.Session.Reset(composed.Spawn);
         return composed;
@@ -186,14 +187,14 @@ public static class ParallelismeScenarios
 
     private sealed record RunResult(List<string> Publications, WaterBudget Budget, string RubberHash, long Parallel, long Serial);
 
-    private static RunResult RunSession(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage, int workers, bool offRoad)
+    private static RunResult RunSession(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage, int workers, bool offRoad,
+        int hz = 2000, int seconds = 3, Func<StageSetup, Func<int, IDriverCommandSource>>? drivers = null)
     {
-        const int hz = 2000;
-        ComposedSession composed = Compose(configuration, vehicleId, specs, stage, hz, workers, offRoad);
+        ComposedSession composed = Compose(configuration, vehicleId, specs, stage, hz, workers, offRoad, drivers);
         PhysicsSession session = composed.Session;
         List<string> publications = [];
         long tick = 0;
-        while (tick < 3L * hz)
+        while (tick < (long)seconds * hz)
         {
             PublishedStep step = session.AdvanceBatch(out _);
             tick = step.Tick;
@@ -221,6 +222,20 @@ public static class ParallelismeScenarios
         SameRun(forcedSerial, forcedParallel, "avec une voiture hors route");
         Require(forcedParallel.Serial > 0, "SerialOpponentSteps doit être positif (l'adversaire hors route force la série)");
         Require(forcedParallel.Parallel == 0, $"{forcedParallel.Parallel} pas parallèles avec une voiture hors route (attendu 0)");
+    }
+
+    /// <summary>
+    /// Pilotes qui ne lisent l'eau que de temps en temps (ceux de <see cref="AiRoster"/>, toutes les 5 s) : leurs pas de lecture restent en série, les autres
+    /// passent en grappes, et les lots, l'eau et la gomme restent ceux de la série sur 7 s (deux lectures par voiture).
+    /// </summary>
+    public static void BitIdenticalWaterReaders(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage,
+        Func<StageSetup, Func<int, IDriverCommandSource>> drivers)
+    {
+        RunResult serial = RunSession(configuration, vehicleId, specs, stage, 0, offRoad: false, hz: 1000, seconds: 7, drivers);
+        RunResult parallel = RunSession(configuration, vehicleId, specs, stage, 4, offRoad: false, hz: 1000, seconds: 7, drivers);
+        SameRun(serial, parallel, "pilotes qui lisent l'eau de temps en temps");
+        Require(parallel.Parallel > parallel.Serial, $"les pas sans lecture doivent être parallèles ({parallel.Parallel} parallèles, {parallel.Serial} en série)");
+        Require(parallel.Serial > 1, "les pas de lecture de l'eau doivent rester en série");
     }
 
     private static void SameRun(RunResult serial, RunResult parallel, string label)

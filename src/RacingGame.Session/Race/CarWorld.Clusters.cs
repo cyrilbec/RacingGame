@@ -73,12 +73,12 @@ public sealed partial class CarWorld
     /// calibrate on, or stale footprints), else cluster by cluster and by index inside a cluster. Equal to the index order for the
     /// state of the grids because two clusters share no cell. Returns true for the index order.
     /// </summary>
-    private bool BuildOpponentOrder()
+    private bool BuildOpponentOrder(in DriverStep step)
     {
         int count = _opponentCount;
         bool grids = _trackRubber is not null || _trackWater is not null;
         bool clustered = _opponentWorkers > 0 && (!grids || !_footprintsStale) && _trackRubber?.DepositObserved is null;
-        for (int i = 0; clustered && i < count; i++) clustered = !_opponentSources[i].ReadsSharedTrackState;
+        for (int i = 0; clustered && i < count; i++) clustered = !ReadsSharedTrackAt(i, in step);
         int clusters = 1;
         if (clustered && grids)
         {
@@ -106,6 +106,15 @@ public sealed partial class CarWorld
         // Here end[c] is the start of cluster c; filling advances it to the end of cluster c.
         for (int i = 0; i < count; i++) _opponentOrder[end[_clusterOf[i]]++] = i;
         return false;
+    }
+
+    /// <summary>Whether the command asked to opponent <paramref name="i"/> at this tick may read the shared track: none is asked when it does not advance.</summary>
+    private bool ReadsSharedTrackAt(int i, in DriverStep step)
+    {
+        if (_scheduler is not { } scheduler || !scheduler.IsScheduled(i)) return _opponentSources[i].ReadsSharedTrackStateAt(in step);
+        if (!scheduler.WillAdvance(i, out int ticks)) return false;
+        DriverStep carStep = step with { DeltaSeconds = ticks * rate.StepDeltaSeconds };
+        return _opponentSources[i].ReadsSharedTrackStateAt(in carStep);
     }
 
     /// <summary>Reads the footprint of opponent <paramref name="i"/> after its step; a solver without it forces the serial order.</summary>

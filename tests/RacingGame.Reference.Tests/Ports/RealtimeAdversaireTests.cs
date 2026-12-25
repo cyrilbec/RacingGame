@@ -24,6 +24,14 @@ public sealed class RealtimeAdversaireTests
         ParallelismeScenarios.BitIdentical(HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value);
     }
 
+    [Fact(DisplayName = "adversaires parallèles : identiques au bit à la série (30 pilotes d'AiRoster sous la pluie, lectures de l'eau comprises, 1 000 Hz, 7 s)")]
+    public void ParallelismeScenarios_BitIdenticalWaterReaders()
+    {
+        const string vehicleId = "porsche_992_gt3_cup";
+        ParallelismeScenarios.BitIdenticalWaterReaders(HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(vehicleId)), vehicleId, TestVehicles.Specs(vehicleId), SebringFixture.Stage.Value,
+            stage => IaLimiteScenarios.BenchGrid(TestPaths.Content, "sebring", vehicleId, stage));
+    }
+
     [Fact(DisplayName = "adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)")]
     public void ParallelismeScenarios_BitIdenticalOffRoad()
     {
