@@ -36,6 +36,12 @@ public sealed class ControlsCockpitTests
         FfbRackStopScenarios.MeanKeepsThePhysicalAngle();
     }
 
+    [Fact(DisplayName = "FFB : la butée revient avec la rampe de reprise")]
+    public void FfbRackStopScenarios_RampsBackAfterAnInterruption()
+    {
+        FfbRackStopScenarios.RampsBackAfterAnInterruption();
+    }
+
     [Fact(DisplayName = "FFB : processeur remplaçable (catalogue, repli, équivalence au bit)")]
     public void FfbProcessorCatalogScenarios_Verify()
     {

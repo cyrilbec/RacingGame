@@ -24,6 +24,7 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private readonly long _maxAgeTicks;
     private int _gainPercent;
     private float _appliedGain;
+    private float _rackStopRampIn;
     private float _filtered;
     private float _detailLow;
     private float _angle, _omega, _omegaSlow, _alpha;
@@ -101,22 +102,24 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
         int gainPercent = GlobalGainPercent;
         float targetGain = gainPercent * 0.01f;
         // Slew on an available actuator. An inactive output can preview the selected gain.
+        float change = _settings.GainRampSeconds > 0f ? (float)elapsed / _settings.GainRampSeconds : 1f;
         if (gainPercent == 0)
             _appliedGain = 0f;
         else if (status == ForceFeedbackStatus.Ready)
-        {
-            float change = _settings.GainRampSeconds > 0f ? (float)elapsed / _settings.GainRampSeconds : 1f;
             _appliedGain += Math.Clamp(targetGain - _appliedGain, -change, change);
-        }
+        // The rack stop comes in over the same time, whatever the global force: every interruption restarts it (Neutralize).
+        if (status == ForceFeedbackStatus.Ready)
+            _rackStopRampIn = MathF.Min(1f, _rackStopRampIn + change);
 
         float gain = status == ForceFeedbackStatus.Ready ? _appliedGain : targetGain;
         float? raw = valid ? _last.SteeringWheelTorqueNm : null;
         float? filtered = valid ? _filtered : null;
         // The soft lock holds the wheel at the vehicle lock whatever the global force: it bypasses the gain and the
-        // filter, and only the output ceiling bounds it.
+        // filter, and only its ramp on resume and the output ceiling bound it.
         float rackStopRamp = _systemSpecs?.RackStopRampRadians ?? _settings.SoftLockRampRadians;
         float rackStopDamping = _systemSpecs?.RackStopDampingNmsPerRad ?? _settings.SoftLockDampingNmsPerRad;
-        float softLock = valid ? RackStopNm(rackStopRamp, rackStopDamping) * _settings.Sign : 0f;
+        float rampIn = status == ForceFeedbackStatus.Ready ? _rackStopRampIn : 1f;
+        float softLock = valid ? RackStopNm(rackStopRamp, rackStopDamping) * _settings.Sign * rampIn : 0f;
         // The physical torque components, each with its linear gain, scaled by the steering weight; the steering mechanics of the vehicle
         // (their own linear gain) are physical N·m added after the weight, so that a released wheel stays damped whatever the weight.
         // Nothing is compressed. All gains at 1 and no smoothing: setpoint = NominalGain x T + SteeringSystemNm.
@@ -188,6 +191,8 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
         Neutralize(output);
         _resumeAfterTick = _last.Tick;
         _appliedGain = 0f;
+        // The next update may come long after (settings page open): its elapsed time must not finish the ramps at once.
+        _lastUpdate = -1;
         return new ForceFeedbackTelemetry(now, _attempt, _last.Tick, null, null, null, null, null,
             false, 0f, ForceFeedbackStatus.SessionStopped, _missed, null);
     }
@@ -282,6 +287,8 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
 
     private void Neutralize(IForceFeedbackOutput output)
     {
+        // A wheel already past the lock must not get the whole rack stop at once on resume.
+        _rackStopRampIn = 0f;
         if (!_effectMayBeActive) return;
         output.StopForce();
         _effectMayBeActive = false;

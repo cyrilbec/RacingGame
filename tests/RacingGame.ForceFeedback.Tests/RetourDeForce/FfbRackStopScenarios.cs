@@ -122,6 +122,64 @@ internal static class FfbRackStopScenarios
     }
 
     /// <summary>
+    /// Volant au-delà de la butée à la première acquisition ou à la reprise (arrêt, pause, perte de focus ou d'acquisition, flux périmé,
+    /// nouvel essai, retour d'une force globale à 0 %) : la force de butée repart de zéro sur la rampe de reprise, quelle que soit la force
+    /// globale.
+    /// </summary>
+    public static void RampsBackAfterAnInterruption()
+    {
+        foreach (int gain in new[] { 100, 30 })
+        {
+            ForceFeedbackProcessor processor = new(new ForceFeedbackSettings(), gain, new SimulationRate(Hz));
+            SimulatedForceFeedbackOutput output = new();
+            long tick = 0, attempt = 1;
+            float Run(int milliseconds, bool running = true, bool focused = true, bool published = true)
+            {
+                for (int i = 0; i < milliseconds; i++)
+                {
+                    tick++;
+                    SteeringTorqueSample? sample = published
+                        ? new SteeringTorqueSample(attempt, tick, TickDuration * tick, true, 0f, SteeringLockExcessRad: .5f)
+                            { SteeringWheelAngleRad = VehicleLockRad }
+                        : null;
+                    processor.Update(sample, attempt, running, TickDuration * tick, output, focused);
+                }
+                return MathF.Abs(output.Command) * 12f;
+            }
+            void Resumes(string after)
+            {
+                float first = Run(1), half = Run(69), full = Run(90);
+                Check(first < 1f && half is > 4f and < 8f && MathF.Abs(full - 12f) < 1e-4f,
+                    $"butée {after} (force globale {gain} %) : {first:F2} N·m au premier envoi, {half:F2} à 70 ms, {full:F2} à 160 ms");
+            }
+
+            Resumes("à la première acquisition");
+            processor.Stop(TickDuration * tick, output);
+            Resumes("après un arrêt");
+            processor.Stop(TickDuration * tick, output);
+            tick += 5000; // page de réglages ouverte : le runtime n'appelle plus le traitement
+            Resumes("après un arrêt de 5 s sans traitement");
+            Run(50, running: false);
+            Resumes("après une pause");
+            Run(50, focused: false);
+            Resumes("après une perte de focus");
+            output.Status = ForceFeedbackStatus.AcquisitionLost;
+            Run(50);
+            output.Status = ForceFeedbackStatus.Ready;
+            Resumes("après une perte d'acquisition");
+            Run(50, published: false);
+            Resumes("après un flux périmé");
+            attempt++;
+            Run(1);
+            Resumes("après un changement de tentative");
+            processor.GlobalGainPercent = 0;
+            Run(50);
+            processor.GlobalGainPercent = gain;
+            Resumes("après une force globale à 0 %");
+        }
+    }
+
+    /// <summary>
     /// Un échantillon moyenné (sous-pas à 2 000 Hz, lecture à cadence réduite) garde l'angle physique moyen : angle borné et dépassement
     /// sont moyennés ensemble, sinon la vitesse vue à la butée est fausse.
     /// </summary>
