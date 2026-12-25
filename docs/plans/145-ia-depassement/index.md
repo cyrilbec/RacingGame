@@ -24,11 +24,13 @@ Objectif : les IA dépassent une voiture lente sans rester bloquées derrière e
 - Prompt 02 : la cause était le plafond de suivi ; approche à 3 m + 0,1 s et place jugée sur la manœuvre : D1 8/8, 0 contact, 0 perte ; C2, C4, R1 à R8 passent.
 - Prompt 02 : la demi-largeur retirée deux fois reste en l'état (la corriger en plus donne D1 7/8) ; C1 à confirmer au prompt 03.
 - Prompt 03 : C1 passe sans toucher à la marge ; `SelfAt` laissé en l'état.
+- Prompt 04 : derrière une voiture plus lente, 3 m + 0,1 s ne tient pas un freinage surprise ; +0,2 s au-delà de 30 m/s et âge de la vue (D1 8/8, C1 verts).
+- Prompt 04 : sur D1 les passes viennent de l'écart entre la ligne des IA et celle du joueur, pas des attaques (27/27 abandonnées en Side) : point ouvert.
 
 ## Prompts
 
 - [Prompt 01 — Scénario D1 et diagnostic](prompt-01.md) — Fait
 - [Prompt 02 — Les attaques aboutissent](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Marge latérale retirée une seule fois, puis C1](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Revue](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Revue](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
