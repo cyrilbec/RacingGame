@@ -59,6 +59,10 @@ public sealed record RacecraftSettings
     /// Close behind, the later braking of the faster car brings it alongside.</summary>
     public float PrepareBrakeShare { get; init; } = .9f;
     public float PrepareHeadwaySeconds { get; init; } = .1f;
+    /// <summary>Above <see cref="PrepareSlowMps"/> the gap grows by the whole time the car takes to answer a full braking: a car that brakes early and hard is not hit from behind.
+    /// Under it, the speed left to shed is small and the short gap holds.</summary>
+    public float PrepareReactionSeconds { get; init; } = .3f;
+    public float PrepareSlowMps { get; init; } = 30f;
     /// <summary>Where an attack reaches the tail of its target: both cars are run on the speeds of the line with this acceleration, over this distance at most.</summary>
     public float MeetAccelerationMps2 { get; init; } = 3f;
     public float MeetMaxMeters { get; init; } = 300f;

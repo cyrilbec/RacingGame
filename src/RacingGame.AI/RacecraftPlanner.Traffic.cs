@@ -16,8 +16,9 @@ public sealed partial class RacecraftPlanner
     /// <param name="Clearance">Lateral distance between centres that keeps the two cars apart.</param>
     /// <param name="Width">Lateral distance between centres at which they touch.</param>
     /// <param name="Beside">Alongside: overlap in length, with the margins of the tactics.</param>
+    /// <param name="Age">Age of its state in the view.</param>
     private readonly record struct Neighbour(int Id, float Node, float Distance, float Lateral, float LateralSpeed, float RoadLateral, float RoadLateralSpeed, float Offset, float Drift, float Gap, float Speed,
-        float Clearance, float Width, bool Ahead, bool Beside, bool OnLeft);
+        float Clearance, float Width, bool Ahead, bool Beside, bool OnLeft, float Age);
 
     /// <summary>Shifts the edges allow, zero always included: the line itself is legal even where it runs closer to the edge than the margins.</summary>
     private readonly record struct Room(float Left, float Right)
@@ -68,7 +69,7 @@ public sealed partial class RacecraftPlanner
         _stray[id] += (MathF.Min(MathF.Abs(drift), Settings.StrayMps * 4f) - _stray[id]) * MathF.Min(1f, _dt / Settings.StraySeconds);
         bool onLeft = MathF.Abs(lateral) < .05f ? id < selfId : lateral > 0f;
         _cars[_count++] = new(id, node, distance, lateral, o.SpeedLateralMps - me.SpeedLateralMps, o.LateralMeters, o.SpeedLateralMps, offset, drift, gap, MathF.Max(o.SpeedAlongMps, 0f),
-            clearance, width, ahead, beside, onLeft);
+            clearance, width, ahead, beside, onLeft, o.AgeSeconds);
     }
 
     private int Find(int id)
@@ -165,7 +166,9 @@ public sealed partial class RacecraftPlanner
                     cap = MathF.Min(cap, MathF.Max(Settings.CrawlMps, MathF.Sqrt(2f * brake * MathF.Max(o.Gap - Settings.StoppedGapMeters, 0f))));
                     continue;
                 }
-                float standoff = factor * (Tactics.Settings.StandstillGapMeters + (prepare ? Settings.PrepareHeadwaySeconds : Tactics.HeadwaySeconds) * o.Speed);
+                float standoff = factor * (Tactics.Settings.StandstillGapMeters + (prepare ? Settings.PrepareHeadwaySeconds + o.Age : Tactics.HeadwaySeconds) * o.Speed);
+                // Closing to pass, the two cars brake alike at best: the speed the one ahead can shed without warning is lost over the whole time of the answer.
+                if (prepare) standoff += (Settings.PrepareReactionSeconds - Settings.PrepareHeadwaySeconds) * MathF.Max(0f, o.Speed - Settings.PrepareSlowMps);
                 if (stopped) standoff = MathF.Max(standoff, Settings.StoppedGapMeters);
                 float free = o.Gap - standoff;
                 limit = free >= 0f ? MathF.Sqrt(o.Speed * o.Speed + 2f * brake * free) : MathF.Max(0f, o.Speed + .5f * free);

@@ -29,7 +29,7 @@ La répartition bord / voiture, les marges et les vitesses à l'abandon viennent
 
 La cause qui bloquait D1 est le suivi : plafonnée à 20 à 45 m du joueur, l'IA perd son avantage, qui est au freinage et en virage. Trois règles changent (`contrat-course.md` § 1 et § 2) :
 
-1. Derrière une voiture plus lente sur 3 s (au moins 1,5 %), en suivi comme en attaque : 3 m + 0,1 s, avec 90 % de la décélération.
+1. Derrière une voiture plus lente sur 3 s (au moins 1,5 %), en suivi comme en attaque : 3 m + 0,1 s, avec 90 % de la décélération (revue : plus 0,2 s de la vitesse au-delà de 30 m/s et l'âge de l'état vu, voir ci-dessous).
 2. En attaque, le décalage part de la ligne aussi loin que le dégagement le demande, et jamais vers la cible.
 3. La place d'une attaque est jugée sur la manœuvre (0,5 s après le point de rattrapage prévu, prochain point de corde au plus), et non sur 3 s.
 
@@ -47,6 +47,12 @@ Graines 2 et 3 (sonde temporaire, mêmes seuils) : `Passed` 4 puis 5 avant, 8 et
 Avec ces règles, R1 à R8, C2 et C4 passent. C1 passe aussi dans la sonde temporaire (0 épisode de contact, 0 perte, 17 voitures arrivées sur 17, rapport au tour 1,006), pas encore par le lanceur officiel.
 
 Essayé et non retenu : ne plus retirer deux fois la demi-largeur des bords (D1 reste à 4 seul, tombe à 7 ajouté aux trois règles, graine 1) ; tenir l'attaque dans le freinage tant que le recouvrement est atteignable (aucun gain, l'abandon à 15 m du freinage est inchangé).
+
+## Revue : freinage surprise et façon de passer
+
+Sonde temporaire (non commitée) : une IA derrière un « joueur » à 0,85 à 0,96 du rythme, qui freine à 60 % sans préavis quand l'IA est dans sa trace à moins de 16 m, à 40 à 50 m/s. À 3 m + 0,1 s, l'écart pare-chocs descend à 0,5 m (et un choc par l'arrière observé sur un autre relevé) ; avec 0,2 s de la vitesse au-delà de 30 m/s en plus, le plus court est 7,1 m, sans contact. Un écart de 0,3 s à toute vitesse fait tomber D1 à 5/8 ; avec le seuil de 30 m/s, D1 reste à 8/8, 0 contact, 0 perte. Le cas est tenu par `Hard_braking_of_the_car_being_closed_on_is_survived` (−2 m et −9 m avant, à 0 et 0,1 s d'âge de vue).
+
+Sur D1, les IA ne passent pas par une attaque : elles restent sur leur propre trajectoire (décalage nul, écart à leur ligne sous 0,5 m), qui passe à 7 à 13 m de celle du joueur (pilote historique) dans les freinages des nœuds 4 000 à 4 300 et 5 430 à 5 600. Elles croisent sa trajectoire derrière lui (une dizaine de mètres ou plus), puis bien devant après l'avoir passé, sans coup de volant.
 
 ## À vérifier par les prompts suivants
 

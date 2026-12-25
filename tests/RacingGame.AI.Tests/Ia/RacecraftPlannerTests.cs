@@ -80,6 +80,17 @@ public sealed class RacecraftPlannerTests
             return Again();
         }
 
+        /// <summary>Comme <see cref="Decide"/>, l'autre voiture seule, vue avec cet âge.</summary>
+        public RacecraftPlan DecideAged(float ageSeconds, (float Ahead, float Lateral, float Speed) other)
+        {
+            View.Clear();
+            View.Set(Me, Car(Station, Lateral, Speed));
+            View.SetRace(Me, new RaceViewRace(Flags, 0, 0, false));
+            View.Set(Other, Car(Station + other.Ahead, other.Lateral, other.Speed) with { AgeSeconds = ageSeconds });
+            View.Seal();
+            return Again();
+        }
+
         /// <summary>Décision sur la même vue.</summary>
         public RacecraftPlan Again()
         {
@@ -244,6 +255,37 @@ public sealed class RacecraftPlannerTests
         // Sous drapeau jaune, l'écart reste grand.
         scene.Flags = RaceFlags.Yellow;
         Assert.True(scene.Decide((20f, 0f, 45f)).SpeedCapMps < 43f);
+    }
+
+    [Theory(DisplayName = "Course : de près derrière une voiture plus lente qui freine à fond sans préavis, la voiture ne la percute pas")]
+    [InlineData(0f)]
+    [InlineData(.1f)]
+    public void Hard_braking_of_the_car_being_closed_on_is_survived(float latencySeconds)
+    {
+        // La voiture répond au plafond comme le pilote à la limite (visé 1 m/s dessous, plein frein au-delà) avec 0,3 s de retard ; la cible freine au même maximum.
+        const float Braking = 15f, Length = 4.4f, Lag = .3f, Target = 55f;
+        Scene scene = new(.5f) { Station = 20f, Speed = Target };
+        Queue<float> caps = new(Enumerable.Repeat(float.PositiveInfinity, (int)MathF.Round(Lag / Dt)));
+        Queue<(float Position, float Speed)> seen = new();
+        float position = scene.Station + 20f + Length, speed = Target, least = float.PositiveInfinity;
+        for (int step = 0; step < 160; step++)
+        {
+            // Quatre secondes d'approche, puis la cible freine jusqu'à 15 m/s.
+            if (step >= 80) speed = MathF.Max(15f, speed - Braking * Dt);
+            position += speed * Dt;
+            scene.Station += scene.Speed * Dt;
+            seen.Enqueue((position, speed));
+            while (seen.Count > 1 + (int)MathF.Round(latencySeconds / Dt)) seen.Dequeue();
+            // Vue d'un humain en retard : son dernier état, avancé à vitesse constante.
+            (float then, float was) = seen.Peek();
+            float age = (seen.Count - 1) * Dt;
+            RacecraftPlan plan = scene.DecideAged(age, (then + was * age - scene.Station, 0f, was));
+            least = MathF.Min(least, position - scene.Station - Length);
+            caps.Enqueue(plan.SpeedCapMps);
+            float aim = caps.Dequeue() - 1f;
+            scene.Speed = scene.Speed > aim ? scene.Speed - MathF.Min(Braking, 10f * (scene.Speed - aim)) * Dt : MathF.Min(aim, scene.Speed + 3f * Dt);
+        }
+        Assert.True(least > 1f, $"écart pare-chocs minimal {least} m");
     }
 
     [Fact(DisplayName = "Course : une attaque ne va pas vers sa cible : une ligne qui passe déjà au large est gardée")]
