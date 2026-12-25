@@ -1,9 +1,10 @@
 using RacingGame.Audio;
+using RacingGame.Physics.Contracts;
 
 namespace EngineSound.Sim;
 
-/// <summary>Réglages du son d'une voiture : conduits, reste de la voiture, compléments à l'essai.</summary>
-public sealed record Tuned(PipeEngineSpec Pipes, CarSynthSpec Car, PipeRealism Extra)
+/// <summary>Réglages du son d'une voiture : conduits, reste de la voiture, compléments à l'essai du son et du moteur physique.</summary>
+public sealed record Tuned(PipeEngineSpec Pipes, CarSynthSpec Car, PipeRealism Extra, EngineIrregularitySpecs Defects)
 {
     public Tuned Copy()
     {
@@ -11,8 +12,9 @@ public sealed record Tuned(PipeEngineSpec Pipes, CarSynthSpec Car, PipeRealism E
         foreach (CarSynthField f in CarSynthSpec.Fields) f.Set(car, f.Get(Car));
         return new Tuned(PipeEngineSpec.Parse(Pipes.ToJson()), car, new PipeRealism
         {
-            Shock = Extra.Shock, Heat = Extra.Heat, Uneven = Extra.Uneven, Mechanics = Extra.Mechanics, Jet = Extra.Jet, Trim = Extra.Trim, Width = Extra.Width
-        });
+            Shock = Extra.Shock, Heat = Extra.Heat, Uneven = Extra.Uneven, Mechanics = Extra.Mechanics, Jet = Extra.Jet, Trim = Extra.Trim, Width = Extra.Width,
+            Buzz = Extra.Buzz, Microphone = Extra.Microphone
+        }, new EngineIrregularitySpecs { Burn = Defects.Burn, Drift = Defects.Drift, Transients = Defects.Transients });
     }
 }
 
@@ -23,6 +25,8 @@ public enum SettingKind
     Vehicle,
     /// <summary>Complément à l'essai : comparable, jamais enregistré.</summary>
     Extra,
+    /// <summary>Complément calculé par la physique : effet immédiat, jamais enregistré ; les deux voix d'une comparaison suivant la même physique, il ne se repère pas.</summary>
+    Defect,
     /// <summary>Commande du simulateur : effet immédiat, ni enregistrée ni comparée.</summary>
     Bench
 }

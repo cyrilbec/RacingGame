@@ -4,6 +4,7 @@ using RacingGame.Audio;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Session;
 
 namespace EngineSound.Sim;
 
@@ -44,13 +45,13 @@ public static class ContactBench
     public static IImpactMaterialLookup Materials(int trial) => new OneMaterial(Trials[trial].Wall);
 
     /// <summary>
-    /// Joue l'essai dans le solveur ; <paramref name="strength"/>, de 0 à 1, règle la vitesse. Rend un relevé par pas, et le mur vu de la
-    /// voiture au même pas.
+    /// Joue l'essai dans le solveur ; <paramref name="strength"/>, de 0 à 1, règle la vitesse. Rend un relevé par pas, avec le mur vu de la
+    /// voiture et la vibration des roues au même pas.
     /// </summary>
-    public static ContactSample[] Run(in VehicleSpecs vehicle, int trial, double strength, out AudioSurroundings[] walls)
+    public static ContactSample[] Run(GameVehicle vehicle, int trial, double strength, out AudioSurroundings[] walls, out CabinVibrationSample[] shakes)
     {
         Trial t = Trials[trial];
-        VehicleSpecs specs = vehicle;
+        VehicleSpecs specs = vehicle.Specs;
         if (t.Free) (specs.Abs, specs.TractionControl) = (null, null);
         float speed = (t.SlowKmh + (t.FastKmh - t.SlowKmh) * (float)Math.Clamp(strength, 0, 1)) / 3.6f;
         // Le mur part devant la voiture, tourné de WallDeg par rapport à sa route ; elle le touche après un quart de seconde environ.
@@ -68,6 +69,8 @@ public static class ContactBench
         int gear = t.Drive is null || (speed > 1 && t.Drive(0).Throttle <= 0) ? 0 : speed < 1 ? 1 : 3;
         ContactSample[] steps = new ContactSample[(int)(t.Seconds * GameCar.Hz)];
         walls = new AudioSurroundings[steps.Length];
+        shakes = new CabinVibrationSample[steps.Length];
+        CabinVibrationFilter? filter = vehicle.CabinVibration is { } cabin ? new(GameCar.Hz, cabin.HighPassHz) : null;
         for (int i = -Settling; i < steps.Length; i++)
         {
             DriverInputs inputs = t.Drive?.Invoke(Math.Max(0, i * Step)) ?? new();
@@ -83,7 +86,9 @@ public static class ContactBench
             }
             car.Advance(Step, inputs);
             car.TakeContacts(out ContactSample step);
-            if (i >= 0) (steps[i], walls[i]) = (step, wall?.Around(ReadSnapshotState(car)) ?? default);
+            PhysicsTelemetry wheels = car.ReadTelemetry();
+            CabinVibrationSample shake = filter?.Process(0, i, in wheels) ?? default;
+            if (i >= 0) (steps[i], walls[i], shakes[i]) = (step, wall?.Around(ReadSnapshotState(car)) ?? default, shake);
         }
         return steps;
     }

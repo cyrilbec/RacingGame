@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using RacingGame.Audio;
+using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
 namespace EngineSound.Sim;
@@ -90,11 +91,12 @@ public sealed class SimulatorAudio
         GameCar car = new(vehicle.Physics);
         Heard heard = new(new Voices(vehicle, vehicle.Tuned with { Extra = new PipeRealism() }), null, false);
         AudioProfile profile = vehicle.Profile(vehicle.Tuned.Car);
-        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit, vehicle.Tuned.Car.TireRoll), vehicle.Contacts, AudioOut.Rate);
+        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit, vehicle.Tuned.Car.TireRoll), vehicle.Contacts, AudioOut.Rate, ContactVoice.ShareFor(profile));
+        CabinVibrationSynth? cabin = vehicle.CabinVibration is { } spec ? new(spec, AudioOut.Rate) : null;
         _commands.Enqueue(() =>
         {
             (_car, _profile, _frame, _gear) = (car, profile, 0, 0);
-            Contacts.Load(vehicle, contacts);
+            Contacts.Load(vehicle, contacts, cabin);
             Play(heard, null);
         });
     }
@@ -109,9 +111,11 @@ public sealed class SimulatorAudio
         Parallel.Invoke(() => with = new Voices(vehicle, tuned), () => other = without is null ? null : new Voices(vehicle, without));
         Heard heard = new(with, other, alone);
         float roll = (float)tuned.Car.TireRoll;
+        EngineIrregularitySpecs defects = tuned.Copy().Defects;
         _commands.Enqueue(() =>
         {
             Contacts.SetRoll(roll);
+            _car?.Spoil(defects);
             Play(heard, _heard);
         });
     }

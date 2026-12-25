@@ -37,6 +37,8 @@ public struct DrivelineSample
     public int CylinderCount;
     public bool Running, Cut;
     public CylinderStrengths Strengths;
+    /// <summary>Lateness of the burning of the same firings (crank degrees); 0 without <see cref="EngineIrregularitySpecs"/>.</summary>
+    public CylinderStrengths BurnLagsDeg;
 }
 
 /// <summary>Optional: a solver that publishes its engine and driveline at every step.</summary>

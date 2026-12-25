@@ -13,7 +13,7 @@ public sealed class GameVehicle
     /// <summary>Réglages du fichier, tels que le jeu les entend.</summary>
     private Tuned _saved;
 
-    private GameVehicle(Project project, string id, PipeRealism extra)
+    private GameVehicle(Project project, string id, PipeRealism extra, EngineIrregularitySpecs defects)
     {
         _project = project;
         Id = id;
@@ -22,7 +22,7 @@ public sealed class GameVehicle
         Specs = Physics.ToVehicleSpecs();
         // Comme l'hôte du jeu.
         _profile = AudioProfile.FromVehicle(package.Audio).WithPowertrain(Physics);
-        Tuned = new Tuned(PipeEngineVoice.Fit(_profile.PipeEngine ?? throw new InvalidDataException($"{id} : audio.pipeEngine absent."), _profile), _profile.CarSynth, extra);
+        Tuned = new Tuned(PipeEngineVoice.Fit(_profile.PipeEngine ?? throw new InvalidDataException($"{id} : audio.pipeEngine absent."), _profile), _profile.CarSynth, extra, defects);
         _saved = Tuned.Copy();
         Name = project.Vehicle(id)?["displayName"]?.GetValue<string>() ?? id;
         Shape = new EngineShape(Tuned.Pipes, Tuned.Pipes.BankAngleDeg);
@@ -35,10 +35,12 @@ public sealed class GameVehicle
     /// <summary>Réglages entendus, que les curseurs modifient.</summary>
     public Tuned Tuned { get; }
     public EngineShape Shape { get; }
+    /// <summary>Vibration des roues dans l'habitacle, celle du fichier ; nulle si la voiture n'en a pas.</summary>
+    public CabinVibrationSpec? CabinVibration => _profile.CabinVibration;
     /// <summary>Matériaux et niveaux des sons de contact.</summary>
     public ContactSoundSpec Contacts { get; } = new();
 
-    public static GameVehicle Load(Project project, string id, PipeRealism extra) => new(project, id, extra);
+    public static GameVehicle Load(Project project, string id, PipeRealism extra, EngineIrregularitySpecs defects) => new(project, id, extra, defects);
 
     /// <summary>Profil du véhicule avec d'autres sons hors moteur.</summary>
     public AudioProfile Profile(CarSynthSpec car) => _profile with { CarSynth = car };

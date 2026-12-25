@@ -47,6 +47,22 @@ public sealed class Listening
         contacts.SetListener(new ContactListener(origin, Vector3.UnitX, Vector3.UnitZ, ear, right, facing, walls));
     }
 
+    /// <summary>Place la vibration des roues comme le fait le jeu : par côté dans l'habitacle, à sa vraie place dehors.</summary>
+    public void Place(CabinVibrationSynth cabin, GameVehicle vehicle)
+    {
+        AudioProfile profile = vehicle.Profile(vehicle.Tuned.Car);
+        cabin.SetViewGain(Inside ? 1 : 0);
+        cabin.SetInteriorBoost(profile.CabinVibrationGain);
+        var (origin, ear, right, _) = Where();
+        for (int i = 0; i < 4; i++)
+        {
+            bool front = i < 2;
+            float side = .5f * (front ? vehicle.Specs.FrontTrackMeters : vehicle.Specs.RearTrackMeters);
+            Vector3 wheel = origin + new Vector3(front ? vehicle.Specs.FrontAxleOffsetMeters : vehicle.Specs.RearAxleOffsetMeters, i % 2 == 0 ? side : -side, 0);
+            cabin.SetWheelSpatial(i, SpatialModel.Pan(wheel, ear, right), SpatialModel.DistanceGain(wheel, ear, profile));
+        }
+    }
+
     /// <summary>Place les voix comme le fait le jeu, voiture à l'origine et sans mur.</summary>
     public void Place(PipeEngineVoice engine, CarSynth car, CarSynthSpec place)
     {

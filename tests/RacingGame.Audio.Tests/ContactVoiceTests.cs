@@ -49,21 +49,41 @@ public sealed class ContactVoiceTests
         Assert.True(hard.Max(Math.Abs) > 1.05f * medium.Max(Math.Abs), $"violent {hard.Max(Math.Abs):0.000}, moyen {medium.Max(Math.Abs):0.000}");
     }
 
-    [Theory(DisplayName = "contacts calculés : toute valeur d'entrée donne un son fini et borné")]
+    [Fact(DisplayName = "contacts calculés : dans l'habitacle, un vibreur cogne sourd, avec ses harmoniques graves et peu d'aigu")]
+    public void KerbIsDull()
+    {
+        // Dents de 30 cm à 130 km/h : la charge ondule à 120 Hz, comme la physique la rend.
+        const double Teeth = 120;
+        float[] sound = Play(Only(s => s.Bumps = 1), 2, i =>
+        {
+            ContactSample s = Tire(0, 0);
+            s.Wheels[0].LoadNewtons = s.Wheels[2].LoadNewtons = (float)(3300 + 1300 * Math.Sin(2 * Math.PI * Teeth * i / Steps));
+            return s;
+        }, inside: true)[Rate..];
+        double Sum(int from, int to) => Math.Sqrt(Enumerable.Range(from, to - from + 1).Sum(k => Math.Pow(Tone(sound, k * Teeth), 2)));
+        double first = Tone(sound, Teeth), low = Sum(2, 5), high = Sum(8, 30);
+        Assert.True(first > .25, $"note des dents : {first:0.0000}");
+        Assert.True(low > .12, $"harmoniques de 240 à 600 Hz : {low:0.0000}");
+        Assert.True(low > 40 * high, $"grave {low:0.0000}, aigu {high:0.0000}");
+    }
+
+    [Theory(DisplayName = "contacts calculés : toute valeur d'entrée donne un son fini et borné, dehors et dedans")]
     [InlineData(1f)]
     [InlineData(1e9f)]
     [InlineData(float.NaN)]
     [InlineData(float.PositiveInfinity)]
     public void AlwaysBounded(float scale)
     {
-        foreach (float x in Play(new ContactSoundSpec(), 1, i =>
+        ContactSample At(int i)
         {
             ContactSample s = Hit(i, 20000 * scale, 40 * scale);
             WheelContactSample w = Tire(30, 1).Wheels[0];
             (w.LoadNewtons, w.SlideMps, w.LateralForceNewtons, w.TreadTemperatureC) = (w.LoadNewtons * scale, 30 * scale, 3000 * scale, 80 * scale);
             for (int k = 0; k < WheelContactSamples.Count; k++) s.Wheels[k] = w;
             return s;
-        })) Assert.True(float.IsFinite(x) && Math.Abs(x) <= 1, $"{x}");
+        }
+        foreach (bool inside in new[] { false, true })
+            foreach (float x in Play(new ContactSoundSpec(), 1, At, inside)) Assert.True(float.IsFinite(x) && Math.Abs(x) <= 1, $"{x}");
     }
 
     [Fact(DisplayName = "contacts calculés : le rendu n'alloue rien")]
@@ -141,11 +161,12 @@ public sealed class ContactVoiceTests
         return voice;
     }
 
-    /// <summary>Voie gauche, vue extérieure.</summary>
-    private static float[] Play(ContactSoundSpec spec, int seconds, Func<int, ContactSample> at)
+    /// <summary>Voie gauche, vue extérieure sauf demande contraire.</summary>
+    private static float[] Play(ContactSoundSpec spec, int seconds, Func<int, ContactSample> at, bool inside = false)
     {
         ContactQueue queue = new(Steps);
         ContactVoice voice = Voice(spec, queue);
+        voice.SetInteriorView(inside ? 1 : 0);
         float[] sound = new float[seconds * Rate];
         for (int block = 0, step = 0; block < sound.Length / Block; block++)
         {
@@ -172,14 +193,21 @@ public sealed class ContactVoiceTests
         double best = 0, found = 0;
         for (double hz = 200; hz < 2500; hz *= 1.01)
         {
-            double c = 0, s = 0;
-            for (int i = 0; i < end.Length; i++)
-            {
-                (double sin, double cos) = Math.SinCos(2 * Math.PI * hz * i / Rate);
-                (c, s) = (c + end[i] * cos, s + end[i] * sin);
-            }
-            if (c * c + s * s > best) (best, found) = (c * c + s * s, hz);
+            double level = Tone(end, hz);
+            if (level > best) (best, found) = (level, hz);
         }
         return found;
+    }
+
+    /// <summary>Amplitude du son à une fréquence.</summary>
+    private static double Tone(float[] sound, double hz)
+    {
+        double c = 0, s = 0;
+        for (int i = 0; i < sound.Length; i++)
+        {
+            (double sin, double cos) = Math.SinCos(2 * Math.PI * hz * i / Rate);
+            (c, s) = (c + sound[i] * cos, s + sound[i] * sin);
+        }
+        return 2 * Math.Sqrt(c * c + s * s) / sound.Length;
     }
 }

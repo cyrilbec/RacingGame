@@ -8,7 +8,7 @@ namespace RacingGame.Physics.Components.Drivetrain;
 /// cylindre, avec sa dispersion, et la détente le rend selon l'angle. S'y ajoute la compression des gaz, de travail nul sur un cycle.
 /// La moyenne d'un pas vient du travail cumulé entre deux angles : elle est exacte quel que soit le pas.
 /// </summary>
-internal sealed class CylinderTorque
+internal sealed partial class CylinderTorque
 {
     private const int CycleDeg = 720;
     /// <summary>Angle entre l'allumage, origine du cycle d'un cylindre, et le point mort haut de combustion.</summary>
@@ -32,6 +32,7 @@ internal sealed class CylinderTorque
         int count = specs.Count;
         _cylinderVolumeM3 = displacementLiters * 1e-3f / count;
         (_offsetDeg, _spread, _firedNm, _strength) = (new float[count], new float[count], new float[count], new float[count]);
+        (_burnLagDeg, _drift, _wasBurning) = (new float[count], new float[count], new float[count]);
         float mean = 0f;
         for (int c = 0; c < count; c++)
         {
@@ -56,6 +57,7 @@ internal sealed class CylinderTorque
         (_crankDeg, _random) = (0f, Seed);
         Array.Clear(_firedNm);
         Array.Clear(_strength);
+        ResetIrregularity();
     }
 
     /// <summary>
@@ -66,19 +68,21 @@ internal sealed class CylinderTorque
     {
         float advance = MathF.Min(rpm * 6f * dt, CycleDeg), window = MathF.Max(advance, MinimumStepDeg);
         float cycleWork = 4f * MathF.PI / _firedNm.Length, combustion = 0f, compression = 0f;
+        if (_specs.Irregularity is not null) FollowFilm(load, dt);
         for (int c = 0; c < _firedNm.Length; c++)
         {
             float from = Wrap(_crankDeg - _offsetDeg[c]), to = from + window;
             compression += Work(_compressionWork, to) - Work(_compressionWork, from);
             if (from + advance < CycleDeg)
             {
-                combustion += _firedNm[c] * (Work(_combustionWork, to) - Work(_combustionWork, from));
+                combustion += _firedNm[c] * (Burnt(c, to) - Burnt(c, from));
                 continue;
             }
-            combustion += _firedNm[c] * (1f - Work(_combustionWork, from));
+            combustion += _firedNm[c] * (1f - Burnt(c, from));
             _strength[c] = burning * MathF.Max(0f, 1f + _spread[c] + CycleNoise() * float.Lerp(_specs.IdleVariabilityFraction, _specs.FullLoadVariabilityFraction, load));
+            if (_specs.Irregularity is { } defects) Spoil(c, defects, burning, load, rpm);
             _firedNm[c] = indicatedNm * _strength[c];
-            combustion += _firedNm[c] * Work(_combustionWork, to - CycleDeg);
+            combustion += _firedNm[c] * Burnt(c, to - CycleDeg);
         }
         _crankDeg = Wrap(_crankDeg + advance);
         float intakePascals = 1e5f * boostAbsoluteBar * float.Lerp(ClosedThrottlePressure, 1f, load);
@@ -89,12 +93,16 @@ internal sealed class CylinderTorque
     {
         w.Write(_crankDeg); w.Write((int)_random);
         w.WriteArray(_firedNm); w.WriteArray(_strength);
+        if (_specs.Irregularity is null) return;
+        w.WriteArray(_burnLagDeg); w.WriteArray(_drift); w.WriteArray(_wasBurning); w.Write(_film); w.Write((int)_chance);
     }
 
     internal void Load(ref StateReader r)
     {
         _crankDeg = r.ReadSingle(); _random = (uint)r.ReadInt32();
         r.ReadArray(_firedNm); r.ReadArray(_strength);
+        if (_specs.Irregularity is null) return;
+        r.ReadArray(_burnLagDeg); r.ReadArray(_drift); r.ReadArray(_wasBurning); (_film, _chance) = (r.ReadSingle(), (uint)r.ReadInt32());
     }
 
     /// <summary>Bruit centré, d'écart type 1 : somme de deux tirages uniformes d'un générateur déterministe, sauvé avec l'état.</summary>

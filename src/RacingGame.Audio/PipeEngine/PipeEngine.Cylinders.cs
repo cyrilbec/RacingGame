@@ -16,7 +16,7 @@ public sealed partial class PipeEngine
         double opens = s.ExhaustOpen + _openJitter[c];
         if (before < opens && at >= opens)
         {
-            _pressure[c] = _charged[c] > 0 ? _charged[c] * Expansion(s.ExhaustOpen) : -.02 * (1 - .6 * s.Effort);
+            _pressure[c] = _charged[c] > 0 ? _charged[c] * Expansion(s.ExhaustOpen) * _slowBurn[c] : -.02 * (1 - .6 * s.Effort);
             _crack[c] = s.CrackGain * _pressure[c];
             _tick += .5;
             Tap(.45);
@@ -37,7 +37,7 @@ public sealed partial class PipeEngine
         _headerOut[_bank[c]] += _header[c].Process(gas * 9);
 
         s.Intake += IntakeLift(at, IntakeOpenDeg - s.IntakeAdvance * .7, IntakeCloseDeg + s.IntakeAdvance * .7) * (push > 0 ? push : 0) * (.3 + .7 * s.Load) * s.Breath * s.IntakeGain;
-        if (at < 180) s.Block += _charged[c] * Expansion(at);
+        if (at < 180) s.Block += _charged[c] * Expansion(at) / _slowBurn[c];
         // La compression avant le point mort haut s'entend aussi dans le bloc.
         if (at >= 540) s.Block += .3 * s.Effort * Expansion(720 - at);
     }
@@ -54,8 +54,10 @@ public sealed partial class PipeEngine
         {
             double strength = s.Quiet ? .1 + .35 * _charge : s.Effort * (.35 + .65 * _charge);
             _charged[c] = strength * given;
+            // Une combustion lente laisse plus de pression à l'ouverture de la soupape ; une rapide cogne davantage dans le bloc.
+            _slowBurn[c] = PipeMath.Clamp(1 + .07 * _drive.BurnLagDeg[_firingRank[c]], .5, 2.5);
             // Injection puis basculement du piston sous la pression.
-            Tap(.5 + .9 * _charged[c]);
+            Tap(.5 + .9 * _charged[c] / _slowBurn[c]);
             return;
         }
         _charged[c] = 0;

@@ -43,6 +43,9 @@ public sealed record EngineCylindersSpecs
     /// <summary>Cycle-to-cycle standard deviation of the torque of a firing, at idle and at full load.</summary>
     public float IdleVariabilityFraction { get; set; } = 0.08f;
     public float FullLoadVariabilityFraction { get; set; } = 0.015f;
+    /// <summary>Defects under trial, set by the engine simulator only; null in the game, whose torque is then unchanged to the bit.</summary>
+    [JsonIgnore]
+    public EngineIrregularitySpecs? Irregularity { get; set; }
     /// <summary>Engine displacement, copied from <c>engine.displacementLiters</c>.</summary>
     [JsonIgnore]
     public float DisplacementLiters { get; set; }
@@ -59,6 +62,20 @@ public sealed record EngineCylindersSpecs
         for (int i = 1; i < angles.Length; i++) if (!(angles[i] > angles[i - 1] && angles[i] < 720f)) return false;
         return true;
     }
+}
+
+/// <summary>
+/// What keeps two firings from being alike, each from 0 (absent) to 3; 1 is the estimated size of a sound engine. Read at every firing:
+/// the values may change while the engine runs.
+/// </summary>
+public sealed class EngineIrregularitySpecs
+{
+    /// <summary>Burning faster or slower from one cycle to the next: the torque and the exhaust pressure both change.</summary>
+    public float Burn { get; set; }
+    /// <summary>A cylinder weakens for about half a second, then comes back.</summary>
+    public float Drift { get; set; }
+    /// <summary>Weak firings when the throttle opens at once and after a cut; a last charge may still burn in a cut.</summary>
+    public float Transients { get; set; }
 }
 
 public readonly record struct EngineLimiterSpecs(

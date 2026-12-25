@@ -23,7 +23,7 @@ internal sealed class TireContactSound
     private const double LocalFade = 2.5;
     /// <summary>Le coin d'air entre pneu et route renforce le son, comme un pavillon.</summary>
     private const double Horn = 3;
-    /// <summary>Longueur du coin d'une dent ou d'un joint (m) : la gomme le franchit d'un coup, trop vite pour la physique (estimation).</summary>
+    /// <summary>Plus courte longueur d'un coin de dent ou de joint (m), arrondi par la gomme (estimation).</summary>
     private const double CornerM = .012;
     /// <summary>Part de la puissance de frottement rendue en bruit (estimation).</summary>
     private const double ScrubEfficiency = 2.5e-6;
@@ -38,7 +38,7 @@ internal sealed class TireContactSound
     private readonly ModalPanel _carcass;
     private readonly LooseGroundSynth _ground;
     private BandNoise _scrub, _belt, _hiss, _rumble, _cavityLow, _cavityHigh;
-    private EngineBiquad _soft, _loadA, _loadB;
+    private EngineBiquad _soft, _loadA, _loadB, _slapA, _slapB, _slapHigh;
     private EngineNoise _noise;
     private SoilContact _soil;
 
@@ -68,10 +68,16 @@ internal sealed class TireContactSound
         _soft.LowPass(5200, .6, rate);
         _loadA.LowPass(430, .54, rate);
         _loadB.LowPass(430, 1.31, rate);
+        _slapA.LowPass(430, .54, rate);
+        _slapB.LowPass(430, 1.31, rate);
+        // Une coque ne rayonne rien d'audible en dessous.
+        _slapHigh.HighPass(45, .7, rate);
     }
 
     /// <summary>Force que le choc envoie dans la suspension (N), sans la charge établie.</summary>
     public double Structure { get; private set; }
+    /// <summary>Force du coup de chaque dent (N), que la physique lisse et ne transmet donc pas à la suspension.</summary>
+    public double Thump { get; private set; }
     /// <summary>Niveau des secousses choisi par l'utilisateur.</summary>
     public double BumpGain { get; set; } = 1;
     /// <summary>Niveau du roulement choisi pour la voiture.</summary>
@@ -85,7 +91,7 @@ internal sealed class TireContactSound
         Array.Clear(_beltV);
         _carcass.Clear();
         _ground.Clear();
-        (_load, _slide, _tread, _loadStep, _slideStep, _treadStep, _lastLoad, _slowLoad, _left, Structure) = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        (_load, _slide, _tread, _loadStep, _slideStep, _treadStep, _lastLoad, _slowLoad, _left, Structure, Thump) = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         (_rise, _steepest, _slap, _slapLeft) = (0, 0, 0, 0);
         (_scrubPa, _rollPa, _push, _sliding, _soil, _known) = (0, 0, 0, 0, default, false);
     }
@@ -98,16 +104,18 @@ internal sealed class TireContactSound
         // Première nouvelle du pneu : il roulait déjà, sa charge n'est pas un choc.
         if (!_known) (_load, _slowLoad, _lastLoad, _slide, _tread, _known) = (load, load, load, slide, tread, true);
         (_loadStep, _slideStep, _treadStep) = ((load - _load) / _left, (slide - _slide) / _left, (tread - _tread) / _left);
-        // La physique lisse la route sur l'empreinte. Le coin qui fait monter la charge, lui, est franchi en un éclair : il claque
-        // une fois par montée, au plus fort de la pente, d'autant plus sec que la voiture va vite.
+        // La physique lisse la route sur l'empreinte. Le coin qui fait monter la charge, lui, donne un coup par montée, au plus fort de
+        // la pente. Une roue de rayon R touche un coin de hauteur h dès √(2Rh) avant lui : le coup dure ce trajet, donc quelques
+        // millisecondes. Il est sourd, et d'autant plus sec que la voiture va vite. La hauteur vient de la charge prise et de la raideur.
         double climb = load - _lastLoad;
         if (climb > 60)
         {
             _rise += climb;
             if (_steepest >= 0 && climb < _steepest)
             {
-                _slap = 2 * _rise * (.8 + .2 * _noise.Next());
-                _slapLeft = _slapLength = Math.Max(3, Math.Clamp(CornerM / Math.Max(tread, .1), .0002, .004) * _rate);
+                double edge = Math.Max(CornerM, Math.Sqrt(2 * _tire.RadiusM * _rise / _tire.RadialStiffness));
+                _slap = _rise * (.8 + .2 * _noise.Next());
+                _slapLeft = _slapLength = Math.Max(3, Math.Clamp(edge / Math.Max(tread, .1), .0002, .012) * _rate);
                 _steepest = -1;
             }
             else if (_steepest >= 0) _steepest = climb;
@@ -217,9 +225,10 @@ internal sealed class TireContactSound
         {
             double at = Math.Sin(Math.PI * _slapLeft / _slapLength);
             // Les pavés de gomme n'arrivent pas tous ensemble.
-            slap = _slap * at * at * (1 + .5 * _noise.Next());
+            slap = _slap * at * at * (1 + .15 * _noise.Next());
             _slapLeft--;
         }
+        Thump = _spec.Bumps * BumpGain * _slapHigh.Process(_slapB.Process(_slapA.Process(slap)));
         return _spec.Bumps * BumpGain * .25 * _carcass.Step(shock + slap);
     }
 

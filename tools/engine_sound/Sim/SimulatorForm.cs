@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using RacingGame.Audio;
+using RacingGame.Physics.Contracts;
 
 namespace EngineSound.Sim;
 
@@ -27,6 +28,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     private GameVehicle? _car;
     /// <summary>Compléments au moteur et leur mise en service ; hors service, le son est celui du jeu.</summary>
     private readonly PipeRealism _extra = PipeRealism.Suggested();
+    private readonly EngineIrregularitySpecs _defects = new() { Burn = 1, Drift = 1, Transients = 1 };
     private bool _extraOn;
     private double _last;
     private double? _tuneAt;
@@ -49,7 +51,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _vehicle.Items.AddRange([.. project.Vehicles()]);
         _vehicle.SelectedIndexChanged += (_, _) => { LoadVehicle((string)_vehicle.SelectedItem!); _view.Focus(); };
         if (_vehicle.Items.Count > 0) _vehicle.SelectedIndex = Math.Max(0, _vehicle.Items.IndexOf("porsche_992_gt3_cup"));
-        _settings.Changed += s => { if (s.Kind == SettingKind.Extra) _extraOn = true; if (s.Kind != SettingKind.Bench) Changed(); };
+        _settings.Changed += s => { if (s.Kind is SettingKind.Extra or SettingKind.Defect) _extraOn = true; if (s.Kind != SettingKind.Bench) Changed(); };
         _settings.Listened += Listen;
         _timer.Tick += (_, _) => Tick();
         Deactivate += (_, _) => Release();
@@ -110,12 +112,12 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         try
         {
-            GameVehicle car = GameVehicle.Load(_project, id, _extra);
+            GameVehicle car = GameVehicle.Load(_project, id, _extra, _defects);
             (_car, _tuneAt) = (car, null);
             _sim.Load(car);
             if (_extraOn) Tune();
             _view.SetVehicle(car);
-            _settings.Load(car, SettingPages.Build(car, _sim));
+            _settings.Load(car, SettingPages.Build(car, _sim, () => { _extraOn = true; Changed(); _settings.Redraw(); }));
             _message.Text = "Trait gris du curseur : valeur du fichier. • : page modifiée.";
         }
         catch (Exception e) { _message.Text = e.Message; }
@@ -130,7 +132,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         if (_car is null) return;
         try
         {
-            Tuned heard = _car.Tuned with { Extra = _extraOn ? _extra : new PipeRealism() };
+            Tuned heard = _car.Tuned with { Extra = _extraOn ? _extra : new PipeRealism(), Defects = _extraOn ? _defects : new EngineIrregularitySpecs() };
             Tuned? without = null;
             if (_settings.Traced is { } traced)
             {

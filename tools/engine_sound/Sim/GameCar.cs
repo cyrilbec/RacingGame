@@ -31,6 +31,7 @@ public sealed class GameCar
     private readonly VehicleSpecs _specs;
     private readonly float[] _ratios;
     private PhysicsTelemetry _telemetry;
+    private readonly EngineIrregularitySpecs _defects = new();
     private DrivelineSample _sample;
     private double _due, _hold, _pending;
     private float _yaw;
@@ -41,6 +42,8 @@ public sealed class GameCar
     {
         _specs = physics.ToVehicleSpecs();
         _ratios = _specs.ForwardGearRatios ?? [];
+        // Le solveur relit ces valeurs à chaque allumage.
+        if (_specs.EngineCylinders is { } cylinders) cylinders.Irregularity = _defects;
         // Adhérence optimale : piste sèche propre, pneus au milieu de leur fenêtre de température.
         _car = new VehicleSimulator(new SimulationSetup(_specs, _road) { Tires = TireStartConditions.Optimal(in _specs, RoadAirC) });
         _car.Reset(new VehicleSpawn(new Vector3(0, 0, _specs.CenterOfMassHeightMeters - .05f), Quaternion.Identity, 0));
@@ -67,6 +70,9 @@ public sealed class GameCar
 
     /// <summary>Le jeu n'a pas de contact à couper : la touche ne relance qu'un moteur calé.</summary>
     public void Restart() => _restart = true;
+
+    /// <summary>Défauts du moteur à l'essai ; tous nuls au départ, comme dans le jeu.</summary>
+    public void Spoil(EngineIrregularitySpecs wanted) => (_defects.Burn, _defects.Drift, _defects.Transients) = (wanted.Burn, wanted.Drift, wanted.Transients);
 
     public void Shift(int direction)
     {
@@ -107,9 +113,9 @@ public sealed class GameCar
             _car.ReadDriveline(out _sample);
             foreach (DrivelineQueue queue in heard) queue.TryWrite(in _sample);
             _car.TakeContacts(out ContactSample contact);
-            contacts.Follow(in contact);
+            _telemetry = _car.ReadTelemetry();
+            contacts.Follow(in contact, in _telemetry);
         }
-        _telemetry = _car.ReadTelemetry();
         VehicleRenderSnapshot shown = _car.ReadSnapshot();
         Backfired = shown.IsBackfireTriggered && !_backfiring;
         _backfiring = shown.IsBackfireTriggered;
@@ -133,6 +139,8 @@ public sealed class GameCar
     /// <summary>Route plate sans fin, dont chaque côté peut changer de sol.</summary>
     private sealed class TestRoad : ITrackQuery
     {
+        /// <summary>Longueur d'empreinte d'un pneu de course (m), estimée.</summary>
+        private const float PatchM = .13f;
         public Ground Left, Right;
         public float ToothM = .3f, HeightM = .006f;
 
@@ -144,8 +152,15 @@ public sealed class GameCar
                 Normal = Vector3.UnitZ, GripScale = 1f,
                 Surface = ground switch { Ground.Kerb => SurfaceType.Curb, Ground.Grass => SurfaceType.Grass, Ground.Gravel => SurfaceType.Gravel, Ground.Sand => SurfaceType.Sand, _ => SurfaceType.TarmacDry }
             };
-            // Dents arrondies ; l'empreinte du pneu en lisse la moitié, comme le champ de dents des circuits.
-            if (ground == Ground.Kerb) sample.HeightMeters = .25f * HeightM * (1f - MathF.Cos(2f * MathF.PI * (position.X / ToothM % 1f)));
+            // Dents arrondies, lissées par l'empreinte du pneu comme le champ de dents des circuits (KerbTeethField). Leur pente compte
+            // autant que leur hauteur : c'est elle qui pousse la roue en arrière et secoue la suspension.
+            if (ground == Ground.Kerb)
+            {
+                (float sin, float cos) = MathF.SinCos(2f * MathF.PI * (position.X / ToothM % 1f));
+                float across = MathF.PI * PatchM / ToothM, kept = MathF.Sin(across) / across;
+                sample.HeightMeters = .5f * HeightM * (1f - kept * cos);
+                sample.Normal = Vector3.Normalize(new Vector3(-kept * MathF.PI * HeightM / ToothM * sin, 0f, 1f));
+            }
             return true;
         }
     }

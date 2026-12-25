@@ -56,7 +56,8 @@ public sealed class ContactSoundTests
         float[] bare = Engine(_ => { });
         Assert.Equal(bare, Engine(_ => { }));
         foreach (Action<PipeRealism> on in new Action<PipeRealism>[]
-            { r => r.Shock = 1, r => r.Heat = 1, r => r.Uneven = 1, r => r.Mechanics = 1, r => r.Jet = 1, r => r.Trim = 1, r => r.Width = 1, r => { r.Shock = r.Heat = r.Uneven = 2; r.Mechanics = r.Jet = r.Trim = r.Width = 2; } })
+            { r => r.Shock = 1, r => r.Heat = 1, r => r.Uneven = 1, r => r.Mechanics = 1, r => r.Jet = 1, r => r.Trim = 1, r => r.Width = 1, r => r.Buzz = 1, r => r.Microphone = 1,
+              r => { r.Shock = r.Heat = r.Uneven = r.Mechanics = r.Jet = r.Trim = r.Width = r.Buzz = r.Microphone = 2; } })
         {
             float[] x = Engine(on);
             Assert.NotEqual(bare, x);

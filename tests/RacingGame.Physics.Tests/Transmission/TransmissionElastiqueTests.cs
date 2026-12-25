@@ -3,6 +3,7 @@ using RacingGame.Harness;
 using RacingGame.Physics.Components.Drivetrain;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 using RacingGame.Tests.Support;
 using Xunit;
@@ -45,6 +46,54 @@ public sealed class TransmissionElastiqueTests
         Assert.True(maxi - mini > 40f, $"ondulation {maxi - mini:F0} N·m");
         for (int i = 0; i < 2 * parCycle; i++) cylindres.Step(400f, 0f, 1f, 1f, regime, 0f, pas);
         Assert.Equal(0f, cylindres.Step(400f, 0f, 1f, 1f, regime, 0f, pas));
+    }
+
+    [Fact(DisplayName = "moteur : défauts à zéro, le couple ne change pas d'un bit ; dosés, il varie sans que la moyenne s'effondre")]
+    public void Defauts_du_moteur()
+    {
+        float[] sans = Couples(null);
+        Assert.Equal(sans, Couples(new EngineIrregularitySpecs()));
+        foreach (EngineIrregularitySpecs defauts in (EngineIrregularitySpecs[])[new() { Burn = 1f }, new() { Drift = 1f }, new() { Transients = 1f }, new() { Burn = 1f, Drift = 1f, Transients = 1f }])
+        {
+            float[] avec = Couples(defauts);
+            Assert.NotEqual(sans, avec);
+            Assert.Equal(avec, Couples(defauts));
+            Assert.InRange(avec.Average() / sans.Average(), 0.95f, 1.02f);
+        }
+        Assert.True(Couples(new EngineIrregularitySpecs { Burn = 3f, Drift = 3f, Transients = 3f }).All(float.IsFinite));
+    }
+
+    [Fact(DisplayName = "moteur : les défauts reprennent à l'identique après sauvegarde, sans allocation")]
+    public void Defauts_sauves()
+    {
+        EngineCylindersSpecs specs = new() { Count = 6, Irregularity = new EngineIrregularitySpecs { Burn = 1f, Drift = 1f, Transients = 1f } };
+        CylinderTorque joue = new(specs, 4f), repris = new(specs, 4f);
+        for (int i = 0; i < 3000; i++) Pas(joue, i);
+        byte[] etat = new byte[1024];
+        StateWriter ecrit = new(etat);
+        joue.Save(ref ecrit);
+        StateReader lu = new(etat);
+        repris.Load(ref lu);
+        long avant = GC.GetAllocatedBytesForCurrentThread();
+        bool pareils = true;
+        for (int i = 3000; i < 6000; i++) pareils &= Pas(joue, i) == Pas(repris, i);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - avant);
+        Assert.True(pareils);
+        Assert.True(joue.BurnLagDeg.SequenceEqual(repris.BurnLagDeg));
+    }
+
+    private static float[] Couples(EngineIrregularitySpecs? defauts)
+    {
+        CylinderTorque cylindres = new(new EngineCylindersSpecs { Count = 6, Irregularity = defauts }, 4f);
+        return [.. Enumerable.Range(0, 40_000).Select(i => Pas(cylindres, i))];
+    }
+
+    /// <summary>Une seconde de gaz, une demi-seconde de lâcher, une coupure de 50 ms au milieu des gaz.</summary>
+    private static float Pas(CylinderTorque cylindres, int i)
+    {
+        int t = i % 1500;
+        float gaz = t < 1000 ? 1f : 0.1f;
+        return cylindres.Step(400f, t is >= 500 and < 550 ? 0f : 1f, 1f, 1f, 6000f, gaz, Dt);
     }
 
     [Theory(DisplayName = "moteur : ralenti irrégulier mais tenu, départ automatique sans caler")]

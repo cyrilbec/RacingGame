@@ -12,12 +12,12 @@ public static class ContactCheck
 
     public static void Run(Project project, string folder, string id)
     {
-        GameVehicle vehicle = GameVehicle.Load(project, id, new PipeRealism());
+        GameVehicle vehicle = GameVehicle.Load(project, id, new PipeRealism(), new EngineIrregularitySpecs());
         object gate = new();
         Parallel.For(0, Places.Length * ContactBench.Names.Count, k =>
         {
             int trial = k / Places.Length, place = k % Places.Length;
-            ContactSample[] steps = ContactBench.Run(vehicle.Specs, trial, .5, out AudioSurroundings[] walls);
+            ContactSample[] steps = ContactBench.Run(vehicle, trial, .5, out AudioSurroundings[] walls, out _);
             float[] sound = Render(vehicle, steps, walls, trial, place, out double load);
             // Sans mise à l'échelle ni limiteur : la pression à un mètre, pour comparer à des niveaux réels.
             float[] raw = Render(vehicle, steps, walls, trial, place, out _, 1e6);
@@ -39,7 +39,7 @@ public static class ContactCheck
     {
         const int Block = 480;
         ContactQueue queue = new(GameCar.Hz);
-        ContactVoice voice = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit, vehicle.Tuned.Car.TireRoll), fullScalePa > 0 ? vehicle.Contacts with { FullScalePa = fullScalePa } : vehicle.Contacts, AudioOut.Rate);
+        ContactVoice voice = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit, vehicle.Tuned.Car.TireRoll), fullScalePa > 0 ? vehicle.Contacts with { FullScalePa = fullScalePa } : vehicle.Contacts, AudioOut.Rate, ContactVoice.ShareFor(vehicle.Profile(vehicle.Tuned.Car)));
         voice.Attach(queue);
         voice.SetMaterials(ContactBench.Materials(trial));
         // De trois quarts arrière, à gauche, comme à l'ouverture du simulateur.

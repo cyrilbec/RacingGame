@@ -13,6 +13,8 @@ public sealed class ContactVoice
 {
     /// <summary>Niveau, dans l'habitacle, des échos que renvoient les murs (même part que pour l'échappement).</summary>
     private const double CabinEcho = .3;
+    /// <summary>Pression dans l'habitacle (Pa) par newton de secousse au pneu : bruit solidien d'une coque rigide (estimation).</summary>
+    private const double ShakePa = .0009, ThumpPa = .012;
     private const int Tires = WheelContactSamples.Count, Sources = Tires + BodyContactSound.Sources;
     private readonly int _rate;
     private readonly ContactSoundSpec _spec;
@@ -24,6 +26,9 @@ public sealed class ContactVoice
     private readonly LookAheadLimiter _limiter;
     private readonly ContactAcoustics _car;
     private readonly double[] _sound = new double[Sources];
+    // Coups de la caisse, retardés comme le reste l'est par le limiteur.
+    private readonly double[] _thumpLeft, _thumpRight;
+    private int _thumpAt;
     private readonly double _viewAlpha;
     private IImpactMaterialLookup? _materials;
     private long _attempt;
@@ -46,11 +51,15 @@ public sealed class ContactVoice
         _places = new ContactPlaces(outputRateHz, Sources);
         _cockpit = new CockpitSound(outputRateHz, car.Cabin, spec.Panel, Sources);
         _limiter = new LookAheadLimiter(outputRateHz);
+        (_thumpLeft, _thumpRight) = (new double[_limiter.Delay], new double[_limiter.Delay]);
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
         RollLevel = (float)car.RollLevel;
     }
 
     private double StructureShare { get; }
+
+    /// <summary>Part des secousses de roue que cette voix joue pour une voiture : la vibration de caisse, s'il y en a une, joue le reste.</summary>
+    public static double ShareFor(AudioProfile profile) => profile.CabinVibration is null ? 1 : .35;
 
     public void Attach(ContactQueue? queue) => _reader.Attach(queue);
 
@@ -108,6 +117,8 @@ public sealed class ContactVoice
         _places.Clear();
         _cockpit.Clear();
         _limiter.Clear();
+        Array.Clear(_thumpLeft);
+        Array.Clear(_thumpRight);
     }
 
     public void NextSample(out float left, out float right)
@@ -130,19 +141,30 @@ public sealed class ContactVoice
             _places.Add(i, x, echoesOnly: !outside, ref heardLeft, ref heardRight);
             if (inside) _cockpit.Add(i, x);
         }
-        double l = heardLeft * (1 - _view), r = heardRight * (1 - _view);
+        double l = heardLeft * (1 - _view), r = heardRight * (1 - _view), thumpLeft = 0, thumpRight = 0;
         if (inside)
         {
             _cockpit.Step(CabinEcho * _view * heardLeft, CabinEcho * _view * heardRight, out double cabinLeft, out double cabinRight);
             // Ce qui passe par les fixations et la structure arrive entier.
-            double shocks = .0009 * StructureShare * _tireGain, shell = 1.2 * _bodyGain * _body.Structure;
+            double shocks = ShakePa * StructureShare * _tireGain, thump = ThumpPa * _tireGain * _view, shell = 1.2 * _bodyGain * _body.Structure;
             l += (cabinLeft + shell + shocks * (_tires[0].Structure + _tires[2].Structure)) * _view;
             r += (cabinRight + shell + shocks * (_tires[1].Structure + _tires[3].Structure)) * _view;
+            (thumpLeft, thumpRight) = (thump * (_tires[0].Thump + _tires[2].Thump), thump * (_tires[1].Thump + _tires[3].Thump));
         }
         (l, r) = (l / _spec.FullScalePa, r / _spec.FullScalePa);
         // Un choc dépasse les pneus de 30 dB et plus : le limiteur le voit venir, et son attaque passe entière.
         _limiter.Next(ref l, ref r);
-        (left, right) = ((float)l, (float)r);
+        // Les coups de la caisse sont bornés à part : ce limiteur, réglé pour les chocs, écraserait un vibreur.
+        (left, right) = ((float)Join(l, _thumpLeft[_thumpAt]), (float)Join(r, _thumpRight[_thumpAt]));
+        (_thumpLeft[_thumpAt], _thumpRight[_thumpAt]) = (thumpLeft / _spec.FullScalePa, thumpRight / _spec.FullScalePa);
+        if (++_thumpAt == _thumpLeft.Length) _thumpAt = 0;
+    }
+
+    /// <summary>Ajoute un coup dans la place que laisse le reste : la somme ne dépasse jamais 1.</summary>
+    private static double Join(double sound, double thump)
+    {
+        double room = Math.Max(1e-3, 1 - Math.Abs(sound));
+        return sound + room * Math.Tanh(thump / room);
     }
 
     private void Follow(in ContactSample step)

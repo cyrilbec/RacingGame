@@ -30,6 +30,8 @@ Pneus et carrosserie ne sont ni enregistrés ni déclenchés : `ContactVoice` le
 
 La voiture conduite fait entendre ses propres contacts : patinage au départ, blocage au freinage, sol choisi sous chaque côté. Dix essais lancent en plus une seconde voiture dans le solveur du jeu (`Sim/ContactBench.cs`), à la vitesse que règle « Vitesse des essais » : `1` mur de face, `2` mur en biais, `3` glissière, `4` autre voiture dans la portière, `5` saut, `6` roues bloquées, `7` dérive, `8` patinage, `9` vibreur, `0` gravier. Maintenir `V` (vibreur), `X` (dérive), `F` (roues bloquées) ou `U` (glissière) joue l'essai jusqu'au relâchement.
 
+Les coups que les roues transmettent à l'habitacle par la suspension s'y ajoutent, comme dans le jeu (`audio.cabinVibration` et `audio.cabinVibrationGain`) : ils portent l'essentiel d'un vibreur. Une voiture sans ce bloc (IndyCar) n'a que le bruit des pneus. Le vibreur de la page « Route d'essai » a la hauteur et la pente des dents des circuits, lissées par l'empreinte du pneu.
+
 Dehors, chaque roue et chaque côté de la caisse s'entend de sa place, avec le reflet du sol et, pendant un essai, l'écho du mur que la voiture longe.
 
 Les curseurs de la page « Contacts calculés » règlent niveaux et matériaux ; ils ne sont pas enregistrés. `--contacts` écrit chaque essai à mi-vitesse et affiche niveau, crête et temps de calcul ; `CONTACTS_TRACE=1` ajoute un CSV des efforts. Les WAV sont au casque, sauf avec `CONTACTS_SPEAKERS=1`.
@@ -44,6 +46,16 @@ Le panneau (`Tab`) range les réglages par source de bruit : échappement, déto
 - *ce son seul* : leur différence, amplifiée jusqu'à 12 fois si elle est faible. Pour un niveau, c'est le bruit lui-même ; pour une longueur ou une saturation, tout ce que le réglage change.
 
 Le spectre montre cette différence en orange, et le panneau sa hauteur principale. `Échap` arrête.
+
+**Imperfections à l'essai.** La page « Compléments » dose cinq défauts, avec trois boutons (« Rien », « Imperfections seules », « Tout ») ; `J` compare avec et sans. Les trois premiers changent le couple que calcule la physique, donc aussi la conduite ; les deux derniers ne touchent que le son. Le jeu n'en a aucun.
+
+| Curseur | Ce qui se passe |
+|---|---|
+| Explosions inégales | la combustion est plus ou moins rapide d'un cycle à l'autre : couple et pression d'échappement changent |
+| Écarts qui durent | un cylindre faiblit environ une demi-seconde, puis revient |
+| Transitions sales | allumages faibles à la remise des gaz et après une coupure, dernière charge qui brûle dans la coupure |
+| Échappement qui grésille | brides et tôles qui vibrent par moments, sur les plus fortes bouffées |
+| Micro qui se tasse | la prise de son de l'habitacle se comprime sur les coups forts, puis revient |
 
 « Enregistrer dans le jeu » réécrit `audio.pipeEngine` et `audio.carSynth` de `content/vehicles/<véhicule>/vehicle.json` en n'y changeant que les réglages modifiés, pris au prochain lancement du jeu ; « Revenir au fichier » les abandonne. Compléments (`J`), route d'essai, chocs, place d'écoute et volume ne sont jamais enregistrés.
 

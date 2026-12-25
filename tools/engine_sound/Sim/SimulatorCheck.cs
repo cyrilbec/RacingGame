@@ -60,7 +60,7 @@ public sealed partial class SimulatorForm
                 _side.DrawToBitmap(image, new Rectangle(Point.Empty, _side.Size));
                 image.Save($"{stem}_page_{page + 1:00}.png");
             }
-            foreach (Setting s in _settings.Pages[page].Settings.Where(s => s.Kind != SettingKind.Bench))
+            foreach (Setting s in _settings.Pages[page].Settings.Where(s => s.Kind is SettingKind.Vehicle or SettingKind.Extra))
             {
                 // Une fenêtre qui perd le focus relâche les pédales.
                 _sim.Input.Throttle = true;

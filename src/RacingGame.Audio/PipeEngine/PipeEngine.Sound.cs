@@ -74,7 +74,7 @@ public sealed partial class PipeEngine
             gasB *= (1 - side) * even;
         }
         double bend = ShockSeconds * _rate * p.Realism.Shock;
-        double outA = Jet(_outlet[0].Process(gasA, s.Load, bend), 0), outB = Jet(_outlet[1].Process(gasB, s.Load, bend), 1), boom = _body2.Process(_body.Process(gas)) * .55 * p.Body;
+        double outA = Buzz(Jet(_outlet[0].Process(gasA, s.Load, bend), 0), 0, s.Load), outB = Buzz(Jet(_outlet[1].Process(gasB, s.Load, bend), 1), 1, s.Load), boom = _body2.Process(_body.Process(gas)) * .55 * p.Body;
 
         double hiss = _noise.Next();
         _intakeLow += _intakeCoefficient * (hiss * s.Intake - _intakeLow);
@@ -106,6 +106,7 @@ public sealed partial class PipeEngine
         _room.Process((l + r) * .5, out double roomL, out double roomR);
         l += (float)roomL * p.Room;
         r += (float)roomR * p.Room;
+        Microphone(ref l, ref r);
         double felt = thump * (.5 + .5 * (1 - mic)) * p.Master * OutputGain;
         left = (float)Math.Tanh(Saturate(Centre(l, 0), 0) + felt);
         right = (float)Math.Tanh(Saturate(Centre(r, 1), 1) + felt);

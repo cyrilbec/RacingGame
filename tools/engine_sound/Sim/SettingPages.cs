@@ -1,4 +1,5 @@
 using RacingGame.Audio;
+using RacingGame.Physics.Contracts;
 
 namespace EngineSound.Sim;
 
@@ -16,7 +17,7 @@ public static class SettingPages
 
     private const string Rolling = "en roulant, rapport engagé", Lift = "au lever de pied à haut régime (ou touche B)", Outside = "en vue extérieure (touche C)", Inside = "dans l'habitacle (touche C)";
 
-    public static SettingPage[] Build(GameVehicle car, SimulatorAudio sim)
+    public static SettingPage[] Build(GameVehicle car, SimulatorAudio sim, Action dosed)
     {
         PipeEngineSpec fitted = car.Tuned.Pipes;
         return
@@ -30,7 +31,7 @@ public static class SettingPages
             new("Air et caisse", "Vent sur la carrosserie, roulement des pneus, panneaux et suspension. Sans effet sur le moteur.", Body()),
             new("Prise de son", "Le micro et l'habitacle : ils ne créent aucun bruit, ils colorent tout le son du moteur entendu à bord.", Recording()),
             new("Vue extérieure", "D'où sortent les bruits quand on écoute hors de la voiture (touche C).", Places()),
-            new("Compléments", "Effets à l'essai, ajoutés au moteur par la touche J. Jamais enregistrés : le jeu ne les joue pas.", Extras()),
+            new("Compléments", "Effets à l'essai, ajoutés au moteur par la touche J. Jamais enregistrés : le jeu ne les joue pas. Pour juger un effet : « Rien », puis montez son seul curseur.", Extras(car, dosed)),
             new("Contacts calculés", "Pneus et carrosserie calculés depuis les efforts de la physique, comme dans le jeu. Réglages jamais enregistrés.", Contacts(car, sim)),
             new("Route d'essai", "Commandes du simulateur, pour faire entendre pneus, freins et pluie. Jamais enregistrées. Le sol agit sur la physique ; la vitesse d'essai n'y agit pas.", Road(sim.Road)),
             new("Écoute", "Place d'écoute et volume. Jamais enregistrés.", Bench(sim))
@@ -202,12 +203,33 @@ public static class SettingPages
         Car("echo", "Échos des murs", "Renvoi de l'échappement par les murs et les ponts.", "aucun", "très réverbérant", "dans le jeu : le simulateur n'a pas de mur")
     ];
 
-    private static Setting[] Extras()
+    private static Setting[] Extras(GameVehicle car, Action dosed)
     {
+        const string InPhysics = " Calculé par la physique : le couple change aussi.";
+        void Dose(double others, double defects)
+        {
+            PipeRealism r = car.Tuned.Extra;
+            r.Shock = r.Heat = r.Uneven = r.Mechanics = r.Jet = r.Trim = r.Width = others;
+            r.Buzz = r.Microphone = defects;
+            EngineIrregularitySpecs d = car.Tuned.Defects;
+            d.Burn = d.Drift = d.Transients = (float)defects;
+            dosed();
+        }
+        static Setting Defect(string name, string what, string high, Func<EngineIrregularitySpecs, float> get, Action<EngineIrregularitySpecs, float> set, string when = "") =>
+            new(name, what + InPhysics, "sans", high, 0, 3, t => get(t.Defects), (t, v) => set(t.Defects, (float)v)) { Kind = SettingKind.Defect, When = when };
         static Setting Extra(string name, string what, string high, Func<PipeRealism, double> get, Action<PipeRealism, double> set, string when = "") =>
             new(name, what, "sans", high, 0, 2, t => get(t.Extra), (t, v) => set(t.Extra, v)) { Kind = SettingKind.Extra, When = when };
         return
         [
+            Command("Dosage", "Règle tous les curseurs de la page d'un coup, et met les compléments en service. J : les couper et les remettre.", "", "", 0, 1, () => 0, _ => { }) with
+            {
+                Actions = [("Rien", () => Dose(0, 0)), ("Imperfections seules", () => Dose(0, 1)), ("Tout", () => Dose(1, 1))]
+            },
+            Defect("Explosions inégales", "Chaque combustion est plus ou moins rapide : l'une sèche, la suivante molle.", "irrégulier", d => d.Burn, (d, v) => d.Burn = v),
+            Defect("Écarts qui durent", "Un cylindre faiblit une demi-seconde, puis revient.", "moteur qui vit, boiteux", d => d.Drift, (d, v) => d.Drift = v),
+            Defect("Transitions sales", "Quelques explosions partent mal à la remise des gaz et après une coupure.", "hésite, bafouille", d => d.Transients, (d, v) => d.Transients = v, "à la remise des gaz, au rupteur et aux passages de rapport"),
+            Extra("Échappement qui grésille", "Brides et tôles qui vibrent par moments, sur les plus fortes bouffées.", "métallique, grésille", r => r.Buzz, (r, v) => r.Buzz = v, "à pleins gaz"),
+            Extra("Micro qui se tasse", "La prise de son plie sur les coups forts puis revient, comme une caméra embarquée.", "écrasé, qui pompe", r => r.Microphone, (r, v) => r.Microphone = v, Inside),
             Extra("Ondes raidies", "Les fortes bouffées se déforment dans les tuyaux.", "rauque", r => r.Shock, (r, v) => r.Shock = v, "à pleins gaz"),
             Extra("Gaz chauds", "Les gaz plus chauds en charge font monter la note des tuyaux.", "note qui monte", r => r.Heat, (r, v) => r.Heat = v, "à pleins gaz"),
             Extra("Cylindres inégaux", "De petits écarts entre cylindres ajoutent un grondement irrégulier.", "bourru, vivant", r => r.Uneven, (r, v) => r.Uneven = v),
@@ -234,6 +256,7 @@ public static class SettingPages
             Command("Pertes de la gomme", "Une gomme molle amortit : le crissement devient un râle.", "crie", "souffle", .04, .5, () => c.TreadLoss, v => c.TreadLoss = v),
             Level("Frottement des pneus", "Souffle râpeux de la gomme qui glisse.", () => c.Scrub, v => c.Scrub = v),
             Level("Vibreurs et bosses", "Coups de la charge sur le pneu et la jante.", () => c.Bumps, v => c.Bumps = v),
+            Command("Vibration de l'habitacle", car.CabinVibration is null ? "Cette voiture n'en a pas dans le jeu (audio.cabinVibration absent)." : "Coups des roues transmis par la suspension : l'essentiel d'un vibreur dans le jeu.", "muette", "3 fois plus forte", 0, 3, () => p.Shake, v => p.Shake = v),
             Level("Sol meuble", "Herbe, gravier, sable.", () => c.Loose, v => c.Loose = v),
             Level("Écrasement", "Choc, tôle qui plie, composite qui éclate, pièces qui cliquettent.", () => c.Crush, v => c.Crush = v),
             Command("Finesse des ruptures", "Longueur écrasée entre deux ruptures.", "crépite", "claque, coup par coup", 1, 20, () => c.RuptureMm, v => c.RuptureMm = v) with { Unit = "mm", Decimals = 1 },

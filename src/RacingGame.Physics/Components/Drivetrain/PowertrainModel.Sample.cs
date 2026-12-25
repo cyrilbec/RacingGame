@@ -20,5 +20,6 @@ internal sealed partial class PowertrainModel
         sample.CrankDeg = cylinders.CrankDeg;
         sample.CylinderCount = cylinders.Strength.Length;
         cylinders.Strength.CopyTo(sample.Strengths);
+        cylinders.BurnLagDeg.CopyTo(sample.BurnLagsDeg);
     }
 }

@@ -70,8 +70,10 @@ public sealed class DrivelineFeed(int outputRate) : PipeDrive, IDrivelineSound
         if (next.CylinderCount == 0)
         {
             Array.Fill(Strength, next.Cut ? 0 : 1);
+            Array.Clear(BurnLagDeg);
             return;
         }
-        for (int c = 0; c < next.CylinderCount && c < Strength.Length; c++) Strength[c] = next.Strengths[c];
+        CylinderStrengths lags = next.BurnLagsDeg;
+        for (int c = 0; c < next.CylinderCount && c < Strength.Length; c++) (Strength[c], BurnLagDeg[c]) = (next.Strengths[c], lags[c]);
     }
 }

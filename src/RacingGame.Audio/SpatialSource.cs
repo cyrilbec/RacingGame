@@ -18,6 +18,19 @@ public static class SpatialModel
     public const int Paths = 4;
     private const float NearMeters = 7f, WallLoss = .75f;
 
+    /// <summary>Niveau d'une source ponctuelle selon sa distance : 1 jusqu'à <c>MinDistanceMeters</c> du profil, nul à <c>MaxDistanceMeters</c>.</summary>
+    public static float DistanceGain(Vector3 source, Vector3 listener, AudioProfile profile)
+    {
+        float distance = (source - listener).Length();
+        if (!float.IsFinite(distance)) return 0f;
+        float min = Math.Max(0.1f, FiniteClamp(profile.MinDistanceMeters, 0.1f, 100f));
+        float max = Math.Max(min + 0.1f, FiniteClamp(profile.MaxDistanceMeters, min + 0.1f, 10000f));
+        if (distance >= max) return 0f;
+        return distance <= min ? 1f : min / distance * Math.Clamp((max - distance) / (max - min), 0f, 1f);
+    }
+
+    private static float FiniteClamp(float value, float min, float max) => float.IsFinite(value) ? Math.Clamp(value, min, max) : min;
+
     /// <summary>
     /// Trajet direct. <paramref name="directivity"/> assourdit la source quand l'auditeur est devant elle (échappement).
     /// <paramref name="facing"/> : direction du regard, pour l'écoute au casque.
@@ -58,7 +71,8 @@ public static class SpatialModel
 
     private static float Spread(float distance) => NearMeters / (NearMeters + Math.Max(0f, distance - NearMeters));
 
-    private static float Pan(Vector3 source, Vector3 listener, Vector3 right)
+    /// <summary>Côté d'une source vue de l'auditeur, de -1 (gauche) à 1.</summary>
+    public static float Pan(Vector3 source, Vector3 listener, Vector3 right)
     {
         Vector3 to = source - listener;
         float length = to.Length();

@@ -28,6 +28,9 @@ public abstract class PipeDrive
     /// <summary>Force du dernier allumage de chaque cylindre, dans l'ordre d'allumage : 1 = couple moyen demandé, 0 = coupé.</summary>
     public double[] Strength { get; } = Filled();
 
+    /// <summary>Retard de combustion des mêmes allumages (degrés de vilebrequin) ; nul pour une combustion ordinaire.</summary>
+    public double[] BurnLagDeg { get; } = new double[PipeEngine.MaxCylinders];
+
     /// <summary>Avance d'un échantillon audio.</summary>
     public abstract void Next();
 

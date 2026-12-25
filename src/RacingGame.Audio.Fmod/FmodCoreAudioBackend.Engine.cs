@@ -34,8 +34,7 @@ public sealed unsafe partial class FmodCoreAudioBackend
     {
         if (_profile.Contacts is { } contacts)
         {
-            // La vibration de caisse joue déjà les secousses des roues dans l'habitacle.
-            _contacts = new ContactVoice(contacts, new ContactSoundSpec(), _context->SampleRate, _profile.CabinVibration is null ? 1 : .35) { Headphones = Headphones };
+            _contacts = new ContactVoice(contacts, new ContactSoundSpec(), _context->SampleRate, ContactVoice.ShareFor(_profile)) { Headphones = Headphones };
             _contactsHandle = GCHandle.Alloc(_contacts);
             _context->ContactsHandle = GCHandle.ToIntPtr(_contactsHandle);
         }

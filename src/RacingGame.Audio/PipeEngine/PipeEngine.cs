@@ -21,7 +21,7 @@ public sealed partial class PipeEngine
     // Cylindres.
     private int _count;
     private readonly double[] _angle = new double[MaxCylinders], _previous = new double[MaxCylinders], _charged = new double[MaxCylinders], _pressure = new double[MaxCylinders];
-    private readonly double[] _crack = new double[MaxCylinders], _openJitter = new double[MaxCylinders];
+    private readonly double[] _crack = new double[MaxCylinders], _openJitter = new double[MaxCylinders], _slowBurn = new double[MaxCylinders];
     private readonly int[] _bank = new int[MaxCylinders];
     private readonly PipeTube[] _header = new PipeTube[MaxCylinders];
     private readonly double[] _headerOut = new double[2];
@@ -51,6 +51,7 @@ public sealed partial class PipeEngine
         _room = new PipeRoom(rate);
         ConfigureSound();
         ConfigureRealism();
+        Array.Fill(_slowBurn, 1);
         Assemble(spec);
     }
 

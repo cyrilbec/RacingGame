@@ -149,7 +149,7 @@ public sealed class SettingsPanel : TableLayoutPanel
             if (s.Choices is { } choices)
                 y += Chips(g, choices.Select((c, i) => (c, i == (int)Value, Theme.Live, (Action)(() => Change(i)))), Margin0, y) + 2;
             else y = Slider(g, y, width, traced);
-            if (s.Kind != SettingKind.Bench)
+            if (s.Kind is SettingKind.Vehicle or SettingKind.Extra)
             {
                 float x = Margin0 + Chip(g, traced ? "Arrêter" : "Repérer", Margin0, y, traced, Theme.Warm, () => panel.Trace(s)) + 6;
                 if (modified) Chip(g, $"Revenir à {s.Show(car.Saved(s))}", x, y, false, Theme.Warm, () => Change(car.Saved(s)));

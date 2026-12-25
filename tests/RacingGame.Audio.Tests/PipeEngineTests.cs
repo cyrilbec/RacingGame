@@ -22,7 +22,12 @@ public sealed class PipeEngineTests
         ("2024_porsche_992_gt3_r", "2024_porsche_992_gt3_r", _ => { }),
         ("mercedes_amg_gt3", "mercedes_amg_gt3", _ => { }),
         ("indycar_2026_road", "indycar_2026_road", _ => { }),
-        ("compléments", "porsche_992_gt3_cup", s => s.Realism = PipeRealism.Suggested()),
+        ("compléments", "porsche_992_gt3_cup", s =>
+        {
+            s.Realism = PipeRealism.Suggested();
+            // Venus après la référence : ContactSoundTests les couvre.
+            s.Realism.Buzz = s.Realism.Microphone = 0;
+        }),
         ("vent à ciel ouvert", "indycar_2026_road", s => s.Wind = 1),
         ("compresseur", "mercedes_amg_gt3", s => (s.Induction, s.Boost) = (PipeInduction.Supercharger, .7)),
         ("pompage", "indycar_2026_road", s => s.BlowOff = PipeBlowOff.Flutter),
