@@ -91,7 +91,7 @@ public sealed partial class GameHost
             OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null && !joining ? _options.RaceLaps : 0,
             Network: multiplayer != MultiplayerMode.None ? NetworkConditions.Live : _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
             AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline, HapticVibration: hapticWanted,
-            Driveline: BackendAudioProfile.PipeEngine is not null, ContactSamples: BackendAudioProfile.ComputedContacts));
+            Driveline: BackendAudioProfile.PipeEngine is not null, ContactSamples: BackendAudioProfile.Contacts is not null));
         if (network is not null) composed = ConnectNetwork(composed, network, multiplayer);
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
@@ -380,14 +380,6 @@ public sealed partial class GameHost
 
     private const float OpponentPace = .8f;
 
-    /// <summary>Dossier disque de <c>audio/impacts</c> (contenu commun) ; null si le contenu n'est pas sur disque.</summary>
-    private string? ImpactSamplesDirectory() =>
-        _options.Content.TryGetDiskPath("audio/impacts/impacts.json", out string manifest) ? Path.GetDirectoryName(manifest) : null;
-
-    /// <summary>Dossier disque de <c>audio/surfaces</c> ; null si le contenu n'est pas sur disque.</summary>
-    private string? SurfaceSamplesDirectory() =>
-        _options.Content.TryGetDiskPath("audio/surfaces/README.md", out string readme) ? Path.GetDirectoryName(readme) : null;
-
     /// <summary>Audio runtime with the stage's acoustic field (impact materials, reverb input) and the reverb tuning; both optional.</summary>
     private AudioRuntime NewAudioRuntime(IAudioBackend backend)
     {
@@ -399,36 +391,23 @@ public sealed partial class GameHost
             ? ReverbTuning.Load(tuningPath, warn) : new ReverbTuning();
         return new AudioRuntime(backend, BackendAudioProfile)
         {
-            Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning,
-            KerbTeeth = (Terrain as Physics.Track.ITrackKerbTeeth)?.KerbTeeth
+            Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning
         };
     }
 
     /// <summary>Audio éteint (<see cref="HostAudio.None"/> sans fabrique du moteur) : aucun runtime, <c>UpdateAudio</c> ne fait rien.</summary>
     private bool AudioComposed => _options.Audio != HostAudio.None || _options.AudioBackendContextFactory is not null || _options.AudioBackendFactory is not null;
 
-    /// <summary>Profil du véhicule, sans les sons synthétisés si l'utilisateur préfère la banque.</summary>
-    private AudioProfile BackendAudioProfile => (Settings.Audio.SynthEngine ? _audioProfile : _audioProfile with { PipeEngine = null }) with { Output = Settings.Audio.Output };
-
-    /// <summary>Banque du véhicule ; aucune n'est cherchée ni chargée quand la voiture est synthétisée.</summary>
-    private StudioBankSource? Banks(Action<string> warn) =>
-        !BackendAudioProfile.Synthesized ? StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn) : null;
+    /// <summary>Profil du véhicule, avec la sortie choisie par l'utilisateur.</summary>
+    private AudioProfile BackendAudioProfile => _audioProfile with { Output = Settings.Audio.Output };
 
     private IAudioBackend CreateAudioBackend()
     {
         if (_options.AudioBackendContextFactory is { } contextFactory)
-        {
-            Action<string> warn = message => Report(HostLogLevel.Warning, message);
-            StudioBankSource? banks = Banks(warn);
-            return contextFactory(new AudioBackendContext(BackendAudioProfile, banks, warn));
-        }
+            return contextFactory(new AudioBackendContext(BackendAudioProfile, message => Report(HostLogLevel.Warning, message)));
         if (_options.AudioBackendFactory is { } factory) return factory();
         if (_options.Audio == HostAudio.Fmod)
-        {
-            Action<string> warn = message => Report(HostLogLevel.Warning, message);
-            StudioBankSource? banks = Banks(warn);
-            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(BackendAudioProfile, banks, warn, ImpactSamplesDirectory(), SurfaceSamplesDirectory());
-        }
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(BackendAudioProfile, message => Report(HostLogLevel.Warning, message));
         return new NullAudioBackend();
     }
 

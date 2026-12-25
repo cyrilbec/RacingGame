@@ -42,8 +42,8 @@ if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('dotnet publish a echoue.'
 $sw.Stop()
 Move-Item -LiteralPath $published -Destination $dll -Force
 
-# 3. Copie des DLL FMOD chargees par FmodCoreAudioBackend (fmod.dll, fmodstudio.dll)
-foreach ($name in 'fmod.dll', 'fmodstudio.dll') {
+# 3. Copie de la DLL FMOD chargee par FmodCoreAudioBackend
+foreach ($name in @('fmod.dll')) {
     $src = Join-Path $root "fmod\$name"
     if (-not (Test-Path -LiteralPath $src)) { [Console]::Error.WriteLine("DLL FMOD absente : fmod\$name"); exit 1 }
     Copy-Item -LiteralPath $src -Destination $out -Force

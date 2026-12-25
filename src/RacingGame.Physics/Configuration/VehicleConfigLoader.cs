@@ -184,9 +184,6 @@ public sealed partial class VehicleConfiguration
     [JsonIgnore]
     public string DefaultTireCompound => Tires.Compounds?.List is { Count: > 0 } list ? Tires.Compounds.Default ?? list[0].Name ?? "" : LegacyCompoundName;
 
-    /// <summary>Squeal character of a compound (null = the default one); the defaults when the compound declares none. An unknown name throws.</summary>
-    public TireSquealSpecs TireSqueal(string? tireCompound = null) => Tires.Compounds?.Squeal(ResolveCompound(tireCompound).Name) ?? TireSquealSpecs.Default;
-
     internal const string LegacyCompoundName = "slick";
 
     /// <summary>Mass of the <c>fuel</c> component (the default load), or 0 without a <c>fuel</c> section.</summary>

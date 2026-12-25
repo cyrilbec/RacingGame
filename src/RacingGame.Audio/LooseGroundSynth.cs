@@ -1,5 +1,8 @@
 namespace RacingGame.Audio;
 
+/// <summary>Une roue sur un sol meuble : glissement (m/s), charge de 0 à 1,5, et part du contact sur l'herbe, le gravier, le sable ou la terre.</summary>
+internal readonly record struct SoilContact(double SlideMps, double Load01, double Grass01, double Gravel01, double Sand01);
+
 /// <summary>
 /// Une roue sur un sol meuble : les cailloux du gravier frappent un à un le pneu et le plancher, l'herbe souffle et cogne sur ses
 /// bosses, le sable étouffe tout. Rien n'est joué en boucle : chaque grain est tiré au hasard, au rythme de la vitesse.
@@ -35,7 +38,7 @@ internal sealed class LooseGroundSynth
         (_dust, _sway, _live, Structure) = (0, 0, 0, 0);
     }
 
-    public double Step(in TireSoundState w, double level, double speedMps)
+    public double Step(in SoilContact w, double level, double speedMps)
     {
         double moving = speedMps + .6 * w.SlideMps, pace = Math.Min(2, moving / 25), load = level * w.Load01, loose = w.Gravel01 + w.Grass01 + w.Sand01;
         if (loose * load * pace > 1e-4) _live = .3 * _rate;

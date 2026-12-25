@@ -27,8 +27,6 @@ public sealed class ContactPlayer
     private long _attempt;
     private double _gain = 1;
 
-    /// <summary>Vrai : contacts calculés. Faux : anciens sons du jeu.</summary>
-    public volatile bool Computed = true;
     /// <summary>Vitesse des essais, de 0 à 1, et volume des contacts.</summary>
     public double Strength = .5, Volume = 1;
     /// <summary>Vrai pendant un contrôle scripté : l'essai se calcule sur place, pour tomber au même instant à chaque fois.</summary>
@@ -98,7 +96,7 @@ public sealed class ContactPlayer
         if (_voice is not { } voice) return default;
         voice.NextSample(out float left, out float right);
         if (_pause > 0) _pause--;
-        _gain += ((Computed && !_switching && _pause == 0 ? 1 : 0) - _gain) * FadeAlpha;
+        _gain += ((!_switching && _pause == 0 ? 1 : 0) - _gain) * FadeAlpha;
         float gain = (float)(_gain * Volume);
         return (left * gain, right * gain);
     }

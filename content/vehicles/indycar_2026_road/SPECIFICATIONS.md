@@ -20,7 +20,7 @@
 ## Données absentes et contrôles restants
 
 - Le mod ne contient pas de dossier de données décompressées ; les fichiers physiques restent regroupés dans l’archive `data.acd` (660 102 octets). L’importeur omet donc le marqueur `DriverEye`, ajouté par estimation dans `model.tscn`. L’orientation, l’emprise, les roues et le cockpit du GLB ont été inspectés; la position de vue et le rendu en jeu restent à confirmer.
-- La banque audio source (84 526 528 octets) est livrée après confirmation de l’autorisation de redistribution. La liste de GUID fournie avec le mod associe les événements aux rôles ; le contenu et l’instanciation ont été contrôlés avec FMOD Studio 2.04.
+- Aucun enregistrement audio n'est livré : tous les sons sont calculés.
 - Valeurs affichées dans les caractéristiques UI du mod (non converties en physique) : 767 bhp, 549 Nm, 781 kg, 300 km/h et accélération annoncée d’environ 2,8 s.
 
 ## Paramètres physiques déclarés
@@ -67,8 +67,8 @@ Firestone confirme les trois usages et adapte ses spécifications à chaque épr
 - L’écran est décrit dans `dashboardDisplay` (pages `race`, `tyres`, `timing`, reprises de l’ancien gabarit codé `generic`). Son chemin est `SteeringWheel/STEER_HR/Object1007/DISPLAY_mesh`. Les cinq LED de régime s’allument à 9 000, 9 500, 10 000, 11 000 et 11 500 tr/min, puis clignotent au limiteur.
 - La déformation des pneus n’est pas déclarée. Les quatre nœuds `TIRE_*_mesh` sont séparés du moyeu et portent deux surfaces `StandardMaterial3D` opaques. La mesure des sommets donne des rayons extérieurs de 0,328 m à l’avant et 0,357 m à l’arrière, mais une largeur visuelle arrière de 0,418 m, au-dessus de la plage de vérification du client (0,20–0,40 m). Le seuil reste inchangé et la fonction reste désactivée.
 - Le maillage `L_MIRROR` du mod réunit les deux boîtiers : `tools/content/assetto_corsa/split_mirror_glass.py <model.glb> L_MIRROR` isole leurs faces arrière en `1Parts/MirrorGlassLeft` et `MirrorGlassRight`, déclarés dans `visual.nodes.sideMirrors` (à relancer après une réimportation). Essuie-glace, feux et échappement restent désactivés car aucun nœud exploitable n’a été identifié. Aucun audio de vitre n’est ajouté.
-- Audio : banque IndyCar 84,5 MB plus `Master.strings.bank` et `Master.bank` partagées (copiées du package Mercedes déjà livré). Les 19 événements s’instancient sans erreur. Le test d’écoute NOSOUND charge les échantillons ; `engine_ext` pic 0,1767, `engine_int` 0,1481, `gear_ext` 0,0684, `gear_int` 0,2705, `backfire_ext` 0,0920, `transmission` 0,0217 et `wind` 0,1087. Les événements dédiés `limiter`, `skid_int`, `tractioncontrol_*` sont silencieux au test d’échantillon ; le mapper conserve le comportement de la couche audio commune.
-- `--check-vehicle indycar_2026_road`, le schéma et les tests de véhicule IndyCar, de contrat des véhicules et d’audio FMOD Studio (colonne `test` de `docs/plans/archives/127-refonte-tests-references/inventaire-restes.tsv`) passent. La preview principale Godot ne démarre pas : le build client échoue sur `RacingGameRoot.cs(424)` (argument `hud` nullable) et `Gameplay/PhotoModeView.cs(69)` (API `Directory` interdite par l’analyseur). Le contrôle isolé de `model.tscn` passe malgré l’erreur de certificat système Godot.
+- Audio : tous les sons sont calculés ([couche audio](../../../src/RacingGame.Audio/README.md#voiture-synthétisée)).
+- `--check-vehicle indycar_2026_road`, le schéma et les tests de véhicule IndyCar, et de contrat des véhicules (colonne `test` de `docs/plans/archives/127-refonte-tests-references/inventaire-restes.tsv`) passent. La preview principale Godot ne démarre pas : le build client échoue sur `RacingGameRoot.cs(424)` (argument `hud` nullable) et `Gameplay/PhotoModeView.cs(69)` (API `Directory` interdite par l’analyseur). Le contrôle isolé de `model.tscn` passe malgré l’erreur de certificat système Godot.
 
 ## Revue d’intégration
 

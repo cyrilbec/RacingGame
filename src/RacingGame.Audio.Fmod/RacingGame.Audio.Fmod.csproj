@@ -8,7 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
-    <Content Include="..\..\fmod\fmodstudio.dll" Condition="Exists('..\..\fmod\fmodstudio.dll')" Link="fmodstudio.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\fmod\fmod.dll" Condition="Exists('..\..\fmod\fmod.dll')" Link="fmod.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

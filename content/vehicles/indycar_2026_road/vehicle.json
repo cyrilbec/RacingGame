@@ -684,8 +684,6 @@
       "intakeX": -0.4,
       "intakeZ": 1.1,
       "gearboxX": -1.9,
-      "squeal": 0.35,
-      "squealHz": 820,
       "rattle": 0.3
     },
     "pipeEngine": {
@@ -694,31 +692,6 @@
       "popBang": 0, "induction": "turbo", "boost": 0.5, "whine": 0.12, "whinePitch": 1.2, "blowOff": "vent",
       "blowOffLevel": 0.25, "electricWhine": 0.2, "gearWhine": 0.35, "finalTeeth": 24, "gearWhineInput": 0.15, "body": 2.5, "mic": 0.3,
       "cabin": 0, "openAir": true, "room": 0.4, "clip": 0.15
-    },
-    "bank": "audio/2026_indycar_road.bank",
-    "studioMasterBanks": [
-      "audio/Master.strings.bank",
-      "audio/Master.bank"
-    ],
-    "backfire": {},
-    "studioParameters": { "turboFullBoostBar": 0.5 },
-    "studioEvents": {
-      "engineExt": "{d1ecf4e8-f347-4ebb-b6f2-6b4554f2e79f}",
-      "engineInt": "{132db38d-7b3e-4208-ba99-7e3a9c79cf28}",
-      "limiter": "{c079ad0e-c7df-4b33-994b-725c27a5103d}",
-      "gearExt": "{8c36d33c-c31f-4171-b2e3-44ddb128a051}",
-      "gearInt": "{52eb0a74-6657-4a32-b3b6-70d351bcd599}",
-      "backfireExt": "{9fe6049f-4023-4355-b1ce-609d07c7aa60}",
-      "backfireInt": "{2de76948-b524-4415-85a1-d08d5facb913}",
-      "transmission": "{bae5ea99-eb74-4306-a0c7-630c3a9787e5}",
-      "skidExt": "{7c7f7e4d-f4e2-4bac-960d-15e21cc57be7}",
-      "skidInt": "{6ac95c90-4470-44e4-adf8-33e3239b8042}",
-      "wind": "{84cf3abe-5693-4eb1-ab37-32b5a47ab456}",
-      "turbo": "{ad93c3dc-b9de-4833-9f4a-71ca35df32a6}",
-      "wheel": "{41dffc74-c617-4cc5-bdd2-bf4102a45ef9}",
-      "bodywork": "{04df072f-d038-44f8-983c-e07eae921e04}",
-      "tractionControlExt": "{2c7c592f-466f-44df-8496-f1229646c8ce}",
-      "tractionControlInt": "{2336dcb4-4d6e-4dbf-90ad-f9218d1c0097}"
     }
   },
   "setup": {

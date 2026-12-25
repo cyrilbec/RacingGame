@@ -40,7 +40,7 @@ internal sealed class TireContactSound
     private BandNoise _scrub, _belt, _hiss, _rumble, _cavityLow, _cavityHigh;
     private EngineBiquad _soft, _loadA, _loadB;
     private EngineNoise _noise;
-    private TireSoundState _soil;
+    private SoilContact _soil;
 
     // Valeurs interpolées entre deux pas de la physique.
     private double _load, _slide, _tread, _loadStep, _slideStep, _treadStep, _lastLoad;
@@ -142,7 +142,7 @@ internal sealed class TireContactSound
         double cavity = SoundSpeed / (2 * Math.PI * _tire.RadiusM * .8), turn = tread / (2 * Math.PI * _tire.RadiusM);
         _cavityLow.Tune(Math.Max(60, cavity - turn), 14, _rate);
         _cavityHigh.Tune(cavity + turn, 14, _rate);
-        _soil = new TireSoundState(0, slide, Math.Min(1.5, load / _tire.NominalLoadN), _paved, wet) { Grass01 = s.Grass01, Gravel01 = s.Gravel01, Sand01 = s.Sand01 };
+        _soil = new SoilContact(slide, Math.Min(1.5, load / _tire.NominalLoadN), s.Grass01, s.Gravel01, s.Sand01);
         _speed = speedMps;
     }
 

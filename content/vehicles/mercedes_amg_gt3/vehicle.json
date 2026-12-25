@@ -1698,7 +1698,6 @@
       "intakeX": 1.9,
       "intakeZ": 0.7,
       "gearboxX": -1.2,
-      "squealHz": 700,
       "rattle": 0.45
     },
     "pipeEngine": {
@@ -1708,30 +1707,7 @@
       "body": 2.5, "mic": 0.3, "cabin": 0.5, "room": 0.4, "clip": 0.15
     },
     "wipers": {"enabled": true, "friction": {"gain": 0.12, "bandHz": 2000, "bandQ": 1.5, "squeakGain": 0.08, "referenceNewtons": 10, "referenceSpeedMps": 0.4}, "motor": {"gain": 0.12, "teeth": 9, "humGainPerAmp": 0.004, "lowPassHz": 800, "clackLevel": 0.3}, "exteriorGain": 0, "limiterCeiling": 0.3, "latencyMs": 6, "fadeSeconds": 0.15},
-    "bank": "audio/rss_gtm_mercer_v8.bank",
-    "studioMasterBanks": [
-      "audio/Master.strings.bank",
-      "audio/Master.bank"
-    ],
-    "studioCabinVibrationGain": 6.0,
-    "backfire": {},
-    "studioEvents": {
-      "engineExt": "{29cb5182-5101-47e7-8e13-665f95ba6c4b}",
-      "engineInt": "{ef8aa8dd-1c82-4bd3-94da-b997ad824849}",
-      "limiter": "{fc0141c4-5c1a-4c6c-a5d8-9d9b7050df53}",
-      "gearExt": "{72eff552-8c14-4f94-b1fa-09706df73254}",
-      "gearInt": "{f05f5184-1081-460c-9759-052fe00372fd}",
-      "backfireExt": "{6103e069-4424-4e2a-8a72-f677aec29b49}",
-      "backfireInt": "{e9ec621d-7797-4f12-8f25-787cc3889921}",
-      "transmission": "{a3f59ec6-5189-40b4-8053-53859dfede99}",
-      "skidExt": "{23a05cde-189b-4037-813c-2da36892e7bd}",
-      "skidInt": "{f147e4bb-387d-4a6e-95dc-ab4bb9081f4e}",
-      "wind": "{4ebb5f4a-e52b-43d9-ba6d-837071bc7571}",
-      "wheel": "{c594d12d-e8f5-465e-912b-a4d7d6da82f9}",
-      "bodywork": "{f28055a6-0d3b-4d90-994c-fde6a9b738dd}",
-      "tractionControlExt": "{44294436-c9f8-4ae5-be3a-64191c24ff1e}",
-      "tractionControlInt": "{d097d60b-1e50-4b72-9855-5e93f27f8565}"
-    },
+    "cabinVibrationGain": 6.0,
     "cabinVibration": {
       "enabled": true,
       "gainPerNewton": 0.00065,

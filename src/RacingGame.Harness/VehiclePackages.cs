@@ -12,7 +12,7 @@ public static class VehiclePackages
             .Order(StringComparer.Ordinal).ToArray()
         : [];
 
-    /// <summary>Validates the optional sections that exist: dashboard screens, LEDs, cockpit, cabin vibration, Studio bank files.</summary>
+    /// <summary>Validates the optional sections that exist: dashboard screens, LEDs, cockpit, cabin vibration.</summary>
     public static void VerifyOptionalSections(string folder, VehiclePackageDefinition package)
     {
         // LoadPackage already validated displays, cockpit (inside Physics) and audio; build the LED engine to check the node map.
@@ -23,8 +23,6 @@ public static class VehiclePackages
             if (audio.CabinVibration is { ValueKind: System.Text.Json.JsonValueKind.Object } section &&
                 !(section.TryGetProperty("enabled", out System.Text.Json.JsonElement enabled) && enabled.ValueKind == System.Text.Json.JsonValueKind.False))
                 Require(profile.CabinVibration is not null, "audio.cabinVibration ne se charge pas");
-            foreach (string file in (audio.Bank is { } bank ? [bank] : Array.Empty<string>()).Concat(audio.StudioMasterBanks ?? []))
-                Require(File.Exists(Path.Combine(folder, file)), $"fichier audio introuvable : {file}");
         }
     }
 

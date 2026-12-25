@@ -71,15 +71,17 @@ public sealed class VisualWiperTests
         VehicleContractScenarios.CabinLighting(TestPaths.VehicleManifest(TestVehicles.SecondId));
     }
 
-    [Fact(DisplayName = "crissement des pneus : silence en appui tenu, crissement en sortie large, composés, mappage, bloc squeal refusé (Porsche 992 GT3 R)")]
-    public void TireSquealScenarios_Verify()
+    [Theory(DisplayName = "bloc squeal d'un composé, gardé sans effet dans les manifestes : valeurs hors bornes refusées")]
+    [InlineData("""{ "onsetSaturation": 0.1 }""", false)]
+    [InlineData("""{ "onsetSaturation": 2, "fullSaturation": 2 }""", false)]
+    [InlineData("""{ "onsetSlideSpeedMps": 9 }""", false)]
+    [InlineData("""{ "onsetSaturation": 0.7 }""", true)]
+    public void SquealBlock(string squeal, bool accepted)
     {
-        TireSquealScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.ReferenceId));
-    }
-
-    [Fact(DisplayName = "crissement des pneus : silence en appui tenu, crissement en sortie large, composés (Mercedes-AMG GT3)")]
-    public void TireSquealScenarios_Verify_MercedesAmgGt3()
-    {
-        TireSquealScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.SecondId), shared: false);
+        System.Text.Json.Nodes.JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(TestPaths.VehicleManifest(TestVehicles.ReferenceId)))!;
+        root["physics"]!["tires"]!["compounds"]!["list"]![0]!["squeal"] = System.Text.Json.Nodes.JsonNode.Parse(squeal);
+        void Load() => RacingGame.Physics.Configuration.VehicleConfigLoader.LoadPackage(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.ToJsonString())));
+        if (accepted) Load();
+        else Assert.Contains("squeal", Assert.Throws<InvalidDataException>(Load).Message);
     }
 }

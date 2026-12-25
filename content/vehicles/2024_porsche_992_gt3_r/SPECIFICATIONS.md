@@ -192,16 +192,14 @@ Ralenti à 2 000 tr/min, calage à 650 tr/min. Estimation, faute de valeur publi
 
 ## Audio
 
-Banque : la voiture utilise `audio/lm_911_992_gt3r.bank` (149 Mo). Sans `bank`, ou si la banque ne se charge pas, la voiture n'a pas de son moteur (vibrations seules). Les boucles `engineExt`/`engineInt` de cette banque sont muettes au-delà de 9 000 tr/min (mesuré avec `tools/fmod_bank_inspect`, pied à fond : niveau normal à 9 000, nul dès 9 010), alors que la voiture coupe à 9 250 : `audio.studioParameters.engineRpmScale` 0,97297 (9 000 / 9 250) envoie 9 000 tr/min au rupteur et 8 732 à la reprise, ce qui garde le rebond du limiteur audible et supprime le trou au passage des rapports (9 050). Hauteur du son environ 3 % plus grave. Scénario : `tests/RacingGame.Audio.Tests/Son/StudioAudioScenarios.cs`. Détails des rôles, paramètres et événements non branchés : [architecture audio](../../../src/RacingGame.Audio/README.md#fmod-studio-et-manifeste-véhicule).
+Tous les sons sont calculés ([couche audio](../../../src/RacingGame.Audio/README.md#voiture-synthétisée)) ; aucun enregistrement.
 
-Crissement : bloc `squeal` de chaque composé, slick 0,97 à 1,0 de saturation, pluie 0,85 à 1,0 (estimations à régler à l'écoute ; mode historique : 1,15 à 2,5 et 0,9 à 2,0). Modèle et mesure en virage : [Crissement des pneus](../../../src/RacingGame.Audio/README.md#crissement-des-pneus).
-
-Vibrations d'habitacle (`audio.cabinVibration`, `studioCabinVibrationGain` 6), réglées pour le son d'un vibreur de circuit (claquement, martèlement et bourdonnement rapides et rythmés d'un pneu et d'une suspension raide qui frappent des arêtes surélevées) et à affiner à l'oreille ; l'AMG GT3 et la Cup reprennent ces valeurs. Mesure sur le vibreur rapide d'Imola (force de la roue avant gauche) :
+Vibrations d'habitacle (`audio.cabinVibration`, `cabinVibrationGain` 6), réglées pour le son d'un vibreur de circuit (claquement, martèlement et bourdonnement rapides et rythmés d'un pneu et d'une suspension raide qui frappent des arêtes surélevées) et à affiner à l'oreille ; l'AMG GT3 et la Cup reprennent ces valeurs. Mesure sur le vibreur rapide d'Imola (force de la roue avant gauche) :
 
 - à 22 m/s, 88 % de l'énergie se trouve sous 40 Hz (mouvement de caisse, la « pulsation » lente) ; à 45 m/s la cadence des arêtes monte vers 40–80 Hz et les chocs ajoutent 10–20 % au-dessus de 80 Hz. `highPassHz` 70 retire le mouvement de caisse, qui rendait le son ronflant et écrasé (facteur de crête 1,7), et ne garde que les chocs.
 - Trois résonances colorent les chocs : 85 Hz (le « thud » du plancher), 150 Hz (le claquement des panneaux) et 230 Hz (le bourdonnement de la cage), puis passe-bas à 380 Hz. La part de 120–250 Hz passe de 3 % à 45 % et le facteur de crête de 1,7 à 3,0 au premier vibreur d'Imola (22 m/s).
 - Au-dessus de 200 Hz (physique à 400 Hz), la source ne contient rien : le bourdonnement demande une fréquence de simulation de 800 Hz ou plus.
-- `exteriorGain` 3 compense l'atténuation de distance de la caméra poursuite (~1/3 à 6 m). `gainPerNewton` 6,5e-4 et `limiterCeiling` 0,9 (le plafond doit rester sous 1 : la sortie est bornée à ±1, au-delà elle écrête). Avec `studioCabinVibrationGain` 6, le vibreur d'Imola atteint le plafond du limiteur dès 22 m/s et le sature sur les chocs à 45 m/s.
+- `exteriorGain` 3 compense l'atténuation de distance de la caméra poursuite (~1/3 à 6 m). `gainPerNewton` 6,5e-4 et `limiterCeiling` 0,9 (le plafond doit rester sous 1 : la sortie est bornée à ±1, au-delà elle écrête). Avec `cabinVibrationGain` 6, le vibreur d'Imola atteint le plafond du limiteur dès 22 m/s et le sature sur les chocs à 45 m/s.
 
 ## Mode nouveau (`physicsModel`)
 
@@ -209,7 +207,7 @@ Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `table
 
 - **Pneu** (AV / AR, `estimate`, ±25 à 30 %, aucune donnée de manufacturier) : `k_z0` 275 / 285 kN/m, masses non suspendues 37 / 40 kg, amortissement radial 1 300 / 1 400 N·s/m, brosse latérale 7,9 / 8,2 MN/m², longitudinale 6,3 / 6,6 MN/m², carcasse 515 kN/m latérale et 480 kN/m longitudinale, `c_ψ` 600 N·m/rad, freins `outboard`. Aucune valeur changée par rapport à la variante.
 - **Train** : raideurs, amortissement et barres sont déjà au combiné ; aucune conversion (rapport de levier 0,670 AV, 0,680 AR : 83,1 / 102,9 kN/m à la roue, amortisseur 6,5 kN·s/m, barres 24,0 / 8,0 kN/m, identiques à la fiche). Le manifeste n'avait pas de clés de pivot (`steering.front`) : l'axe vient des tables dans les deux modes (chasse 0,165 rad, pivot 0,140 rad, carrossage -0,04 rad ; pincement nul à l'époque, désormais 0,06° sortant AV et 0,12° rentrant AR).
-- **Crissement** : la saturation publiée est plafonnée à 1 (`min(u, 1)`) ; `squeal` du slick 0,97 à 1,0 et de la pluie 0,85 à 1,0 (estimations, à régler à l'écoute) ; la copie historique garde 1,15 / 2,5 et 0,9 / 2,0.
+- **Crissement** : la saturation publiée est plafonnée à 1 (`min(u, 1)`) ; `squeal` du slick 0,97 à 1,0 et de la pluie 0,85 à 1,0 (estimations, à régler à l'écoute) ; la copie historique garde 1,15 / 2,5 et 0,9 / 2,0. Ce bloc n'a plus d'effet sur le son, calculé depuis les efforts ; il reste parce que `physics` signe les lignes IA.
 - **Assiette** : au repos 74,3 / 99,6 mm (carte aéro 70 / 103 mm, à 5 mm près) contre 58,0 / 83,4 mm à l'origine (`EstimateStaticRideHeight` prend le combiné pour une raideur à la roue) ; poids par roue et compressions identiques (28,0 / 32,5 mm). Plancher de 50,3 mm au freinage depuis 270 km/h (origine 34,1 mm).
 - **Antipatinage et ABS** : la voiture en a ; aucun pilote de test à patinage limité n'est nécessaire (les commandes enregistrées tiennent leur trajectoire dans les deux modes).
 
