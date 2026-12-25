@@ -110,9 +110,20 @@ public static partial class AiLimitGenerator
             return Cran2();
         }
 
-        /// <summary>Un relais ; sans demande contraire, le réglage hybride de l'état et l'annulation du calcul.</summary>
-        private AiLimitRelay Drive(LimitCorridor drive, LimitTuning tuning, LimitUse use, float slip, int laps, AiLimitRelayKind kind = AiLimitRelayKind.Dry, float? hybrid = null, CancellationToken? cancel = null, Action? onFault = null) =>
-            _engine.Drive(new AiLimitRelayRequest { Kind = kind, Tuning = tuning, Use = use, SlipTarget = slip, HybridKilojoules = hybrid ?? _state.HybridKilojoules, Laps = laps, Cancel = cancel ?? _cancel, OnFault = onFault }, Corridor(drive));
+        /// <summary>Annonce des relais qui courent ensemble. Une étape prend une part fixe de l'avancement du couple, relevée sur les calculs passés.</summary>
+        private void Announce(string activity, int step, params AiLimitLiveCar[] cars)
+        {
+            (double from, double to) = Share(step);
+            _job.Live?.Begin(activity, step, from, to, cars);
+        }
+
+        private (double From, double To) Share(int step) => _state.WarmStart || _job.Import is not null
+            ? step switch { 1 => (0, .02), 3 => (.02, .15), 4 => (.15, .9), _ => (.9, 1) }
+            : step switch { 1 => (0, .01), 2 => (.01, .55), 3 => (.55, .62), 4 => (.62, .95), _ => (.95, 1) };
+
+        /// <summary>Un relais ; sans demande contraire, le réglage hybride de l'état et l'annulation du calcul. <paramref name="car"/> : son rang dans les relais annoncés.</summary>
+        private AiLimitRelay Drive(LimitCorridor drive, LimitTuning tuning, LimitUse use, float slip, int laps, AiLimitRelayKind kind = AiLimitRelayKind.Dry, float? hybrid = null, CancellationToken? cancel = null, Action? onFault = null, int car = 0) =>
+            _engine.Drive(new AiLimitRelayRequest { Kind = kind, Tuning = tuning, Use = use, SlipTarget = slip, HybridKilojoules = hybrid ?? _state.HybridKilojoules, Laps = laps, Cancel = cancel ?? _cancel, OnFault = onFault, Car = car, Live = _job.Live is { } live ? live.Sample : null }, Corridor(drive));
 
         // Étape 1 : couloir, ligne optimisée et premier relais (ou import, ou départ à chaud).
         private void Step1()
@@ -124,14 +135,18 @@ public static partial class AiLimitGenerator
                 return;
             }
             if (WarmStart()) return;
+            // Le tracé tout de suite, pour montrer aussi ces premiers relais ; l'affinage le récrit avec le couloir choisi.
+            LimitCorridor widest = new(.1f, .3f, .08f, _o.KerbHeights[0], true);
+            _job.Trace?.WriteCourse(Corridor(widest), widest);
             foreach (LimitUse use in new[] { _o.FirstUse, LimitLevel.CommonUse })
             {
                 (LimitCorridor Search, LimitTuning Tuning, AiLimitRelay Relay)[] tried = new (LimitCorridor, LimitTuning, AiLimitRelay)[_o.KerbHeights.Length];
+                Announce("Choix des vibreurs", 1, [.. _o.KerbHeights.Select(h => new AiLimitLiveCar(string.Create(CultureInfo.InvariantCulture, $"Jusqu'à {100 * h:F0} cm"), _o.ProbeLaps + 1))]);
                 ForAll(tried.Length, i =>
                 {
                     LimitCorridor search = new(.1f, .3f, .08f, _o.KerbHeights[i], true);
                     LimitTuning tuning = LimitTuning.Of(_engine.OptimizedLine(Corridor(search)));
-                    tried[i] = (search, tuning, Drive(search with { InsetMeters = 0f }, tuning, use, .08f, _o.ProbeLaps));
+                    tried[i] = (search, tuning, Drive(search with { InsetMeters = 0f }, tuning, use, .08f, _o.ProbeLaps, car: i));
                 });
                 int best = -1;
                 for (int i = 0; i < tried.Length; i++)
@@ -144,6 +159,7 @@ public static partial class AiLimitGenerator
                     _state = _state with { Step = 1, Tuning = tried[best].Tuning, Use = use, SearchCorridor = tried[best].Search, DriveCorridor = tried[best].Search with { InsetMeters = 0f } };
                     if (_state.HybridKilojoules > 0f)
                     {
+                        Announce("Essai sans hybride", 1, new AiLimitLiveCar("Sans hybride", _o.ProbeLaps + 1));
                         AiLimitRelay without = Drive(tried[best].Search with { InsetMeters = 0f }, tried[best].Tuning, use, .08f, _o.ProbeLaps, hybrid: 0f);
                         bool keep = !without.Valid || tried[best].Relay.Mean <= without.Mean;
                         Log(string.Create(CultureInfo.InvariantCulture, $"hybride {_state.HybridKilojoules:F0} kJ : moyenne {tried[best].Relay.Mean:F3} s contre {(without.Valid ? $"{without.Mean:F3} s" : "relais invalide")} sans ; {(keep ? "gardé" : "écarté")}"));
@@ -170,6 +186,7 @@ public static partial class AiLimitGenerator
             LimitTuning tuning = new() { OffsetsMeters = [.. block.OffsetsMeters], SpeedScale = [.. block.SpeedScale], BrakeScale = [.. block.BrakeScale] };
             foreach (LimitUse use in new[] { block.Use, LimitLevel.CommonUse }.Distinct())
             {
+                Announce("Contrôle de la ligne précédente", 1, new AiLimitLiveCar("Ligne du jeu", _o.ProbeLaps + 1));
                 AiLimitRelay relay = Drive(block.DriveCorridor, tuning, use, block.SlipTarget, _o.ProbeLaps, hybrid: block.HybridKilojoules);
                 Log(string.Create(CultureInfo.InvariantCulture, $"départ à chaud, relais de contrôle, parts {AiLimitOptions.Show(use)} : {(relay.Valid ? $"valide, moyenne {relay.Mean:F3} s" : relay.Why)}"));
                 if (!relay.Valid) continue;
@@ -205,7 +222,17 @@ public static partial class AiLimitGenerator
                 trace.WriteCourse(Corridor(_state.DriveCorridor!), _state.DriveCorridor!);
                 request = request with { Observer = g => trace.WriteGeneration(step, attempt, request, g) };
             }
-            LimitTuning best = _engine.Refine(request, Corridor(_state.DriveCorridor!), p => Log(string.Create(CultureInfo.InvariantCulture, $"étape {step}, génération {p.Generation + 1}/{generations} : centre {p.MeanSeconds:F3} s, meilleur {p.BestSeconds:F3} s, perdus {p.Lost}")), resume, state =>
+            if (_job.Live is { } live)
+            {
+                (double from, double to) = Share(step);
+                live.Begin(step == 2 ? "Affinage large" : "Affinage fin", step, from, to, [.. Enumerable.Repeat(new AiLimitLiveCar(null, laps), _o.Population)], resume?.Generation ?? 0, generations);
+                request = request with { Live = live.Sample };
+            }
+            LimitTuning best = _engine.Refine(request, Corridor(_state.DriveCorridor!), p =>
+            {
+                Log(string.Create(CultureInfo.InvariantCulture, $"étape {step}, génération {p.Generation + 1}/{generations} : centre {p.MeanSeconds:F3} s, meilleur {p.BestSeconds:F3} s, perdus {p.Lost}"));
+                _job.Live?.Generation(p.Generation + 1);
+            }, resume, state =>
             {
                 _state = _state with { Refine = state };
                 Save();
@@ -220,7 +247,8 @@ public static partial class AiLimitGenerator
             (float Lateral, float Brake, float Trail)[] combos = [.. _o.PartsLateral.SelectMany(l => _o.PartsBrake.SelectMany(b => _o.PartsTrail.Select(t => (l, b, t))))];
             AiLimitRelay[] relays = new AiLimitRelay[combos.Length];
             LimitTuning tuning = _state.Tuning!;
-            ForAll(combos.Length, i => relays[i] = Drive(_state.DriveCorridor!, tuning, new LimitUse(combos[i].Lateral, combos[i].Brake, _state.Use.Drive, combos[i].Trail), _state.SlipTarget, _o.PartsLaps));
+            Announce("Choix des marges d'adhérence", 3, [.. combos.Select(_ => new AiLimitLiveCar(null, _o.PartsLaps + 1))]);
+            ForAll(combos.Length, i => relays[i] = Drive(_state.DriveCorridor!, tuning, new LimitUse(combos[i].Lateral, combos[i].Brake, _state.Use.Drive, combos[i].Trail), _state.SlipTarget, _o.PartsLaps, car: i));
             int best = -1;
             for (int i = 0; i < combos.Length; i++)
                 if (relays[i].Valid && (best < 0 || relays[i].Mean < relays[best].Mean)) best = i;
@@ -240,6 +268,8 @@ public static partial class AiLimitGenerator
             // à la première sortie ou à son échec, les deux autres sont abandonnés (ils n'auraient pas été conduits en série).
             using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(_cancel);
             AiLimitRelay? dry = null, wet = null, hotRelay = null;
+            AiLimitLiveCar[] cars = [new("Sec", _o.ValidationLaps + 1), new("Pluie", AiLimitEngine.WetLaps + 1), new("Pneus chauds", _o.HotLaps + 1)];
+            Announce(kind == LimitKind.Refined ? "Validation" : "Validation de la ligne de secours", 5, _o.HotLaps > 0 ? cars : cars[..2]);
             ForAll(_o.HotLaps > 0 ? 3 : 2, i =>
             {
                 try
@@ -254,8 +284,8 @@ public static partial class AiLimitGenerator
                             }
                             catch { abandon.Cancel(); throw; }
                             break;
-                        case 1: wet = Drive(driveCorridor, tuning, use, slip, AiLimitEngine.WetLaps, AiLimitRelayKind.Wet, cancel: abandon.Token); break;
-                        default: hotRelay = Drive(driveCorridor, tuning, use, slip, _o.HotLaps, AiLimitRelayKind.Hot, cancel: abandon.Token); break;
+                        case 1: wet = Drive(driveCorridor, tuning, use, slip, AiLimitEngine.WetLaps, AiLimitRelayKind.Wet, cancel: abandon.Token, car: 1); break;
+                        default: hotRelay = Drive(driveCorridor, tuning, use, slip, _o.HotLaps, AiLimitRelayKind.Hot, cancel: abandon.Token, car: 2); break;
                     }
                 }
                 catch (OperationCanceledException) when (i > 0 && abandon.IsCancellationRequested && !_cancel.IsCancellationRequested) { }

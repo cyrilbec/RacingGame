@@ -3,35 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apprentissage des IA</title>
+<title>Atelier IA</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <label>Apprentissage <select id="session"></select></label>
-  <span id="live" hidden>● en cours</span>
+  <strong>Atelier IA</strong>
+  <label>Dossier <select id="tree"></select></label>
+  <h1 id="title"></h1>
   <p id="summary"></p>
   <button id="help">Comment lire</button>
 </header>
 <main>
+  <section id="board">
+    <p id="state"></p>
+    <div id="overall" hidden><i class="bar" id="overall-bar"></i><p id="overall-text"></p><p id="overall-time"></p></div>
+    <div id="table"><table><thead><tr><th><button id="all" title="Tout cocher ou décocher">✓</button></th><th>Voiture</th><th>État</th></tr></thead><tbody id="couples"></tbody></table></div>
+    <div id="commands">
+      <label>Calcul <select id="mode"><option value="recompute">Mettre à jour les IA du jeu</option><option value="observe">Essai, sans toucher au jeu</option></select></label>
+      <label title="Moins de fils laisse la machine libre pour jouer ou travailler">Fils de calcul <input id="threads" type="range" min="1" step="1"><span id="threads-text"></span></label>
+      <label id="force-line"><input id="force" type="checkbox"> Refaire aussi ce qui est à jour</label>
+      <p id="note"></p>
+      <div class="actions"><button id="start">Lancer</button><button id="stop" hidden>Arrêter</button><button id="scan" title="Compare les lignes du jeu aux voitures et circuits actuels">Relire l'état</button></div>
+      <p id="refusal"></p>
+    </div>
+    <p id="elsewhere" hidden>Ce dossier se regarde d'ici ; un calcul se lance depuis son propre atelier.</p>
+  </section>
   <section id="stage">
     <canvas id="map" aria-label="Circuit et essais de la génération"></canvas>
-    <div id="modes" role="group" aria-label="Ce que montre le circuit"></div>
-    <div id="gaps" hidden><div><span>← en avance</span><span>Écart à l'IA, au même endroit du tour</span><span>en retard →</span></div><svg id="gap-axis"></svg></div>
+    <div id="over"><div id="modes" role="group" aria-label="Ce que montre le circuit"></div>
+    <div id="gaps" hidden><div><span>← en avance</span><span>Écart à l'IA, au même endroit du tour</span><span>en retard →</span></div><svg id="gap-axis"></svg></div></div>
     <div id="legend"></div>
-    <div id="views"><button data-view="all">Tout le circuit</button><button data-view="follow">Suivre une voiture</button></div>
+    <div id="views"><button id="direct" hidden>● En direct</button><button data-view="all">Tout le circuit</button><button data-view="follow">Suivre une voiture</button></div>
     <p id="notice" hidden></p>
   </section>
   <aside>
-    <h1 id="phase"></h1>
+    <h2 id="phase"></h2>
     <p id="explain"></p>
     <div id="tiles"></div>
     <h2>Temps au tour, génération après génération</h2>
     <div id="chart"></div>
     <div id="trials-block">
       <h2 id="trials-title"></h2>
-      <table><thead><tr><th>Essai</th><th>Temps jugé</th><th title="Nombre de zones du circuit où cet essai a le plus pesé dans ce que l'IA retient">Zones apprises</th><th>Résultat</th></tr></thead><tbody id="trials"></tbody></table>
+      <table><thead><tr><th>Essai</th><th>Temps jugé</th><th id="third" title="Nombre de zones du circuit où cet essai a le plus pesé dans ce que l'IA retient">Zones apprises</th><th>Résultat</th></tr></thead><tbody id="trials"></tbody></table>
     </div>
     <details><summary>Journal du calcul</summary><ol id="journal"></ol></details>
   </aside>

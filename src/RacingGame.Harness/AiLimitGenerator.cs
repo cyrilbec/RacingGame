@@ -72,6 +72,10 @@ public sealed record AiLimitJob
     public IAiLimitEngine? Engine { get; init; }
     /// <summary>Relevé des générations de l'affinage, lu par <c>tools/ai_learning</c> ; nul : rien n'est écrit.</summary>
     public AiLimitTrace? Trace { get; init; }
+    /// <summary>Ce que le calcul fait à l'instant, pour la même fenêtre ; nul : rien n'est écrit.</summary>
+    public AiLimitLive? Live { get; init; }
+    /// <summary>Appelé quand le calcul du couple commence, s'il n'est pas à jour.</summary>
+    public Action? Started { get; init; }
 }
 
 public enum AiLimitOutcome { Delivered, Skipped, Verdict, Error }
@@ -118,8 +122,14 @@ public static partial class AiLimitGenerator
             log?.Invoke($"{name} : à jour, sauté");
             return new AiLimitResult(AiLimitOutcome.Skipped, null, "à jour");
         }
+        job.Started?.Invoke();
         Pair pair = new(job, store, log, cancel, scheduler);
-        (LearnedLine line, bool delivered, string reason) = pair.Run();
+        bool finished = false;
+        LearnedLine line;
+        bool delivered;
+        string reason;
+        try { (line, delivered, reason) = pair.Run(); finished = true; }
+        finally { job.Live?.End(finished); }
         job.Trace?.End(reason);
         return new AiLimitResult(delivered ? AiLimitOutcome.Delivered : AiLimitOutcome.Verdict, line, reason);
     }

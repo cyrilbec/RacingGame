@@ -56,11 +56,12 @@ public sealed class LimitLongTests
     {
         VehicleSpecs specs = TestVehicles.Specs(Car);
         LimitTuning start = LimitTuning.Of(RacingLine.Constant(Corridor, 0f).Offsets);
+        System.Collections.Concurrent.ConcurrentQueue<LimitLiveSample> live = [];
         List<LimitRefineProgress> Refine(int threads, Action<LimitRefineGeneration>? observer = null)
         {
             List<LimitRefineProgress> reports = [];
             new LimitRefiner(Oval, in specs, Corridor, LimitFixtures.Envelope(), new LimitUse(.7f, .6f, .8f), null,
-                new LimitRefineOptions { Generations = 2, Population = 4, Elites = 2, Laps = 2, Threads = threads, Observer = observer, Run = new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) } },
+                new LimitRefineOptions { Generations = 2, Population = 4, Elites = 2, Laps = 2, Threads = threads, Observer = observer, Live = observer is null ? null : live.Enqueue, Run = new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) } },
                 c => NewDriver(in specs, c)).Run(start, reports.Add);
             return reports;
         }
@@ -71,6 +72,9 @@ public sealed class LimitLongTests
         Assert.True(one[^1].BestSeconds <= one[0].MeanSeconds);
         // Le relevé dit ce que la recherche a jugé, et la trajectoire montrée est bien celle du tour chronométré.
         Assert.Equal(many.Select(r => (r.Generation, r.BestSeconds)), seen.Select(g => (g.Generation, g.BestScore)));
+        // Le suivi en direct a vu les mêmes voitures, chacune finie une fois par génération.
+        Assert.Equal(8, live.Count(s => s.State != LimitLiveState.Running));
+        Assert.Equal(seen.Sum(g => g.Trials.Count(t => t.Lost)), live.Count(s => s.State == LimitLiveState.Lost));
         LimitRefineTrial centre = seen[0].Trials[0];
         Assert.Equal((4, 1, false), (seen[0].Trials.Length, centre.Lap, centre.Lost));
         Assert.InRange(centre.Path.Length * LimitRefiner.TraceSeconds, centre.Score - 2, centre.Score + 2);

@@ -3,7 +3,8 @@ const read = async (url) => { const answer = await fetch(url); if (!answer.ok) t
 const scaled = (values, scale) => Float64Array.from(values, (value) => value * scale);
 const summed = (steps) => { let at = 0; return Float64Array.from(steps, (step) => (at += step) / 100); };
 
-export const sessions = () => read('api/sessions');
+export const board = () => read('api/board');
+export const live = (id) => read(`api/live/${id}`);
 
 /** Couloir du circuit : axe, droite et limites, nœud par nœud. */
 export async function course(id) {

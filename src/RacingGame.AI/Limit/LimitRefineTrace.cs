@@ -19,8 +19,14 @@ public sealed record LimitRefineTrial(double Score, bool Lost, string? LossReaso
 /// </summary>
 public sealed record LimitRefineGeneration(int Generation, float Shrink, double BestScore, LimitTuning Centre, LimitTuning Best, int[] Winners, LimitRefineTrial[] Trials);
 
+public enum LimitLiveState { Running, Done, Lost }
+
+/// <summary>Where a car of a running calculation is, sampled every <see cref="LimitRefiner.TraceSeconds"/>; the last one of a car says how it ended and its score (its position is then empty).</summary>
+public readonly record struct LimitLiveSample(int Car, LimitLiveState State, int Lap, LimitTracePoint At, double Score = double.NaN);
+
 /// <summary>Samples the path of a trial next to its <see cref="LimitLapWatch"/>; only reads the state, so the solver still builds no presentation.</summary>
-internal sealed class LimitPathRecorder(LimitLapWatch watch, AiDriver driver) : IPresentationFreeObserver
+/// <param name="live">Receives each sample as it is taken, from the thread that drives; null: none.</param>
+public sealed class LimitPathRecorder(LimitLapWatch watch, AiDriver driver, Action<int, LimitTracePoint>? live = null) : IPresentationFreeObserver
 {
     private readonly List<List<LimitTracePoint>> _laps = [];
     private double _next;
@@ -37,7 +43,9 @@ internal sealed class LimitPathRecorder(LimitLapWatch watch, AiDriver driver) : 
         _next = (opens ? now : _next) + LimitRefiner.TraceSeconds;
         VehicleState state = step.Vehicle.State;
         Vector3 at = state.PositionMeters;
-        _laps[lap].Add(new LimitTracePoint(at.X, at.Y, state.LinearVelocityMps.Length()));
+        LimitTracePoint point = new(at.X, at.Y, state.LinearVelocityMps.Length());
+        _laps[lap].Add(point);
+        live?.Invoke(lap, point);
     }
 
     public LimitTracePoint[] Lap(int lap) => lap >= 0 && lap < _laps.Count ? [.. _laps[lap]] : [];

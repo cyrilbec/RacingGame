@@ -20,7 +20,7 @@ namespace RacingGame.DevTools;
 internal static class AiLimitTool
 {
     public const string Flag = "--ai-limit";
-    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--force] [--seed N] [--threads N] [--pairs N] [--from-scratch] [--work <dossier>] [--import <dossier .tune>] [--observe [--generations N]] | --report <fichier.md> | --courses <dossier> --work <dossier>";
+    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--couples <circuit>/<véhicule>,...] [--force] [--seed N] [--threads N] [--pairs N] [--from-scratch] [--work <dossier>] [--import <dossier .tune>] [--observe [--generations N]] | --report <fichier.md> | --courses <dossier> --work <dossier>";
 
     /// <summary>Poles de référence, en secondes (contrat-generation.md, § 4).</summary>
     private static readonly Dictionary<(string Stage, string Vehicle), double> Poles = new()
@@ -38,7 +38,8 @@ internal static class AiLimitTool
         [("road_atlanta", "mercedes_amg_gt3")] = (new(.92f, .70f, 1f, .60f), new(.1f, .3f, .08f, .07f, true), .08f, 0f, ""),
     };
 
-    public static int Run(string[] args)
+    /// <param name="given">Avancement du recalcul complet dont cet outil est une étape ; nul : lancé seul, il ouvre le sien.</param>
+    public static int Run(string[] args, AiCampaign? given = null)
     {
         string? content = Option(args, "--content") ?? FindContent();
         if (content is null || !Directory.Exists(Path.Combine(content, "vehicles")) || !Directory.Exists(Path.Combine(content, "stages")))
@@ -48,6 +49,7 @@ internal static class AiLimitTool
         if (args.Contains("--report")) { Console.Error.WriteLine($"--report attend un fichier .md.\n{Usage}"); return 2; }
         if (Option(args, "--courses") is { } courses && Option(args, "--work") is { } states) return WriteCourses(Path.Combine(content, "stages"), Path.Combine(content, "vehicles"), states, courses);
         if (args.Contains("--courses")) { Console.Error.WriteLine($"--courses attend un dossier, et --work le dossier des états.\n{Usage}"); return 2; }
+        if (!AiRecomputeTool.TryCouples(args, content, out HashSet<(string Stage, string Vehicle)>? couples, out string? unknown)) { Console.Error.WriteLine($"{unknown}\n{Usage}"); return 2; }
         // Observation : le couple apprend de zéro dans son propre dossier de travail et rien n'est livré dans content/.
         bool observe = args.Contains("--observe");
         int generations = 0;
@@ -69,6 +71,11 @@ internal static class AiLimitTool
         LimitEnvelopeSource envelopes = new(rel => Path.Combine(content, rel.Replace('/', Path.DirectorySeparatorChar)), Path.Combine(work, "cache"), warn: Console.WriteLine);
         FileStore store = new(work, observe);
 
+        // Deux calculs du même dossier sur des couples différents restent permis : le second tourne alors sans avancement.
+        using AiCampaign? own = given is null ? AiCampaign.Open(work, options.Threads) : null;
+        AiCampaign? campaign = given ?? own;
+        if (campaign is null) Console.WriteLine($"Un autre calcul travaille déjà dans {work} : celui-ci n'écrit pas son avancement.");
+
         IEnumerable<AiLimitJob> Jobs()
         {
             string[] stages = Directory.GetDirectories(stagesDirectory).Select(Path.GetFileName).OfType<string>()
@@ -77,17 +84,28 @@ internal static class AiLimitTool
                 .Where(id => File.Exists(Path.Combine(vehiclesDirectory, id, "vehicle.json")) && (onlyVehicle is null || id == onlyVehicle)).Order(StringComparer.Ordinal).ToArray();
             foreach (string stageId in stages)
                 foreach (string vehicleId in vehicles)
+                    if (couples is null || couples.Contains((stageId, vehicleId))) campaign?.Set((stageId, vehicleId), limit: "waiting", asked: true);
+            foreach (string stageId in stages)
+                foreach (string vehicleId in vehicles)
                 {
+                    if (couples is not null && !couples.Contains((stageId, vehicleId))) continue;
                     if (import is not null && !ImportTable.ContainsKey((stageId, vehicleId))) continue;
                     AiLimitJob? job = null;
                     try { job = MakeJob(stagesDirectory, vehiclesDirectory, stageId, vehicleId, envelopes, options, force, import); }
                     catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.Text.Json.JsonException)
-                    { Console.WriteLine($"{stageId} {vehicleId} - illisible : {ex.Message}"); }
-                    if (job is not null) yield return job with { Trace = new AiLimitTrace(Path.Combine(work, $"{stageId}-{vehicleId}"), Console.WriteLine) };
+                    {
+                        Console.WriteLine($"{stageId} {vehicleId} - illisible : {ex.Message}");
+                        campaign?.Set((stageId, vehicleId), limit: "impossible", detail: ex.Message);
+                    }
+                    if (job is null) continue;
+                    campaign?.Set((stageId, vehicleId), kilometers: new DrivableCorridor(job.Stage).LengthMeters / 1000d);
+                    string folder = Path.Combine(work, $"{stageId}-{vehicleId}");
+                    yield return job with { Trace = new AiLimitTrace(folder, Console.WriteLine), Live = campaign is null ? null : new AiLimitLive(folder), Started = () => campaign?.Set((stageId, vehicleId), limit: "running") };
                 }
         }
 
-        using CancellationTokenSource stop = new();
+        campaign?.Phase(observe ? "observe" : "limit");
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(campaign?.Stop ?? CancellationToken.None);
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
         Stopwatch total = Stopwatch.StartNew();
         int delivered = 0, verdicts = 0, skipped = 0, errors = 0;
@@ -104,12 +122,37 @@ internal static class AiLimitTool
                     case AiLimitOutcome.Skipped: skipped++; break;
                     default: errors++; break;
                 }
+                (string outcome, string? detail) = result.Outcome switch
+                {
+                    AiLimitOutcome.Delivered => ("done", null), AiLimitOutcome.Skipped => job.Existing?.Limit is null ? ("fallback", job.Existing?.LimitVerdict) : ("skipped", null), AiLimitOutcome.Verdict => ("fallback", result.Reason), _ => ("failed", result.Reason),
+                };
+                campaign?.Set((job.StageId, job.VehicleId), limit: outcome, detail: detail, lap: result.Line?.Limit is { ValidationLapSeconds.Length: > 0 } block ? block.ValidationLapSeconds.Min() : null);
                 Console.WriteLine(Format($"{job.StageId} {job.VehicleId} {result.Outcome} {Summary(result.Line)} {result.Reason} {result.Elapsed.TotalSeconds:F0} s"));
             }, Console.WriteLine, stop.Token, pairs, options.Threads);
         }
         catch (OperationCanceledException) { Console.WriteLine("Interrompu : relancer la commande reprend à la dernière génération."); }
         Console.WriteLine(Format($"Total : {delivered} livré(s), {verdicts} verdict(s), {skipped} sauté(s), {errors} erreur(s) en {total.Elapsed.TotalSeconds:F0} s"));
         return errors == 0 ? 0 : 1;
+    }
+
+    /// <summary>État du pilote à la limite d'un couple, sans calcul : <c>current</c>, <c>fallback</c> (à jour, mais aucune ligne à la limite valide : l'ancien pilote conduit), <c>stale</c> ou <c>missing</c>, avec son meilleur tour validé et ce qu'il faut en savoir.</summary>
+    internal static (string State, double? Lap, string? Detail) StateOf(string stagesDirectory, string vehiclesDirectory, StageSetup stage, string stageId, string vehicleId)
+    {
+        string path = LearnedLineFile.PathFor(stagesDirectory, stageId, vehicleId);
+        if (!File.Exists(path)) return ("missing", null, null);
+        LearnedLine existing = LearnedLineFile.Load(path);
+        double? lap = existing.Limit is { ValidationLapSeconds.Length: > 0 } block ? block.ValidationLapSeconds.Min() : null;
+        if (existing.Limit is null && existing.LimitVerdict is null) return ("missing", null, null);
+        string vehicleJson = Path.Combine(vehiclesDirectory, vehicleId, "vehicle.json");
+        VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(vehicleJson).Physics;
+        VehicleSpecs specs = configuration.ToVehicleSpecs();
+        if (AiRecomputeTool.EnvelopeOf(vehiclesDirectory, vehicleId, configuration, in specs) is not { } envelope) return ("stale", lap, "la voiture a changé");
+        AiLimitJob job = new()
+        {
+            StageId = stageId, VehicleId = vehicleId, Stage = stage, Specs = specs, PhysicsHash = LimitFingerprint.Physics(vehicleJson), ModelSignature = AiLineGenerator.ModelSignatureOf(vehicleId, configuration),
+            Envelope = envelope, Historical = existing, Existing = existing,
+        };
+        return AiLimitGenerator.IsCurrent(job) ? existing.Limit is null ? ("fallback", (double?)null, existing.LimitVerdict) : ("current", lap, (string?)null) : ("stale", lap, "la voiture, le circuit ou le pilote a changé");
     }
 
     private static string Summary(LearnedLine? line) => line?.Limit is { } l && l.ValidationLapSeconds.Length > 0

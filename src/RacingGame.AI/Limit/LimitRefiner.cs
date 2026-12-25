@@ -42,6 +42,8 @@ public sealed record LimitRefineOptions
     public TaskScheduler? Scheduler { get; init; }
     /// <summary>Called after each generation with everything it tried (visualisation tool); null: nothing is recorded. It changes nothing to the search.</summary>
     public Action<LimitRefineGeneration>? Observer { get; init; }
+    /// <summary>Follows the trials while they drive, from their own threads (visualisation tool); null: nothing. It changes nothing to the search.</summary>
+    public Action<LimitLiveSample>? Live { get; init; }
 }
 
 /// <summary>State of the search after a generation.</summary>
@@ -128,7 +130,7 @@ public sealed class LimitRefiner
             }
             current = candidates[0];
             Outcome[] outcomes = new Outcome[population];
-            Parallel.For(0, population, parallel, c => outcomes[c] = Evaluate(candidates[c]));
+            Parallel.For(0, population, parallel, c => outcomes[c] = Evaluate(c, candidates[c]));
             for (int c = 0; c < population; c++)
                 if (!outcomes[c].Lost && outcomes[c].Score < bestScore)
                 {
@@ -225,14 +227,15 @@ public sealed class LimitRefiner
         return new LimitRefineTrial(score, run.Lost, run.LossReason, run.Lost ? watch.Zone : -1, watch.Contacts, watch.Offences, [.. cost.Select((c, z) => known[z] ? c : double.NaN)], lap, recorder.Lap(lap));
     }
 
-    private Outcome Evaluate(LimitTuning tuning)
+    private Outcome Evaluate(int trial, LimitTuning tuning)
     {
         LimitControl control = tuning.CreateControl(in _specs, _corridor, _envelope, _use, _gains);
         // The tyres start as the run says: cold in the conditions of the game, in their window with blankets.
         control.StartTires(_options.Run.TireStart, _options.TirePlateau);
         AiDriver driver = _driver(control);
         LimitLapWatch watch = new(_specs, _stage, control, driver, _zones);
-        LimitPathRecorder? recorder = _options.Observer is null ? null : new(watch, driver);
+        Action<LimitLiveSample>? live = _options.Live;
+        LimitPathRecorder? recorder = _options.Observer is null && live is null ? null : new(watch, driver, live is null ? null : (lap, at) => live(new LimitLiveSample(trial, LimitLiveState.Running, lap, at)));
         StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = recorder is null ? watch.See : recorder.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });
         double[] cost = new double[_zones];
         bool[] known = new bool[_zones];
@@ -251,6 +254,7 @@ public sealed class LimitRefiner
         }
         if (run.Lost && lostLap > 0) { cost[lostZone] += 10; known[lostZone] = true; for (int k = 1; k < 12 && lostLap == 1; k++) known[(lostZone + k) % _zones] = true; }
         double score = run.Lost ? double.PositiveInfinity : run.LapSeconds.Average() + watch.Faults.Skip(1).Take(_options.Laps - 1).Sum(f => f.Sum()) / (_options.Laps - 1);
+        live?.Invoke(new LimitLiveSample(trial, run.Lost ? LimitLiveState.Lost : LimitLiveState.Done, 0, default, score));
         return new Outcome(cost, known, score, run.Lost, recorder is null ? null : Trial(run, watch, recorder, cost, known, score));
     }
 }

@@ -54,6 +54,10 @@ if (args.Contains(LimitProbeTool.Flag, StringComparer.Ordinal))
 if (args.Contains(LimitLabTool.Flag, StringComparer.Ordinal))
     return LimitLabTool.Run(args);
 
+// --ai-recompute : mise à jour des IA du jeu, les trois outils suivants enchaînés (tools/ai_learning/README.md).
+if (args.Contains(AiRecomputeTool.Flag, StringComparer.Ordinal))
+    return AiRecomputeTool.Run(args);
+
 // --ai-lines : lignes apprises du contenu (plan 141, prompt 02).
 if (args.Contains(AiLinesTool.Flag, StringComparer.Ordinal))
     return AiLinesTool.Run(args);

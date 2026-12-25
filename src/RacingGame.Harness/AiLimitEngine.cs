@@ -39,6 +39,9 @@ public sealed record AiLimitRelayRequest
     public int Laps { get; init; }
     public CancellationToken Cancel { get; init; }
     public Action? OnFault { get; init; }
+    /// <summary>Numéro du relais parmi ceux qui courent ensemble, et suivi de sa voiture depuis son propre fil ; nul : aucun. Ne change pas le résultat.</summary>
+    public int Car { get; init; }
+    public Action<LimitLiveSample>? Live { get; init; }
 }
 
 /// <summary>Un affinage : réglage de départ, réglages de la recherche et graine.</summary>
@@ -46,6 +49,8 @@ public sealed record AiLimitRefineRequest(LimitTuning Start, LimitUse Use, float
 {
     /// <summary>Reçoit tout ce que chaque génération a essayé (visualisation) ; nul : rien n'est relevé. Ne change pas le résultat.</summary>
     public Action<LimitRefineGeneration>? Observer { get; init; }
+    /// <summary>Suit les essais pendant qu'ils roulent ; nul : aucun. Ne change pas le résultat.</summary>
+    public Action<LimitLiveSample>? Live { get; init; }
 }
 
 /// <summary>
@@ -118,15 +123,18 @@ public sealed class AiLimitEngine : IAiLimitEngine
         if (water is not null) driver.BindTrackState(water);
         LimitLapWatch watch = new(_specs, stage, control, driver, 8);
         bool faulted = false;
+        LimitPathRecorder? recorder = request.Live is { } live ? new(watch, driver, (lap, at) => live(new LimitLiveSample(request.Car, LimitLiveState.Running, lap, at))) : null;
         LapRunOptions run = Conditions(hot, step =>
         {
             request.Cancel.ThrowIfCancellationRequested();
-            watch.See(step);
+            if (recorder is null) watch.See(step); else recorder.See(step);
             if (!faulted && request.OnFault is not null && watch.Contacts + watch.Offences > 0) { faulted = true; request.OnFault(); }
         });
         if (wet) run = run with { MaxSimulatedSeconds = 3f * _o.MaxSimulatedSeconds };
         StintRun result = LapSimulation.RunStint(stage, in _specs, driver, 1, request.Laps, run, water: water);
-        return new AiLimitRelay(result, watch.Contacts, watch.Offences, request.Laps);
+        AiLimitRelay relay = new(result, watch.Contacts, watch.Offences, request.Laps);
+        request.Live?.Invoke(new LimitLiveSample(request.Car, relay.Valid ? LimitLiveState.Done : LimitLiveState.Lost, 0, default, relay.Mean));
+        return relay;
     }
 
     public LimitTuning Refine(AiLimitRefineRequest request, DrivableCorridor corridor, Action<LimitRefineProgress> report, LimitRefineState? resume, Action<LimitRefineState> checkpoint)
@@ -136,7 +144,7 @@ public sealed class AiLimitEngine : IAiLimitEngine
             Generations = request.Generations, Laps = request.Laps, Population = _o.Population, Elites = _o.Elites,
             LineSpreadMeters = request.LineSpreadMeters, SpeedSpread = request.SpeedSpread, BrakeSpread = request.BrakeSpread,
             Seed = request.Seed, Threads = _o.Threads, TirePlateau = request.Hot ? 1f : ColdTirePlateau.Of(_job.VehicleId), Run = Conditions(request.Hot),
-            Scheduler = Scheduler, PatienceGenerations = request.Hot ? _o.CoarsePatience : _o.FinePatience, MinGainSeconds = _o.MinGainSeconds, Observer = request.Observer,
+            Scheduler = Scheduler, PatienceGenerations = request.Hot ? _o.CoarsePatience : _o.FinePatience, MinGainSeconds = _o.MinGainSeconds, Observer = request.Observer, Live = request.Live,
         }, c => NewDriver(corridor, c));
         if (resume is not null && resume.Mean.Length != refiner.StateLength) resume = null;
         return refiner.Run(request.Start, report, resume, checkpoint);
