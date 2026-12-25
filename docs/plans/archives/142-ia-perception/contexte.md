@@ -1,6 +1,6 @@
 # Chantier « IA de course, plan 2 : perception et évitement » — contexte
 
-Conception du plan : faits établis, constats et décisions. Aucun prompt ne lit ce fichier. Le cadrage fait foi : [cadrage-ia-course.md](../etudes/cadrage-ia-course.md), décidé le 2026-12-21 (plan 2 sur 3). Les acquis du plan 141 sont dans son archive (`docs/plans/archives/141-ia-rythme/index.md`).
+Conception du plan : faits établis, constats et décisions. Aucun prompt ne lit ce fichier. Le cadrage fait foi : [cadrage-ia-course.md](../../etudes/cadrage-ia-course.md), décidé le 2026-12-21 (plan 2 sur 3). Les acquis du plan 141 sont dans son archive (`docs/plans/archives/141-ia-rythme/index.md`).
 
 ## Plan empilé (2026-12-21)
 

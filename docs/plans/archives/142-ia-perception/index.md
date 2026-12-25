@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) par une vue de course construite par le serveur, se suivent à distance sûre et s'écartent d'une voiture lente ou à côté, sans se percuter, avec 31 IA dans le budget de cadence ([cadrage](../etudes/cadrage-ia-course.md), [contexte](contexte.md)).
+Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) par une vue de course construite par le serveur, se suivent à distance sûre et s'écartent d'une voiture lente ou à côté, sans se percuter, avec 31 IA dans le budget de cadence ([cadrage](../../etudes/cadrage-ia-course.md), [contexte](contexte.md)).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -47,6 +47,9 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - Prompt 08 (laissé « À faire ») : perception sans allocation ni surcoût face à `main` (vue 481 / 750 µs par lot à 1 000 / 2 000 Hz ; `RaceViewBench` 111 µs). « Sans AVERT » non atteint à 31 IA (p99 > 1 ms), pareil sur `main` (6d073337) ; mesuré avec un éditeur Unreal ouvert.
 - Prompt 09 : revue faite, une correction (`8b2502ff`, plafond nul du pilote de base) ; `CourseSeizeIa` reste à 1,144. Lu, non reproduit : `Unblock` pourrait ne jamais lever un plafond nul donné par `FollowCap` pour une voiture ni bloqueuse ni à côté (à voir au plan 145).
 - Prompt 06, essai 2 : C1 reste à 1,144. Marge de couloir comptée deux fois dans `TacticalPlanner` (réel, conforme au contrat § 3), mais la corriger ne change pas C1 et dégrade R3, R5, R7 et `LesIaRoulent` : non retenu (`artifacts/ia-course-tests/prompt06-marge-couloir.patch`). `ShiftRateMps` et `PlanPeriodSeconds` aux extrêmes : sans effet. Pas de troisième essai : décision de l'utilisateur.
+- Prompt 06 : C1, C2 et C4 passent depuis le plan 145 (IaCourse 13/13, 25 décembre 2026).
+- Prompt 08 (abandonné à la clôture) : banc au repos du 25 décembre 2026 (48/48, 0 octet) : cadence à 31 IA non tenue (`AVERT`), peloton `AiRoster` sec 764 pas/s en série et 940 à 2 travailleurs, pluie 635, pour 1 000 ; 99e centile du lot 1,5 ms (pipeline) et 2,6 ms (avec vue) pour 1 ms.
+- Prompt 10 : clôture demandée par l'utilisateur ; contrôles ciblés seulement (pas de `reference` ni d'`e2e` entiers sur la version finale) ; essais en jeu non faits.
 
 ## Prompts
 
@@ -55,8 +58,8 @@ Objectif : les IA voient les autres voitures (IA, et humains avec leur latence) 
 - [Prompt 03 — Vue de course : `RaceView`, `RaceViewBuilder`, liaison aux pilotes](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Planificateur tactique : suivi et évitement](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Les IA perçoivent : `AiDriver.Tactics`, `AiRoster`, vue du serveur](prompt-05.md) — Fait — dépend de 01, 04 — essai en jeu
-- [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Réglage sur la course de 16 IA](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Un humain à 100 ms de latence](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Bancs : 31 IA avec perception](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Bancs : 31 IA avec perception](prompt-08.md) — Abandonné — dépend de 07
 - [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09
