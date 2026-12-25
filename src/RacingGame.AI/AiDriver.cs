@@ -349,7 +349,8 @@ public sealed partial class AiDriver : IDriverCommandSource
             if (MathF.Abs(yawError) > .12f) wantedThrottle *= .5f;
         }
         // Wheels still turning backwards after a back-out: the gearbox refuses the forward gear, lift and brake until it takes it.
-        if (_directionRefused) (wantedThrottle, wantedBrake, _throttle) = (0f, 1f, 0f);
+        // A null cap of the plan asks for a standstill: the throttle the loop keeps around its target would creep the car into the one it waits behind.
+        if (_directionRefused || SpeedCapMps <= 0f) (wantedThrottle, wantedBrake, _throttle) = (0f, 1f, 0f);
         _throttle = Approach(_throttle, wantedThrottle, (wantedThrottle > _throttle ? 4f : 8f) * dt);
         _brake = Approach(_brake, wantedBrake, 10f * dt);
 
