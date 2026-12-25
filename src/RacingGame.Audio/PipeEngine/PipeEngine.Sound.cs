@@ -85,7 +85,7 @@ public sealed partial class PipeEngine
         double whine = GearWhine(hiss), extra = Induction(in s, hiss);
         double bay = _blockLow * 1.2 + intake + valves + Mechanics(s.Rpm) + (gasA + gasB) * .02 + extra;
 
-        (_exhaustOut, _sideOut, _bayOut) = (Open((outA + outB) * .55 + boom * .3, 0), Open((outA - outB) * .5, 1), Open(bay * .9 + whine * .5, 2));
+        (_exhaustOut, _sideOut, _bayOut) = (Open((outA + outB) * .55 + boom * .3, 0), Open((outA - outB) * .5, 1), Open(bay * .9 + whine * p.GearWhineOutside, 2));
 
         double mic = p.Mic, windL = 0, windR = 0;
         if (p.Wind > 0 && _speed > .5) Wind(out windL, out windR);

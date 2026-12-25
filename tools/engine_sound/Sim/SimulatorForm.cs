@@ -9,7 +9,7 @@ namespace EngineSound.Sim;
 /// </summary>
 public sealed partial class SimulatorForm : Form, IMessageFilter
 {
-    private const int KeyDownMessage = 0x100, KeyUpMessage = 0x101, SideWidth = 340;
+    private const int KeyDownMessage = 0x100, KeyUpMessage = 0x101, SideWidth = 430;
     /// <summary>Repos d'un curseur avant que les voix soient remontées, en secondes.</summary>
     private const double TuneDelay = .15;
 
@@ -17,9 +17,9 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     private readonly SimulatorAudio _sim = new();
     private readonly EngineView _view = new();
     private TableLayoutPanel _root = null!, _side = null!;
-    private readonly TunablePanel _tunables = new();
+    private readonly SettingsPanel _settings = new();
     private readonly ComboBox _vehicle = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300 };
-    private readonly Label _message = new() { AutoSize = true, MaximumSize = new Size(300, 0) };
+    private readonly Label _message = new() { AutoSize = true, MaximumSize = new Size(410, 0) };
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 20 };
     private readonly Gamepad _pad = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -30,6 +30,8 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     private bool _extraOn;
     private double _last;
     private double? _tuneAt;
+    private readonly float[] _effect = new float[8192];
+    private int _measured;
 
     public SimulatorForm(Project project)
     {
@@ -40,13 +42,15 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         // Assez large pour les instruments et le panneau, sans dépasser l'écran.
         Size screen = Screen.PrimaryScreen?.WorkingArea.Size ?? new Size(1400, 860);
         ClientSize = new Size(Math.Min(1780, screen.Width - 40), Math.Min(920, screen.Height - 60));
-        MinimumSize = new Size(1100, 680);
+        MinimumSize = new Size(1180, 680);
 
         Controls.Add(BuildLayout());
 
         _vehicle.Items.AddRange([.. project.Vehicles()]);
         _vehicle.SelectedIndexChanged += (_, _) => { LoadVehicle((string)_vehicle.SelectedItem!); _view.Focus(); };
         if (_vehicle.Items.Count > 0) _vehicle.SelectedIndex = Math.Max(0, _vehicle.Items.IndexOf("porsche_992_gt3_cup"));
+        _settings.Changed += s => { if (s.Kind == SettingKind.Extra) _extraOn = true; if (s.Kind != SettingKind.Bench) Changed(); };
+        _settings.Listened += Listen;
         _timer.Tick += (_, _) => Tick();
         Deactivate += (_, _) => Release();
         FormClosed += (_, _) => { _timer.Stop(); Application.RemoveMessageFilter(this); _audio?.Dispose(); };
@@ -59,7 +63,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(SideWidth)));
         _view.Margin = Padding.Empty;
-        _side = new() { Dock = DockStyle.Fill, ColumnCount = 1 };
+        _side = new() { Dock = DockStyle.Fill, ColumnCount = 1, BackColor = Theme.Back };
         _side.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _side.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _side.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -72,7 +76,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         ]);
         _side.Controls.Add(buttons);
         _side.Controls.Add(_message);
-        _side.Controls.Add(_tunables);
+        _side.Controls.Add(_settings);
         _root.Controls.Add(_view, 0, 0);
         _root.Controls.Add(_side, 1, 0);
         return _root;
@@ -106,13 +110,13 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         try
         {
-            GameVehicle car = GameVehicle.Load(_project, id);
+            GameVehicle car = GameVehicle.Load(_project, id, _extra);
             (_car, _tuneAt) = (car, null);
             _sim.Load(car);
             if (_extraOn) Tune();
             _view.SetVehicle(car);
-            BuildPanel(car);
-            _message.Text = $"{car.Name} : régime, couple, embrayage, passages et coupures viennent de la physique du jeu, le son de ses voix.";
+            _settings.Load(car, SettingPages.Build(car, _sim));
+            _message.Text = "Trait gris du curseur : valeur du fichier. • : page modifiée.";
         }
         catch (Exception e) { _message.Text = e.Message; }
     }
@@ -126,11 +130,43 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         if (_car is null) return;
         try
         {
-            PipeEngineSpec heard = PipeEngineSpec.Parse(_car.Pipes.ToJson());
-            if (_extraOn) heard.Realism = _extra;
-            _sim.Tune(_car, heard);
+            Tuned heard = _car.Tuned with { Extra = _extraOn ? _extra : new PipeRealism() };
+            Tuned? without = null;
+            if (_settings.Traced is { } traced)
+            {
+                without = heard.Copy();
+                traced.Set(without, traced.Opposite(traced.Get(heard)));
+                // Un bruit de la voiture ne se compare pas moteur seul.
+                if (GameVehicle.Changes(heard, without).Car.Count > 0) _sim.Road.Enabled = true;
+            }
+            _sim.Tune(_car, heard, without, _settings.Alone);
         }
         catch (Exception e) { _message.Text = e.Message; }
+    }
+
+    /// <summary>Un réglage est repéré, ou ne l'est plus : ce qu'il touche doit être en service.</summary>
+    private void Listen()
+    {
+        _view.Data.Traced = _settings.Traced is not null;
+        _view.Data.Effect.Clear();
+        _measured = 0;
+        if (_settings.Traced is { Kind: SettingKind.Extra }) _extraOn = true;
+        Tune();
+    }
+
+    /// <summary>Niveau et hauteur de ce que le réglage repéré fait entendre, plusieurs fois par seconde.</summary>
+    private void Measure()
+    {
+        if (_settings.Traced is null) return;
+        _sim.Effect.Read(_effect);
+        _view.Data.Effect.Read(_effect);
+        if (++_measured % 12 != 0) return;
+        double whole = 0;
+        foreach (float x in _view.Data.Sound) whole += (double)x * x;
+        whole = Math.Sqrt(whole / _view.Data.Sound.Length) / Math.Max(.01, _sim.Volume);
+        double db = 20 * Math.Log10((_view.Data.Effect.Rms + 1e-9) / Math.Max(1e-3, whole)), hz = _view.Data.Effect.MainHz();
+        _settings.Report(_view.Data.Effect.Rms < 3e-4 ? "Rien à entendre en ce moment."
+            : $"Surtout vers {(hz < 1000 ? $"{Math.Round(hz / 10) * 10:0} Hz" : $"{hz / 1000:0.0} kHz")}" + (_settings.Alone ? "." : db > -6 ? ", effet fort." : db > -20 ? ", effet net." : ", effet léger."));
     }
 
     private void Save()
@@ -138,8 +174,10 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         if (_car is null) return;
         try
         {
-            _car.Save();
-            _message.Text = $"Enregistré dans content/vehicles/{_car.Id}/vehicle.json : le jeu l'utilisera au prochain lancement.";
+            int count = _car.Save();
+            _settings.Redraw();
+            _message.Text = count == 0 ? "Rien à enregistrer : aucun réglage n'a changé."
+                : $"{count} réglage(s) enregistré(s) dans content/vehicles/{_car.Id}/vehicle.json : le jeu les utilisera au prochain lancement.";
         }
         catch (Exception e) { _message.Text = e.Message; }
         _view.Focus();
@@ -208,6 +246,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
             case Keys.C: if (press) _sim.Listening.Inside = !_sim.Listening.Inside; break;
             case Keys.J: if (press) { _extraOn = !_extraOn; Tune(); } break;
             case Keys.R: if (press) ToggleRecording(); break;
+            case Keys.Escape: if (press && _settings.Traced is not null) _settings.Trace(null); break;
             case Keys.G: if (press) i.AutoGearbox = !i.AutoGearbox; break;
             default: return false;
         }
@@ -227,6 +266,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         SimulatorState state = _sim.State;
         _sim.Tap.Read(_view.Data.Sound);
+        Measure();
         _view.Data.Lamps =
         [
             ("Entrée", "moteur", state.Running), ("", "coupure", state.Cut && state.Running), ("G", "boîte auto", _sim.Input.AutoGearbox),

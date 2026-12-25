@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using RacingGame.Audio;
 
 namespace EngineSound;
 
@@ -37,26 +36,33 @@ public sealed class Project
     public string? Pipes(string id) => Vehicle(id)?["audio"]?["pipeEngine"]?.ToJsonString();
 
     /// <summary>
-    /// Réécrit <c>audio.pipeEngine</c> avec les seuls réglages qui diffèrent entre <paramref name="was"/> et <paramref name="now"/> :
-    /// ce que la physique fournit n'y entre pas. Le reste du fichier et ses fins de ligne sont gardés.
+    /// Change dans <c>vehicle.json</c> les seules clés données de chaque bloc, bloc créé avant <c>pipeEngine</c> s'il manque. Le reste du
+    /// fichier et ses fins de ligne sont gardés.
     /// </summary>
-    /// <returns>Le bloc écrit.</returns>
-    public string SavePipes(string id, string block, PipeEngineSpec was, PipeEngineSpec now)
+    public void Save(string id, params (string Block, JsonObject Changes)[] blocks)
     {
-        now.Validate();
-        JsonObject written = (JsonObject)JsonNode.Parse(block)!, before = (JsonObject)JsonNode.Parse(was.ToJson())!;
-        foreach (var (key, value) in (JsonObject)JsonNode.Parse(now.ToJson())!)
-            if (!JsonNode.DeepEquals(value, before[key])) written[key] = value?.DeepClone();
-        string path = Path.Combine(VehicleFolder(id), "vehicle.json");
-        string text = File.ReadAllText(path), newLine = text.Contains("\r\n") ? "\r\n" : "\n";
-        int key0 = text.IndexOf("\"pipeEngine\"", StringComparison.Ordinal);
-        if (key0 < 0) throw new InvalidDataException($"{path} : section pipeEngine absente.");
-        int open = text.IndexOf('{', key0), depth = 0, close = open;
-        for (; close < text.Length; close++)
-            if (text[close] == '{') depth++;
-            else if (text[close] == '}' && --depth == 0) break;
-        string json = written.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings(newLine + "    ");
-        File.WriteAllText(path, string.Concat(text.AsSpan(0, open), json, text.AsSpan(close + 1)));
-        return written.ToJsonString();
+        string path = Path.Combine(VehicleFolder(id), "vehicle.json"), text = File.ReadAllText(path), newLine = text.Contains("\r\n") ? "\r\n" : "\n";
+        JsonNode? audio = Vehicle(id)?["audio"];
+        foreach (var (block, changes) in blocks)
+        {
+            if (changes.Count == 0) continue;
+            JsonObject written = audio?[block]?.DeepClone() as JsonObject ?? [];
+            foreach (var (key, value) in changes) written[key] = value?.DeepClone();
+            string json = written.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings(newLine + "    ");
+            int name = text.IndexOf($"\"{block}\"", StringComparison.Ordinal);
+            if (name < 0)
+            {
+                int before = text.IndexOf("\"pipeEngine\"", StringComparison.Ordinal);
+                if (before < 0) throw new InvalidDataException($"{path} : section pipeEngine absente.");
+                text = text.Insert(before, $"\"{block}\": {json},{newLine}    ");
+                continue;
+            }
+            int open = text.IndexOf('{', name), depth = 0, close = open;
+            for (; close < text.Length; close++)
+                if (text[close] == '{') depth++;
+                else if (text[close] == '}' && --depth == 0) break;
+            text = string.Concat(text.AsSpan(0, open), json, text.AsSpan(close + 1));
+        }
+        File.WriteAllText(path, text);
     }
 }

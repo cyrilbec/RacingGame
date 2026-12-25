@@ -92,7 +92,7 @@ public sealed class GameCar
     }
 
     /// <summary>Avance la physique de <paramref name="seconds"/> et remplit la file des voix, et celle des voix qui s'effacent.</summary>
-    public void Advance(double seconds, DrivelineQueue heard, DrivelineQueue? leaving)
+    public void Advance(double seconds, ReadOnlySpan<DrivelineQueue> heard)
     {
         for (_due += seconds * Hz; _due >= 1; _due--)
         {
@@ -104,8 +104,7 @@ public sealed class GameCar
             _restart = false;
             _car.Advance(Step, inputs);
             _car.ReadDriveline(out _sample);
-            heard.TryWrite(in _sample);
-            leaving?.TryWrite(in _sample);
+            foreach (DrivelineQueue queue in heard) queue.TryWrite(in _sample);
         }
         _telemetry = _car.ReadTelemetry();
         VehicleRenderSnapshot shown = _car.ReadSnapshot();

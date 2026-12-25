@@ -1,16 +1,12 @@
 using System.Drawing.Drawing2D;
-using System.Numerics;
 
 namespace EngineSound.Sim;
 
 /// <summary>Spectre du son joué, de 30 Hz à 8 kHz en échelle logarithmique, avec la fréquence d'allumage.</summary>
 public sealed class SpectrumPanel : Instrument
 {
-    private const int Size = 4096, Columns = 120;
-    private const double Low = 30, High = 8000, Floor = -84, Ceiling = -14;
-    private readonly Complex[] _bins = new Complex[Size];
-    private readonly double[] _window = Enumerable.Range(0, Size).Select(i => .5 - .5 * Math.Cos(2 * Math.PI * i / Size)).ToArray();
-    private readonly double[] _level = Enumerable.Repeat(Floor, Columns).ToArray();
+    private const double Low = SpectrumMeter.Low, High = SpectrumMeter.High;
+    private readonly SpectrumMeter _heard = new();
 
     protected override string Title => "Spectre";
     protected override string Note(ViewData d) => "30 Hz – 8 kHz";
@@ -30,73 +26,33 @@ public sealed class SpectrumPanel : Instrument
         }
     }
 
-    /// <summary>Transformée de Fourier rapide en place, sur une taille puissance de deux.</summary>
-    private static void Fft(Complex[] x)
-    {
-        for (int i = 1, j = 0; i < x.Length; i++)
-        {
-            int bit = x.Length >> 1;
-            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
-            j |= bit;
-            if (i < j) (x[i], x[j]) = (x[j], x[i]);
-        }
-        for (int length = 2; length <= x.Length; length <<= 1)
-        {
-            Complex turn = Complex.FromPolarCoordinates(1, -2 * Math.PI / length);
-            for (int start = 0; start < x.Length; start += length)
-            {
-                Complex w = Complex.One;
-                for (int k = start; k < start + length / 2; k++, w *= turn)
-                {
-                    Complex a = x[k], b = x[k + length / 2] * w;
-                    (x[k], x[k + length / 2]) = (a + b, a - b);
-                }
-            }
-        }
-    }
-
-    /// <summary>Niveau de chaque colonne, en dB ; la retombée est freinée pour rester lisible.</summary>
-    private void Analyze(float[] sound)
-    {
-        int from = sound.Length - Size;
-        for (int i = 0; i < Size; i++) _bins[i] = sound[from + i] * _window[i];
-        Fft(_bins);
-        double perHz = (double)Size / AudioOut.Rate;
-        for (int c = 0; c < Columns; c++)
-        {
-            double a = Low * Math.Pow(High / Low, c / (double)Columns) * perHz, b = Low * Math.Pow(High / Low, (c + 1.0) / Columns) * perHz, power = 0;
-            if (b - a < 1)
-            {
-                // Dans les graves une colonne est plus fine qu'une raie : on interpole.
-                int k = (int)a;
-                double t = a - k;
-                power = _bins[k].Magnitude * (1 - t) + _bins[k + 1].Magnitude * t;
-            }
-            else
-                for (int k = (int)a; k < b; k++) power = Math.Max(power, _bins[k].Magnitude);
-            double db = 20 * Math.Log10(4 * power / Size + 1e-9);
-            _level[c] = Math.Max(Math.Clamp(db, Floor, Ceiling), _level[c] - 2.4);
-        }
-    }
-
     public override void Live(Graphics g, ViewData d)
     {
-        Analyze(d.Sound);
-        RectangleF plot = Plot;
-        PointF[] line = new PointF[Columns + 2];
-        for (int c = 0; c < Columns; c++)
-            line[c + 1] = new PointF(plot.X + (c + .5f) * plot.Width / Columns, plot.Bottom - (float)((_level[c] - Floor) / (Ceiling - Floor)) * plot.Height);
-        line[0] = new PointF(plot.X, plot.Bottom);
-        line[^1] = new PointF(plot.Right, plot.Bottom);
-        g.SmoothingMode = SmoothingMode.None;
-        g.FillPolygon(Theme.Brush(Color.FromArgb(44, Theme.Live)), line);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.DrawLines(Theme.Pen(Theme.Live, 1.3f), line[1..^1]);
+        _heard.Read(d.Sound);
+        Curve(g, _heard.Level, Theme.Live);
+        // Ce que le réglage repéré fait entendre, par-dessus le son entier.
+        if (d.Traced) Curve(g, d.Effect.Level, Theme.Warm);
         double firing = d.State.Rpm / 120 * d.Angles.Length;
         if (firing is <= Low or >= High) return;
+        RectangleF plot = Plot;
         float x = At(firing);
         g.DrawLine(Theme.Pen(Color.FromArgb(160, Theme.Warm), 1), x, plot.Y, x, plot.Bottom);
         Theme.Text(g, $"allumage {firing:0} Hz", Theme.Tiny, Theme.Warm, plot.Right - 3, plot.Y + 2, 1);
+    }
+
+    private void Curve(Graphics g, double[] level, Color color)
+    {
+        const int Columns = SpectrumMeter.Columns;
+        RectangleF plot = Plot;
+        PointF[] line = new PointF[Columns + 2];
+        for (int c = 0; c < Columns; c++)
+            line[c + 1] = new PointF(plot.X + (c + .5f) * plot.Width / Columns, plot.Bottom - (float)((level[c] - SpectrumMeter.Floor) / (SpectrumMeter.Ceiling - SpectrumMeter.Floor)) * plot.Height);
+        line[0] = new PointF(plot.X, plot.Bottom);
+        line[^1] = new PointF(plot.Right, plot.Bottom);
+        g.SmoothingMode = SmoothingMode.None;
+        g.FillPolygon(Theme.Brush(Color.FromArgb(44, color)), line);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.DrawLines(Theme.Pen(color, 1.3f), line[1..^1]);
     }
 }
 

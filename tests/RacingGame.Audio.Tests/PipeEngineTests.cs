@@ -85,6 +85,131 @@ public sealed class PipeEngineTests
             Assert.Throws<InvalidDataException>(() => PipeEngineSpec.Parse(wrong));
     }
 
+    [Fact(DisplayName = "moteur à tubes : chaque réglage du sifflement de la boîte agit sur ce qu'il annonce")]
+    public void GearWhineSettings()
+    {
+        // Arbre de sortie à 40 tours par seconde (sous le régime de référence) et entrée à 80 : pont à 600 Hz, pignon d'entrée à 1 600 Hz.
+        const double final = 600, input = 1600;
+        double Heard(double hz, Action<PipeEngineSpec>? tune = null, double turns = 40, double torque = 300) => Magnitude(Whine(tune, turns, torque), hz);
+        double reference = Heard(final);
+        Assert.True(reference > 1e-3, $"pont muet : {reference}");
+        void Near(double expected, double heard, string what) => Assert.True(Math.Abs(heard - expected) < .03 * expected + .01 * reference, $"{what} : {heard / reference:0.000} au lieu de {expected / reference:0.000}");
+
+        Near(2 * reference, Heard(final, s => s.GearWhineFinal = 2), "niveau du pont");
+        Near(0, Heard(final, s => s.GearWhineFinal = 0), "pont coupé");
+        Near(2 * Heard(input), Heard(input, s => s.GearWhineInput *= 2), "niveau de l'entrée");
+        Near(2 * Heard(final * 1.12), Heard(final * 1.12, s => s.GearWhineSecond *= 2), "seconde note");
+        Near(0, Heard(2 * final, s => s.GearWhineHarmonics = 0), "note pure");
+        Near(0, Heard(final, s => s.FinalTeeth = 20), "ancienne hauteur");
+        Assert.True(Heard(800, s => s.FinalTeeth = 20) > .5 * reference, "la hauteur ne suit pas les dents");
+        Near(.5 * reference, Heard(final, s => s.GearWhineOutside *= .5), "part du dehors");
+        Assert.True(Heard(final, s => s.GearWhineCase = 0) < .9 * reference, "résonances");
+
+        // Vitesse : cube de 40 / 68, puis niveau constant sans montée, puis plafond.
+        Near(reference / Math.Pow(40 / 68.0, 3), Heard(final, s => s.GearWhineRise = 0), "montée");
+        Near(reference / Math.Pow(40 / 68.0, 3), Heard(final, s => s.GearWhineFullRps = 40), "régime de référence");
+        Near(2 * Heard(1500, s => s.GearWhineCeiling = .5, 100), Heard(1500, s => s.GearWhineCeiling = 1, 100), "plafond");
+
+        // Couple.
+        Near(.39 / .03 * Heard(final, null, 40, 0), Heard(final, s => s.GearWhineFree = .39, 40, 0), "sans couple");
+        Assert.True(Heard(final, s => s.GearWhineOverrun = 1, 40, -300) > 1.8 * Heard(final, null, 40, -300), "au lâcher");
+
+        // Souffle entre les notes ; tremblement : l'énergie quitte la note.
+        double Between(Action<PipeEngineSpec> tune) => Enumerable.Range(0, 20).Average(k => Heard(620 + 2 * k, tune));
+        Assert.True(Between(s => s.GearWhineBreath = 5) > 3 * Between(s => s.GearWhineBreath = 1), "souffle");
+        Assert.True(Heard(final + 40, s => s.GearWhineWobble = 2) > 3 * Heard(final + 40), "tremblement");
+    }
+
+    [Fact(DisplayName = "moteur à tubes : un clapet fermé dès le départ étouffe l'échappement")]
+    public void ClosedValve()
+    {
+        double Loud(PipeValve valve)
+        {
+            PipeEngineSpec spec = new() { Muffler = .1, Valve = valve, Pops = 0, Wind = 0 };
+            PipeEngine engine = new(spec, Rate);
+            engine.Follow(new Geared(5000, 300));
+            float[][] outputs = Outputs();
+            double sum = 0;
+            for (int block = 0; block < 200; block++)
+            {
+                engine.Process(outputs[0], outputs[1], outputs[2], outputs[3], outputs[4]);
+                if (block >= 100) foreach (float x in outputs[2]) sum += (double)x * x;
+            }
+            return Math.Sqrt(sum);
+        }
+        Assert.True(Loud(PipeValve.Closed) < .7 * Loud(PipeValve.Open), $"fermé {Loud(PipeValve.Closed):0.00}, ouvert {Loud(PipeValve.Open):0.00}");
+    }
+
+    [Fact(DisplayName = "moteur à tubes : le schéma et le lecteur ont les mêmes bornes pour le sifflement de la boîte")]
+    public void GearWhineBounds()
+    {
+        string file = Path.Combine(Path.GetDirectoryName(TestPaths.VehicleManifest("porsche_992_gt3_cup"))!, "..", "vehicle.schema.json");
+        using JsonDocument schema = JsonDocument.Parse(File.ReadAllText(file));
+        JsonElement keys = Find(schema.RootElement, "pipeEngine")!.Value.GetProperty("properties");
+        string[] added = [.. JsonDocument.Parse(new PipeEngineSpec().ToJson()).RootElement.EnumerateObject().Select(p => p.Name)
+            .Where(n => n.StartsWith("gearWhine", StringComparison.Ordinal) && n is not ("gearWhine" or "gearWhineInput"))];
+        Assert.Equal(12, added.Length);
+        foreach (string key in added)
+        {
+            double min = keys.GetProperty(key).GetProperty("minimum").GetDouble(), max = keys.GetProperty(key).GetProperty("maximum").GetDouble();
+            string With(double value) => $"{{ \"{key}\": {value.ToString(System.Globalization.CultureInfo.InvariantCulture)} }}";
+            PipeEngineSpec.Parse(With(min));
+            PipeEngineSpec.Parse(With(max));
+            Assert.Throws<InvalidDataException>(() => PipeEngineSpec.Parse(With(min - .01)));
+            Assert.Throws<InvalidDataException>(() => PipeEngineSpec.Parse(With(max + .01)));
+        }
+
+        static JsonElement? Find(JsonElement node, string name)
+        {
+            if (node.ValueKind != JsonValueKind.Object) return null;
+            if (node.TryGetProperty(name, out JsonElement found) && found.ValueKind == JsonValueKind.Object) return found;
+            foreach (JsonProperty child in node.EnumerateObject()) if (Find(child.Value, name) is { } inner) return inner;
+            return null;
+        }
+    }
+
+    /// <summary>Une demi-seconde du sifflement seul, au dehors : le même moteur avec et sans lui.</summary>
+    private static double[] Whine(Action<PipeEngineSpec>? tune, double turns, double torque)
+    {
+        double[] Play(double level)
+        {
+            PipeEngineSpec spec = new() { Gears = [2], FinalTeeth = 15, InputTeeth = [20], GearWhine = level, GearWhineWobble = 0, Pops = 0, Wind = 0 };
+            tune?.Invoke(spec);
+            PipeEngine engine = new(spec, Rate);
+            engine.Follow(new Geared(turns * 120, torque));
+            float[][] outputs = Outputs();
+            double[] bay = new double[Rate / 2];
+            for (int at = -Rate / 4 / PipeEngine.BlockSize * PipeEngine.BlockSize; at < bay.Length; at += PipeEngine.BlockSize)
+            {
+                engine.Process(outputs[0], outputs[1], outputs[2], outputs[3], outputs[4]);
+                for (int i = 0; i < PipeEngine.BlockSize; i++) if (at + i >= 0 && at + i < bay.Length) bay[at + i] = outputs[4][i];
+            }
+            return bay;
+        }
+        double[] with = Play(1), without = Play(0);
+        return [.. with.Zip(without, (a, b) => a - b)];
+    }
+
+    private static double Magnitude(double[] x, double hz)
+    {
+        double re = 0, im = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            double window = .5 - .5 * Math.Cos(2 * Math.PI * i / x.Length), phase = 2 * Math.PI * hz * i / Rate;
+            (re, im) = (re + x[i] * window * Math.Cos(phase), im + x[i] * window * Math.Sin(phase));
+        }
+        return Math.Sqrt(re * re + im * im) * 4 / x.Length;
+    }
+
+    /// <summary>Premier rapport engagé, régime et couple tenus.</summary>
+    private sealed class Geared : PipeDrive
+    {
+        public Geared(double rpm, double torque) =>
+            (Rpm, InputRpm, ShaftTorqueNm, Gear, Combustion01, Throttle01, CrankDeg, Running) = (rpm, rpm, torque, 1, 1, 1, -1, true);
+
+        public override void Next() { }
+    }
+
     /// <summary>Niveaux efficaces par tranche : gauche, droite, échappement, écart des sorties, compartiment moteur.</summary>
     private static double[][] Play(string name)
     {

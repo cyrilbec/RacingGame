@@ -665,10 +665,15 @@ Bloc optionnel. Présent, la voiture est synthétisée et ce bloc décrit son mo
 |---|---|---|
 | Ordre des allumages | `firing` (obligatoire : `angle`, `bank`), `banks` (2) | Autant d'allumages que `physics.engine.cylinders.count`, aux mêmes angles. Le banc choisit l'échappement. |
 | Hauteur et grain | `headerMeters` (0,6), `collectorMeters` (1), `tailMeters` (1,2), `chamberMeters` (0,42), `intakeMeters` (0,35) | Longueurs en m : un tube plus long sonne plus grave. |
-| Silencieux | `muffler` (0,5), `chamberGain` (0,5), `valve` (`open`), `valveRpm` (3500) | `muffler` 0 : ligne ouverte. `valve` `auto` : clapet ouvert au-dessus de `valveRpm`. |
+| Silencieux | `muffler` (0,5), `chamberGain` (0,5), `valve` (`open`), `valveRpm` (3500) | `muffler` 0 : ligne ouverte. `valve` `auto` : clapet ouvert au-dessus de `valveRpm`, et pendant `valveColdSeconds` (0) après le démarrage. |
 | Détonations | `pops` (0,5), `popRate`, `popThump`, `popBang` (0) | `pops` règle leur fréquence, `popBang` ajoute les grosses. |
 | Turbo ou compresseur | `induction` (`none`), `boost` (0,8 bar), `whine`, `blowOff` (`vent`), `blowOffLevel` | La pression entendue est celle de la physique ; `boost` est la pleine échelle, plafonnée à 1,2 fois. |
+| Pompage du turbo (`blowOff` `flutter`) | `flutterHz` (14), `flutterPitchHz` (650), `flutterPitchEndHz` (130), `flutterHiss` (0,6) | Battements par seconde, leur hauteur, celle du coup sourd et la part d'air. |
+| Came haute | `highCamRpm` (0 : aucune) | Régime où le timbre bascule, gaz ouverts. |
 | Boîte | `gearWhine` (0), `finalTeeth` (11), `gearWhineInput` (0,3), `inputTeeth` | Au-dessus de 0, `gearWhine` remplace le chant de `carSynth`, en vue intérieure seulement. Une valeur de `inputTeeth` par rapport. |
+| Sifflement de la boîte | `gearWhineFinal` (1), `gearWhineSecond` (0,25), `gearWhineBreath` (1), `gearWhineOutside` (0,5) | Niveaux : note du pont, sa seconde note, souffle des dents, part entendue dehors. La hauteur est le régime de l'arbre fois ses dents : `finalTeeth` pour le pont (suit la vitesse), `inputTeeth` pour l'entrée (suit le régime). |
+| … selon la vitesse et le couple | `gearWhineFullRps` (68 tr/s de l'arbre de sortie), `gearWhineRise` (3), `gearWhineCeiling` (1,4), `gearWhineFree` (0,03), `gearWhineOverrun` (0,45) | Le niveau monte à la puissance `gearWhineRise` jusqu'à `gearWhineFullRps` (0 : constant), puis jusqu'au plafond. `gearWhineFree` : niveau sans couple, 0,39 à plein couple. `gearWhineOverrun` : effet du couple au lâcher. |
+| … timbre | `gearWhineHarmonics` (1), `gearWhineWobble` (1), `gearWhineCase` (1) | Harmoniques (0 : note pure), tremblement (0 : note fixe), résonances du carter. |
 | Prise de son (vue intérieure) | `mic` (0,3), `cabin` (0,5), `room` (0,4) | `mic` : 0 près des sorties, 1 près du moteur. `cabin` : résonances de l'habitacle fermé. |
 | Couleur d'ensemble | `body` (2,5), `clip` (0,15), `master` (1) | Grave, écrêtage, saturation de la prise de son. Le niveau final est recalé automatiquement : `master` ne règle pas le volume. |
 | Dessin du moteur | `bankAngleDeg` (90) | Angle entre les deux bancs, de 0 à 180° (180 : à plat), pour la vue du moteur ; sans effet sur le son. |

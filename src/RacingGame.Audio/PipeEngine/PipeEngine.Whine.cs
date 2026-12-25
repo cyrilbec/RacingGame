@@ -18,26 +18,28 @@ public sealed partial class PipeEngine
         double ratio = p.Gears[_gear - 1], turnsOut = _input / ratio / (2 * Math.PI), turnsIn = _input / (2 * Math.PI), hz = turnsOut * p.FinalTeeth;
         Advance(ref _shaftOut, turnsOut);
         Advance(ref _shaftIn, turnsIn);
-        double o = _shaftOut * 2 * Math.PI, i = _shaftIn * 2 * Math.PI, runout = .3 * Math.Sin(o) + .15 * Math.Sin(2 * o + 1.3) + .12 * Math.Sin(i + .5);
+        double wobble = p.GearWhineWobble, rich = p.GearWhineHarmonics;
+        double o = _shaftOut * 2 * Math.PI, i = _shaftIn * 2 * Math.PI, runout = wobble * (.3 * Math.Sin(o) + .15 * Math.Sin(2 * o + 1.3) + .12 * Math.Sin(i + .5));
         _meshWobble += (hiss - _meshWobble) * .002;
-        Advance(ref _mesh, hz * (1 + .003 * _meshWobble + .004 * Math.Sin(o + 2)));
-        Advance(ref _mesh2, hz * 1.12 * (1 + .003 * Math.Sin(i)));
+        Advance(ref _mesh, hz * (1 + wobble * (.003 * _meshWobble + .004 * Math.Sin(o + 2))));
+        Advance(ref _mesh2, hz * 1.12 * (1 + .003 * wobble * Math.Sin(i)));
         double a = _mesh * 2 * Math.PI, b = _mesh2 * 2 * Math.PI;
-        double load = PipeMath.Clamp(Math.Abs(_shaftTorque) / p.PeakTorqueNm, 0, 1.5), flank = _shaftTorque > 0 ? 1 : .45;
+        double load = PipeMath.Clamp(Math.Abs(_shaftTorque) / p.PeakTorqueNm, 0, 1.5), flank = _shaftTorque > 0 ? 1 : p.GearWhineOverrun;
         _whineWander += (hiss * .5 - _whineWander) * 7e-4;
-        double sway = PipeMath.Clamp(1 + 9 * _whineWander, .3, 1.8) * (1 + runout);
-        double fast = Math.Min(1.4, Math.Pow(turnsOut / 68, turnsOut < 68 ? 3 : 1.3)), rough = PipeMath.Clamp(1 - hz / 1e3, 0, 1);
-        double pull = .03 + .36 * Math.Pow(load, .7) * flank, final = p.GearWhine * fast * pull * sway;
+        double sway = PipeMath.Clamp(1 + 9 * wobble * _whineWander, .3, 1.8) * Math.Max(0, 1 + runout);
+        double full = p.GearWhineFullRps, fast = Math.Min(p.GearWhineCeiling, Math.Pow(turnsOut / full, turnsOut < full ? p.GearWhineRise : 1.3)), rough = PipeMath.Clamp(1 - hz / 1e3, 0, 1);
+        double pull = p.GearWhineFree + (.39 - p.GearWhineFree) * Math.Pow(load, .7) * flank, final = p.GearWhine * p.GearWhineFinal * fast * pull * sway;
         if ((_meshCount++ & 63) == 0) _meshNoise.BandPass(_rate, Math.Min(hz, _rate * .4), 6);
-        double grind = _meshNoise.Process(hiss) * p.GearWhine * fast * (.08 + .1 * rough + .25 * Math.Pow(1 - Math.Min(1, load), 2)) * PipeMath.Clamp(sway, .5, 1.5);
+        double grind = _meshNoise.Process(hiss) * p.GearWhine * p.GearWhineBreath * fast * (.08 + .1 * rough + .25 * Math.Pow(1 - Math.Min(1, load), 2)) * PipeMath.Clamp(sway, .5, 1.5);
         double hzIn = turnsIn * (_gear <= p.InputTeeth.Length ? p.InputTeeth[_gear - 1] : p.InputTeethDefault);
-        Advance(ref _meshInput, hzIn * (1 + .003 * Math.Sin(i + 1.7)));
-        double c = _meshInput * 2 * Math.PI, fastIn = Math.Min(1.4, Math.Pow(hzIn / 1500, 1.3));
-        double input = p.GearWhine * p.GearWhineInput * fastIn * Math.Min(1, fast) * pull * (1 + .25 * Math.Sin(i)) * PipeMath.Clamp(sway, .5, 1.5);
-        double tone = final * (Math.Sin(a) + (.08 + .45 * rough) * Math.Sin(2 * a + .4) + (.035 + .35 * rough) * Math.Sin(3 * a + 1.1) + (.05 + .25 * rough) * Math.Sin(4 * a + 2)
-            + .2 * rough * Math.Sin(5 * a + 2.6) + .25 * Math.Sin(b)) + input * (Math.Sin(c) + .1 * Math.Sin(2 * c + .9)) + grind;
+        Advance(ref _meshInput, hzIn * (1 + .003 * wobble * Math.Sin(i + 1.7)));
+        double c = _meshInput * 2 * Math.PI, fastIn = Math.Min(p.GearWhineCeiling, Math.Pow(hzIn / 1500, 1.3));
+        double input = p.GearWhine * p.GearWhineInput * fastIn * Math.Min(1, fast) * pull * (1 + .25 * wobble * Math.Sin(i)) * PipeMath.Clamp(sway, .5, 1.5);
+        double overtones = (.08 + .45 * rough) * Math.Sin(2 * a + .4) + (.035 + .35 * rough) * Math.Sin(3 * a + 1.1) + (.05 + .25 * rough) * Math.Sin(4 * a + 2) + .2 * rough * Math.Sin(5 * a + 2.6);
+        double tone = final * (Math.Sin(a) + rich * overtones + p.GearWhineSecond * Math.Sin(b)) + input * (Math.Sin(c) + .1 * rich * Math.Sin(2 * c + .9)) + grind;
         // Le carter et la caisse renvoient ce son : deux résonances et un écho très court.
-        double heard = tone * .6 + (_cabin1.Process(tone) * 2.2 + _cabin2.Process(tone) * 1.6) + _cabinEcho[_cabinAt] * .45;
+        // L'écho se reboucle : au-delà de sa valeur d'origine il s'emballerait, seules les résonances montent.
+        double heard = tone * .6 + p.GearWhineCase * (_cabin1.Process(tone) * 2.2 + _cabin2.Process(tone) * 1.6) + _cabinEcho[_cabinAt] * .45 * Math.Min(1, p.GearWhineCase);
         _cabinEcho[_cabinAt] = (float)(_cabinLow + (heard - _cabinLow) * .35);
         _cabinLow = _cabinEcho[_cabinAt];
         _cabinAt = (_cabinAt + 1) % _cabinEcho.Length;

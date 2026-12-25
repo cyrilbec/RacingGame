@@ -154,7 +154,12 @@ public sealed partial class PipeEngine
         else if (_valveCold > 0 || rpm > p.ValveRpm) _valveOpen = true;
         else if (rpm < p.ValveRpm - 500) _valveOpen = false;
         double muffler = _valveOpen ? p.Muffler : Math.Min(1, p.Muffler + .55);
-        if (_mufflerNow < 0) _mufflerNow = muffler;
+        if (_mufflerNow < 0)
+        {
+            // Clapet fermé dès le départ : les conduits ont été montés ouverts.
+            _mufflerNow = muffler;
+            foreach (PipeOutlet outlet in _outlet) outlet.SetMuffler(_rate, muffler);
+        }
         if (Math.Abs(muffler - _mufflerNow) > .002)
         {
             _mufflerNow += (muffler - _mufflerNow) * Math.Min(1, _dt / .25);

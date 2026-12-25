@@ -1,17 +1,19 @@
+using System.Text.Json.Nodes;
 using RacingGame.Audio;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 
 namespace EngineSound.Sim;
 
-/// <summary>Un véhicule du jeu tel que le jeu le lit : sa physique, son profil audio et ses conduits ajustés par la même règle.</summary>
+/// <summary>Un véhicule du jeu tel que le jeu le lit : sa physique, son profil audio et ses réglages ajustés par la même règle.</summary>
 public sealed class GameVehicle
 {
     private readonly Project _project;
-    /// <summary>Bloc <c>audio.pipeEngine</c> tel qu'il est écrit dans <c>vehicle.json</c>.</summary>
-    private string _block;
+    private readonly AudioProfile _profile;
+    /// <summary>Réglages du fichier, tels que le jeu les entend.</summary>
+    private Tuned _saved;
 
-    private GameVehicle(Project project, string id)
+    private GameVehicle(Project project, string id, PipeRealism extra)
     {
         _project = project;
         Id = id;
@@ -19,27 +21,52 @@ public sealed class GameVehicle
         Physics = package.Physics;
         Specs = Physics.ToVehicleSpecs();
         // Comme l'hôte du jeu.
-        Profile = AudioProfile.FromVehicle(package.Audio).WithTires(Physics.TireSqueal(), Specs.MassKg).WithPowertrain(Physics);
-        Pipes = PipeEngineVoice.Fit(Profile.PipeEngine ?? throw new InvalidDataException($"{id} : audio.pipeEngine absent."), Profile);
-        _block = project.Pipes(id)!;
-        var vehicle = project.Vehicle(id);
-        Name = vehicle?["displayName"]?.GetValue<string>() ?? id;
-        Shape = new EngineShape(Pipes, Pipes.BankAngleDeg);
+        _profile = AudioProfile.FromVehicle(package.Audio).WithTires(Physics.TireSqueal(), Specs.MassKg).WithPowertrain(Physics);
+        Tuned = new Tuned(PipeEngineVoice.Fit(_profile.PipeEngine ?? throw new InvalidDataException($"{id} : audio.pipeEngine absent."), _profile), _profile.CarSynth, extra);
+        _saved = Tuned.Copy();
+        Name = project.Vehicle(id)?["displayName"]?.GetValue<string>() ?? id;
+        Shape = new EngineShape(Tuned.Pipes, Tuned.Pipes.BankAngleDeg);
     }
 
     public string Id { get; }
     public string Name { get; }
     public VehicleConfiguration Physics { get; }
     public VehicleSpecs Specs { get; }
-    public AudioProfile Profile { get; }
-    /// <summary>Réglages entendus dans le jeu, que les curseurs modifient.</summary>
-    public PipeEngineSpec Pipes { get; }
+    /// <summary>Réglages entendus, que les curseurs modifient.</summary>
+    public Tuned Tuned { get; }
     public EngineShape Shape { get; }
 
-    public static GameVehicle Load(Project project, string id) => new(project, id);
+    public static GameVehicle Load(Project project, string id, PipeRealism extra) => new(project, id, extra);
 
-    /// <summary>Écrit dans <c>vehicle.json</c> les seuls réglages modifiés.</summary>
-    public void Save() => _block = _project.SavePipes(Id, _block, PipeEngineVoice.Fit(PipeEngineSpec.Parse(_block), Profile), Pipes);
+    /// <summary>Profil du véhicule avec d'autres sons hors moteur.</summary>
+    public AudioProfile Profile(CarSynthSpec car) => _profile with { CarSynth = car };
+
+    /// <summary>Valeur du réglage dans le fichier.</summary>
+    public double Saved(Setting s) => s.Get(_saved);
+    public bool Modified(Setting s) => s.Kind == SettingKind.Vehicle && Math.Abs(s.Get(Tuned) - s.Get(_saved)) > 1e-6;
+
+    /// <summary>Écrit dans <c>vehicle.json</c> les seuls réglages modifiés ; rend leur nombre.</summary>
+    public int Save()
+    {
+        Tuned.Pipes.Validate();
+        var (pipes, car) = Changes(_saved, Tuned);
+        if (pipes.Count + car.Count > 0) _project.Save(Id, ("carSynth", car), ("pipeEngine", pipes));
+        _saved = Tuned.Copy();
+        return pipes.Count + car.Count;
+    }
+
+    /// <summary>Clés de <c>pipeEngine</c> et de <c>carSynth</c> qui diffèrent, avec leur nouvelle valeur.</summary>
+    public static (JsonObject Pipes, JsonObject Car) Changes(Tuned before, Tuned after)
+    {
+        JsonObject pipes = [], car = [], old = Json(before.Pipes);
+        foreach (var (key, value) in Json(after.Pipes)) if (!JsonNode.DeepEquals(value, old[key])) pipes[key] = value?.DeepClone();
+        foreach (CarSynthField f in CarSynthSpec.Fields) if (f.Get(before.Car) != f.Get(after.Car)) car[f.Key] = f.Get(after.Car);
+        return (pipes, car);
+    }
+
+    public static IEnumerable<string> PipeKeys(PipeEngineSpec spec) => Json(spec).Select(p => p.Key);
+
+    private static JsonObject Json(PipeEngineSpec spec) => (JsonObject)JsonNode.Parse(spec.ToJson())!;
 }
 
 /// <summary>Architecture du moteur dessiné, tirée des allumages de <c>audio.pipeEngine</c> ; les cylindres sont numérotés banc par banc.</summary>

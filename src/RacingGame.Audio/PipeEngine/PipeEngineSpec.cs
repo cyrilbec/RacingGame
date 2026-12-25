@@ -81,6 +81,30 @@ public sealed class PipeEngineSpec
     /// <summary>Dents du pignon d'entrée de chaque rapport ; vide : <see cref="InputTeethDefault"/> pour tous.</summary>
     public double[] InputTeeth { get; set; } = [];
     public double InputTeethDefault { get; set; } = 23;
+    /// <summary>Niveau du chant du pont, seul à suivre la vitesse sur tous les rapports.</summary>
+    public double GearWhineFinal { get; set; } = 1;
+    /// <summary>Seconde note du pont, 1,12 fois plus haute.</summary>
+    public double GearWhineSecond { get; set; } = .25;
+    /// <summary>Souffle du contact des dents, à la hauteur du pont.</summary>
+    public double GearWhineBreath { get; set; } = 1;
+    /// <summary>Régime de l'arbre de sortie, en tours par seconde, où le niveau de référence est atteint.</summary>
+    public double GearWhineFullRps { get; set; } = 68;
+    /// <summary>Montée du niveau jusqu'à ce régime : exposant, 0 pour un niveau constant.</summary>
+    public double GearWhineRise { get; set; } = 3;
+    /// <summary>Plafond du niveau au-delà, rapporté au niveau de référence.</summary>
+    public double GearWhineCeiling { get; set; } = 1.4;
+    /// <summary>Niveau sans couple ; à plein couple il vaut 0,39.</summary>
+    public double GearWhineFree { get; set; } = .03;
+    /// <summary>Effet du couple quand la voiture entraîne le moteur, rapporté à la traction.</summary>
+    public double GearWhineOverrun { get; set; } = .45;
+    /// <summary>Harmoniques : 0 pour une note pure.</summary>
+    public double GearWhineHarmonics { get; set; } = 1;
+    /// <summary>Tremblement du niveau et de la hauteur : 0 pour une note fixe.</summary>
+    public double GearWhineWobble { get; set; } = 1;
+    /// <summary>Résonances et écho du carter et de la caisse.</summary>
+    public double GearWhineCase { get; set; } = 1;
+    /// <summary>Part entendue hors de la voiture.</summary>
+    public double GearWhineOutside { get; set; } = .5;
 
     /// <summary>Micro : 0 près des sorties, 1 près du moteur.</summary>
     public double Mic { get; set; } = .3;
@@ -127,6 +151,14 @@ public sealed class PipeEngineSpec
         Positive(ChamberMeters, "chamberMeters"); Positive(IntakeMeters, "intakeMeters"); Positive(FinalDrive, "finalDrive");
         (Realism ?? throw new InvalidDataException("pipeEngine.realism is empty.")).Validate();
         Positive(PopPitch, "popPitch");
+        void Within(double value, double min, double max, string name)
+        {
+            if (!(value >= min && value <= max)) throw new InvalidDataException($"pipeEngine.{name} must be between {min} and {max}.");
+        }
+        Within(GearWhineFinal, 0, 3, "gearWhineFinal"); Within(GearWhineSecond, 0, 2, "gearWhineSecond"); Within(GearWhineBreath, 0, 5, "gearWhineBreath");
+        Within(GearWhineFullRps, 5, 300, "gearWhineFullRps"); Within(GearWhineRise, 0, 6, "gearWhineRise"); Within(GearWhineCeiling, .1, 5, "gearWhineCeiling");
+        Within(GearWhineFree, 0, .39, "gearWhineFree"); Within(GearWhineOverrun, 0, 2, "gearWhineOverrun"); Within(GearWhineHarmonics, 0, 3, "gearWhineHarmonics");
+        Within(GearWhineWobble, 0, 2, "gearWhineWobble"); Within(GearWhineCase, 0, 3, "gearWhineCase"); Within(GearWhineOutside, 0, 2, "gearWhineOutside");
     }
 }
 
