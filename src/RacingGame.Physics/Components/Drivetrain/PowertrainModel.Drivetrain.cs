@@ -11,6 +11,8 @@ internal sealed partial class PowertrainModel
     private static readonly TorqueConverterDynamicsSpecs DefaultConverter = new();
     /// <summary>Fractions of the idle speed between which the assisted clutch opens to keep the engine alive.</summary>
     private const float AntiStallOpen = 0.72f, AntiStallClosed = 0.88f;
+    /// <summary>The assisted clutch is fully open at this multiple of the stall speed at the latest: uneven firing swings the engine speed within a cycle.</summary>
+    private const float AntiStallMargin = 1.25f;
     private readonly float[] _previousWheelDriveTorques = new float[4];
     private float _transmissionInputSpeed;
     /// <summary>Torsion des arbres (rad, côté roues) couple qu'ils passent (N·m, côté boîte), vitesse de fermeture du jeu dans le pas (rad/s, côté roues).</summary>
@@ -221,7 +223,8 @@ internal sealed partial class PowertrainModel
         // supplies the rest when the governor has enough headroom to avoid bogging.
         float initialBite = _engineRunning ? 0.018f * inputs.Throttle * Unit((_engineRpm - idle * 0.88f) / (idle * 0.12f)) : 0f;
         // Anti-stall: the assistance opens as the engine drops below its idle, before it stalls.
-        float antiStall = _engineRunning ? Unit((_engineRpm / idle - AntiStallOpen) / (AntiStallClosed - AntiStallOpen)) : 1f;
+        float open = MathF.Max(AntiStallOpen, AntiStallMargin * StallRpm(specs) / idle);
+        float antiStall = _engineRunning ? Unit((_engineRpm / idle - open) / (AntiStallClosed - AntiStallOpen)) : 1f;
         return inputs.Clutch > 0f
             ? pedalEngagement : MathF.Max(initialBite, _assistedClutchEngagement * antiStall);
     }

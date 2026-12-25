@@ -381,8 +381,7 @@ internal sealed partial class PowertrainModel
     {
         // This numerical bound is independent of the combustion limiter and allows wheel-driven overrev.
         _engineRpm = Math.Clamp(_engineRpm, 0f, MathF.Max(30000f, _engineLimiter.CutRpm * 4f));
-        float stallRpm = MathF.Min(_engineDynamics.StallRpm, specs.EngineIdleRpm * 0.7f);
-        if (_engineRunning && _engineRpm < stallRpm)
+        if (_engineRunning && _engineRpm < StallRpm(specs))
             _engineRunning = false;
         else if (!_engineRunning && _engineRpm >= specs.EngineIdleRpm * 0.73f && hasFuel && !seized)
             _engineRunning = true;
@@ -395,6 +394,8 @@ internal sealed partial class PowertrainModel
                 _drivetrainTelemetry.ClutchTorqueNm < 0f
         };
     }
+
+    private float StallRpm(in VehicleSpecs specs) => MathF.Min(_engineDynamics.StallRpm, specs.EngineIdleRpm * 0.7f);
 
     private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
 }
