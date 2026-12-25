@@ -32,9 +32,63 @@ public sealed partial class SimulatorForm
         }
         float[] samples = sound.ToArray();
         Wav.Write(wav, samples);
+        string settings = Settings(car, stem);
         Windows(stem);
         return $"{car.Id} : {car.Shape.Angles.Length} cylindres, V à {car.Shape.BankAngleDeg:0}°, ordre {string.Join("-", car.Shape.Order)} ; {events} commandes ; " +
-            $"régime max {rpm:0} ; vitesse max {speed * 3.6:0} km/h ; rapport max {gear} ; {Measure(samples)} ; moteur en marche {_sim.State.Running}";
+            $"régime max {rpm:0} ; vitesse max {speed * 3.6:0} km/h ; rapport max {gear} ; {Measure(samples)} ; moteur en marche {_sim.State.Running}{settings}";
+    }
+
+    /// <summary>
+    /// Repère chaque réglage voiture lancée à pleins gaz, dans l'habitacle, et dessine chaque page : rend les clés sans réglage et les réglages muets dans
+    /// cette conduite, avec le moment où ils s'entendent.
+    /// </summary>
+    private string Settings(GameVehicle car, string stem)
+    {
+        LoadVehicle(car.Id);
+        car = _car!;
+        float[] block = new float[Block], effect = new float[8192];
+        (_sim.Input.Throttle, _sim.Input.Brake, _sim.Listening.Inside) = (true, false, true);
+        _sim.Shift(1);
+        for (int k = 0; k < 800; k++) _sim.Render(block);
+        List<string> silent = [], heard = [];
+        for (int page = 0; page < _settings.Pages.Count; page++)
+        {
+            _settings.Open(page);
+            using (Bitmap image = new(_side.Width, _side.Height))
+            {
+                _side.DrawToBitmap(image, new Rectangle(Point.Empty, _side.Size));
+                image.Save($"{stem}_page_{page + 1:00}.png");
+            }
+            foreach (Setting s in _settings.Pages[page].Settings.Where(s => s.Kind != SettingKind.Bench))
+            {
+                // Une fenêtre qui perd le focus relâche les pédales.
+                _sim.Input.Throttle = true;
+                _settings.Trace(s);
+                bool shown = s.Name == "Note du pont";
+                if (shown)
+                {
+                    s.Set(car.Tuned, 1.5);
+                    Tune();
+                }
+                for (int k = 0; k < 40; k++)
+                {
+                    _sim.Render(block);
+                    if (shown) Refresh(.01);
+                }
+                Refresh(.02);
+                if (shown)
+                {
+                    Shot($"{stem}_reperage.png");
+                    s.Set(car.Tuned, car.Saved(s));
+                }
+                double db = 20 * Math.Log10(_view.Data.Effect.Rms + 1e-9);
+                if (db < -70) silent.Add($"{s.Name} [{s.When}]");
+                else heard.Add($"{s.Name} {db:0} dB vers {_view.Data.Effect.MainHz():0} Hz");
+                _settings.Trace(null);
+            }
+        }
+        return $"\nclés sans réglage : {string.Join(", ", SettingPages.Missing(car, [.. _settings.Pages]).DefaultIfEmpty("aucune"))}" +
+            $"\naudibles ({heard.Count}) : {string.Join(" ; ", heard)}\nmuets à pleins gaz dans l'habitacle ({silent.Count}) : {string.Join(" ; ", silent)}";
     }
 
     /// <summary>Crête, niveau moyen, seconde la plus faible, échantillons saturés ou non finis.</summary>
@@ -80,7 +134,7 @@ public sealed partial class SimulatorForm
         Hold(16.5, 17, Keys.F); Hold(17.2, 17.6, Keys.U);
         At(18, () => { i.Brake = false; i.Throttle = true; });
         Press(19, Keys.C);
-        At(20, () => { _car!.Pipes.Muffler = Math.Min(1, _car.Pipes.Muffler + .3); Tune(); });
+        At(20, () => { _car!.Tuned.Pipes.Muffler = Math.Min(1, _car.Tuned.Pipes.Muffler + .3); Tune(); });
         Press(20.5, Keys.N); Press(21, Keys.N);
         Press(22, Keys.C); Press(23, Keys.B);
         return events;

@@ -3319,6 +3319,114 @@
               "minimum": 0,
               "maximum": 3
             },
+            "highCamRpm": {
+              "type": "number",
+              "description": "Speed of the second cam profile (rpm); 0 = none.",
+              "minimum": 0,
+              "maximum": 30000
+            },
+            "valveColdSeconds": {
+              "type": "number",
+              "description": "Time an automatic exhaust valve stays open after a start (s).",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "flutterHz": {
+              "type": "number",
+              "description": "Compressor surge rate (Hz, default 14).",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "flutterPitchHz": {
+              "type": "number",
+              "description": "Pitch of each surge beat (Hz, default 650).",
+              "minimum": 50,
+              "maximum": 5000
+            },
+            "flutterPitchEndHz": {
+              "type": "number",
+              "description": "Pitch of the thud of each surge beat (Hz, default 130).",
+              "minimum": 20,
+              "maximum": 2000
+            },
+            "flutterHiss": {
+              "type": "number",
+              "description": "Air in the surge beats (default 0.6).",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "gearWhineFinal": {
+              "type": "number",
+              "description": "Level of the final drive note, which follows the road speed (default 1).",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "gearWhineSecond": {
+              "type": "number",
+              "description": "Level of the second final drive note, 1.12 times higher (default 0.25).",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "gearWhineBreath": {
+              "type": "number",
+              "description": "Breath of the tooth contact (default 1).",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "gearWhineFullRps": {
+              "type": "number",
+              "description": "Output shaft speed of the reference level (rev/s, default 68).",
+              "minimum": 5,
+              "maximum": 300
+            },
+            "gearWhineRise": {
+              "type": "number",
+              "description": "Exponent of the level below that speed; 0 = constant (default 3).",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "gearWhineCeiling": {
+              "type": "number",
+              "description": "Highest level above that speed, relative to the reference (default 1.4).",
+              "minimum": 0.1,
+              "maximum": 5
+            },
+            "gearWhineFree": {
+              "type": "number",
+              "description": "Level without torque; full torque gives 0.39 (default 0.03).",
+              "minimum": 0,
+              "maximum": 0.39
+            },
+            "gearWhineOverrun": {
+              "type": "number",
+              "description": "Effect of the torque on overrun, relative to drive (default 0.45).",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "gearWhineHarmonics": {
+              "type": "number",
+              "description": "Harmonics; 0 = pure note (default 1).",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "gearWhineWobble": {
+              "type": "number",
+              "description": "Wobble of level and pitch; 0 = steady note (default 1).",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "gearWhineCase": {
+              "type": "number",
+              "description": "Resonances and echo of the casing (default 1).",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "gearWhineOutside": {
+              "type": "number",
+              "description": "Share heard outside the car (default 0.5).",
+              "minimum": 0,
+              "maximum": 2
+            },
             "inputTeethDefault": {
               "type": "number",
               "description": "Input teeth without inputTeeth.",

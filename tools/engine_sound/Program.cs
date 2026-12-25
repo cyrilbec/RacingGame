@@ -6,6 +6,7 @@ Project project = Project.Find();
 Thread ui = new(() =>
 {
     ApplicationConfiguration.Initialize();
+    Application.SetColorMode(SystemColorMode.Dark);
     SimulatorForm form = new(project);
     if (args is ["--sim-check", var image, var sound, .. var chosen])
         form.Shown += (_, _) =>

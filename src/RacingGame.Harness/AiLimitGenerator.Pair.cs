@@ -45,7 +45,7 @@ public static partial class AiLimitGenerator
             _name = $"{job.StageId} {job.VehicleId}";
         }
 
-        private void Log(string text) { _log?.Invoke($"{_name} : {text}"); _state = _state with { Journal = [.. _state.Journal, text] }; }
+        private void Log(string text) { _log?.Invoke($"{_name} : {text}"); _job.Trace?.Journal(text); _state = _state with { Journal = [.. _state.Journal, text] }; }
 
         private DrivableCorridor Corridor(LimitCorridor c) => _corridors.GetOrAdd(c, key => new DrivableCorridor(_job.Stage, key.ToOptions(_specs)));
 
@@ -82,7 +82,9 @@ public static partial class AiLimitGenerator
 
         public (LearnedLine Line, bool Delivered, string Reason) Run()
         {
-            _state = Resumable(_store.LoadState(_job)) ?? Fresh();
+            AiLimitState? resumed = Resumable(_store.LoadState(_job));
+            _state = resumed ?? Fresh();
+            _job.Trace?.Begin(resumed);
             if (_state.Step > 0) _log?.Invoke($"{_name} : reprise après l'étape {_state.Step}{(_state.Refine is { } r ? $", génération {r.Generation}" : "")}");
             bool imported = _job.Import is not null;
             if (_state.Step < 1) { Step1(); Save(); }
@@ -198,6 +200,11 @@ public static partial class AiLimitGenerator
             if (generations <= 0) { _state = _state with { Step = step, Refine = null }; Save(); return; }
             LimitRefineState? resume = _state.Refine is { } saved && _state.Step == step - 1 ? saved : null;
             AiLimitRefineRequest request = new(_state.Tuning!, _state.Use, _state.SlipTarget, _state.HybridKilojoules, generations, laps, line, speed, brake, _o.Seed + (ulong)attempt, hot);
+            if (_job.Trace is { } trace)
+            {
+                trace.WriteCourse(Corridor(_state.DriveCorridor!), _state.DriveCorridor!);
+                request = request with { Observer = g => trace.WriteGeneration(step, attempt, request, g) };
+            }
             LimitTuning best = _engine.Refine(request, Corridor(_state.DriveCorridor!), p => Log(string.Create(CultureInfo.InvariantCulture, $"étape {step}, génération {p.Generation + 1}/{generations} : centre {p.MeanSeconds:F3} s, meilleur {p.BestSeconds:F3} s, perdus {p.Lost}")), resume, state =>
             {
                 _state = _state with { Refine = state };

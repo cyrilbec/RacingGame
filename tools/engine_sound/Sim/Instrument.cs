@@ -16,6 +16,9 @@ public sealed class ViewData
     /// <summary>Angle du vilebrequin montré (ralenti visuel) et facteur de ce ralenti.</summary>
     public double Crank, Slow = 1;
     public readonly float[] Sound = new float[8192];
+    /// <summary>Un réglage est repéré, et le spectre de ce qu'il fait entendre.</summary>
+    public bool Traced;
+    public readonly SpectrumMeter Effect = new();
     public readonly FiringLog Log = new();
 
     public double[] Angles => Shape.Angles;

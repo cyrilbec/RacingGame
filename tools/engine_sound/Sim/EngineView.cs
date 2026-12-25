@@ -83,12 +83,12 @@ public sealed class EngineView : Control
         Instrument.Stack(_right, new RectangleF(width - Margin12 - right, top, right, body), Data);
     }
 
-    /// <summary>Les colonnes prennent la largeur que le cadran, limité par la hauteur, laisse libre.</summary>
+    /// <summary>Les colonnes prennent la largeur que le cadran laisse libre ; il rétrécit pour garder d'abord celle du spectre, puis les deux.</summary>
     private static (float Left, float Right) Columns(float width, float height)
     {
-        float wanted = Math.Max(380, 2 * (height - 52) / 1.86f + 130), spare = width - wanted;
+        float wanted = Math.Max(380, Math.Min(2 * (height - 52) / 1.86f + 130, width - (width >= 800 ? 420 : 200))), spare = width - wanted;
         if (spare >= 356) return (Math.Min(264, spare / 2 - 8), Math.Min(264, spare / 2 - 8));
-        return spare >= 156 ? (Math.Min(230, spare - 8), 0) : (0, 0);
+        return spare >= 156 ? (0, Math.Min(230, spare - 8)) : (0, 0);
     }
 
     /// <summary>Échelle qui fait tenir le moteur, vu sous l'angle d'origine, dans le cadran sans couvrir les chiffres.</summary>

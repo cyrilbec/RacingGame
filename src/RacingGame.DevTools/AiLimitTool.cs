@@ -20,7 +20,7 @@ namespace RacingGame.DevTools;
 internal static class AiLimitTool
 {
     public const string Flag = "--ai-limit";
-    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--force] [--seed N] [--threads N] [--pairs N] [--from-scratch] [--work <dossier>] [--import <dossier .tune>] | --report <fichier.md>";
+    public const string Usage = "         RacingGame.DevTools --ai-limit [--content <dossier content>] [--stage <id>] [--vehicle <id>] [--force] [--seed N] [--threads N] [--pairs N] [--from-scratch] [--work <dossier>] [--import <dossier .tune>] [--observe [--generations N]] | --report <fichier.md> | --courses <dossier> --work <dossier>";
 
     /// <summary>Poles de référence, en secondes (contrat-generation.md, § 4).</summary>
     private static readonly Dictionary<(string Stage, string Vehicle), double> Poles = new()
@@ -46,20 +46,28 @@ internal static class AiLimitTool
         if (Option(args, "--report") is { } report) return Report(content, report);
         // Sans fichier, l'option serait ignorée et lancerait des heures de génération.
         if (args.Contains("--report")) { Console.Error.WriteLine($"--report attend un fichier .md.\n{Usage}"); return 2; }
-        string work = Option(args, "--work") ?? Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "ia-limite");
+        if (Option(args, "--courses") is { } courses && Option(args, "--work") is { } states) return WriteCourses(Path.Combine(content, "stages"), Path.Combine(content, "vehicles"), states, courses);
+        if (args.Contains("--courses")) { Console.Error.WriteLine($"--courses attend un dossier, et --work le dossier des états.\n{Usage}"); return 2; }
+        // Observation : le couple apprend de zéro dans son propre dossier de travail et rien n'est livré dans content/.
+        bool observe = args.Contains("--observe");
+        int generations = 0;
+        if (args.Contains("--generations") && (!observe || !int.TryParse(Option(args, "--generations"), CultureInfo.InvariantCulture, out generations) || generations < 2))
+        { Console.Error.WriteLine($"--generations attend un nombre d'au moins 2, avec --observe : une ligne livrée garde les réglages complets.\n{Usage}"); return 2; }
+        string work = Option(args, "--work") ?? Path.Combine(Directory.GetCurrentDirectory(), "artifacts", observe ? "ia-apprentissage" : "ia-limite");
         string? only = Option(args, "--stage"), onlyVehicle = Option(args, "--vehicle"), import = Option(args, "--import");
         string stagesDirectory = Path.Combine(content, "stages"), vehiclesDirectory = Path.Combine(content, "vehicles");
         AiLimitOptions options = new()
         {
             Seed = ulong.TryParse(Option(args, "--seed"), CultureInfo.InvariantCulture, out ulong seed) ? seed : 1,
             Threads = int.TryParse(Option(args, "--threads"), CultureInfo.InvariantCulture, out int threads) && threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount - 1),
-            FromScratch = args.Contains("--from-scratch"),
+            FromScratch = observe || args.Contains("--from-scratch"),
         };
+        if (generations > 0) options = options with { CoarseGenerations = generations, FineGenerations = Math.Max(1, generations / 2) };
         // Couples de front : ils se partagent les --threads fils (un seul budget), la durée affichée est celle de chacun.
         int pairs = int.TryParse(Option(args, "--pairs"), CultureInfo.InvariantCulture, out int requested) && requested > 0 ? requested : 2;
-        bool force = args.Contains("--force");
+        bool force = observe || args.Contains("--force");
         LimitEnvelopeSource envelopes = new(rel => Path.Combine(content, rel.Replace('/', Path.DirectorySeparatorChar)), Path.Combine(work, "cache"), warn: Console.WriteLine);
-        FileStore store = new(work);
+        FileStore store = new(work, observe);
 
         IEnumerable<AiLimitJob> Jobs()
         {
@@ -75,7 +83,7 @@ internal static class AiLimitTool
                     try { job = MakeJob(stagesDirectory, vehiclesDirectory, stageId, vehicleId, envelopes, options, force, import); }
                     catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.Text.Json.JsonException)
                     { Console.WriteLine($"{stageId} {vehicleId} - illisible : {ex.Message}"); }
-                    if (job is not null) yield return job;
+                    if (job is not null) yield return job with { Trace = new AiLimitTrace(Path.Combine(work, $"{stageId}-{vehicleId}"), Console.WriteLine) };
                 }
         }
 
@@ -88,7 +96,7 @@ internal static class AiLimitTool
             AiLimitGenerator.RunAll(Jobs(), store, (job, result) =>
             {
                 string path = LearnedLineFile.PathFor(stagesDirectory, job.StageId, job.VehicleId);
-                if (result.Line is { } line) LearnedLineFile.Save(path, line);
+                if (!observe && result.Line is { } line) LearnedLineFile.Save(path, line);
                 switch (result.Outcome)
                 {
                     case AiLimitOutcome.Delivered: delivered++; break;
@@ -142,7 +150,8 @@ internal static class AiLimitTool
     }
 
     /// <summary>État de chaque couple dans <c>&lt;dossier&gt;/&lt;circuit&gt;-&lt;véhicule&gt;/state.json</c>.</summary>
-    private sealed class FileStore(string work) : IAiLimitStore
+    /// <param name="replay">Observation : un apprentissage fini recommence de zéro au lieu d'être seulement revalidé ; interrompu, il reprend.</param>
+    private sealed class FileStore(string work, bool replay) : IAiLimitStore
     {
         private string PathOf(AiLimitJob job) => Path.Combine(work, $"{job.StageId}-{job.VehicleId}", "state.json");
 
@@ -150,7 +159,11 @@ internal static class AiLimitTool
         {
             string path = PathOf(job);
             if (!File.Exists(path)) return null;
-            try { return AiLimitStateFile.Load(path); }
+            try
+            {
+                AiLimitState state = AiLimitStateFile.Load(path);
+                return replay && state.Step >= 4 ? null : state;
+            }
             catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
             {
                 Console.WriteLine($"{job.StageId} {job.VehicleId} : état illisible ({ex.Message}), le couple repart de zéro");
@@ -159,6 +172,32 @@ internal static class AiLimitTool
         }
 
         public void SaveState(AiLimitJob job, AiLimitState state) => AiLimitStateFile.Save(PathOf(job), state);
+    }
+
+    /// <summary>Écrit le tracé des couples calculés avant l'enregistrement des générations, d'après le couloir gardé dans leur état ; rien n'est simulé.</summary>
+    private static int WriteCourses(string stagesDirectory, string vehiclesDirectory, string states, string output)
+    {
+        foreach (IGrouping<string, string> stage in Directory.GetDirectories(stagesDirectory).Select(d => Path.GetFileName(d)!).Where(id => File.Exists(Path.Combine(stagesDirectory, id, "stage.json")))
+            .SelectMany(id => Directory.GetDirectories(states, $"{id}-*").Select(d => (id, d))).GroupBy(p => p.id, p => p.d))
+        {
+            StageSetup? setup = null;
+            foreach (string directory in stage)
+            {
+                string name = Path.GetFileName(directory), vehicle = name[(stage.Key.Length + 1)..], state = Path.Combine(directory, "state.json"), manifest = Path.Combine(vehiclesDirectory, vehicle, "vehicle.json");
+                if (!File.Exists(state) || !File.Exists(manifest) || File.Exists(Path.Combine(directory, AiLimitTrace.CourseFile)) || File.Exists(Path.Combine(output, name, AiLimitTrace.CourseFile))) continue;
+                try
+                {
+                    if (AiLimitStateFile.Load(state).DriveCorridor is not { } corridor) continue;
+                    setup ??= HarnessLoader.LoadStage(stagesDirectory, stage.Key);
+                    VehicleSpecs specs = VehicleConfigLoader.LoadPackage(manifest).Physics.ToVehicleSpecs();
+                    new AiLimitTrace(Path.Combine(output, name), Console.WriteLine).WriteCourse(new DrivableCorridor(setup, corridor.ToOptions(specs)), corridor);
+                    Console.WriteLine($"{name} : tracé écrit");
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.Text.Json.JsonException)
+                { Console.WriteLine($"{name} : tracé impossible ({ex.Message})"); }
+            }
+        }
+        return 0;
     }
 
     /// <summary>Relit les fichiers livrés, sans simuler, et écrit le tableau du contrat (§ 4).</summary>

@@ -1,6 +1,6 @@
 # Simulateur son
 
-Conduire, écouter et voir les voitures du jeu qui ont un bloc `audio.pipeEngine`, et régler leurs conduits. C#/.NET 10 WinForms, sans paquet externe.
+Conduire, écouter et voir les voitures du jeu qui ont un bloc `audio.pipeEngine`, et régler leur son. C#/.NET 10 WinForms, sans paquet externe.
 
 Double-cliquer sur [`tools/simulateur-son.cmd`](../simulateur-son.cmd) compile puis ouvre le simulateur. En ligne de commande :
 
@@ -29,11 +29,20 @@ Maintenir `V` : vibreur sous les roues droites ; `X` : glisse ; `F` : roues bloq
 
 Le panneau choisit le sol sous chaque côté, la glisse, le méplat, les dents du vibreur, les freins, les bosses, l'eau, la pluie et la force des chocs. « Vitesse d'essai » fait entendre ces bruits voiture arrêtée. Rien n'est enregistré.
 
-## Régler les conduits
+## Régler le son
 
-Les curseurs modifient les réglages de `audio.pipeEngine` ; les voix sont remontées quand le curseur se repose. « Enregistrer dans le jeu » réécrit ce bloc de `content/vehicles/<véhicule>/vehicle.json` en n'y changeant que les réglages modifiés, pris au prochain lancement du jeu ; « Revenir au fichier » les abandonne.
+Le panneau (`Tab`) range les réglages par source de bruit : échappement, détonations, turbo, sifflement de la boîte, passages, pneus, air et caisse, prise de son, vue extérieure. Chaque fiche dit ce que le réglage représente, ce que l'on entend à chaque bout du curseur et dans quelle situation. Le trait gris marque la valeur du fichier.
 
-Ralenti, couple, inertie, rapports et embrayage n'ont pas de curseur : ils se règlent dans le bloc `physics` du véhicule. Les compléments (`J`), la place d'écoute (angle et distance à l'extérieur) et le volume (1 : niveau du jeu) ne sont jamais enregistrés.
+**Repérer un son.** Le bouton « Repérer » d'une fiche oppose, en roulant, la valeur réglée à une valeur contraire (0 pour un niveau, le bout le plus éloigné sinon) :
+
+- *avec / sans, en alternance* : les deux sons se succèdent toutes les 0,7 s ;
+- *ce son seul* : leur différence, amplifiée jusqu'à 12 fois si elle est faible. Pour un niveau, c'est le bruit lui-même ; pour une longueur ou une saturation, tout ce que le réglage change.
+
+Le spectre montre cette différence en orange, et le panneau sa hauteur principale. `Échap` arrête.
+
+« Enregistrer dans le jeu » réécrit `audio.pipeEngine` et `audio.carSynth` de `content/vehicles/<véhicule>/vehicle.json` en n'y changeant que les réglages modifiés, pris au prochain lancement du jeu ; « Revenir au fichier » les abandonne. Compléments (`J`), route d'essai, chocs, place d'écoute et volume ne sont jamais enregistrés.
+
+Sans curseur : ralenti, couple, inertie, rapports et embrayage, qui se règlent dans le bloc `physics` ; l'ordre d'allumage ; les pignons de `carSynth`, muets quand le moteur à tubes joue les siens. La hauteur du sifflement reste proportionnelle au régime de l'arbre : elle se règle par les dents.
 
 ## La vue
 
@@ -43,4 +52,4 @@ En Bureau à distance, la réserve audio est agrandie (au moins 140 ms) et grand
 
 ## Contrôle sans audio
 
-`--sim-check` conduit la voiture par ses touches, écrit le son dans le WAV demandé, des images de la fenêtre à côté du PNG demandé (habitacle, extérieur, taille minimale avec et sans panneau, liste des touches), et affiche cylindres, régime, vitesse, rapport et niveaux. Sans véhicule : la Porsche 911 GT3 Cup.
+`--sim-check` conduit la voiture par ses touches, écrit le son dans le WAV demandé, des images de la fenêtre à côté du PNG demandé (habitacle, extérieur, taille minimale avec et sans panneau, liste des touches), et affiche cylindres, régime, vitesse, rapport et niveaux. Il dessine aussi chaque page du panneau, repère chaque réglage à pleins gaz et liste les clés sans réglage. Sans véhicule : la Porsche 911 GT3 Cup.
