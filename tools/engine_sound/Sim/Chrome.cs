@@ -8,18 +8,18 @@ public static class Chrome
     /// <summary>Touches gardées à l'écran quand la place manque ; les autres sont sous F1.</summary>
     private static readonly (string Key, string Name)[] Short =
     [
-        ("Entrée", "moteur"), ("Z ↑", "gaz"), ("S ↓", "frein"), ("A ←  E →", "rapports"), ("Espace", "embrayage"), ("Tab", "réglages"), ("F1", "toutes les touches")
+        ("Entrée", "relancer"), ("Z ↑", "gaz"), ("S ↓", "frein"), ("A ←  E →", "rapports"), ("Espace", "embrayage"), ("Tab", "réglages"), ("F1", "toutes les touches")
     ];
 
     private static readonly (string Key, string Name)[] Help =
     [
-        ("Entrée", "moteur"), ("Z ↑", "gaz"), ("S ↓", "frein"), ("A ←", "rétrograder"), ("E →", "monter"), ("Espace", "embrayage"),
-        ("L", "départ (maintenu)"), ("C", "vue d'écoute"), ("T", "tunnel"), ("B", "détonation"), ("R", "enregistrer"), ("G", "boîte auto"),
-        ("H", "embrayage auto"), ("K", "embrayage simulé ou comme dans le jeu"), ("P", "antipatinage"), ("M", "limiteur doux"), ("Tab", "réglages"), ("F1", "liste des touches"),
+        ("Entrée", "relancer le moteur calé"), ("Z ↑", "gaz"), ("S ↓", "frein"), ("A ←", "rétrograder"), ("E →", "monter"), ("Espace", "embrayage"),
+        ("C", "habitacle ou extérieur"), ("B", "détonation"), ("R", "enregistrer"), ("G", "boîte auto"), ("J", "compléments au moteur"),
+        ("N", "moteur seul, ou avec la voiture"), ("Tab", "réglages"), ("F1", "liste des touches"),
         ("V", "vibreur (maintenu)"), ("X", "glisse (maintenue)"), ("F", "roues bloquées (maintenu)"), ("U", "raclement (maintenu)"),
-        ("1 à 7", "chocs : mur, glissière, pneus, grillage, plancher, saut, vibreur"), ("N", "référence : pneus et chocs, ou site seul"), ("J", "référence : moteur au-delà du site"),
+        ("1 à 7", "chocs : mur, glissière, pneus, grillage, plancher, saut, vibreur"),
         ("glisser", "tourner le moteur"), ("molette", "zoom"), ("double-clic", "recentrer"), ("jauge gaz", "doser à la souris"),
-        ("manette", "gâchettes gaz et frein, RB/LB rapports, X embrayage, Y départ, A démarrage, B détonation")
+        ("manette", "gâchettes gaz et frein, RB/LB rapports, X embrayage, A relancer, B détonation")
     ];
 
     public static float TitleWidth(Graphics g, ViewData d) =>

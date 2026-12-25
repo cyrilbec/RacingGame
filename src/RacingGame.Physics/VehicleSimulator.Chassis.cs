@@ -114,7 +114,7 @@ public sealed partial class VehicleSimulator
             float friction = spheres[i].Friction;
             float restitution = spheres[i].Restitution;
             // Bodywork probes, when present, replace the sphere terrain contacts. Spheres keep the obstacles.
-            if (probes is null && QueryChassisTerrain(in center, out TrackSurfaceSample ground))
+            if (probes is null && QueryChassisTerrain(in center, out TrackSurfaceSample ground) && !IsOutOfReach(in ground, center.Z))
             {
                 Vector3 normal = ChassisTerrainNormal(in ground);
                 float depth = radius - (center.Z - ground.HeightMeters) * normal.Z;
@@ -196,6 +196,7 @@ public sealed partial class VehicleSimulator
             TrackSurfaceSample ground;
             if (regionCount >= 0 ? !imported!.TryQueryGeometryRegion(region[..regionCount], in world, out ground)
                 : !QueryChassisTerrain(in world, out ground)) continue;
+            if (IsOutOfReach(in ground, world.Z)) continue;
             Vector3 normal = ChassisTerrainNormal(in ground);
             float depth = (ground.HeightMeters - world.Z) * normal.Z;
             if (!(depth > 0)) continue;
@@ -209,6 +210,11 @@ public sealed partial class VehicleSimulator
     private bool QueryChassisTerrain(in Vector3 position, out TrackSurfaceSample sample) => _track is ImportedTrack imported
         ? imported.TryQueryGeometry(in position, out sample)
         : _track!.TryQuery(in position, out sample);
+
+    // The height query is a vertical projection: under the whole terrain it still returns the surface far above. A car that fell
+    // off and drifts back below the track is not touching it; taking it for a support gives impulses that end in a non finite state.
+    private static bool IsOutOfReach(in TrackSurfaceSample surface, float pointZ) =>
+        surface.HeightMeters - pointZ > FlatBvhTrackQuery.SurfaceReachMeters;
 
     private bool WasClearOfTerrain(Vector3 center, float radius) =>
         !QueryChassisTerrain(in center, out TrackSurfaceSample prior) ||

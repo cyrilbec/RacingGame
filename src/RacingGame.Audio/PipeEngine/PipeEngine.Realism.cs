@@ -56,9 +56,9 @@ public sealed partial class PipeEngine
     private const int EarSize = 64;
     /// <summary>Avance d'une crête de pression 1, en secondes.</summary>
     private const double ShockSeconds = 4.5e-4;
-    // Écarts d'usinage de chaque cylindre : remplissage, et degrés d'ouverture de la soupape.
-    private static readonly double[] Fill = [.055, -.07, .03, -.02, .08, -.06, -.035, .065, .02, -.05, .045, -.08, .01, .06, -.045, .035];
-    private readonly double[] _filling = new double[MaxCylinders], _late = new double[MaxCylinders];
+    // Écarts d'usinage des cylindres : ils décalent l'ouverture des soupapes.
+    private static readonly double[] Machining = [.055, -.07, .03, -.02, .08, -.06, -.035, .065, .02, -.05, .045, -.08, .01, .06, -.045, .035];
+    private readonly double[] _late = new double[MaxCylinders];
     private readonly double[] _jetFlow = new double[2], _jetLow = new double[2], _earA = new double[EarSize], _earB = new double[EarSize], _earLow = new double[2];
     // Tirages à part : les compléments ne changent pas ceux du modèle.
     private readonly PipeNoise _own = new();
@@ -81,7 +81,7 @@ public sealed partial class PipeEngine
 
     private void SetRealism(PipeRealism r)
     {
-        for (int c = 0; c < MaxCylinders; c++) (_filling[c], _late[c]) = (1 + r.Uneven * Fill[c], 14 * r.Uneven * Fill[(c + 5) % Fill.Length]);
+        for (int c = 0; c < MaxCylinders; c++) _late[c] = 14 * r.Uneven * Machining[(c + 5) % Machining.Length];
     }
 
     /// <summary>Allongement apparent des tubes : la température suit la charge et le régime en quelques dixièmes de seconde.</summary>

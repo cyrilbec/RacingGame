@@ -61,7 +61,7 @@ Les bandes restantes sont `estimate` : l'écart à une bande `estimate` est rapp
 - **P1** (Cup) : record de qualification de la Porsche Carrera Cup North America à Sebring, 2:01,667 par Riley Dickinson en 2023 avec la 911 GT3 Cup (992), cité par [Porsche Motorsport North America](https://racing.porsche.com/en-US/articles/pccna-2026-01-sebring-race-1-report) comme record battu en 2026 par la 992.2 (2:00,313). Bande de -5 % à +1 % autour de la pole, parce que le QSS est un tour théorique sans erreur ni trafic.
 - **W8 à W11** : Persson et al. 2005 et Moore 1975 (W8, W9), Horne et Dreher 1963 (W10, W11).
 - **W15** : décote de -10 à -25 % de la pluie sur le sec, décrite dans [vehicle-calibration.md](vehicle-calibration.md).
-- **E6** : masse constructeur selon la BoP, bande de ±3 % : environ 1 250 kg pour la GT3 R (Porsche Motorsport), moins de 1 285 kg pour l'AMG GT3 Evo (24h Series, more-cars.net), environ 1 260 kg pour la Cup (Porsche Motorsport). Les masses BoP par événement n'ont pas été trouvées.
+- **E6** : masse à vide, sans pilote ni essence, bande de ±3 % : 1 250 kg pour la GT3 R, soit 1 373 kg en ordre de course, et 1 285 kg pour l'AMG GT3 Evo, soit 1 409 kg ([homologation FIA, annexe J, art. 257A](https://www.fia.com/sites/default/files/257a_2024.pdf) ; [table de BoP SRO](https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf)), environ 1 260 kg à vide pour la Cup (Porsche Motorsport ; sans pilote ni essence, voir sa fiche), soit 1 377 kg en ordre de course. Le lest de BoP (65 kg pour les deux GT3 dans cette table) change à chaque épreuve : il n'est pas compté.
 - **L1, L5, L6, L11** (GT3 R, `validated`) : essai en jeu du 2026-12-02.
 
 ### Recherche sur le mouillé et l'aquaplanage
@@ -85,15 +85,15 @@ Recherche du 2026-12-22 (détail, URL et fiabilité de chaque valeur : `artifact
 
 | Donnée | Valeur publique | Source | Manifeste |
 |---|---|---|---|
-| GT3 R : masse, empattement, puissance | environ 1 250 kg « subject to BoP », 2 507 mm, 416 kW | fiche Porsche reprise par stuttcars.com et ultimatecarpage.com | 1 283 kg, 2,507 m, 416,0 kW : identiques (masse dans E6) |
+| GT3 R : masse, empattement, puissance | environ 1 250 kg « subject to BoP », 2 507 mm, 416 kW | fiche Porsche reprise par stuttcars.com et ultimatecarpage.com | 1 250 kg à vide (1 373 kg en ordre de course), 2,507 m, 416,0 kW : identiques |
 | GT3 R : pneus Michelin | 30/68-18 avant, 31/71-18 arrière (diamètres hors tout 680 et 710 mm) | idem | rayon 0,3475 m = moyenne de 0,340 et 0,355 m |
 | GT3 R : voies, rapports de boîte, couple, direction | non trouvés | | estimations (voies 1,627 / 1,600 m, boîte 3,167 à 1,03, finale 4,0, 490 N·m, 13:1) |
-| AMG GT3 Evo : masse, puissance, couple, cylindrée | 1 285 kg, 404 kW, 650 N·m, 6 208 cm3 | more-cars.net, page client Mercedes-AMG | 1 319 kg (34 kg de plus, dans E6), 405,9 kW, 650 N·m, 6,208 L |
+| AMG GT3 Evo : masse, puissance, couple, cylindrée | 1 285 kg, 404 kW, 650 N·m, 6 208 cm3 | more-cars.net, page client Mercedes-AMG | 1 285 kg à vide (1 409 kg en ordre de course), 405,9 kW, 650 N·m, 6,208 L |
 | AMG GT3 Evo : empattement, voies, pneus, boîte | non trouvés | | estimations (2,63 m, 1,665 / 1,625 m, finale 3,4) |
 | Cup : masse, empattement, moteur, boîte | 1 260 kg, 2 459 mm, 375 kW à 8 400 tr/min, 470 N·m à 6 150, rapports 3,154 à 1,071, finale 2,438 x 1,533 | fiche Porsche reprise par stuttcars.com | identiques (379,2 kW à 8 500 : +1 %) |
 | Cup : pneus Michelin | 30/65-18 (diamètre gonflé 651 mm) et 31/71-18 (708 mm), jantes 12 et 13 J | recommandations Michelin du 2 janvier 2025 | rayons 0,325 et 0,355 m : identiques |
 | Pneus Michelin Cup N3 / GT P2L | pression minimale à froid 1,2 à 1,4 bar, à chaud 1,9 à 2,3 bar ; carrossage statique avant -2 à -3,5 °, arrière -1,5 à -3 ° (limites -3 à -4,5 °) ; écart de température épaule intérieure / extérieure moins de 20 °C | Michelin, recommandations du 2 janvier 2025 | pression nominale 1,95 bar (dans la plage) ; carrossage arrière statique : GT3 R -2,0 ° (dans la plage), Cup -3,7 ° (au-delà de la limite de -3,5 °) |
-| Masses minimales de BoP | WEC LMGT3 Imola 2025 : Porsche 1 336 kg, Mercedes 1 352 kg ; IMSA Daytona 2025 : Porsche 1 358 kg ; essai Daytona 11/2025 : Mercedes 1 352 kg, Porsche 1 384 kg ; Daytona 2026 : 1 356 kg | décision WEC_2025_D19 (fia.com), presse et bulletins IMSA | 6 à 11 % au-dessus de la masse constructeur de E6 ; le texte ne dit pas si le pilote est compris |
+| Masses minimales de BoP | WEC LMGT3 Imola 2025 : Porsche 1 336 kg, Mercedes 1 352 kg ; IMSA Daytona 2025 : Porsche 1 358 kg ; essai Daytona 11/2025 : Mercedes 1 352 kg, Porsche 1 384 kg ; Daytona 2026 : 1 356 kg | décision WEC_2025_D19 (fia.com), presse et bulletins IMSA | 5 à 11 % au-dessus de la masse à vide ; le règlement FIA pèse la voiture sans pilote |
 | Chronos de qualification IMSA 2025 | Sebring : Porsche 1:59.397, Mercedes 1:59.684 ; Long Beach : 1:17.937 et 1:18.378 ; Daytona (Rolex 24, 50 °F, crachin) : 1:46.634 et 1:46.652 ; Road Atlanta (Petit Le Mans) : 1:18.797 et 1:18.831 | pages de résultats motorsport.com, speedsport.com, racecar.com | cibles `derived` du calage (BoP de l'épreuve, pilote professionnel) |
 
 Non trouvé malgré la recherche :
@@ -112,14 +112,14 @@ Les fichiers `src/RacingGame.Harness/fit/<véhicule>.json` portent la source exa
 
 | Voiture | Cible (dans le calage) | σ | Source lue le 2026-12-23 |
 |---|---|---|---|
-| GT3 R | masse 1 250 kg (M01) | 3 % (ambiguë : constructeur ou BoP, pilote compris ou non) | stuttcars.com et ultimatecarpage.com (fiche Porsche) |
+| GT3 R | masse 1 330 kg sans essence, soit 1 250 kg à vide et pilote de 80 kg (M01) | 3 % | stuttcars.com et ultimatecarpage.com (fiche Porsche) |
 | GT3 R | puissance 416 kW (G1) | 2 % | idem |
 | GT3 R | Sebring 1:59.397 (T01), Long Beach 1:17.937 (T06), Daytona 1:46.634 (T11, pole GTD, frais, crachin) | 4,5 %, 3 %, 4 % | motorsport.com (résultats de qualification, classes non étiquetées), speedsport.com |
 | GT3 R | **contrôle** : Road Atlanta 1:18.797 (T15) | 3 % | motorsport.com, Petit Le Mans 2025 |
-| AMG GT3 | masse 1 285 kg (M01), 550 ch = 404 kW (G1), couple 650 N·m (G2) | 3 %, 2 %, 2 % | more-cars.net (550 PS, kW calculé : la page client AMG est refusée en 403) |
+| AMG GT3 | masse 1 409 kg, soit 1 285 kg à vide, pilote et demi-plein (M01), 550 ch = 404 kW (G1), couple 650 N·m (G2) | 3 %, 2 %, 2 % | more-cars.net (550 PS, kW calculé : la page client AMG est refusée en 403) |
 | AMG GT3 | Sebring 1:59.684 (T02), Long Beach 1:18.378 (T07), Daytona 1:46.652 (T12) | 4,5 %, 3 %, 4 % | motorsport.com ; speedwaymedia.com (T12, relu : n'est plus « calculé » depuis la pole) |
 | AMG GT3 | **contrôle** : Road Atlanta 1:18.831 (T16) | 3 % | motorsport.com |
-| Cup | masse 1 260 kg (C01), puissance 375 kW (C05a) | 1,5 %, 2 % | stuttcars.com (fiche Porsche) |
+| Cup | masse 1 377 kg en ordre de course (C01 : 1 260 kg à vide, pilote 80 kg, demi-plein), puissance 375 kW (C05a) | 1,5 %, 2 % | stuttcars.com (fiche Porsche) |
 | Cup | **contrôle** : couple 470 N·m (C05b) | 2 % | idem |
 | IndyCar | masse du châssis 810 kg = 1 785 lb (I01), puissance 700 ch = 522 kW (I02) | 3,5 %, 8 % | résultat de recherche du site INDYCAR (page « Anatomy of an INDYCAR » introuvable le 2026-12-23, valeur non relue), Chevrolet (403, non relu), Wikipédia « Dallara DW12 » (1 690 lb avec aeroscreen, 650 ch) |
 | IndyCar | pole Long Beach 2025 1:06.1921, Kirkwood (I03) | 3 % | indycar.com/news/2025/04/04-12-lb-quals ; air 62 °F, piste 82 °F |

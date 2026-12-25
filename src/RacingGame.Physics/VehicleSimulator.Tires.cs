@@ -108,7 +108,7 @@ public sealed partial class VehicleSimulator
         Vector3 probe = hub + support.Arm;
         if (!patch.IsEmpty) { _wheelKerbCoverage[wheel] = 0f; _wheelRoadProfileCoverage[wheel] = 0f; ResetRibGround(wheel); }
         if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, wheel < 2, out TrackSurfaceSample surface,
-                patch.IsEmpty ? -1 : wheel))
+                patch.IsEmpty ? -1 : wheel) || IsOutOfReach(in surface, probe.Z))
             return 0f;
         if (!patch.IsEmpty) { _wheelRoad[wheel] = _sampledRoad; _wheelKerbCoverage[wheel] = _sampledKerbCoverage; _wheelRoadProfileCoverage[wheel] = _sampledRoadProfileCoverage; }
 
@@ -185,7 +185,7 @@ public sealed partial class VehicleSimulator
     {
         float halfLength = _specs.ContactPatchHalfLengthMeters;
         float halfWidth = _specs.ContactPatchHalfWidthMeters;
-        RoadProjection road = _road is null ? default : _road.Project(new(center.X, center.Y));
+        RoadProjection road = _road is null ? default : _road.Project(new(center.X, center.Y), ref _roadHint);
         _sampledRoad = road;
         float depth = SampledWaterDepth(in road);
         if (!sampleTread || (halfLength == 0f && halfWidth == 0f))

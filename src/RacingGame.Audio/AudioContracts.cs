@@ -65,8 +65,8 @@ public readonly record struct AudioVehicleState(long Attempt, long Tick, bool Te
     float PedalThrottle01 = 0f, float TractionTorqueFraction = 1f, float SuspensionSpeedMps = 0f,
     // Aéro publiée : vitesse de l'air relative à la caisse (m/s), déficit de sillage estimé de 0 à 1, dérive (rad) et décrochage de 0 à 1.
     float AirSpeedMps = 0f, float WakeDeficit01 = 0f, float AeroYawRad = 0f, float AeroStall01 = 0f,
-    // Boîte : rapport engagé (-1 marche arrière), régime et couple de l'arbre d'entrée ; moteur : coupure du passage de rapport, eau (°C, 0 sans modèle).
-    int Gear = 0, float GearboxInputRpm = 0f, float GearboxTorqueNm = 0f, bool ShiftCut = false, float WaterTempC = 0f);
+    // Boîte : rapport engagé (-1 marche arrière), régime et couple de l'arbre d'entrée.
+    int Gear = 0, float GearboxInputRpm = 0f, float GearboxTorqueNm = 0f);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 
@@ -126,9 +126,13 @@ public sealed record StudioParameterSet
 public sealed record AudioProfile
 {
     public string? BankPath { get; init; }
-    /// <summary>Moteur synthétisé (<c>audio.engineSynth</c>) ; non nul, toute la voiture est synthétisée et aucune banque ne sert.</summary>
-    public EngineSynthSpec? EngineSynth { get; init; }
-    /// <summary>Sons de la voiture hors moteur (<c>audio.carSynth</c>), joués avec <see cref="EngineSynth"/> à la place de la banque.</summary>
+    /// <summary>Moteur à tubes conduit par la physique (<c>audio.pipeEngine</c>) ; non nul, toute la voiture est synthétisée et aucune banque ne sert.</summary>
+    public PipeEngineSpec? PipeEngine { get; init; }
+    /// <summary>Vrai si la voiture est synthétisée, sans banque.</summary>
+    public bool Synthesized => PipeEngine is not null;
+    /// <summary>Couple maximal du moteur, posé par l'hôte depuis le bloc physique ; 0 : inconnu.</summary>
+    public float PeakTorqueNm { get; init; }
+    /// <summary>Sons de la voiture hors moteur (<c>audio.carSynth</c>), joués avec <see cref="PipeEngine"/> à la place de la banque.</summary>
     public CarSynthSpec CarSynth { get; init; } = new();
     /// <summary>Rapports de la boîte, posés par l'hôte depuis le bloc physique.</summary>
     public GearboxRatios Gearbox { get; init; } = GearboxRatios.Default;
@@ -185,7 +189,7 @@ public sealed record AudioProfile
             StudioCabinVibrationGain = value.StudioCabinVibrationGain ?? defaults.StudioCabinVibrationGain,
             CabinVibration = value.CabinVibration is { } section ? CabinVibrationSpec.Parse(section) : null,
             Wipers = value.Wipers is { } wipers ? WiperAudioSpec.Parse(wipers) : null,
-            EngineSynth = value.EngineSynth is { } engine ? EngineSynthSpec.Parse(engine) : null,
+            PipeEngine = value.PipeEngine is { } pipes ? PipeEngineSpec.Parse(pipes.GetRawText()) : null,
             CarSynth = value.CarSynth is { } car ? CarSynthSpec.Parse(car) : defaults.CarSynth,
             EngineEvent = value.EngineEvent ?? defaults.EngineEvent,
             TurboEvent = value.TurboEvent ?? defaults.TurboEvent,
@@ -206,6 +210,15 @@ public sealed record AudioProfile
         TireSqueal = squeal,
         TireReferenceLoadNewtons = float.IsFinite(vehicleMassKg) && vehicleMassKg > 0f ? vehicleMassKg * 9.80665f / 4f : TireReferenceLoadNewtons
     };
+
+    /// <summary>The profile with the speeds, the peak torque and the gear ratios of <paramref name="physics"/>.</summary>
+    public AudioProfile WithPowertrain(VehicleConfiguration physics) => this with
+    {
+        IdleRpm = physics.Engine.IdleRpm,
+        RedlineRpm = physics.Engine.RedlineRpm,
+        PeakTorqueNm = physics.Engine.TorqueCurve.Where(point => point.Length >= 2).Select(point => point[1]).DefaultIfEmpty(0f).Max(),
+        Gearbox = new GearboxRatios([.. physics.Gearbox.ForwardRatios.Select(r => (double)r)], physics.Gearbox.ReverseRatio, physics.Gearbox.FinalDriveRatio)
+    };
 }
 
 public interface IAudioBackend : IDisposable
@@ -221,6 +234,8 @@ public interface IAudioBackend : IDisposable
     /// called every render frame. Backends without the layer ignore both.
     /// </summary>
     void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01);
+    /// <summary>Engine and driveline of the physics, step by step (null disconnects); called every render frame, ignored by default.</summary>
+    void SetDriveline(DrivelineQueue? queue) { }
     /// <summary>
     /// Connects the physics-rate wiper queue (null disconnects), sets the interior-view gain in [0, 1] and gives the world position
     /// of each source (index 0 the motor, then the blades), for the pan and the distance of the exterior views; called every render

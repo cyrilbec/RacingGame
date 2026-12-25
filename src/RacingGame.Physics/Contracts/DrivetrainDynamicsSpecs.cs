@@ -28,6 +28,23 @@ public sealed record ClutchDynamicsSpecs
         AssistLaunchRpm is > 0f and <= 16_000f;
 }
 
+/// <summary>
+/// Elasticity and lash of the driveline from the gearbox to the driven wheels, all driven wheels together, seen at the wheels.
+/// Absent from the vehicle: rigid driveline.
+/// </summary>
+public sealed record DriveshaftSpecs
+{
+    /// <summary>Torsional stiffness (N·m/rad at the wheels).</summary>
+    public float StiffnessNmPerRad { get; set; } = 20_000f;
+    /// <summary>Torsional damping (N·m·s/rad at the wheels).</summary>
+    public float DampingNmsPerRad { get; set; } = 60f;
+    /// <summary>Total free play of the dogs, gears and joints (degrees at the wheels).</summary>
+    public float LashDeg { get; set; } = 2f;
+
+    [JsonIgnore]
+    public bool IsValid => StiffnessNmPerRad is >= 1000f and <= 1_000_000f && DampingNmsPerRad is >= 0f and <= 10_000f && LashDeg is >= 0f and <= 15f;
+}
+
 public sealed record TorqueConverterDynamicsSpecs
 {
     public float StallTorqueRatio { get; set; } = 1.9f;

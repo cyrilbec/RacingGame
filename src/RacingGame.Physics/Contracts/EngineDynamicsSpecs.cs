@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace RacingGame.Physics.Contracts;
 
 public sealed record EngineDynamicsSpecs
@@ -18,14 +20,37 @@ public sealed record EngineDynamicsSpecs
         ThrottleExponent is >= 0.4f and <= 4f;
 }
 
-/// <summary>Optional combustion torque modulation near idle. Frequency is combustion events per crank revolution.</summary>
-public sealed record IdleCombustionFluctuationSpecs
+/// <summary>
+/// Cylinders of a four-stroke engine: the mean torque of the maps is delivered firing by firing, with the gas compression.
+/// Absent from the vehicle: mean torque only.
+/// </summary>
+public sealed record EngineCylindersSpecs
 {
-    public float EventsPerRevolution { get; set; } = 1f;
-    public float PeriodicAmplitudeFraction { get; set; } = 0.025f;
-    public float CycleVariabilityFraction { get; set; } = 0.005f;
-    internal bool IsValid => EventsPerRevolution is >= 0.25f and <= 8f &&
-        PeriodicAmplitudeFraction is >= 0f and <= 0.15f && CycleVariabilityFraction is >= 0f and <= 0.05f;
+    public int Count { get; set; } = 6;
+    /// <summary>Crank angles of the firings, in firing order, from 0 (degrees, below 720); null: evenly spaced.</summary>
+    public float[]? FiringAnglesDeg { get; set; }
+    public float CompressionRatio { get; set; } = 12f;
+    /// <summary>Largest fixed torque difference between a cylinder and the mean one (filling, mixture).</summary>
+    public float CylinderSpreadFraction { get; set; } = 0.02f;
+    /// <summary>Cycle-to-cycle standard deviation of the torque of a firing, at idle and at full load.</summary>
+    public float IdleVariabilityFraction { get; set; } = 0.08f;
+    public float FullLoadVariabilityFraction { get; set; } = 0.015f;
+    /// <summary>Engine displacement, copied from <c>engine.displacementLiters</c>.</summary>
+    [JsonIgnore]
+    public float DisplacementLiters { get; set; }
+
+    [JsonIgnore]
+    public bool IsValid => Count is >= 1 and <= 16 && DisplacementLiters is > 0f and <= 15f && CompressionRatio is >= 6f and <= 20f &&
+        CylinderSpreadFraction is >= 0f and <= 0.3f && IdleVariabilityFraction is >= 0f and <= 0.3f &&
+        FullLoadVariabilityFraction is >= 0f and <= 0.3f && AnglesAreValid();
+
+    private bool AnglesAreValid()
+    {
+        if (FiringAnglesDeg is not { } angles) return true;
+        if (angles.Length != Count || angles[0] != 0f) return false;
+        for (int i = 1; i < angles.Length; i++) if (!(angles[i] > angles[i - 1] && angles[i] < 720f)) return false;
+        return true;
+    }
 }
 
 public readonly record struct EngineLimiterSpecs(

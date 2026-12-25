@@ -16,27 +16,26 @@ public sealed class StatePanel : Instrument
         [
             ("gaz", $"{s.Throttle * 100:0} %", Theme.Ink), ("frein", $"{s.Brake * 100:0} %", Theme.Ink),
             Clutch(d), ("charge", $"{s.Load * 100:0} %", Theme.Ink),
-            ("turbo", d.Spec.Induction == InductionKind.None ? "—" : $"{s.Boost:0.00} bar", Theme.Ink),
+            ("turbo", d.Shape.Pipes.Induction == PipeInduction.None ? "—" : $"{s.Boost:0.00} bar", Theme.Ink),
             ("coupure", s.Cut && s.Running ? "oui" : "non", s.Cut && s.Running ? Theme.Warm : Theme.Ink),
             ("patinage", s.Traction ? "retenu" : "non", s.Traction ? Theme.Warm : Theme.Ink),
-            ("clapet", $"{s.Valve * 100:0} %", Theme.Ink),
             ("moteur", s.Running ? "tourne" : "arrêté", s.Running ? Theme.Live : Theme.Dim),
             ("crête", $"{s.Peak:0.00}", s.Peak > .95 ? Theme.Red : Theme.Ink),
-            ("détonations", $"{s.Pops}", Theme.Ink), ("vue", d.Slow > 1.5 ? $"1/{d.Slow:0}" : "1/1", Theme.Dim)
+            ("vue", d.Slow > 1.5 ? $"1/{d.Slow:0}" : "1/1", Theme.Dim)
         ];
         return rows;
     }
 
-    /// <summary>Embrayage simulé, rapport engagé : ouvert, collé, ou écart de vitesse au disque ; sinon la pédale.</summary>
+    /// <summary>Rapport engagé : ouvert, collé, ou écart de vitesse au disque ; au point mort, la pédale.</summary>
     private static (string, string, Color) Clutch(ViewData d)
     {
         SimulatorState s = d.State;
-        if (!d.Input.RealClutch || s.Gear == 0) return ("embrayage", $"{s.Clutch * 100:0} %", Theme.Ink);
+        if (s.Gear == 0) return ("embrayage", $"{s.Clutch * 100:0} %", Theme.Ink);
         if (s.ClutchStuck) return ("embrayage", "collé", Theme.Ink);
         return s.Clutch > .97 ? ("embrayage", "ouvert", Theme.Blue) : ("embrayage", $"glisse {Math.Abs(s.ClutchSlip):0}", Theme.Warm);
     }
 
-    public override (float Min, float Best) Height(ViewData d, float width) => (Head + 6 * Line, Head + 12 * Line);
+    public override (float Min, float Best) Height(ViewData d, float width) => (Head + 5 * Line, Head + 10 * Line);
 
     public override void Live(Graphics g, ViewData d)
     {
@@ -46,7 +45,7 @@ public sealed class StatePanel : Instrument
         for (int i = 0; i < rows.Count; i++)
         {
             float x = Area.X + i / per * (width + 4), y = Inner.Y + i % per * Line;
-            Theme.Text(g, columns == 1 ? rows[i].Name : rows[i].Name switch { "détonations" => "déton.", "embrayage" => "embr.", var name => name }, Theme.Small, Theme.Dim, x, y);
+            Theme.Text(g, columns == 1 ? rows[i].Name : rows[i].Name == "embrayage" ? "embr." : rows[i].Name, Theme.Small, Theme.Dim, x, y);
             Theme.Text(g, rows[i].Value, Theme.Mono, rows[i].Color, x + (columns == 2 ? width - 6 : Math.Min(width, 180)), y + 1, 1);
         }
     }
@@ -62,15 +61,14 @@ public sealed class ModelPanel : Instrument
 
     public override void Live(Graphics g, ViewData d)
     {
-        if (d.Data is not { } car) return;
-        EngineSynthSpec s = d.Spec;
+        PipeEngineSpec p = d.Shape.Pipes;
         (string, string)[] rows =
         [
-            ("régimes", $"{car.IdleRpm:0} à {car.RedlineRpm:0} tr/min"),
-            ("couple", $"{car.PeakTorqueNm * car.TorqueScale:0} Nm · {car.Inertia:0.00} kg·m²"),
-            ("tuyaux", $"{s.HeaderMeters:0.0#} + {s.CollectorMeters:0.0#} + {s.TailpipeMeters:0.0#} m"),
-            ("boîte", $"{car.Ratios.Length} rapports · pont {car.FinalDrive:0.00}"),
-            ("masse", $"{car.MassKg:0} kg")
+            ("régimes", $"{d.Specs.EngineIdleRpm:0} à {d.Redline:0} tr/min"),
+            ("couple", $"{p.PeakTorqueNm:0} Nm · {d.Specs.EngineDynamics?.InertiaKgM2:0.00} kg·m²"),
+            ("tuyaux", $"{p.HeaderMeters:0.0#} + {p.CollectorMeters:0.0#} + {p.TailMeters:0.0#} m"),
+            ("boîte", $"{d.Ratios.Length} rapports · pont {d.Specs.FinalDriveRatio:0.00}"),
+            ("masse", $"{d.Specs.MassKg:0} kg")
         ];
         for (int i = 0; i < rows.Length; i++)
         {
@@ -85,7 +83,7 @@ public static class Pedals
 {
     public const float Step = 24, Bar = 14;
 
-    public static float Width(ViewData d) => d.Spec.Induction == InductionKind.None ? 3 * Step : 4 * Step;
+    public static float Width(ViewData d) => d.Shape.Pipes.Induction == PipeInduction.None ? 3 * Step : 4 * Step;
 
     /// <summary>Jauge « gaz » dans la zone des pédales.</summary>
     public static RectangleF Throttle(RectangleF area) => new(area.X + 2 * Step + 5, area.Y, Bar, area.Height - 15);
@@ -93,7 +91,7 @@ public static class Pedals
     public static void Draw(Graphics g, RectangleF area, ViewData d)
     {
         SimulatorState s = d.State;
-        double full = Math.Max(.05, d.Spec.BoostBar);
+        double full = Math.Max(.05, d.Shape.Pipes.Boost);
         (string, double, Color)[] bars = [("emb.", s.Clutch, Theme.Blue), ("frein", s.Brake, Theme.Red), ("gaz", s.Throttle, Theme.Live), ("bar", s.Boost / full, Theme.Warm)];
         int count = (int)(Width(d) / Step);
         for (int i = 0; i < count; i++)

@@ -1,8 +1,6 @@
-using RacingGame.Audio;
-
 namespace EngineSound.Sim;
 
-/// <summary>Route, glisse, chocs et bruits d'habitacle à essayer, pour toutes les voitures du simulateur.</summary>
+/// <summary>Route, glisse et chocs à essayer.</summary>
 public sealed partial class SimulatorForm
 {
     private void RoadPanel()
@@ -25,13 +23,7 @@ public sealed partial class SimulatorForm
         t.Title("Chocs à l'essai");
         t.Slider("Force", .05, 1, () => road.Strength, v => road.Strength = v);
         t.Buttons([.. RoadEffects.Impacts.Select((x, i) => ($"{i + 1} {x.Name}", (Action)(() => road.Strike(i))))]);
-        t.Slider("Volume des chocs, de la pluie et des bruits ajoutés", 0, 2, () => road.Volume, v => road.Volume = v);
-        if (_pipe is null) return;
-        // Les autres voitures ont ces niveaux dans leurs propres réglages.
-        t.Title("Niveaux des pneus et de la caisse");
-        foreach (CarSynthField f in CarSynthSpec.Fields)
-            if (f.Key is "squeal" or "squealHz" or "scrub" or "kerb" or "loose" or "brakes" or "rattle" or "thump")
-                t.Slider(f.Label, f.Min, f.Max, () => f.Get(road.Contact), v => f.Set(road.Contact, v));
+        t.Slider("Volume des chocs, de la pluie et du raclement", 0, 2, () => road.Volume, v => road.Volume = v);
     }
 
     private bool RoadKey(Keys key, bool down, bool press)

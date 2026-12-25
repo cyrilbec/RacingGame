@@ -96,9 +96,9 @@
       "paths": [
         "physics/massComponents/0/massKg"
       ],
-      "initial": 850,
-      "min": 790,
-      "max": 930,
+      "initial": 940,
+      "min": 880,
+      "max": 1020,
       "sigma": 30,
       "source": "estimation : répartition de la masse en composants non publiée ; la masse totale est publiée (cible M)",
       "note": "masse du composant « chassis » ; carburant et pilote inchangés"
@@ -147,12 +147,12 @@
     {
       "id": "M01",
       "measure": "mass.totalKg",
-      "value": 1285,
+      "value": 1409,
       "sigma": 38.5,
       "kind": "sourced",
       "unit": "kg",
       "source": "more-cars.net, fiche Mercedes-AMG GT3 Evo, https://more-cars.net/mercedes-amg-gt3-evo__92151 : « 1285 kg » ; consulté le 2026-12-23 ; donnees-publiques.md M01",
-      "note": "Masse constructeur  ; définition ambiguë (à vide ou prête à rouler, pilote compris ou non) : σ 3 %, qui couvre la masse constructeur et les masses de BoP."
+      "note": "voiture vide 1285 kg + pilote 80 kg + demi-plein 44 kg ; FIA, annexe J, art. 257A, 201 : voiture vide, réservoir vide, sans pilote, équipement ni lest (https://www.fia.com/sites/default/files/257a_2024.pdf) ; tableau de BoP SRO du 26/04/2025, masses d'homologation (https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf) ; σ 3 %, qui couvre les écarts de fiche."
     },
     {
       "id": "G1",

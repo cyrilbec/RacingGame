@@ -14,7 +14,7 @@ public sealed class EngineConfiguration
     public List<float[]> TorqueCurve { get; set; } = [];
     public TurboEngineSpecs Turbo { get; init; }
     public EngineDynamicsSpecs? Dynamics { get; init; }
-    public IdleCombustionFluctuationSpecs? IdleCombustionFluctuation { get; init; }
+    public EngineCylindersSpecs? Cylinders { get; init; }
     public EngineLimiterSpecs? Limiter { get; init; }
     // Blocs du plan 112 : internes pour rester hors de l'empreinte publique des manifestes (JsonContextScenarios).
     [JsonInclude] internal EngineFrictionConfiguration? Friction { get; init; }
@@ -93,6 +93,7 @@ public sealed class GearboxConfiguration
     public ClutchDynamicsSpecs? Clutch { get; init; }
     public TorqueConverterDynamicsSpecs? Converter { get; init; }
     public float? InputInertiaKgM2 { get; init; }
+    public DriveshaftSpecs? Driveshafts { get; init; }
     public float? Efficiency { get; init; }
     public List<AutomaticGearShift>? ShiftSchedule { get; init; }
     public GearChangeSpecs? ShiftDynamics { get; init; }

@@ -77,7 +77,7 @@ public sealed class VisualWiperTests
         TireSquealScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.ReferenceId));
     }
 
-    [Fact(DisplayName = "crissement des pneus : silence en appui tenu, crissement en sortie large, composés (Mercedes-AMG GT3)", Skip = "préexistant : appui tenu à 94 % de la vitesse limite, les pneus qui tiennent crissent (niveau 1,00)")]
+    [Fact(DisplayName = "crissement des pneus : silence en appui tenu, crissement en sortie large, composés (Mercedes-AMG GT3)")]
     public void TireSquealScenarios_Verify_MercedesAmgGt3()
     {
         TireSquealScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.SecondId), shared: false);

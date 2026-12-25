@@ -408,9 +408,9 @@ Les adversaires du nouveau mode avancent à `min(550, fréquence du joueur)` Hz 
 
 #### Moteur et transmission
 
-- **`engine`** : `idleRpm`, `redlineRpm` (lus aussi par l’audio et le tableau de bord : `audio` n’a pas de champ de régime) et `torqueCurve`. Les points `[tr/min, N·m]` suivent un régime strictement croissant, avec un couple positif ou nul. Les blocs `dynamics`, `limiter`, `turbo` et `idleCombustionFluctuation` détaillent la réponse du moteur (voir « Moteur, embrayage et boîte » et « Fluctuations estimées du ralenti »).
+- **`engine`** : `idleRpm`, `redlineRpm` (lus aussi par l’audio et le tableau de bord : `audio` n’a pas de champ de régime) et `torqueCurve`. Les points `[tr/min, N·m]` suivent un régime strictement croissant, avec un couple positif ou nul. Les blocs `dynamics`, `limiter`, `turbo` et `cylinders` détaillent la réponse du moteur (voir « Moteur, embrayage et boîte » et « Cylindres du moteur »).
 - **`drivetrain`** : `"fwd"` pour la traction (avant), `"rwd"` pour la propulsion (arrière), `"awd"` pour quatre roues motrices. Défaut : `"awd"`.
-- **`gearbox`** : `forwardRatios` dans l’ordre des rapports, `reverseRatio` et `finalDriveRatio`, tous positifs. Le rapport final peut inclure la réduction fixe de la boîte de transfert. `inputInertiaKgM2` règle l’inertie ramenée à l’arbre d’entrée de boîte (kg·m², ]0, 2]) et `efficiency` le rendement (0,5 à 1). Les blocs `clutch`, `converter`, `shiftDynamics` et le champ `torqueConverterStallRpm` sont décrits dans « Moteur, embrayage et boîte ».
+- **`gearbox`** : `forwardRatios` dans l’ordre des rapports, `reverseRatio` et `finalDriveRatio`, tous positifs. Le rapport final peut inclure la réduction fixe de la boîte de transfert. `inputInertiaKgM2` règle l’inertie ramenée à l’arbre d’entrée de boîte (kg·m², ]0, 2]) et `efficiency` le rendement (0,5 à 1). Les blocs `clutch`, `converter`, `shiftDynamics` et le champ `torqueConverterStallRpm` sont décrits dans « Moteur, embrayage et boîte », `driveshafts` dans « Arbres de transmission ».
 - **`gearbox.shiftSchedule`** : Tableau facultatif de la boîte automatique : s’il est présent, une entrée exactement par paire de rapports successifs. Les seuils de montée `lightUpshiftKph`, `fullUpshiftKph` et de descente `coastDownshiftKph`, `fullDownshiftKph` sont en km/h, avec `0 < coastDownshiftKph < lightUpshiftKph ≤ fullUpshiftKph` et `coastDownshiftKph ≤ fullDownshiftKph < fullUpshiftKph`. Un intervalle entre montée et descente stabilise la loi à charge constante.
 
 #### Suspension
@@ -655,7 +655,27 @@ Les plages des quatre voitures sont des **estimations** (voir leur `SPECIFICATIO
 
 ### Audio véhicule (optionnel)
 
-Le son d'une voiture vient de deux sources : sa **banque FMOD Studio** (moteur, passages, retours de flamme, crissements, vent) et les **vibrations des roues** des vibreurs (`cabinVibration`). Une voiture sans `bank` n'a pas de son moteur (une ligne dans le journal, aucune erreur), sans `cabinVibration` pas de vibration, et sans bloc `audio` elle est muette. Les champs présents remplacent uniquement leur valeur générique ; un champ absent ou `null` conserve la valeur par défaut, un champ inconnu de `audio` est refusé au chargement (les blocs `cabinVibration` et `wipers` sont lus par leur propre lecteur : `wipers` refuse un champ inconnu, `cabinVibration` l’ignore). Le lecteur rejette les chemins absolus (`:`), les antislashs et les segments vides, `.` ou `..` pour `bank` et `studioMasterBanks`, et les identifiants événement qui ne sont pas des chemins `event:/`.
+Une voiture avec `pipeEngine` est entièrement synthétisée : aucune banque n'est chargée. Sinon, ou si l'option « Sons de la voiture synthétisés » est désactivée, le son vient de sa **banque FMOD Studio** (moteur, passages, retours de flamme, crissements, vent). Les **vibrations des roues** des vibreurs (`cabinVibration`) s'ajoutent dans les deux cas. Une voiture non synthétisée et sans `bank` n'a pas de son moteur (une ligne dans le journal, aucune erreur), sans `cabinVibration` pas de vibration, et sans bloc `audio` elle est muette. Les champs présents remplacent uniquement leur valeur générique ; un champ absent ou `null` conserve la valeur par défaut, un champ inconnu de `audio` est refusé au chargement (les blocs `cabinVibration` et `wipers` sont lus par leur propre lecteur : `wipers` refuse un champ inconnu, `cabinVibration` l’ignore). Le lecteur rejette les chemins absolus (`:`), les antislashs et les segments vides, `.` ou `..` pour `bank` et `studioMasterBanks`, et les identifiants événement qui ne sont pas des chemins `event:/`.
+
+#### Moteur à tubes (`audio.pipeEngine`)
+
+Bloc optionnel. Présent, la voiture est synthétisée et ce bloc décrit son moteur ; ses conduits se règlent à l'écoute avec [`tools/engine_sound`](../../tools/engine_sound/README.md). Le modèle est le même pour toutes les voitures. Régime, charge, allumages, coupures, transmission et suralimentation viennent de la physique ; ralenti, régime maximal, rapports, pont et couple maximal viennent de `physics`. Le bloc ne décrit que le reste. Champ inconnu : refusé au chargement. Liste et bornes : clé `pipeEngine` de [`vehicle.schema.json`](vehicle.schema.json). Fonctionnement : [Audio](../../src/RacingGame.Audio/README.md#moteur-à-tubes-pipeengine).
+
+| Pour régler | Champs (défaut) | Effet |
+|---|---|---|
+| Ordre des allumages | `firing` (obligatoire : `angle`, `bank`), `banks` (2) | Autant d'allumages que `physics.engine.cylinders.count`, aux mêmes angles. Le banc choisit l'échappement. |
+| Hauteur et grain | `headerMeters` (0,6), `collectorMeters` (1), `tailMeters` (1,2), `chamberMeters` (0,42), `intakeMeters` (0,35) | Longueurs en m : un tube plus long sonne plus grave. |
+| Silencieux | `muffler` (0,5), `chamberGain` (0,5), `valve` (`open`), `valveRpm` (3500) | `muffler` 0 : ligne ouverte. `valve` `auto` : clapet ouvert au-dessus de `valveRpm`. |
+| Détonations | `pops` (0,5), `popRate`, `popThump`, `popBang` (0) | `pops` règle leur fréquence, `popBang` ajoute les grosses. |
+| Turbo ou compresseur | `induction` (`none`), `boost` (0,8 bar), `whine`, `blowOff` (`vent`), `blowOffLevel` | La pression entendue est celle de la physique ; `boost` est la pleine échelle, plafonnée à 1,2 fois. |
+| Boîte | `gearWhine` (0), `finalTeeth` (11), `gearWhineInput` (0,3), `inputTeeth` | Au-dessus de 0, `gearWhine` remplace le chant de `carSynth`, en vue intérieure seulement. Une valeur de `inputTeeth` par rapport. |
+| Prise de son (vue intérieure) | `mic` (0,3), `cabin` (0,5), `room` (0,4) | `mic` : 0 près des sorties, 1 près du moteur. `cabin` : résonances de l'habitacle fermé. |
+| Couleur d'ensemble | `body` (2,5), `clip` (0,15), `master` (1) | Grave, écrêtage, saturation de la prise de son. Le niveau final est recalé automatiquement : `master` ne règle pas le volume. |
+| Dessin du moteur | `bankAngleDeg` (90) | Angle entre les deux bancs, de 0 à 180° (180 : à plat), pour la vue du moteur ; sans effet sur le son. |
+
+Régler d'abord les longueurs et `muffler`, puis la prise de son.
+
+Les valeurs de la Porsche 911 GT3 Cup viennent du préréglage « Porsche 911 GT3 Cup (992) » du site keir.is/revving de @probabletrain. Celles de la GT3 R, de la Mercedes et de l'IndyCar sont des **estimations**. La voix n'a été écoutée en jeu sur aucune voiture.
 
 #### Banque FMOD Studio (`bank`, `studioEvents`)
 
@@ -723,7 +743,7 @@ Convention de masse, sondes de carrosserie, loi de montée, mesures de validatio
 
 ### Sondes de carrosserie
 
-Les points de `chassisGroundProbes` reprennent la garde de la carrosserie du GLB (hors nœuds de roue et leurs abords) : une grille sous la caisse donne le fond plat, le splitter et le diffuseur, le contour ajoute les extrémités des pare-chocs et les bas de caisse, une grille sur le toit donne les appuis en cas de tonneau. Garder 128 points au plus (en pratique moins de 100). Vérifier en jeu qu’aucun point ne touche à l’arrêt après affaissement statique.
+Les points de `chassisGroundProbes` reprennent la garde de la carrosserie du GLB (hors nœuds de roue et leurs abords) : une grille sous la caisse donne le fond plat, le splitter et le diffuseur, le contour ajoute les extrémités des pare-chocs et les bas de caisse, une grille sur le toit donne les appuis en cas de tonneau. Garder 128 points au plus (en pratique moins de 100). Le GLB montre la voiture posée, alors que le solveur ajoute l’affaissement statique des ressorts et des pneus (40 à 55 mm sur les GT) : relever les points du dessous de cet affaissement quand la garde du modèle est faible, sinon le plancher frotte en virage et au freinage. Vérifier en jeu qu’aucun point ne touche à l’arrêt après affaissement statique.
 
 ### Convention de masse
 
@@ -744,11 +764,24 @@ Pour établir une loi de montée, comparer le couple aux roues dans les deux rap
 
 Les mesures proviennent des scénarios à entrées fixes du programme headless : rupteur à plein accélérateur au point mort, passage mesuré de la demande à l’engagement en automatique (pic aux roues = somme des couples pendant ce passage et sa reprise), montée à 75 % d’accélérateur sur une pente de 7,5 % pendant quatre secondes, échauffement par cinq prises partielles successives avec les roues retenues au frein. [Scénarios et protocole](../../tests/README.md)
 
-### Fluctuations estimées du ralenti
+### Cylindres du moteur
 
-Le bloc optionnel `engine.idleCombustionFluctuation` règle la combustion physique près du ralenti. Exemple: `"idleCombustionFluctuation": { "eventsPerRevolution": 2.0, "periodicAmplitudeFraction": 0.03, "cycleVariabilityFraction": 0.01 }`. `eventsPerRevolution` est en événements par tour de vilebrequin [événements/tr] (borne 0,25–8); les deux fractions sont sans unité, bornées respectivement à 0–0,15 et 0–0,05. Avec un bloc mais champ omis: 1 événement/tr, amplitude 0,025, variabilité 0,005. Sans bloc, le ralenti n’est pas modulé.
+Le bloc optionnel `engine.cylinders` rend le couple moyen des cartes allumage par allumage, compression des gaz comprise. Il demande `engine.displacementLiters`. Exemple : `"cylinders": { "count": 6, "compressionRatio": 13.3 }`.
 
-Les valeurs sont des estimations (la Porsche : [SPECIFICATIONS.md](2024_porsche_992_gt3_r/SPECIFICATIONS.md#ralenti)). Pour les affiner, enregistrer le régime instantané et le couple au ralenti moteur chaud, transmission découplée, extraire la fréquence dominante et les écarts cycle par cycle, régler la cadence et l’amplitude sur ces mesures en gardant une moyenne proche de `engine.idleRpm`, puis comparer une trace à 400 et 800 Hz.
+| Champ | Unité, bornes | Défaut |
+|---|---|---|
+| `count` | cylindres, 1 à 16 | 6 |
+| `firingAnglesDeg` | angles de vilebrequin des allumages, dans l’ordre d’allumage, premier à 0, croissants, sous 720 | allumages réguliers |
+| `compressionRatio` | sans unité, 6 à 20 | 12 |
+| `cylinderSpreadFraction` | plus grand écart fixe d’un cylindre au couple moyen, 0 à 0,3 | 0,02 |
+| `idleVariabilityFraction` | écart type du couple d’un allumage d’un cycle à l’autre au ralenti, 0 à 0,3 | 0,08 |
+| `fullLoadVariabilityFraction` | même grandeur à pleine charge, 0 à 0,3 | 0,015 |
+
+Sans bloc, le moteur ne rend que son couple moyen. Dispersion et variabilité des quatre voitures sont des estimations. Pour les affiner : régime instantané au ralenti, moteur chaud, transmission découplée.
+
+### Arbres de transmission
+
+Le bloc optionnel `gearbox.driveshafts` décrit l’élasticité et le jeu entre la boîte et les roues motrices, toutes roues motrices réunies, vus aux roues. Exemple : `"driveshafts": { "stiffnessNmPerRad": 18000, "dampingNmsPerRad": 12, "lashDeg": 2.5 }`. Raideur de 1 000 à 1 000 000 N·m/rad, amortissement de 0 à 10 000 N·m·s/rad, jeu total de 0 à 15°. Sans bloc, la transmission est rigide. Les valeurs des quatre voitures sont des estimations (pour la Cup, le jeu reprend le préréglage keir.is). Pour les affiner : la fréquence d’oscillation du régime après un lâcher des gaz en prise donne la raideur, la vitesse à laquelle elle s’éteint donne l’amortissement total : celui de l’arbre (acier : 1 à 2 % du critique) et, surtout, le glissement longitudinal des pneus.
 
 ## Feux de nuit (bloc `lamps`)
 

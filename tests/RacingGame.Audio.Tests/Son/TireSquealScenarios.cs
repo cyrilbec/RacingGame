@@ -32,7 +32,7 @@ internal static class TireSquealScenarios
     /// <summary>Constant-radius corner on the default compound: silent while the tyres hold, heard once the car runs wide.</summary>
     private static void Cornering(VehiclePackageDefinition package)
     {
-        const float Radius = 100f, Share = .94f;
+        const float Radius = 100f, Share = .92f; // au-delà, l'avant glisse par instants une fois les pneus chauds
         VehicleSpecs specs = package.Physics.ToVehicleSpecs();
         StudioAudioMapper mapper = new(Profile(package, null, specs));
         float wide = 0f, held = 0f, heldSaturation = 0f;

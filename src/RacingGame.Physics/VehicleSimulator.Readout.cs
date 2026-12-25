@@ -44,6 +44,10 @@ public sealed partial class VehicleSimulator
         PushToPassCooldownSeconds = (float)(_powertrain.PushToPass?.CooldownSeconds ?? 0d)
     };
 
+    /// <inheritdoc />
+    public void ReadDriveline(out DrivelineSample sample) =>
+        _powertrain.ReadDriveline(_combustionThrottle, _velocity.Length(), out sample);
+
     bool IPhysicsTelemetrySource.TryReadTelemetry(out PhysicsTelemetry telemetry)
     {
         telemetry = ReadTelemetry();

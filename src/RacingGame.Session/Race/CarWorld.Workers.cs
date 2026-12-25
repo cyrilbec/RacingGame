@@ -10,7 +10,7 @@ public sealed partial class CarWorld
     private void AdvanceOpponents(long tick)
     {
         DriverStep step = new(tick, rate.StepDeltaSeconds, _attempt);
-        bool byIndex = BuildOpponentOrder();
+        bool byIndex = BuildOpponentOrder(in step);
         // The water volumes thrown by the opponents go to one journal per car, replayed by index after them:
         // the order of the additions to the cumulated volume stays player, opponent 0, 1, ... whatever the execution order.
         // Deferred: the cars write their water passes and rubber deposits into the journals of the current batch, which the session replays when it receives it.

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace RacingGame.Audio.Tests;
 
-/// <summary>Sons de la voiture hors moteur (<c>audio.carSynth</c>), leur place dans l'espace et la vie du moteur.</summary>
+/// <summary>Sons de la voiture hors moteur (<c>audio.carSynth</c>) et leur place dans l'espace.</summary>
 public sealed class CarSynthTests
 {
     private const int Rate = 48000;
@@ -24,131 +24,6 @@ public sealed class CarSynthTests
         JsonElement keys = Find(schema.RootElement, "carSynth")!.Value.GetProperty("properties");
         Assert.Equal(CarSynthSpec.Fields.Select(f => (f.Key, f.Min, f.Max)).Order(),
             keys.EnumerateObject().Select(k => (k.Name, k.Value.GetProperty("minimum").GetDouble(), k.Value.GetProperty("maximum").GetDouble())).Order());
-    }
-
-    [Fact(DisplayName = "passage de rapport : le régime passe sous sa cible puis oscille, plus vite sur un rapport long ; rigide sans élasticité")]
-    public void ShiftRebound()
-    {
-        double[] short_ = Shift(new CarSynthSpec(), 2.35, 1.85), long_ = Shift(new CarSynthSpec(), 1.5, 1.25);
-        foreach (double[] x in new[] { short_, long_ })
-        {
-            Assert.True(x.Min() is > -900 and < -200, $"creux {x.Min():0}");
-            Assert.True(x.Skip(Array.IndexOf(x, x.Min())).Max() > 100, "pas de remontée au-dessus de la cible");
-            Assert.True(Math.Abs(x[^1]) < 60, $"écart final {x[^1]:0}");
-        }
-        Assert.True(Period(long_) < .8 * Period(short_));
-        Assert.True(Shift(new CarSynthSpec { ShaftHz = 0 }, 2.35, 1.85).Min() > -20);
-    }
-
-    [Fact(DisplayName = "passage de rapport : point mort et embrayage ouvert suivent la physique sans rebond")]
-    public void OpenDriveline()
-    {
-        DrivelineFeel feel = new(Rate);
-        CarSynthSpec spec = new();
-        foreach (var (gear, input) in new[] { (0, 0.0), (1, 500.0) })
-            for (int i = 0; i < Rate / 2; i++)
-            {
-                double rpm = 3000 + 6000.0 * i / Rate;
-                feel.Step(spec, rpm, input, gear, gear, false);
-                if (i > Rate / 50) Assert.True(Math.Abs(feel.Rpm - rpm) < 40, $"{feel.Rpm:0} au lieu de {rpm:0}");
-            }
-    }
-
-    [Fact(DisplayName = "lever de pied et remise des gaz : l'arbre traverse son jeu, cogne puis fait osciller le régime")]
-    public void ThrottleSnatch()
-    {
-        DrivelineFeel feel = new(Rate);
-        CarSynthSpec spec = new();
-        (double Swing, int Knocks) Snatch(double from, double to)
-        {
-            feel.Clear();
-            double low = 0, high = 0;
-            int knocks = 0;
-            for (int i = 0; i < Rate * 3; i++)
-            {
-                feel.Step(spec, 7000, 7000, 3, 1.85, false, i < Rate ? from : to);
-                if (i < Rate) continue;
-                if (feel.Knock > 0) knocks++;
-                (low, high) = (Math.Min(low, feel.Rpm - 7000), Math.Max(high, feel.Rpm - 7000));
-            }
-            Assert.True(Math.Abs(feel.Rpm - 7000) < 5 && Math.Abs(feel.TorqueNm - to) < 10, $"{feel.Rpm:0} tr/min, {feel.TorqueNm:0} Nm après 2 s");
-            return (high - low, knocks);
-        }
-        var lift = Snatch(400, -80);
-        var stab = Snatch(-80, 400);
-        Assert.True(lift is { Swing: > 100 and < 700, Knocks: > 0 and < 12 }, $"lever de pied {lift}");
-        Assert.True(stab is { Swing: > 100 and < 700, Knocks: > 0 and < 12 }, $"remise des gaz {stab}");
-        Assert.True(Snatch(400, 380).Swing < 40);
-    }
-
-    [Fact(DisplayName = "vilebrequin : le régime tremble sous les explosions inégales ; régulier sans le réglage")]
-    public void CrankShake()
-    {
-        double Deviation(double shake)
-        {
-            EngineSynthCore core = new(new EngineSynthSpec { Pops = 0, CrankShake = shake, CycleJitter = .4 }, Rate, 1200, 8500);
-            DrivelineFeel feel = new(Rate);
-            CarSynthSpec spec = new();
-            double sum = 0, square = 0;
-            for (int i = 0; i < Rate * 2; i++)
-            {
-                feel.Step(spec, 7000, 7000, 4, 1.5, false, 400, core.Push);
-                core.Step(feel.Rpm, 1, false, out _);
-                if (i < Rate) continue;
-                sum += feel.Rpm;
-                square += feel.Rpm * feel.Rpm;
-            }
-            double mean = sum / Rate;
-            Assert.True(Math.Abs(mean - 7000) < 20, $"régime moyen {mean:0}");
-            return Math.Sqrt(Math.Max(0, square / Rate - mean * mean));
-        }
-        double shaken = Deviation(.3);
-        Assert.True(shaken is > 3 and < 40, $"écart type {shaken:0.0} tr/min");
-        Assert.True(Deviation(0) < .01);
-    }
-
-    [Fact(DisplayName = "passage de rapport : le couple de la boîte bat avec l'arbre, puis se calme")]
-    public void ShiftShake()
-    {
-        DrivelineFeel feel = new(Rate);
-        CarSynthSpec spec = new();
-        double early = 0, late = 0;
-        for (int i = 0; i < Rate * 6 / 5; i++)
-        {
-            bool shifted = i > Rate / 10;
-            double rpm = shifted ? 6800 : 8300;
-            feel.Step(spec, rpm, rpm, shifted ? 4 : 3, shifted ? 1.5 : 1.85, false, 400);
-            if (i > Rate / 4 && i < Rate / 2) early = Math.Max(early, Math.Abs(feel.Shake));
-            if (i > Rate) late = Math.Max(late, Math.Abs(feel.Shake));
-        }
-        Assert.True(early > .3 && late < .1, $"début {early:0.00}, fin {late:0.00}");
-    }
-
-    /// <summary>Écart à la cible (tr/min) après l'engagement : coupure, point mort, puis nouveau rapport, comme la physique les publie.</summary>
-    private static double[] Shift(CarSynthSpec spec, double from, double to)
-    {
-        const double top = 8300;
-        double target = top * to / from, rpm = top;
-        DrivelineFeel feel = new(Rate);
-        double[] gap = new double[Rate];
-        for (int i = -Rate / 5; i < gap.Length; i++)
-        {
-            double t = (double)i / Rate;
-            int gear = t < .02 ? 1 : t < .07 ? 0 : 2;
-            if (t > 0) rpm = Math.Max(target, rpm - 12000.0 / Rate);
-            feel.Step(spec, rpm, t < .07 ? top : target, gear, gear == 0 ? 0 : gear == 1 ? from : to, t is > 0 and < .13);
-            if (i >= 0) gap[i] = feel.Rpm - target;
-        }
-        return gap;
-    }
-
-    /// <summary>Durée entre le premier creux et le suivant, prise au retour de la montée.</summary>
-    private static double Period(double[] x)
-    {
-        int low = Array.IndexOf(x, x.Min()), up = low;
-        while (x[up] < 0) up++;
-        while (x[up] >= 0) up++;
-        return (double)(up - low) / Rate;
     }
 
     [Fact(DisplayName = "voiture synthétisée : les pignons chantent à leur fréquence d'engrènement et plus fort sous le couple")]
@@ -280,33 +155,6 @@ public sealed class CarSynthTests
         Assert.Equal(default, probe.Update(null, Vector3.Zero, Vector3.UnitX, .02f));
     }
 
-    [Fact(DisplayName = "vie du moteur : l'antipatinage saute des allumages, le froid change le timbre, la coque parle seule dans l'habitacle")]
-    public void EngineLife()
-    {
-        static double[] Run(Action<EngineSynthSpec> tune, double keep = 1, double warmth = 1, bool cabin = false, double load = 1)
-        {
-            EngineSynthSpec spec = new() { Pops = 0, CycleJitter = 0 };
-            tune(spec);
-            EngineSynthCore core = new(spec, Rate, 1200, 8500) { TractionKeep = keep, Warmth = warmth };
-            double[] x = new double[Rate];
-            for (int i = 0; i < 2 * Rate; i++)
-            {
-                double outside = core.Step(6000, load, false, out double inside);
-                if (i >= Rate) x[i - Rate] = cabin ? inside : outside;
-            }
-            return x;
-        }
-
-        // Allumages sautés : le niveau d'un cycle à l'autre varie bien plus qu'avec le papillon seul.
-        double skipping = Spread(Run(s => s.TractionSkip = 1, keep: .6, load: .6)), throttled = Spread(Run(s => s.TractionSkip = 0, keep: .6, load: .6));
-        Assert.True(skipping > 1.5 * throttled, $"variation {skipping:0.000} contre {throttled:0.000}");
-
-        double[] hot = Run(_ => { }), cold = Run(_ => { }, warmth: 0);
-        Assert.True(hot.Zip(cold, (a, b) => Math.Abs(a - b)).Max() > .05);
-        Assert.True(Rms(Run(s => (s.CabinExhaust, s.IntakeLevel, s.CabinStructure) = (0, 0, 1), cabin: true)) >
-            5 * Rms(Run(s => (s.CabinExhaust, s.IntakeLevel, s.CabinStructure) = (0, 0, 0), cabin: true)));
-    }
-
     private static CarSoundState Car(double speed, double slide, double shake)
     {
         TireSoundState tire = new(Math.Clamp((slide - 1.5) / 6.5, 0, 1), slide, 1, 1, 0);
@@ -327,14 +175,6 @@ public sealed class CarSynthTests
             if (i >= Rate || shift) x[i % Rate] += core.CabinLeft;
         }
         return Rms(x);
-    }
-
-    /// <summary>Écart type du niveau par tranches de 20 ms (un cycle à 6000 tr/min), rapporté à la moyenne.</summary>
-    private static double Spread(double[] x)
-    {
-        double[] levels = x.Chunk(960).Select(Rms).ToArray();
-        double mean = levels.Average();
-        return Math.Sqrt(levels.Average(v => (v - mean) * (v - mean))) / mean;
     }
 
     private static CarSynthSpec Read(string json)

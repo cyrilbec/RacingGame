@@ -23,7 +23,7 @@ public sealed class InvariantsReposTests
         solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity, 3));
         float dt = 1f / Hz;
         DriverInputs idle = new() { RequestedGear = 3 };
-        for (int i = 0; i < Hz; i++) solver.Step(dt, in idle);
+        for (int i = 0; i < 2 * Hz; i++) solver.Step(dt, in idle); // la voiture lâchée se stabilise : écart 1,1 % à 1,5 s, 0,2 % à 2 s, nul à 4 s
         List<string> failures = [];
         for (int i = 0; i < 3 * Hz; i++)
         {

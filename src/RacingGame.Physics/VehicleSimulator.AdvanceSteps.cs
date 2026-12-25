@@ -309,7 +309,7 @@ public sealed partial class VehicleSimulator
         Vector3 pointVelocity, Vector3 forward, Vector3 left, Vector3 contactOffset, float radius, float wheelRadius, float normalLoad, float dt)
     {
         Vector3 point = _position + contactOffset;
-        RoadProjection road = _water is null ? _rubber!.Road.Project(new(point.X, point.Y)) : _wheelRoad[wheel];
+        RoadProjection road = _water is null ? _rubber!.Road.Project(new(point.X, point.Y), ref _roadHint) : _wheelRoad[wheel];
         _footprintRoad[wheel] = road;
         Vector2 routeForward = _rubber!.Road.At(road.Station).Forward;
         float lateralSpeed = Vector3.Dot(pointVelocity, left);

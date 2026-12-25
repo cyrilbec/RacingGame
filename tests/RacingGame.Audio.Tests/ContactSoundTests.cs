@@ -82,13 +82,13 @@ public sealed class ContactSoundTests
     [Fact(DisplayName = "moteur à tubes : chaque complément change le son, reste borné ; hors bornes refusé")]
     public void Realism()
     {
-        float[] site = Engine(_ => { });
-        Assert.Equal(site, Engine(_ => { }));
+        float[] bare = Engine(_ => { });
+        Assert.Equal(bare, Engine(_ => { }));
         foreach (Action<PipeRealism> on in new Action<PipeRealism>[]
             { r => r.Shock = 1, r => r.Heat = 1, r => r.Uneven = 1, r => r.Mechanics = 1, r => r.Jet = 1, r => r.Trim = 1, r => r.Width = 1, r => { r.Shock = r.Heat = r.Uneven = 2; r.Mechanics = r.Jet = r.Trim = r.Width = 2; } })
         {
             float[] x = Engine(on);
-            Assert.NotEqual(site, x);
+            Assert.NotEqual(bare, x);
             Assert.True(x.All(float.IsFinite) && x.Max(Math.Abs) <= 1);
         }
         Assert.Throws<InvalidDataException>(() => Engine(r => r.Jet = 3));
@@ -99,12 +99,12 @@ public sealed class ContactSoundTests
         PipeEngineSpec spec = new() { Cabin = 1 };
         on(spec.Realism);
         PipeEngine engine = new(spec, Rate);
+        engine.Follow(new PipeEngineTests.Script(spec));
         float[] sound = new float[Rate * 3 / PipeEngine.BlockSize * PipeEngine.BlockSize], right = new float[PipeEngine.BlockSize];
+        float[] exhaust = new float[PipeEngine.BlockSize], side = new float[PipeEngine.BlockSize], bay = new float[PipeEngine.BlockSize];
         for (int i = 0; i < sound.Length; i += PipeEngine.BlockSize)
         {
-            double t = (double)i / Rate;
-            engine.SetControls(new PipeControls { Ignition = true, Starter = t < 1, Clutch = 1, Throttle = t > 1.6 ? 1 : 0 });
-            engine.Process(sound.AsSpan(i, PipeEngine.BlockSize), right);
+            engine.Process(sound.AsSpan(i, PipeEngine.BlockSize), right, exhaust, side, bay);
         }
         return sound;
     }

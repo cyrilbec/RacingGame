@@ -96,7 +96,7 @@ public sealed class ImpactAudioAllocationsTests
     {
         List<string> log = [];
         FmodCoreAudioBackend backend;
-        try { backend = new FmodCoreAudioBackend(new AudioProfile { EngineSynth = new EngineSynthSpec() }, new StudioBankSource(null, new byte[16]), log.Add); }
+        try { backend = new FmodCoreAudioBackend(new AudioProfile { PipeEngine = new PipeEngineSpec() }, new StudioBankSource(null, new byte[16]), log.Add); }
         catch (Exception e) when (e is DllNotFoundException or InvalidOperationException) { Assert.Skip($"FMOD indisponible : {e.Message}"); return; }
         using (backend)
         {

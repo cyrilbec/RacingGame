@@ -27,6 +27,8 @@ if (-not $Log) {
     $command = "& '$PSScriptRoot/test.ps1' -Palier $($paliers -join ',')"
     if ($filtres) { $command += " -Only $($filtres -join ',')" }
     $command += '; exit $LASTEXITCODE'
+    # Sans cela, -Wait attend aussi les noeuds MSBuild gardes en vie apres la fin des tests.
+    $env:MSBUILDDISABLENODEREUSE = '1'
     $process = Start-Process powershell.exe -NoNewWindow -Wait -PassThru -WorkingDirectory $repository `
         -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "`"$command`"" `
         -RedirectStandardOutput $Log -RedirectStandardError "$Log.err"

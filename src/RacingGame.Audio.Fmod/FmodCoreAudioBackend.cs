@@ -82,8 +82,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             _context->SampleRate = 48000;
             Interlocked.Exchange(ref s_activeContext, _contextMemory);
 
-            if (_profile.EngineSynth is null && studioBank is not null) _useStudio = TryCreateStudio(log);
-            else if (_profile.EngineSynth is null) log?.Invoke("No FMOD Studio bank for this vehicle: no engine sound, wheel vibrations only.");
+            if (!_profile.Synthesized && studioBank is not null) _useStudio = TryCreateStudio(log);
+            else if (!_profile.Synthesized) log?.Invoke("No FMOD Studio bank for this vehicle: no engine sound, wheel vibrations only.");
             if (!_useStudio) Check(FMOD.Factory.System_Create(out _system), "System_Create");
             _systemCreated = true;
             Check(_system.getSoftwareFormat(out int sampleRate, out _, out _), "getSoftwareFormat");
@@ -202,7 +202,6 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     {
         _vehicle = vehicle;
         _studioLayer?.SetVehicle(in state, in vehicle);
-        _engine?.SetVehicle(in state, in vehicle);
         _car?.SetVehicle(in vehicle);
     }
 
@@ -317,7 +316,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             // Les sons de conduite suivent l'état publié ; le vibreur est entendu roue par roue (panoramique et distance de l'auditeur).
             aux.SetRumbleEnabled(_car is null || _profile.CarSynth.Kerb <= 0);
             aux.SetVehicle(in _vehicle);
-            aux.SetTurboEnabled(_studioLayer is not { HasTurbo: true } && _profile.EngineSynth is null or { Induction: InductionKind.None });
+            aux.SetTurboEnabled(_studioLayer is not { HasTurbo: true } && _profile.PipeEngine is null);
             Span<AudioWheelState> auxWheels = stackalloc AudioWheelState[4] { _vehicle.FrontLeft, _vehicle.FrontRight, _vehicle.RearLeft, _vehicle.RearRight };
             for (int i = 0; i < auxWheels.Length; i++)
                 aux.SetWheelSpatial(i, Pan(auxWheels[i].PositionMeters, _listener.PositionMeters, right),
@@ -436,8 +435,9 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         scrape?.BeginBlock();
         DrivingAuxSynth? aux = c->AuxHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<DrivingAuxSynth>(GCHandle.FromIntPtr(c->AuxHandle).Target);
-        EngineSynth? engine = c->EngineHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<EngineSynth>(GCHandle.FromIntPtr(c->EngineHandle).Target);
+        PipeEngineVoice? engine = c->EngineHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<PipeEngineVoice>(GCHandle.FromIntPtr(c->EngineHandle).Target);
+        engine?.BeginBlock((int)length);
         CarSynth? car = c->CarHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<CarSynth>(GCHandle.FromIntPtr(c->CarHandle).Target);
 

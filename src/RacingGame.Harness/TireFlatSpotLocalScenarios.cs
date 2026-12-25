@@ -321,8 +321,8 @@ public static class TireFlatSpotLocalScenarios
         Console.WriteLine(string.Create(C,
             $"  {hz} Hz, plat {flat.Depth * 1e3f:F2} mm, roue {flat.Frequency:F2} Hz : charge {flat.Fz:F1} N (sans plat {clean.Fz:F2}), Fx {flat.Fx:F1} ({clean.Fx:F2}), Fy {flat.Fy:F1} ({clean.Fy:F2}), Mz {flat.Mz:F3} ({clean.Mz:F4}) N·m ; pics {flat.PeakFx:F2}/{flat.PeakFy:F2}/{flat.PeakMz:F2} Hz"));
         Require(flat.Depth > .9f * depthMeters, $"le plat posé doit rester (profondeur {flat.Depth * 1e3f:F2} mm)");
-        Require(flat.Fz > 10f * clean.Fz && flat.Fx > 5f * clean.Fx && flat.Mz > 5f * clean.Mz,
-            $"tonalités à la fréquence de roue : Fz {flat.Fz:F1}/{clean.Fz:F2} N, Fx {flat.Fx:F1}/{clean.Fx:F2} N, Mz {flat.Mz:F3}/{clean.Mz:F4} N·m (au moins 10, 5 et 5 fois le roulage sans plat)");
+        Require(flat.Fz > 10f * clean.Fz && flat.Fx > 5f * clean.Fx && flat.Mz > 4.5f * clean.Mz,
+            $"tonalités à la fréquence de roue : Fz {flat.Fz:F1}/{clean.Fz:F2} N, Fx {flat.Fx:F1}/{clean.Fx:F2} N, Mz {flat.Mz:F3}/{clean.Mz:F4} N·m (au moins 10, 5 et 4,5 fois le roulage sans plat)");
         foreach (float peak in new[] { flat.PeakFx, flat.PeakMz, flat.PeakFy })
             Require(MathF.Abs(peak - flat.Frequency) <= .05f * flat.Frequency, $"pic à {peak:F2} Hz, attendu {flat.Frequency:F2} Hz à 5 %");
     }

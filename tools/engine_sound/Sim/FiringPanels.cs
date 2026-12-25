@@ -2,20 +2,19 @@ using System.Drawing.Drawing2D;
 
 namespace EngineSound.Sim;
 
-/// <summary>Allumages et détonations des dernières 500 ms, calculés au vrai régime et non à celui de l'image.</summary>
+/// <summary>Allumages des dernières 500 ms, calculés au vrai régime et non à celui de l'image.</summary>
 public sealed class FiringLog
 {
     public const double Window = .5;
     private readonly Queue<(double At, int Cylinder, float Strength)> _events = new();
     private double _angle;
-    private int _pops;
 
     public double Now { get; private set; }
     public IEnumerable<(double At, int Cylinder, float Strength)> Events => _events;
 
     public void Clear() => _events.Clear();
 
-    /// <summary>Avance de <paramref name="seconds"/> ; un cylindre -1 note une détonation, une force nulle un allumage coupé.</summary>
+    /// <summary>Avance de <paramref name="seconds"/> ; une force nulle note un allumage coupé.</summary>
     public void Advance(SimulatorState state, double[] angles, double seconds)
     {
         Now += seconds;
@@ -28,34 +27,30 @@ public sealed class FiringLog
                     _events.Enqueue((Now - seconds + (a - _angle) / speed, i, strength));
             _angle = to % 720;
         }
-        if (state.Pops != _pops) _events.Enqueue((Now, -1, 1));
-        _pops = state.Pops;
         while (_events.Count > 0 && (_events.Peek().At < Now - Window || _events.Count > 2000)) _events.Dequeue();
     }
 }
 
-/// <summary>Une ligne par cylindre, plus celle des détonations ; le présent est à droite.</summary>
+/// <summary>Une ligne par cylindre ; le présent est à droite.</summary>
 public sealed class FiringTimeline : Instrument
 {
     private const float Margin = 22;
     protected override string Title => "Allumages";
     protected override string Note(ViewData d) => $"{FiringLog.Window * 1000:0} ms →";
 
-    public override (float Min, float Best) Height(ViewData d, float width) =>
-        (Head + (d.Angles.Length + 1) * 6.5f, Head + (d.Angles.Length + 1) * 16);
+    public override (float Min, float Best) Height(ViewData d, float width) => (Head + d.Angles.Length * 6.5f, Head + d.Angles.Length * 16);
 
-    private float Row(ViewData d) => Inner.Height / (d.Angles.Length + 1);
+    private float Row(ViewData d) => Inner.Height / Math.Max(1, d.Angles.Length);
 
     protected override void Back(Graphics g, ViewData d)
     {
         float row = Row(d);
         int step = row < 10 ? 2 : 1;
-        for (int i = 0; i <= d.Angles.Length; i++)
+        for (int i = 0; i < d.Angles.Length; i++)
         {
             float y = Inner.Y + row * (i + .5f);
             g.DrawLine(Theme.Pen(Theme.Grid, 1), Area.X + Margin, y, Area.Right, y);
-            if (i == d.Angles.Length) Theme.Text(g, "dét.", Theme.Tiny, Theme.Dim, Area.X, y - 7);
-            else if (i % step == 0) Theme.Text(g, $"{i + 1}", Theme.Tiny, Theme.Dim, Area.X + 4, y - 7);
+            if (i % step == 0) Theme.Text(g, $"{i + 1}", Theme.Tiny, Theme.Dim, Area.X + 4, y - 7);
         }
     }
 
@@ -66,10 +61,9 @@ public sealed class FiringTimeline : Instrument
         foreach (var (at, cylinder, strength) in d.Log.Events)
         {
             float x = Area.Right - 2 - (float)((d.Log.Now - at) / FiringLog.Window) * width;
-            int line = cylinder < 0 ? d.Angles.Length : cylinder;
-            if (x < Area.X + Margin || line > d.Angles.Length) continue;
-            Color color = cylinder < 0 ? Theme.Violet : strength <= 0 ? Theme.Faint : Canvas3D.Mix(Theme.Red, Theme.Warm, strength);
-            g.FillRectangle(Theme.Brush(color), x, Inner.Y + row * (line + .5f) - mark / 2, cylinder < 0 ? 3 : 2, mark);
+            if (x < Area.X + Margin || cylinder >= d.Angles.Length) continue;
+            Color color = strength <= 0 ? Theme.Faint : Canvas3D.Mix(Theme.Red, Theme.Warm, strength);
+            g.FillRectangle(Theme.Brush(color), x, Inner.Y + row * (cylinder + .5f) - mark / 2, 2, mark);
         }
         g.SmoothingMode = SmoothingMode.AntiAlias;
     }
@@ -83,10 +77,12 @@ public sealed class FiringOrderPanel : Instrument
 
     private static string[] Texts(ViewData d)
     {
-        int n = d.Spec.FiringOrder.Length;
-        double[] gaps = d.Spec.FiringIntervals.Length == n ? d.Spec.FiringIntervals : Enumerable.Repeat(720.0 / n, n).ToArray();
+        double[] at = [.. d.Angles.Order()];
+        int n = at.Length;
+        if (n == 0) return [];
+        double[] gaps = [.. at.Select((a, i) => (i + 1 < n ? at[i + 1] : at[0] + 720) - a)];
         bool even = gaps.All(gap => Math.Abs(gap - gaps[0]) < .5);
-        return [string.Join("-", d.Spec.FiringOrder), even ? $"{n} × {gaps[0]:0.#}° réguliers" : string.Join(" ", gaps.Select(gap => $"{gap:0.#}")) + "°"];
+        return [string.Join("-", d.Shape.Order), even ? $"{n} × {gaps[0]:0.#}° réguliers" : string.Join(" ", gaps.Select(gap => $"{gap:0.#}")) + "°"];
     }
 
     /// <summary>Coupe aux séparateurs pour tenir dans la largeur (chiffres à chasse fixe).</summary>

@@ -5,12 +5,12 @@ using RacingGame.Audio;
 namespace RacingGame.Audio.Fmod;
 
 /// <summary>
-/// Voiture synthétisée (<c>audio.engineSynth</c> et <c>audio.carSynth</c>) : moteur, boîte, pneus, vent et caisse, joués par le
+/// Voiture synthétisée (<c>audio.pipeEngine</c> et <c>audio.carSynth</c>) : moteur, boîte, pneus, vent et caisse, joués par le
 /// générateur Core. FMOD Studio n'est alors ni démarré ni chargé : aucune banque ne sonne.
 /// </summary>
 public sealed unsafe partial class FmodCoreAudioBackend
 {
-    private EngineSynth? _engine;
+    private PipeEngineVoice? _engine;
     private CarSynth? _car;
     private GCHandle _engineHandle, _carHandle;
     private AudioSurroundings _surroundings;
@@ -20,15 +20,17 @@ public sealed unsafe partial class FmodCoreAudioBackend
 
     private void CreateCar(Action<string>? log)
     {
-        if (_profile.EngineSynth is not { } spec) return;
-        _engine = new EngineSynth(spec, _context->SampleRate, _profile.IdleRpm, _profile.RedlineRpm, _profile.CarSynth, _profile.Gearbox);
+        if (_profile.PipeEngine is not { } pipes) return;
+        _engine = new PipeEngineVoice(pipes, _profile, _context->SampleRate);
         _engineHandle = GCHandle.Alloc(_engine);
         _context->EngineHandle = GCHandle.ToIntPtr(_engineHandle);
-        _car = new CarSynth(_profile, _context->SampleRate) { Driveline = _engine.Driveline };
+        _car = new CarSynth(_profile, _context->SampleRate) { Driveline = _engine.DrivelineSound, Gears = !_engine.PlaysGears };
         _carHandle = GCHandle.Alloc(_car);
         _context->CarHandle = GCHandle.ToIntPtr(_carHandle);
-        log?.Invoke("Car sounds: synthesized (audio.engineSynth), no FMOD bank.");
+        log?.Invoke("Car sounds: synthesized (audio.pipeEngine, driven by the physics), no FMOD bank.");
     }
+
+    public void SetDriveline(RacingGame.Session.DrivelineQueue? queue) => _engine?.Attach(queue);
 
     public void SetSurroundings(in AudioSurroundings surroundings) => _surroundings = surroundings;
 

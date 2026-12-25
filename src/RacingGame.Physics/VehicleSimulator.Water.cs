@@ -13,6 +13,8 @@ public sealed partial class VehicleSimulator
     private RoadAlignment? _road;
     private readonly RoadProjection[] _wheelRoad = new RoadProjection[4];
     private RoadProjection _sampledRoad;
+    // Mémo des projections de cette voiture (voir RoadAlignment.Project) : sans effet sur le résultat.
+    private int _roadHint;
 
     /// <summary>The only place the wetness w of a depth is computed (1 - exp(-h / H0)).</summary>
     private float WetnessOf(float depthMeters) => TrackWaterState.Wetness(depthMeters, _water!.Settings.WetnessReferenceMeters);

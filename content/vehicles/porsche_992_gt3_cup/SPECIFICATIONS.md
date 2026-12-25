@@ -17,7 +17,7 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 | Rupteur | 8 750 tr/min | `LIMITER` 8 750 | identique |
 | Rapports | 3,154 / 2,353 / 1,850 / 1,500 / 1,250 / 1,071 | `GEAR_1..6` | identiques |
 | Rapport final | 1,533 × 2,438 = 3,7375 | `FINAL` 3,788 | réel |
-| Masse | 1 260 kg | — | réel (environ), lu comme masse en ordre de course pilote compris : châssis 1 145 kg (voir « Masse, ligne droite, pneu sec ») |
+| Masse | 1 260 kg à vide | — | réel (environ), sans pilote ni essence : 1 377 kg avec le pilote et un demi-plein (voir « Masse, ligne droite, pneu sec ») |
 | Empattement | 2,459 m | `WHEELBASE` 2,453 | réel ; GLB : 2,459 |
 | Voies avant / arrière | 1,671 / 1,599 m | `TRACK` 1,671 / 1,599 | mod conservé (voir limites) |
 | Pneus | 30/65-18 avant, 31/71-18 arrière | `RADIUS` 0,325 / 0,355 | rayons physiques du mod |
@@ -51,7 +51,7 @@ Rayon par essieu (contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière
 
 ## Pneus et calage
 
-Fiche `tools/content/tire_sheets/porsche_992_gt3_cup_dry.json`, alignée sur le manifeste (`tools/content/tire_sheet.py --check` sans écart) : celle de la GT3 R avec, par essieu, le rayon (0,355 à l'arrière, `tyres.ini`), la charge nominale (3 300 N à l'avant, `tyres.ini`) et les paramètres de brosse du manifeste, μ longitudinal de la GT3 R multiplié par s (s = 0,84, soit 1,554) et μ latéral 1,80 (GT3 R × s donnerait 1,848 ; abaissé à 1,80 pour tenir D1, voir « Masse, ligne droite, pneu sec »). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, seuils de crissement `squeal`) sont celles du manifeste de la GT3 R ; crissement : [Crissement des pneus](../../../src/RacingGame.Audio/README.md#crissement-des-pneus).
+Fiche `tools/content/tire_sheets/porsche_992_gt3_cup_dry.json`, alignée sur le manifeste (`tools/content/tire_sheet.py --check` sans écart) : celle de la GT3 R avec, par essieu, le rayon (0,355 à l'arrière, `tyres.ini`), la charge nominale (3 300 N à l'avant, `tyres.ini`) et les paramètres de brosse du manifeste, μ longitudinal de la GT3 R multiplié par s (s = 0,84, soit 1,554) et μ latéral 1,872 (GT3 R × s donnerait 1,848 ; calé sur le chrono de Sebring, voir « Masse, ligne droite, pneu sec »). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, seuils de crissement `squeal`) sont celles du manifeste de la GT3 R ; crissement : [Crissement des pneus](../../../src/RacingGame.Audio/README.md#crissement-des-pneus).
 
 Calage de s au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`) : C1 = QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05], centrée sur 1,035 (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe). La GT3 R reste à 1:40.989. Mesures : s = 0,92 donne 1:42.958 (1,0195), s = 0,862 donne 1:44.469 (1,0345), s = 0,84 donne 1:45.112 (1,0408). s = 0,84 est retenu : D1 tient à 1,55 g et C1 mesuré vaut 1,04.
 
@@ -118,12 +118,12 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé du pilote, T10) : [Références de calibrage](../../../docs/calibration-references.md#écarts-connus).
 
 - Cibles de `src/RacingGame.Harness/targets/porsche_992_gt3_cup.json` : 60 cibles, 6 bloquantes (`sourced`), 54 `estimate` (aucune du banc de limite n'est `validated`). P1 et C1 (QSS) sont `estimate` : bande non issue d'un calcul sourcé (meetings et séries différents de la GT3 R).
-- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur D1 (`lateralGrip` 1,80 à l'avant, 1,89 à l'arrière : +5 % pour que le lever de pied en virage ne parte pas en tête-à-queue quand l'arrière chauffe), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable).
+- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur P1 et D1 (`lateralGrip` 1,872 à l'avant, 1,966 à l'arrière : +5 % pour que le lever de pied en virage ne parte pas en tête-à-queue quand l'arrière chauffe), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable).
 - Valeurs héritées du mod sans contrepartie réelle (moteur, rapports, différentiels, freins, traînée) : gardées, la mesure `--calibrate` est dans la cible (E1 à E5, D3 à D5).
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
 - L10 (angle de volant à 2·α_pic, [10-60] °) : 156 °, hors bande, cible contestée ; la butée de direction (220 ° de chaque côté) vient avant 2·α_pic. Au banc, 38 ° de volant à 1 g sur R 80 m (GT3 R 27 °) : rapport de direction de 13,5 issu du mod, sans source Porsche, rien retouché. Essai en jeu : « je dois beaucoup braquer » (2026-12-02), à confirmer.
-- Masse : 1145 kg de châssis (1262 kg en ordre de course) d'après « environ 1260 kg » pilote compris ; masse réglementaire par série non trouvée.
+- Masse : 1260 kg à vide, valeur constructeur approchée ; le minimum réglementaire de l'Endurance Cup (1310 kg, caméras et lest compris) est plus haut de 50 kg. Minimum des Carrera Cup et de la Supercup non trouvé.
 - Tour lancé du pilote à Imola : 2:41,572, soit 55,1 % au-dessus du QSS ; écart du pilote, pas de la voiture. T10 non mesurable ; A1 à A4 non applicables (ni ABS ni antipatinage).
 - Retour de force : ressenti du grip jugé insuffisant en jeu (2026-12-02) ; vibration à l'arrêt de 0,12 N·m efficaces dans la chaîne, à confirmer à la base Moza.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : à valider.
@@ -169,11 +169,11 @@ Mesures `--calibrate porsche_992_gt3_cup` et `--limit porsche_992_gt3_cup`. E1 �
 
 | Réglage | Valeur | Mesure | Source ou calcul |
 |---|---|---|---|
-| `massComponents[chassis].massKg` | 1145 kg | E6 1262 kg ; E1 3,68 s ; pointe 268,8 km/h | Porsche et stuttcars.com : environ 1260 kg, lu comme masse en ordre de course pilote compris (convention de la bande E6, comme GT3 R et AMG) : 1260 - 36,75 (essence) - 80 (pilote) = 1143 kg |
+| `massComponents[chassis].massKg` | 1260 kg | E6 1377 kg ; E1 3,79 s ; 0-200 10,2 s ; pointe 279 km/h | Porsche et stuttcars.com : environ 1260 kg. Lu comme voiture vide : le [règlement 992 Endurance Cup 2025](https://992-endurance-cup.com/gfx/TEAM%20INFO/Regulations/2025_Michelin_992_Endurance_Cup_Technical_Regulations.pdf), art. 1.6.3, impose 1310 kg réservoir vide et sans pilote. Inertie propre proportionnelle à la masse |
 | `compound.front.lateralSlidingGripFraction` | 0,80 | L2 0,890 | un slick garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3), valeur des deux GT3 |
 | `compound.front.tractionSlip.peakSlipRatio` | 0,13 | L6 0,130 ; L7 0,897 | pic longitudinal d'un slick de course à 8-13 % |
-| `compound.front.lateralGrip` | 1,800 | D1 1,54 g ; D2 1,58 g | adhérence du slick monotype sous la GT3 ; D1 [1,25-1,55] |
-| `compound.rear.lateralGrip` | 1,890 | lever de pied (`lever de pied : virage stabilisé`) | avant × 1,05 (`lateralGripScale` de la fiche) ; le train avant limite toujours, D1 inchangé |
+| `compound.front.lateralGrip` | 1,872 | D1 1,48 g ; D2 1,50 g ; P1 2:02,2 | tour quasi statique à Sebring avec un demi-plein, contre 2:01,667 en qualification réelle (peu d'essence) ; adhérence du slick monotype sous la GT3 ; D1 [1,25-1,55] |
+| `compound.rear.lateralGrip` | 1,966 | lever de pied (`lever de pied : virage stabilisé`) | avant × 1,05 (`lateralGripScale` de la fiche) ; le train avant limite toujours, D1 inchangé |
 
 Restent : L10 156° (cible contestée, voir « Limites connues »), W1 lat 0,942 et W12, W13 (voir « Calibrage réel (mouillé) »).
 
@@ -231,10 +231,12 @@ Groupe motopropulseur et freins, état au 22 décembre 2026 :
 
 - Inertie moteur 0,112 kg·m² : elle couvre ce qui tourne côté moteur de l'embrayage (vilebrequin, bielles ramenées, volant moteur, face menante d'embrayage, amortisseur de vibrations, accessoires), l'inertie de l'arbre d'entrée de boîte étant `gearbox.inputInertiaKgM2` (0,055). Ordre de grandeur : vilebrequin et accessoires 0,05, volant monomasse léger de 3 à 4 kg environ 0,03, embrayage trois disques 0,02 à 0,03, soit 0,10 à 0,12. Estimation. La GT3 R, même famille de moteur, est ramenée à 0,125.
 - Freins : disques 380 × 32 mm AV et AR, étriers 6 et 4 pistons ([Stuttcars](https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/)). Les couples 2 318 / 1 482 N·m sont calés sur D3 à D5, non recalculés (pas de diamètre de piston publié). Masses de disque 8 / 6 kg et surfaces 0,129 / 0,10 m² : l'anneau de 380/260 mm donne 0,12 m² de faces, vanes comprises 0,129 est cohérent ; estimation.
-- Température : freinage de 250 à 80 km/h, 1 260 kg, énergie 2,73 MJ, 61 % à l'avant, fraction au disque 0,9 : +195 K sur un disque avant et +166 K sur un disque arrière (calcul sans aide de la traînée ni de l'appui, donc borne haute). Réaliste ; aucune donnée modifiée.
+- Température : freinage de 250 à 80 km/h, 1 377 kg, énergie 2,98 MJ, 61 % à l'avant, fraction au disque 0,9 : +213 K sur un disque avant et +181 K sur un disque arrière (calcul sans aide de la traînée ni de l'appui, donc borne haute). Réaliste ; aucune donnée modifiée.
 - Différentiel arrière à rampes : précharge 196 N·m, rampes 78,5° / 82° (blocage 20 % / 14 % du couple). Le manifeste Cup est distinct de la GT3 R (110 N·m, 80° / 84°) ; ordre de grandeur de l'autobloquant mécanique, valeur estimée. Les sensibilités `throttleSensitivity`, `brakeSensitivity` et `steeringSensitivity` ne servent qu'au différentiel central : sans effet sur cette voiture à transmission arrière, **copie assumée**.
 - Boîte : rapports 3,154 à 1,071, pont 3,7375 ; durées de passage à crabots (18 / 32 / 16 / 65 ms) : **copie assumée** de la GT3 R, aucune valeur publiée.
 - Embrayage : capacité 700 N·m (1,5 fois le couple maxi de 457 N·m) ; capacité thermique 850 J/°C, refroidissement 70 s, début de fatigue 145 °C : **copie assumée**.
+- Arbres de transmission (`gearbox.driveshafts`) : 18 000 N·m/rad et 12 N·m·s/rad, vus aux roues : estimations (deux demi-arbres d’acier, joints et boîte en série ; amortissement d’environ 1 à 2 % du critique ; le simulateur keir.is prend 24 000 N·m/rad). Jeu total de 2,5° : valeur du réglage Porsche Cup de keir.is.
+- Cylindres (`engine.cylinders`) : six, à allumages réguliers (120°), taux de compression 13,3. Écart entre cylindres 0,02, variabilité d'un cycle à l'autre 0,08 au ralenti et 0,015 à pleine charge : estimations, faute de mesures sur la voiture réelle.
 
 ## Ressenti pneu (campagne ressenti, valeurs estimées)
 

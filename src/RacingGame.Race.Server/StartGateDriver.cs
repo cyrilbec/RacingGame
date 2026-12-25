@@ -33,6 +33,9 @@ public sealed class StartGateDriver(IDriverCommandSource inner, RaceStartGate ga
 
     public bool ReadsSharedTrackState => inner.ReadsSharedTrackState;
 
+    // Sans regarder la barrière : pendant la retenue le pilote n'est pas appelé, sa réponse reste donc au pire prudente.
+    public bool ReadsSharedTrackStateAt(in DriverStep step) => inner.ReadsSharedTrackStateAt(in step);
+
     public float SteeringLockExcessRadians => inner.SteeringLockExcessRadians;
 
     public void BindTrackState(TrackWaterState? water) => inner.BindTrackState(water);
