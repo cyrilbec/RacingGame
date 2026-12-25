@@ -2,7 +2,7 @@
 
 ## Scénario D1 « VoitureLente »
 
-Sebring, `porsche_992_gt3_cup`, graine 1, 1 000 Hz, 3 tours, joueur au pilote historique devant (tours 150,4 / 146,2 / 144,9 s). Contrat : `docs/plans/145-ia-depassement/contrat-scenario.md`.
+Sebring, `porsche_992_gt3_cup`, graine 1, 1 000 Hz, 3 tours, joueur au pilote historique devant (tours 150,4 / 146,2 / 144,9 s). Contrat : `docs/plans/archives/145-ia-depassement/contrat-scenario.md`.
 
 `./tools/test.ps1 -Palier reference -Only VoitureLente` (environ 5 min 30).
 
