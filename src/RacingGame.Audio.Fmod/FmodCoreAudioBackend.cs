@@ -65,8 +65,9 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     public long DroppedEventCount => 0;
     public long ProcessedBlocks => _context == null ? 0 : Interlocked.Read(ref _context->ProcessedBlocks);
 
+    /// <param name="offline">Sans périphérique : chaque <see cref="Update"/> calcule un bloc, sans rien faire entendre (essais).</param>
     public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null, string? impactSamplesDirectory = null,
-        string? surfaceSamplesDirectory = null)
+        string? surfaceSamplesDirectory = null, bool offline = false)
     {
         _profile = profile ?? new AudioProfile();
         if (FMOD.VERSION.number != 0x00020400)
@@ -115,6 +116,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             _scrape = new ScrapeSynth(_context->SampleRate);
             _scrapeHandle = GCHandle.Alloc(_scrape);
             _context->ScrapeHandle = GCHandle.ToIntPtr(_scrapeHandle);
+            if (offline) Check(_system.setOutput(FMOD.OUTPUTTYPE.NOSOUND_NRT), "setOutput");
+            CreateListening(log);
             CreateCar(log);
             if (_useStudio)
             {
@@ -218,6 +221,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         _studioLayer?.SetView(viewGain01);
         _engine?.SetInteriorView(viewGain01);
         _car?.SetInteriorView(viewGain01);
+        _contacts?.SetInteriorView(viewGain01);
         _aux?.SetInteriorView(viewGain01);
         if (_impacts is { } impacts) impacts.Interior01 = viewGain01;
         if (_scrape is { } scrape) scrape.Interior01 = viewGain01;
@@ -247,8 +251,9 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         _rainView = viewGain01;
     }
 
+    /// <summary>Muet quand les contacts sont calculés : <see cref="ContactVoice"/> joue déjà le raclement.</summary>
     public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) =>
-        _scrape?.SetTarget(state.Active, state.SlideSpeedMps, state.NormalForceNewtons, material, gain);
+        _scrape?.SetTarget(_contacts is null && state.Active, state.SlideSpeedMps, state.NormalForceNewtons, material, gain);
 
     /// <summary>Pauses the master group: Studio events and the Core generator under it stop and keep their state.</summary>
     public void SetPaused(bool paused)
@@ -260,7 +265,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
 
     public void Play(in AudioDiscreteEvent audioEvent)
     {
-        if (audioEvent.Kind is AudioEventKind.Impact or AudioEventKind.WheelImpact)
+        if (_contacts is null && (audioEvent.Kind is AudioEventKind.Impact or AudioEventKind.WheelImpact))
         {
             ImpactTrigger trigger = new(audioEvent.Detail.Cause, audioEvent.Material, audioEvent.Strength, audioEvent.Gain,
                 (uint)(audioEvent.Tick * 2654435761L) ^ audioEvent.Detail.Wheel);
@@ -283,6 +288,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         _studioLayer?.Reset();
         _engine?.Reset();
         _car?.Reset();
+        _contacts?.Reset();
         _vehicle = default;
     }
 
@@ -291,7 +297,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     {
         if (!IsAvailable) return;
         if (_surface is not null) _surface.SoilEnabled = _car is null || _profile.CarSynth.Loose <= 0;
-        _surface?.SetVehicle(in _vehicle);
+        // Contacts calculés : sols meubles et plancher viennent de ContactVoice.
+        if (_contacts is null) _surface?.SetVehicle(in _vehicle);
         Vector3 forward = NormalizeOr(_listener.Forward, Vector3.UnitX);
         Vector3 up = NormalizeOr(_listener.Up, Vector3.UnitZ);
         Vector3 right = NormalizeOr(Vector3.Cross(forward, up), -Vector3.UnitY);
@@ -314,7 +321,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         if (_aux is { } aux)
         {
             // Les sons de conduite suivent l'état publié ; le vibreur est entendu roue par roue (panoramique et distance de l'auditeur).
-            aux.SetRumbleEnabled(_car is null || _profile.CarSynth.Kerb <= 0);
+            aux.SetRumbleEnabled(_contacts is null && (_car is null || _profile.CarSynth.Kerb <= 0));
             aux.SetVehicle(in _vehicle);
             aux.SetTurboEnabled(_studioLayer is not { HasTurbo: true } && _profile.PipeEngine is null);
             Span<AudioWheelState> auxWheels = stackalloc AudioWheelState[4] { _vehicle.FrontLeft, _vehicle.FrontRight, _vehicle.RearLeft, _vehicle.RearRight };
@@ -333,7 +340,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
                     Pan(sprayWheels[i].PositionMeters, _listener.PositionMeters, right),
                     DistanceGain(sprayWheels[i].PositionMeters, _listener.PositionMeters));
         }
-        PlaceCar(right);
+        PlaceCar(right, forward);
         if (_studioLayer is { } layer) layer.Update(DeltaSeconds());
         Check(_useStudio ? _studio.update() : _system.update(), "System.Update");
     }
@@ -376,20 +383,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             _context = null;
         }
         else Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, new IntPtr(1));
-        if (_cabinHandle.IsAllocated) _cabinHandle.Free();
-        if (_wipersHandle.IsAllocated) _wipersHandle.Free();
-        if (_rainHandle.IsAllocated) _rainHandle.Free();
-        if (_surfaceHandle.IsAllocated) _surfaceHandle.Free();
-        if (_impactsHandle.IsAllocated) _impactsHandle.Free();
-        if (_scrapeHandle.IsAllocated) _scrapeHandle.Free();
-        if (_auxHandle.IsAllocated) _auxHandle.Free();
-        FreeCar();
-    }
-
-    private static void Check(FMOD.RESULT result, string operation)
-    {
-        if (result != FMOD.RESULT.OK)
-            throw new InvalidOperationException($"FMOD Core {operation} failed: {result}.");
+        FreeVoices();
     }
 
     private static FMOD.RESULT CreateDsp(ref FMOD.DSP_STATE state)
@@ -416,30 +410,24 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
         float* samples = (float*)output.buffer;
         int channels = output.numchannels;
         // Wheel vibration layer: the handle is an unmanaged slot, the synth itself is allocation free.
-        CabinVibrationSynth? cabin = c->CabinHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<CabinVibrationSynth>(GCHandle.FromIntPtr(c->CabinHandle).Target);
+        CabinVibrationSynth? cabin = Voice<CabinVibrationSynth>(c->CabinHandle);
         cabin?.BeginBlock((int)length);
-        WiperAudioSynth? wipers = c->WipersHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<WiperAudioSynth>(GCHandle.FromIntPtr(c->WipersHandle).Target);
+        WiperAudioSynth? wipers = Voice<WiperAudioSynth>(c->WipersHandle);
         wipers?.BeginBlock((int)length);
-        RainAudioSynth? rain = c->RainHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<RainAudioSynth>(GCHandle.FromIntPtr(c->RainHandle).Target);
+        RainAudioSynth? rain = Voice<RainAudioSynth>(c->RainHandle);
         rain?.BeginBlock();
-        SurfaceAudioSynth? surface = c->SurfaceHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<SurfaceAudioSynth>(GCHandle.FromIntPtr(c->SurfaceHandle).Target);
-        ImpactSynth? impacts = c->ImpactsHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<ImpactSynth>(GCHandle.FromIntPtr(c->ImpactsHandle).Target);
+        SurfaceAudioSynth? surface = Voice<SurfaceAudioSynth>(c->SurfaceHandle);
+        ImpactSynth? impacts = Voice<ImpactSynth>(c->ImpactsHandle);
         impacts?.BeginBlock();
-        ScrapeSynth? scrape = c->ScrapeHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<ScrapeSynth>(GCHandle.FromIntPtr(c->ScrapeHandle).Target);
+        ScrapeSynth? scrape = Voice<ScrapeSynth>(c->ScrapeHandle);
         scrape?.BeginBlock();
-        DrivingAuxSynth? aux = c->AuxHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<DrivingAuxSynth>(GCHandle.FromIntPtr(c->AuxHandle).Target);
-        PipeEngineVoice? engine = c->EngineHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<PipeEngineVoice>(GCHandle.FromIntPtr(c->EngineHandle).Target);
+        DrivingAuxSynth? aux = Voice<DrivingAuxSynth>(c->AuxHandle);
+        PipeEngineVoice? engine = Voice<PipeEngineVoice>(c->EngineHandle);
         engine?.BeginBlock((int)length);
-        CarSynth? car = c->CarHandle == IntPtr.Zero ? null
-            : System.Runtime.CompilerServices.Unsafe.As<CarSynth>(GCHandle.FromIntPtr(c->CarHandle).Target);
+        CarSynth? car = Voice<CarSynth>(c->CarHandle);
+        ContactVoice? contacts = Voice<ContactVoice>(c->ContactsHandle);
+        contacts?.BeginBlock((int)length);
+        Crossfeed? crossfeed = Voice<Crossfeed>(c->CrossfeedHandle);
 
         for (uint frame = 0; frame < length; frame++)
         {
@@ -470,6 +458,14 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
                 aux.NextSample(out float auxLeft, out float auxRight);
                 left += auxLeft; right += auxRight;
             }
+            if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
+            if (crossfeed is not null)
+            {
+                // Pluie, essuie-glaces, vibrations… : deux voies ordinaires, sorties de la tête. La voiture se place elle-même.
+                double wideLeft = left, wideRight = right;
+                crossfeed.Process(ref wideLeft, ref wideRight);
+                (left, right) = ((float)wideLeft, (float)wideRight);
+            }
             if (engine is not null)
             {
                 engine.NextSample(out float engineLeft, out float engineRight);
@@ -480,7 +476,11 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
                 car.NextSample(out float carLeft, out float carRight);
                 left += carLeft; right += carRight;
             }
-            if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
+            if (contacts is not null)
+            {
+                contacts.NextSample(out float contactLeft, out float contactRight);
+                left += contactLeft; right += contactRight;
+            }
             int offset = (int)frame * channels;
             if (channels == 1) samples[offset] = ClampSample((left + right) * .5f);
             else

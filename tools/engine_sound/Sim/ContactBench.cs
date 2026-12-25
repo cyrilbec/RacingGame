@@ -43,8 +43,11 @@ public static class ContactBench
     /// <summary>Matériau du mur de l'essai, pour la voix.</summary>
     public static IImpactMaterialLookup Materials(int trial) => new OneMaterial(Trials[trial].Wall);
 
-    /// <summary>Joue l'essai dans le solveur ; <paramref name="strength"/>, de 0 à 1, règle la vitesse. Rend un relevé par pas.</summary>
-    public static ContactSample[] Run(in VehicleSpecs vehicle, int trial, double strength)
+    /// <summary>
+    /// Joue l'essai dans le solveur ; <paramref name="strength"/>, de 0 à 1, règle la vitesse. Rend un relevé par pas, et le mur vu de la
+    /// voiture au même pas.
+    /// </summary>
+    public static ContactSample[] Run(in VehicleSpecs vehicle, int trial, double strength, out AudioSurroundings[] walls)
     {
         Trial t = Trials[trial];
         VehicleSpecs specs = vehicle;
@@ -64,6 +67,7 @@ public static class ContactBench
 
         int gear = t.Drive is null || (speed > 1 && t.Drive(0).Throttle <= 0) ? 0 : speed < 1 ? 1 : 3;
         ContactSample[] steps = new ContactSample[(int)(t.Seconds * GameCar.Hz)];
+        walls = new AudioSurroundings[steps.Length];
         for (int i = -Settling; i < steps.Length; i++)
         {
             DriverInputs inputs = t.Drive?.Invoke(Math.Max(0, i * Step)) ?? new();
@@ -79,7 +83,7 @@ public static class ContactBench
             }
             car.Advance(Step, inputs);
             car.TakeContacts(out ContactSample step);
-            if (i >= 0) steps[i] = step;
+            if (i >= 0) (steps[i], walls[i]) = (step, wall?.Around(ReadSnapshotState(car)) ?? default);
         }
         return steps;
     }
@@ -122,6 +126,15 @@ public static class ContactBench
     /// <summary>Mur droit sans fin ; l'espace libre est du côté de la normale.</summary>
     private sealed class Wall(Vector2 point, Vector2 normal) : ITrackCollisionQuery
     {
+        /// <summary>Le mur à gauche ou à droite de la voiture : sa distance de côté, et un écho d'autant plus fort qu'il la longe.</summary>
+        public AudioSurroundings Around(in VehicleState car)
+        {
+            Vector3 left = Vector3.Transform(Vector3.UnitY, car.Orientation);
+            float toward = -Vector2.Dot(new Vector2(left.X, left.Y), normal), away = Vector2.Dot(new Vector2(car.PositionMeters.X, car.PositionMeters.Y) - point, normal);
+            float meters = away / MathF.Max(MathF.Abs(toward), 1e-3f), strength = away > 0 && meters < 22 ? MathF.Abs(toward) : 0;
+            return toward > 0 ? new(meters, strength, 0, 0, 0, 0) : new(0, 0, meters, strength, 0, 0);
+        }
+
         public bool TryQueryCollision(in Vector3 p, float radius, out TrackCollisionSample sample)
         {
             sample = new TrackCollisionSample
