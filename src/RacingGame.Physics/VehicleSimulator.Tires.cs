@@ -185,7 +185,7 @@ public sealed partial class VehicleSimulator
     {
         float halfLength = _specs.ContactPatchHalfLengthMeters;
         float halfWidth = _specs.ContactPatchHalfWidthMeters;
-        RoadProjection road = _road is null ? default : _road.Project(new(center.X, center.Y));
+        RoadProjection road = _road is null ? default : _road.Project(new(center.X, center.Y), ref _roadHint);
         _sampledRoad = road;
         float depth = SampledWaterDepth(in road);
         if (!sampleTread || (halfLength == 0f && halfWidth == 0f))

@@ -23,6 +23,7 @@ public sealed class RaceViewBuilder(RaceView view, RoadAlignment road, int steps
     public const float MaxPredictSeconds = 0.5f;
 
     private readonly float[] _halfLength = NewExtents(DefaultHalfLengthMeters), _halfWidth = NewExtents(DefaultHalfWidthMeters);
+    private readonly int[] _roadHint = new int[RaceView.Capacity]; // mémo de la projection, sans effet sur le résultat
     private long _step;
 
     public RaceView View { get; } = view;
@@ -98,7 +99,7 @@ public sealed class RaceViewBuilder(RaceView view, RoadAlignment road, int steps
 
     private void Add(int id, bool human, Vector2 position, Vector2 velocity, float age, float sigma)
     {
-        RoadProjection projection = Road.Project(position);
+        RoadProjection projection = Road.Project(position, ref _roadHint[id]);
         Vector2 forward = Road.At(projection.Station).Forward;
         float station = projection.Station;
         float length = View.LengthMeters;

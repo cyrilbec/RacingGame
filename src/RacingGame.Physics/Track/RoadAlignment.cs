@@ -61,8 +61,19 @@ public sealed class RoadAlignment
 
     public RoadProjection Project(Vector2 point)
     {
+        int hint = -1;
+        return Project(point, ref hint);
+    }
+
+    /// <summary>
+    /// Same answer, bit for bit, as <see cref="Project(Vector2)"/>. <paramref name="hint"/> is a memo owned by the caller (the block of its previous answer,
+    /// any value being accepted): it only lets the search skip blocks farther than that one, so it is not simulation state.
+    /// </summary>
+    public RoadProjection Project(Vector2 point, ref int hint)
+    {
         float best = float.PositiveInfinity;
         float station = 0, offset = 0;
+        int segment = -1;
         if (_orderedByX)
         {
             int pivot = LowerBound(point.X, byStation: false);
@@ -79,16 +90,18 @@ public sealed class RoadAlignment
         }
         else
         {
+            float reach = Reach(point, hint);
             for (int block = 0; block < _projectionBounds.Length; block++)
             {
                 ProjectionBounds bounds = _projectionBounds[block];
                 Vector2 nearest = Vector2.Clamp(point, bounds.Min, bounds.Max);
-                if (Vector2.DistanceSquared(point, nearest) > best) continue;
+                if (Vector2.DistanceSquared(point, nearest) > MathF.Min(best, reach)) continue;
 
                 int first = block * ProjectionBlockSize;
                 int end = Math.Min(first + ProjectionBlockSize, Frames.Count - 1);
                 for (int i = first; i < end; i++) Check(i);
             }
+            if (segment >= 0) hint = segment / ProjectionBlockSize;
         }
         return new(station, offset, MathF.Sqrt(best));
 
@@ -101,9 +114,28 @@ public sealed class RoadAlignment
             float distance = difference.LengthSquared();
             if (distance >= best) return;
             best = distance;
+            segment = i;
             station = float.Lerp(a.Station, b.Station, t);
             offset = MathF.CopySign(MathF.Sqrt(distance), delta.X * difference.Y - delta.Y * difference.X);
         }
+    }
+
+    // Squared distance no block beyond can beat: the nearest segment of the hinted block, widened so that the rounding of the block
+    // boxes can never drop the answer. Infinite without a usable hint.
+    private float Reach(Vector2 point, int hint)
+    {
+        float nearest = float.PositiveInfinity;
+        if ((uint)hint >= (uint)_projectionBounds.Length) return nearest;
+        int first = hint * ProjectionBlockSize;
+        int end = Math.Min(first + ProjectionBlockSize, Frames.Count - 1);
+        for (int i = first; i < end; i++)
+        {
+            Vector2 a = Frames[i].XY, delta = Frames[i + 1].XY - a;
+            float t = Math.Clamp(Vector2.Dot(point - a, delta) / delta.LengthSquared(), 0, 1);
+            float distance = (point - (a + delta * t)).LengthSquared();
+            if (distance < nearest) nearest = distance;
+        }
+        return nearest * 1.001f + .01f;
     }
 
     private static ProjectionBounds[] BuildProjectionBounds(RoadFrame[] frames)

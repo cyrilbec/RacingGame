@@ -23,6 +23,7 @@ internal sealed class RaceTracker
     private readonly int[] _laps = new int[Max], _order = new int[Max], _warnings = new int[Max], _penaltyMs = new int[Max], _markNext = new int[Max];
     private readonly long[] _finishStep = new long[Max];
     private readonly long[] _marks;
+    private readonly int[] _roadHint = new int[Max]; // mémo de la projection, sans effet sur le résultat
     private readonly int[] _rank = new int[Max];
     // Règles (contrat-directeur.md, « Pénalités » et « Drapeaux ») : dernière pose, vitesse et part hors bitume, pose de départ, pas lents et hors piste consécutifs.
     private readonly Vector2[] _pose = new Vector2[Max], _startPose = new Vector2[Max];
@@ -106,7 +107,7 @@ internal sealed class RaceTracker
     /// <summary>Pose du participant à ce pas : la première fixe sa progression à l'origine, les suivantes l'avancent du plus court déplacement.</summary>
     public void Observe(int participant, Vector2 position, float speedMps = 0f, float offRoadShare01 = 0f)
     {
-        double s = _road.Project(position).Station;
+        double s = _road.Project(position, ref _roadHint[participant]).Station;
         _pose[participant] = position;
         _speed[participant] = speedMps;
         _offRoad[participant] = offRoadShare01;
