@@ -31,7 +31,7 @@ public sealed partial class AiDriver
     private RaceView? _view;
     private int _viewId;
     private bool _planActive, _planReady;
-    private float _planTimer, _planSince, _shift, _shiftRate, _shiftAcceleration = ShiftAccelerationMps2, _targetShift, _targetCap = float.PositiveInfinity, _airGrip = 1f;
+    private float _planTimer, _planSince, _shift, _shiftRate, _shiftAcceleration = ShiftAccelerationMps2, _targetShift, _targetCap = float.PositiveInfinity, _airGrip = 1f, _paceShare = 1f;
 
     public bool UsesRaceView => Tactics is not null;
 
@@ -71,7 +71,7 @@ public sealed partial class AiDriver
         _planSince = _shift = _shiftRate = _targetShift = 0f;
         _shiftAcceleration = ShiftAccelerationMps2;
         _targetCap = SpeedCapMps = float.PositiveInfinity;
-        _airGrip = 1f;
+        _airGrip = _paceShare = 1f;
         LateralShiftMeters = 0f;
         RaceMode = RacecraftMode.Free;
         Racecraft?.Reset();
@@ -136,7 +136,7 @@ public sealed partial class AiDriver
     {
         if (!view.Car(_viewId).Present)
         {
-            (_targetShift, _targetCap, _airGrip, RaceMode) = (0f, float.PositiveInfinity, 1f, RacecraftMode.Free);
+            (_targetShift, _targetCap, _airGrip, _paceShare, RaceMode) = (0f, float.PositiveInfinity, 1f, 1f, RacecraftMode.Free);
             return;
         }
         float node = FractionalNode(point), deceleration = _capability.Deceleration(speed);
@@ -146,7 +146,7 @@ public sealed partial class AiDriver
             bool recovering = _recovering || Limit is { State: not LimitState.Drive };
             RacecraftSelf self = new(node, speed, LineSpeedAt(node), deceleration, OffLineMeters, recovering);
             RacecraftPlan plan = race.Decide(view, _viewId, in self, _planSince);
-            (_targetShift, _targetCap, _airGrip, RaceMode) = (plan.LateralShiftMeters, plan.SpeedCapMps, plan.AirGripShare, plan.Mode);
+            (_targetShift, _targetCap, _airGrip, _paceShare, RaceMode) = (plan.LateralShiftMeters, plan.SpeedCapMps, plan.AirGripShare, plan.PaceShare, plan.Mode);
             return;
         }
         TacticalPlan tactical = Tactics!.Decide(view, _viewId, node, speed * .6f + 10f, deceleration);

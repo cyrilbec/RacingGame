@@ -225,6 +225,32 @@ public sealed class RacecraftPlannerTests
         Assert.Equal(RacecraftMode.Attack, scene.DecideFor(1f, (20f, 0f, 45f)).Mode);
     }
 
+    [Fact(DisplayName = "Course : le côté rendu au freinage se paie en vitesse jusqu'au retour sur la ligne, pas celui rendu en ligne droite")]
+    public void Side_given_back_at_the_braking_is_paid_for_in_speed()
+    {
+        Scene scene = new(.5f);
+        float taken = scene.DecideFor(1.5f, (20f, 0f, 45f)).LateralShiftMeters, start = scene.Station;
+        scene.Lateral = taken;
+        Assert.Equal(1f, scene.Decide((20f, 0f, 45f)).PaceShare);
+        // Abandonnée 10 m avant le freinage : il reste 2,6 m à rendre, la vitesse visée laisse de l'adhérence pour cela.
+        scene.Station += scene.BrakeMeters - 10f;
+        RacecraftPlan plan = scene.Decide((20f, 0f, 45f));
+        Assert.Equal(RacecraftMode.Follow, plan.Mode);
+        Assert.InRange(plan.PaceShare, .8f, .95f);
+        // Décalage rendu, voiture encore à 1 m de sa ligne : toujours payé. Posée sur sa ligne : plus rien.
+        scene.Lateral = 1f;
+        Assert.InRange(scene.DecideFor(2f, (20f, 0f, 45f)).PaceShare, .8f, .95f);
+        scene.Lateral = 0f;
+        Assert.Equal(1f, scene.DecideFor(1f, (20f, 0f, 45f)).PaceShare);
+        // En ligne droite, loin du freinage, rendre le côté ne coûte rien.
+        Scene straight = new(.5f);
+        straight.DecideFor(1.5f, (20f, 0f, 45f));
+        (straight.Station, straight.Lateral) = (start, taken);
+        plan = straight.Decide();
+        Assert.Equal(0f, plan.LateralShiftMeters, 2);
+        Assert.Equal(1f, plan.PaceShare);
+    }
+
     [Fact(DisplayName = "Course : une attaque est abandonnée avant le recouvrement quand la piste ne laisse plus de place devant")]
     public void Attack_is_abandoned_before_the_road_runs_out()
     {
@@ -401,6 +427,20 @@ public sealed class RacecraftPlannerTests
         Assert.NotEqual(RacecraftMode.Defend, new Scene(.2f) { Speed = 52f, Station = 150f }.DecideFor(1f, (-15f, 0f, 54f)).Mode);
         // Trop près et bien plus rapide : ne pas lui couper la route.
         Assert.NotEqual(RacecraftMode.Defend, new Scene(1f) { Speed = 52f, Station = 150f }.Decide((-10f, 0f, 57f)).Mode);
+    }
+
+    [Fact(DisplayName = "Course : une voiture qui défend suit toujours celle de devant, sur la ligne où son décalage la ramènera")]
+    public void Defence_still_follows_the_car_ahead()
+    {
+        Scene scene = new(1f) { Speed = 52f, Station = 150f };
+        RacecraftPlan plan = scene.Decide((-15f, 0f, 54f), (18f, -.9f, 60f));
+        Assert.Equal(RacecraftMode.Defend, plan.Mode);
+        // Décalée, elle ne recouvre plus la voiture de devant ; elle y reviendra dans le virage.
+        scene.Lateral = plan.LateralShiftMeters;
+        plan = scene.Decide((-15f, 0f, 54f), (18f, -.9f, 60f));
+        Assert.Equal(RacecraftMode.Defend, plan.Mode);
+        Assert.True(MathF.Min(plan.LateralShiftMeters, scene.Lateral) + .9f > Clearance, $"décalage {plan.LateralShiftMeters}");
+        Assert.True(float.IsFinite(plan.SpeedCapMps));
     }
 
     [Fact(DisplayName = "Course : drapeau bleu, céder à l'extérieur en ligne droite et garder la ligne en virage")]

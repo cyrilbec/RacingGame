@@ -151,6 +151,8 @@ public sealed partial class RacecraftPlanner
             bool held = _yellow && !IsObstacle(in o, now.Speed);
             bool overlaps = o.Beside ? MathF.Abs(o.Lateral) < o.Width
                 : MathF.Abs(o.Lateral) < o.Clearance || MathF.Abs(o.Offset - shift) < o.Clearance - .25f;
+            // The side of a defence is given back in the corner: it does not clear the car ahead, which brakes on the line it comes back to.
+            overlaps |= _mode == RacecraftMode.Defend && !o.Beside && MathF.Abs(o.Offset - _base) < o.Clearance - .25f;
             overlaps |= Converges(view, selfId, in now, in o, shift);
             if (!held && !overlaps) continue;
             float limit;
@@ -179,7 +181,7 @@ public sealed partial class RacecraftPlanner
     }
 
     /// <summary>The slower car ahead that this one closes on to pass it: in a race, one it may attack.</summary>
-    private bool Preparing(in Neighbour o, float speed) => _racing && _mode is RacecraftMode.Follow or RacecraftMode.Attack
+    private bool Preparing(in Neighbour o, float speed) => _racing && _mode is RacecraftMode.Follow or RacecraftMode.Attack or RacecraftMode.Defend
         && o.Id == _slowerId && _slower >= Settings.AttackSlowerShare && !o.Beside && !IsObstacle(in o, speed);
 
     /// <summary>A car ahead that is clear of the path now and will not be when this one gets there: it moves across the line, or it drives a line of its own (a human),
@@ -253,6 +255,20 @@ public sealed partial class RacecraftPlanner
             if ((o.Ahead || o.Beside) && o.Speed < .5f * speed && o.Gap < speed - o.Speed && MathF.Abs(o.Offset - _applied) > o.Width) return true;
         }
         return false;
+    }
+
+    /// <summary>The line takes all the grip under the brakes and in a corner: a car that moves across there runs wide. A move that is not over before the braking point is paid for in speed,
+    /// from the straight where it is still free to brake, until the car is back on its path.</summary>
+    private float PaceShare(float s, float speed, float offLine)
+    {
+        float left = MathF.Abs(_shift - _applied);
+        bool moving = left > Settings.SettledMeters;
+        if (moving && !_laneHeld && (_track.InCorner(s) || _track.BrakeMeters(s) < (left / DriverShiftRateMps + Settings.SettleSeconds) * speed)) _crossing = true;
+        if (!_crossing) return 1f;
+        _settledSeconds = moving || MathF.Abs(offLine - _applied) > Settings.SettledMeters ? 0f : _settledSeconds + _dt;
+        if (_settledSeconds < Settings.SettleSeconds) return Settings.CrossingShare;
+        (_crossing, _settledSeconds) = (false, 0f);
+        return 1f;
     }
 
     private float AirShare(float speed)

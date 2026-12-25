@@ -14,6 +14,9 @@ public readonly record struct RacecraftSelf(float FractionalNode, float SpeedMps
 /// <summary>Decision of the race driver: shift of the line (positive to the left), cap on the speed (+∞: none), share of the grip left by the air of the car ahead (one: clean air).</summary>
 public readonly record struct RacecraftPlan(float LateralShiftMeters, float SpeedCapMps, float AirGripShare, RacecraftMode Mode, int TargetId)
 {
+    /// <summary>Share of its grip the driver plans its speed on (one: all of it): the rest moves the car across under the brakes and in a corner.</summary>
+    public float PaceShare { get; init; } = 1f;
+
     public static RacecraftPlan Neutral => new(0f, float.PositiveInfinity, 1f, RacecraftMode.Free, -1);
 }
 
@@ -40,6 +43,9 @@ public sealed partial class RacecraftPlanner
     // Slower car ahead, and the side chosen round an obstacle.
     private int _slowerId, _bypassId, _bypassSide;
     private float _slower, _blockedSeconds, _creepSeconds, _waitSeconds;
+    // The car moves across at the wrong time, and since when it is settled again.
+    private bool _crossing;
+    private float _settledSeconds;
     // Defence: one draw and one move per straight, named by its braking point.
     private int _drawnOnset, _defendedOnset, _draws;
     private bool _drawn;
@@ -69,14 +75,14 @@ public sealed partial class RacecraftPlanner
         _count = _draws = _side = _bypassSide = 0;
         _mode = RacecraftMode.Free;
         _modeSeconds = float.PositiveInfinity;
-        _cooldown = _shift = _applied = _base = _slower = _blockedSeconds = _creepSeconds = _waitSeconds = _defendShift = 0f;
+        _cooldown = _shift = _applied = _base = _slower = _blockedSeconds = _creepSeconds = _waitSeconds = _defendShift = _settledSeconds = 0f;
         _lane = _startSeconds = _startMeters = _startExit = 0f;
         _speedScale = 1f;
         _target = _slowerId = _bypassId = -1;
         _drawnOnset = _defendedOnset = -2;
         Array.Clear(_stray);
         ResetCounters();
-        _yellow = _racing = _drawn = _seen = _waiting = _laneHeld = _startProtected = false;
+        _yellow = _racing = _drawn = _seen = _waiting = _laneHeld = _startProtected = _crossing = false;
     }
 
     /// <summary>Decides from the view and the state of the car, without any allocation. The only draw (whether to defend) depends on the car and the corner alone.</summary>
@@ -108,7 +114,7 @@ public sealed partial class RacecraftPlanner
             _abort = AttackAbort.Lost;
             SetMode(RacecraftMode.Free, -1);
             _base = _shift = _blockedSeconds = _creepSeconds = 0f;
-            return RacecraftPlan.Neutral;
+            return RacecraftPlan.Neutral with { PaceShare = PaceShare(s, v, self.OffLineMeters) };
         }
 
         float preview = v * .6f + 10f;
@@ -175,7 +181,7 @@ public sealed partial class RacecraftPlanner
         cap = MathF.Min(cap, ShiftedLineCap(in now, shift));
         cap = Unblock(in now, self.Recovering, cap, dt);
         _shift = shift;
-        return new(shift, cap, AirShare(v), _mode, _target);
+        return new(shift, cap, AirShare(v), _mode, _target) { PaceShare = PaceShare(s, v, self.OffLineMeters) };
     }
 
     private RacecraftMode Select(RaceView view, int selfId, in Situation now, in Room room, bool rejoining, bool blue, bool racing,

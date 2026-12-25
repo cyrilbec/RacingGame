@@ -25,6 +25,11 @@ public sealed record RacecraftSettings
     /// <summary>Speed at which a shift is given back to an edge that comes closer.</summary>
     public float EdgeReturnMps { get; init; } = 1.2f;
 
+    /// <summary>Share of the grip a car that moves across under the brakes or in a corner plans its speed on, until it has kept to its path, within this distance and for this time.</summary>
+    public float CrossingShare { get; init; } = .92f;
+    public float SettledMeters { get; init; } = .3f;
+    public float SettleSeconds { get; init; } = .5f;
+
     public float RejoinOffLineMeters { get; init; } = 4f;
     public float RejoinSpeedShare { get; init; } = .6f;
     public float RejoinSpeedMps { get; init; } = 15f;

@@ -54,6 +54,24 @@ Sonde temporaire (non commitée) : une IA derrière un « joueur » à 0,85 à 0
 
 Sur D1, les IA ne passent pas par une attaque : elles restent sur leur propre trajectoire (décalage nul, écart à leur ligne sous 0,5 m), qui passe à 7 à 13 m de celle du joueur (pilote historique) dans les freinages des nœuds 4 000 à 4 300 et 5 430 à 5 600. Elles croisent sa trajectoire derrière lui (une dizaine de mètres ou plus), puis bien devant après l'avoir passé, sans coup de volant.
 
+## Pertes au freinage après une attaque : le déplacement se paie en vitesse
+
+C1 (16 IA, graine 1) finissait à 2 pertes et 1 contact. Deux causes :
+
+- **Pertes** : le décalage rendu (2,5 m/s) au début du freinage laisse la voiture en mouvement vers l'extérieur là où la ligne prend toute l'adhérence, à la vitesse visée : elle élargit de 2 m à l'entrée du S de Sebring et sort à 5 350 m. Reproduit par une voiture seule qui rend 2,7 m entre 1 780 et 1 860 m ou à 5 160 m.
+- **Contacts** : en `Defend`, le décalage dégageait la voiture de celle de devant ; sans plafond, elle réaccélérait pendant que l'autre freinait, puis le bord la ramenait dans sa trajectoire à 50 km/h de trop.
+
+Règles : `PaceShare` (vitesse calculée sur 92 % de l'adhérence tant que la voiture se déplace au freinage ou en virage) et suivi de la voiture de devant maintenu en `Defend` (`contrat-course.md` § 2).
+
+Banc temporaire (une IA derrière un fantôme enregistré, 256 tours, non commité), `PaceShare` seule : pertes 3 puis 0, écarts de plus de 1,5 m 135 puis 95, contacts 26 puis 20 (le fantôme n'évite personne), dépassements 240 et 242.
+
+| | Avant | `PaceShare` seule | Les deux règles |
+|---|---|---|---|
+| C1 graine 1 : pertes / contacts / rapport au tour | 2 / 1 / 1,010 | 0 / 2 / 1,008 | 0 / 0 / 1,009 |
+| D1 : `Passed` / contacts / pertes | 8 / 0 / 0 | 8 / 3 / 2 | 8 / 0 / 0 |
+
+C1 graine 2, les deux règles : 0 perte, 0 contact (tour médian 127,8 s). Seul sur la piste, le pilote reste identique au bit.
+
 ## À vérifier par les prompts suivants
 
 - 26 attaques sur 27 finissent encore en `Side` avant le recouvrement : les dépassements se font sans passage d'attaque à côte à côte, ce qui n'a pas été tracé.
