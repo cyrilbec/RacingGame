@@ -39,7 +39,7 @@ public interface IHapticOutput : IDisposable
 /// </summary>
 public sealed class HapticModel
 {
-    /// <summary>Débattement (m/s) du niveau plein d'une roue : le même que le paramètre Studio de la caisse.</summary>
+    /// <summary>Débattement (m/s) du niveau plein d'une roue.</summary>
     public const float WheelFullSpeedMps = .5f;
     public const float ImpactDecaySeconds = .15f;
     /// <summary>Plage de la fréquence du grondement du moteur (Hz) : la bande utile d'un vibreur d'assise.</summary>

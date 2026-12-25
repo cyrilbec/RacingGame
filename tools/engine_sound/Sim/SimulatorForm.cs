@@ -209,7 +209,6 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         DriverInput i = _sim.Input;
         i.Throttle = i.Brake = i.Clutch = false;
-        _sim.Road.KerbHeld = _sim.Road.SkidHeld = _sim.Road.LockHeld = _sim.Road.ScrapeHeld = false;
         _sim.EndTrial();
         _pad.Release(i);
     }
@@ -272,7 +271,7 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _view.Data.Lamps =
         [
             ("Entrée", "moteur", state.Running), ("", "coupure", state.Cut && state.Running), ("G", "boîte auto", _sim.Input.AutoGearbox),
-            ("", "patinage retenu", state.Traction), ("N", "voiture et chocs", _sim.Road.Enabled), ("H", "contacts calculés", _sim.Contacts.Computed), ("K", "casque", _sim.Listening.Headphones), ("J", "compléments", _extraOn),
+            ("", "patinage retenu", state.Traction), ("N", "voiture et chocs", _sim.Road.Enabled), ("K", "casque", _sim.Listening.Headphones), ("J", "compléments", _extraOn),
             ("R", "enregistrement", _sim.Recording), ("", "manette", _pad.Connected)
         ];
         string view = _sim.Listening.Inside ? "habitacle" : _sim.Listening.Trackside ? $"bord de piste, à {state.Distance:0} m" : $"extérieur, à {state.Distance:0} m";

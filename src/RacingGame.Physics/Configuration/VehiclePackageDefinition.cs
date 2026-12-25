@@ -26,16 +26,8 @@ public sealed partial class VehiclePackageDefinition
 /// <summary>Optional FMOD profile override. Null values inherit the generic audio profile.</summary>
 public sealed class VehicleAudioConfiguration
 {
-    /// <summary>FMOD Studio bank, relative to the vehicle package folder (no '..'). Absent = no engine sound (vibrations only).</summary>
-    public string? Bank { get; init; }
-    /// <summary>Master and strings banks (strings first) loaded before <c>bank</c>, relative to the package folder (no '..'). Without a Master bank Studio events cannot reach the mixer and stay silent.</summary>
-    public List<string>? StudioMasterBanks { get; init; }
-    /// <summary>Studio event per role (engineExt, engineInt, limiter, gearExt, gearInt, backfireExt, backfireInt, transmission, skidExt, skidInt, wind): "{guid}" or "event:/path".</summary>
-    public Dictionary<string, string>? StudioEvents { get; init; }
-    /// <summary>Studio parameter names and bounds of the bank; absent fields keep the Porsche 992 GT3 R bank values.</summary>
-    public VehicleStudioParametersConfiguration? StudioParameters { get; init; }
-    /// <summary>Linear boost [1, 8] of the interior wheel-vibration layer while the Studio bank is active (default 1 = none).</summary>
-    public float? StudioCabinVibrationGain { get; init; }
+    /// <summary>Linear boost [1, 8] of the interior wheel-vibration layer (default 1 = none).</summary>
+    public float? CabinVibrationGain { get; init; }
     /// <summary>
     /// Wheel vibration of the vibrators, kept as raw JSON: the audio module parses and validates it (<c>CabinVibrationSpec.Parse</c>:
     /// gainPerNewton, highPassHz, resonances, stereoWidth, latencyMs, fadeSeconds, lowPassHz, exteriorGain, limiterCeiling).
@@ -50,60 +42,28 @@ public sealed class VehicleAudioConfiguration
     public System.Text.Json.JsonElement? Wipers { get; init; }
     /// <summary>
     /// Engine whose pipes are simulated from the physics (firings, crank, driveline), kept as raw JSON (<c>PipeEngineSpec.Parse</c>).
-    /// Present = the car is synthesized: it replaces the sounds of the bank.
+    /// Absent = no engine sound.
     /// </summary>
     public System.Text.Json.JsonElement? PipeEngine { get; init; }
     /// <summary>
-    /// Gearbox, tyre, wind and body sounds and the place of the sources, kept as raw JSON (<c>CarSynthSpec.Parse</c>). Played with
-    /// <see cref="PipeEngine"/> instead of the bank; absent = default values.
+    /// Gearbox, brake, wind and body sounds and the place of the sources, kept as raw JSON (<c>CarSynthSpec.Parse</c>). Played with
+    /// <see cref="PipeEngine"/>; absent = default values.
     /// </summary>
     public System.Text.Json.JsonElement? CarSynth { get; init; }
-    /// <summary>Exhaust pops of a car without anti-lag, played by the audio layer only. Absent = none.</summary>
-    public VehicleBackfireConfiguration? Backfire { get; init; }
-    public string? EngineEvent { get; init; }
-    public string? TurboEvent { get; init; }
-    public string? TireEvent { get; init; }
-    public string? ShiftEvent { get; init; }
-    public string? BackfireEvent { get; init; }
-    public float? MinTireLoadNewtons { get; init; }
-    public float? SmoothingSeconds { get; init; }
     public float? MinDistanceMeters { get; init; }
     public float? MaxDistanceMeters { get; init; }
 
     internal void Validate()
     {
-        if (Bank is { } bank && (string.IsNullOrWhiteSpace(bank) || bank.Contains(':') || bank.Contains('\\') ||
-            bank.Split('/').Any(segment => string.IsNullOrWhiteSpace(segment) || segment is "." or "..")))
-            throw new InvalidDataException("audio.bank must be a relative resource path without '..'.");
-        if (StudioCabinVibrationGain is { } cabinBoost && (!float.IsFinite(cabinBoost) || cabinBoost is < 1f or > 8f))
-            throw new InvalidDataException("audio.studioCabinVibrationGain must be within [1, 8].");
-        if (StudioMasterBanks is { } masters && masters.Any(m => string.IsNullOrWhiteSpace(m) || m.Contains(':') || m.Contains('\\') ||
-                m.Split('/').Any(segment => string.IsNullOrWhiteSpace(segment) || segment is "." or "..")))
-            throw new InvalidDataException("audio.studioMasterBanks must be relative resource paths without '..'.");
-        if (StudioEvents is { } studio)
-        {
-            string[] roles = ["engineExt", "engineInt", "limiter", "gearExt", "gearInt", "backfireExt", "backfireInt", "transmission", "skidExt", "skidInt", "wind",
-                "turbo", "wheel", "bodywork", "tractionControlExt", "tractionControlInt"];
-            foreach ((string role, string id) in studio)
-                if (!roles.Contains(role) || string.IsNullOrWhiteSpace(id))
-                    throw new InvalidDataException($"audio.studioEvents has an unknown role or empty id: '{role}'.");
-        }
-        StudioParameters?.Validate();
-        Backfire?.Validate();
-        foreach (string? id in new[] { EngineEvent, TurboEvent, TireEvent, ShiftEvent, BackfireEvent })
-            if (id is not null && (!id.StartsWith("event:/", StringComparison.Ordinal) || id.Contains("..", StringComparison.Ordinal)))
-                throw new InvalidDataException("Audio event identifiers must be FMOD event:/ paths without '..'.");
+        if (CabinVibrationGain is { } cabinBoost && (!float.IsFinite(cabinBoost) || cabinBoost is < 1f or > 8f))
+            throw new InvalidDataException("audio.cabinVibrationGain must be within [1, 8].");
         float effectiveMinDistance = MinDistanceMeters ?? 2f;
         float effectiveMaxDistance = MaxDistanceMeters ?? 80f;
-        if (!ValidRange(MinTireLoadNewtons, 0f, 2000f) ||
-            !ValidRange(SmoothingSeconds, .005f, 1f) ||
-            MinDistanceMeters is { } min && (!float.IsFinite(min) || min <= 0f) ||
+        if (MinDistanceMeters is { } min && (!float.IsFinite(min) || min <= 0f) ||
             MaxDistanceMeters is { } max && (!float.IsFinite(max) || max <= 0f) ||
             effectiveMaxDistance <= effectiveMinDistance)
             throw new InvalidDataException("Audio profile values are outside their valid ranges.");
     }
-
-    private static bool ValidRange(float? value, float min, float max) => value is null || float.IsFinite(value.Value) && value.Value >= min && value.Value <= max;
 }
 
 public sealed class VehicleVisualConfiguration

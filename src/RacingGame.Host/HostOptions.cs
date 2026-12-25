@@ -11,8 +11,8 @@ using RacingGame.Session.Replay;
 
 namespace RacingGame.Host;
 
-/// <summary>Ce que le moteur fournit à une fabrique audio : profil de la voiture, banques Studio trouvées, canal d'avertissement.</summary>
-public readonly record struct AudioBackendContext(AudioProfile Profile, StudioBankSource? Banks, Action<string> Warn);
+/// <summary>Ce que le moteur fournit à une fabrique audio : profil de la voiture, canal d'avertissement.</summary>
+public readonly record struct AudioBackendContext(AudioProfile Profile, Action<string> Warn);
 
 /// <summary>Tout ce que <see cref="GameHost"/> reçoit du moteur ; aucun type du moteur, aucun chemin « res:// ».</summary>
 public sealed record HostOptions
@@ -85,7 +85,7 @@ public sealed record HostOptions
     internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
     internal RealtimeLoopOptions? LoopOptions { get; init; }
     internal Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
-    /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core + Studio.</summary>
+    /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core.</summary>
     public HostAudio Audio { get; init; } = HostAudio.None;
     /// <summary>Traces de pneus : faux = aucun émetteur, <c>SkidPointCount</c> reste 0. Interne : non exposé au client.</summary>
     internal bool SkidMarks { get; init; } = true;

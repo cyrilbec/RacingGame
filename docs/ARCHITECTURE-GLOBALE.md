@@ -54,7 +54,7 @@ Le projet en un coup d'œil : le launcher et le client ne parlent qu'à la faça
                           └──────────────────────────┘
 
  MATÉRIEL                                   DONNÉES (content/)
- volant, pédalier ⇄ Controls.DirectInput    vehicles/<id>/  vehicle.json, .glb, banque FMOD
+ volant, pédalier ⇄ Controls.DirectInput    vehicles/<id>/  vehicle.json, .glb
  haut-parleurs    ◄ Audio.Fmod (FMOD)       stages/<id>/    tracé, terrain, obstacles, .glb
  écran            ◄ Client Godot            lues par Physics/Session (physique) et le Client (visuel)
 ```
@@ -142,7 +142,7 @@ Transforme le couple de direction calculé par la physique en consigne pour le v
 
 ### RacingGame.Audio et Audio.Fmod : le son
 
-`Audio` transforme l'état publié par la session (régime, glissement, impacts) en signaux sonores, sans jamais influer sur la physique. `Audio.Fmod` les envoie à FMOD : la voiture synthétisée (`audio.pipeEngine`, `audio.carSynth`) ou, en repli, la banque FMOD Studio du véhicule ; DSP Core pour la synthèse, les vibrations des roues et les essuie-glaces. Sans FMOD, le jeu tourne en silence. [README Audio](../src/RacingGame.Audio/README.md)
+`Audio` transforme l'état publié par la session (régime, glissement, impacts) en signaux sonores, sans jamais influer sur la physique. `Audio.Fmod` les envoie à FMOD par un générateur DSP Core : voiture synthétisée (`audio.pipeEngine`, `audio.carSynth`), contacts calculés, vibrations des roues, essuie-glaces et pluie. Aucun son n'est enregistré. Sans FMOD, le jeu tourne en silence. [README Audio](../src/RacingGame.Audio/README.md)
 
 ### RacingGame.Frontend : la présentation indépendante du moteur
 
@@ -239,7 +239,6 @@ flowchart LR
     subgraph V["vehicles/&lt;id&gt;/"]
         VJ["vehicle.json<br/>physique, références"]
         VM["modèle .glb + model.tscn"]
-        VA["audio/ : banque FMOD"]
     end
     subgraph S["stages/&lt;id&gt;/"]
         SJ["stage.json, route.json<br/>tracé, portes du chrono"]
@@ -252,7 +251,7 @@ flowchart LR
     SG --> Physique
     VM --> Rendu["Client Godot"]
     SV --> Rendu
-    VA --> Son["Audio.Fmod"]
+    VJ --> Son["Audio.Fmod"]
 ```
 
 Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme headless lit les mêmes dossiers que le jeu, ce qui garantit que la physique validée est celle qui roule. Les circuits sont importés depuis Blender ou Assetto Corsa avec les outils de `tools/`. [Créer un véhicule](../content/vehicles/README.md) · [Calibrer un véhicule](vehicle-calibration.md) · [Importer un circuit](../content/stages/README.md#importer-un-circuit-assetto-corsa)

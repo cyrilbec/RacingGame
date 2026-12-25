@@ -7,7 +7,7 @@ public sealed record CarSynthField(string Key, string Group, string Label, doubl
     Func<CarSynthSpec, double> Get, Action<CarSynthSpec, double> Set);
 
 /// <summary>
-/// Section <c>audio.carSynth</c> de <c>vehicle.json</c> : sons de la voiture hors moteur (boîte, pneus, air, caisse) et place des
+/// Section <c>audio.carSynth</c> de <c>vehicle.json</c> : sons de la voiture hors moteur et hors contacts (boîte, freins, air, caisse) et place des
 /// sources sur la caisse. Absente, les valeurs par défaut servent.
 /// </summary>
 public sealed class CarSynthSpec
@@ -26,14 +26,6 @@ public sealed class CarSynthSpec
     /// <summary>Secousse de la transmission transmise à la caisse : coup sourd à la coupure, puis vibration du rebond.</summary>
     public double ShiftJolt { get; set; } = .7;
 
-    public double Squeal { get; set; } = .5;
-    public double SquealHz { get; set; } = 780;
-    public double Scrub { get; set; } = .7;
-    public double Roll { get; set; } = .5;
-    public double RollHz { get; set; } = 850;
-    /// <summary>Dents du vibreur et méplats, sol meuble (gravier, herbe, sable), freins.</summary>
-    public double Kerb { get; set; } = .8;
-    public double Loose { get; set; } = .7;
     public double Brakes { get; set; } = .4;
 
     public double Wind { get; set; } = .5;
@@ -69,14 +61,7 @@ public sealed class CarSynthSpec
         new("shiftLevel", "Boîte", "Claquement des crabots", 0, 2, s => s.ShiftLevel, (s, v) => s.ShiftLevel = v),
         new("shiftAir", "Boîte", "Souffle du passage de rapport", 0, 2, s => s.ShiftAir, (s, v) => s.ShiftAir = v),
         new("shiftJolt", "Transmission", "Secousse de la transmission", 0, 2, s => s.ShiftJolt, (s, v) => s.ShiftJolt = v),
-        new("squeal", "Pneus", "Crissement", 0, 2, s => s.Squeal, (s, v) => s.Squeal = v),
-        new("squealHz", "Pneus", "Hauteur du crissement (Hz)", 300, 2000, s => s.SquealHz, (s, v) => s.SquealHz = v),
-        new("scrub", "Pneus", "Frottement de la gomme", 0, 2, s => s.Scrub, (s, v) => s.Scrub = v),
-        new("roll", "Pneus", "Roulement", 0, 2, s => s.Roll, (s, v) => s.Roll = v),
-        new("rollHz", "Pneus", "Hauteur du roulement (Hz)", 200, 2500, s => s.RollHz, (s, v) => s.RollHz = v),
-        new("kerb", "Pneus", "Vibreurs et méplats", 0, 2, s => s.Kerb, (s, v) => s.Kerb = v),
-        new("loose", "Pneus", "Gravier, herbe et sable", 0, 2, s => s.Loose, (s, v) => s.Loose = v),
-        new("brakes", "Pneus", "Freins", 0, 2, s => s.Brakes, (s, v) => s.Brakes = v),
+        new("brakes", "Freins", "Freins", 0, 2, s => s.Brakes, (s, v) => s.Brakes = v),
         new("wind", "Air", "Vent", 0, 2, s => s.Wind, (s, v) => s.Wind = v),
         new("windHz", "Air", "Hauteur du vent (Hz)", 150, 3000, s => s.WindHz, (s, v) => s.WindHz = v),
         new("whistle", "Air", "Sifflement de l'air", 0, 2, s => s.Whistle, (s, v) => s.Whistle = v),

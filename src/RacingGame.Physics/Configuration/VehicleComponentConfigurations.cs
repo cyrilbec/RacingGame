@@ -251,10 +251,6 @@ public sealed class TireCompoundCatalogConfiguration
     /// <summary>Name of the compound used when none is requested; null = the first of the list.</summary>
     public string? Default { get; init; }
     public List<TireCompoundVariantConfiguration>? List { get; init; }
-
-    /// <summary>Squeal character of the named compound; the defaults when it declares none.</summary>
-    internal TireSquealSpecs Squeal(string name) =>
-        List?.FirstOrDefault(variant => string.Equals(variant.Name, name, StringComparison.OrdinalIgnoreCase))?.Squeal?.ToSpecs() ?? TireSquealSpecs.Default;
 }
 
 /// <summary>One fitted compound: rubber, surface multipliers, tread, and the tire-model fields that differ from
@@ -279,7 +275,8 @@ public sealed class TireCompoundVariantConfiguration
     public TireSquealConfiguration? Squeal { get; init; }
 }
 
-/// <summary><c>squeal</c> of a compound entry; an absent field keeps its value of <see cref="TireSquealSpecs.Default"/>.</summary>
+/// <summary><c>squeal</c> of a compound entry, checked but no longer read: the sliding tyre is computed from its forces
+/// (<c>ContactVoice</c>). Kept in the manifests, whose <c>physics</c> block signs the AI lines. An absent field keeps its value of <see cref="TireSquealSpecs.Default"/>.</summary>
 public sealed class TireSquealConfiguration
 {
     public float? OnsetSaturation { get; init; }

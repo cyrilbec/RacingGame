@@ -116,20 +116,16 @@ public sealed class HeadphoneTests
         finally { Directory.Delete(folder, true); }
     }
 
-    [Fact(DisplayName = "contacts calculés : les anciens pneus se taisent, les niveaux de l'utilisateur passent")]
-    public void OldTiresAreSilent()
+    [Fact(DisplayName = "contacts calculés : la voix de la voiture ne joue pas les pneus, les niveaux de l'utilisateur passent")]
+    public void TiresComeFromContacts()
     {
         AudioWheelState wheel = new(true, true, default, 2, 8, 3000, SurfaceType.TarmacDry, new(1, 0, 0, 0));
         AudioVehicleState car = new(0, 0, true, true, true, 3000, 8000, 0, 0, false, default, default, wheel, wheel, wheel, wheel);
-        double Tires(bool elsewhere)
-        {
-            CarSynth voice = new(new AudioProfile(), Rate) { ContactsElsewhere = elsewhere };
-            voice.SetVehicle(in car);
-            double sum = 0;
-            for (int i = 0; i < Rate; i++) { voice.NextSample(out float l, out _); sum += l * l; }
-            return Math.Sqrt(sum / Rate);
-        }
-        Assert.True(Tires(false) > .01 && Tires(true) < 1e-3, $"avant {Tires(false):0.0000}, calculés {Tires(true):0.0000}");
+        CarSynth voice = new(new AudioProfile(), Rate);
+        voice.SetVehicle(in car);
+        double sum = 0;
+        for (int i = 0; i < Rate; i++) { voice.NextSample(out float l, out _); sum += l * l; }
+        Assert.True(Math.Sqrt(sum / Rate) < 1e-3, $"pneu qui glisse entendu : {Math.Sqrt(sum / Rate):0.0000}");
 
         RecordingAudioBackend backend = new();
         ContactQueue queue = new(1000);

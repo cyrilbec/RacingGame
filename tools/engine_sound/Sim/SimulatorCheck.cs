@@ -133,10 +133,6 @@ public sealed partial class SimulatorForm
         Press(14, Keys.J);
         At(15, () => { i.Throttle = false; i.Brake = true; });
         Hold(16.5, 17, Keys.F); Hold(17.2, 17.6, Keys.U);
-        // Les mêmes commandes avec les anciens sons.
-        Press(17.7, Keys.H); Hold(17.72, 17.8, Keys.X);
-        for (int strike = 0; strike < RoadEffects.Impacts.Length; strike++) Press(17.8 + .02 * strike, Keys.D1 + strike);
-        Press(17.98, Keys.H);
         At(18, () => { i.Brake = false; i.Throttle = true; });
         Press(19, Keys.C);
         At(20, () => { _car!.Tuned.Pipes.Muffler = Math.Min(1, _car.Tuned.Pipes.Muffler + .3); Tune(); });

@@ -17,7 +17,7 @@ public abstract class HostContent : IContentSource
     public abstract byte[] ReadBytes(string path);
     /// <summary>Noms seuls, triés ordinalement ; vide si le dossier n'existe pas.</summary>
     public abstract IReadOnlyList<string> ListDirectories(string path);
-    /// <summary>Chemin absolu du fichier s'il existe sur le disque (banques audio lues en flux) ; faux sinon.</summary>
+    /// <summary>Chemin absolu du fichier s'il existe sur le disque (fichiers lus en flux) ; faux sinon.</summary>
     public virtual bool TryGetDiskPath(string path, out string diskPath)
     {
         diskPath = "";

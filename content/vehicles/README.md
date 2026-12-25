@@ -10,7 +10,7 @@ Liste de contrôle. Le détail de chaque étape suit dans ce document ; le sché
 4. **`vehicle.json` minimal** : `"$schema": "../vehicle.schema.json"` (complétion et validation dans l'éditeur), `schemaVersion` (1), `id`, `displayName`, `visual` (`scene`, `importedWheelRadiusMeters`) et `physics` avec au minimum `massComponents` (dont un `driver`), `chassisCollisionSpheres`, `wheelbaseMeters`, `frontTrackMeters`, `rearTrackMeters`, `wheelRadiusMeters`, `steeringRatio`, `engine` (`idleRpm`, `redlineRpm`, `torqueCurve`), `gearbox` (`forwardRatios`, `reverseRatio`, `finalDriveRatio`), `tires` (`radiusMeters`, `longitudinalGrip`, `lateralGrip`). Copier la Porsche et ajuster est le plus sûr (« Référence des champs »).
 5. **Sections facultatives**, chacune active une fonction et, absente, la désactive sans erreur : `visual.nodes`, `visual.rainLight`, `visual.wipers`, `visual.centerMirrorMode`, `visual.keychain`, `physics.fuel`, `physics.engineThermal`, `physics.pitLimiter`, `physics.upshift`, `physics.driverAids`, `physics.cockpit`, `physics.engine.turbo`, `physics.aerodynamics`, `physics.gearbox.clutch/converter/shiftSchedule`, `physics.steering`, `physics.suspension.front/rear`, `physics.tires.frontModel/rearModel`, `physics.surfaces`, `audio` (absent : silence), `dashboardLights`, `dashboardDisplay` et `lapTimerDisplay`. Leur rôle est décrit dans « Référence des champs » et « Audio véhicule ».
 
-6. **Banque Studio** (si la voiture a du son) : placer les `.bank` dans `<id>/audio/`, renseigner `audio` (section « Audio véhicule ») et, si les paramètres du projet Studio diffèrent de ceux de la Porsche, `audio.studioParameters`.
+6. **Son** (facultatif) : décrire le moteur dans `audio.pipeEngine` (section « Audio véhicule ») ; aucun enregistrement à fournir.
 7. **Contrôle** : `dotnet run --project src/RacingGame.DevTools -c Release -- --check-vehicle <id>` charge et valide le paquet, puis liste les marqueurs et fonctions présents ou absents. Avec le paquet Python `jsonschema` : `python -I tools/content/validate_vehicle_schema.py` vérifie les clés et les bornes d'après le schéma. Validation complète : `./tools/verify.ps1` (voir « Valider le nouveau package »).
 8. **`SPECIFICATIONS.md`** : mesures, sources et hypothèses du véhicule (modèle : « Fiche de spécifications à copier »).
 
@@ -461,7 +461,7 @@ Les adversaires du nouveau mode avancent à `min(550, fréquence du joueur)` Hz 
   - `compound` et `surfaces` ont la forme de `physics.tires.compound` et `physics.surfaces`, qu’ils remplacent : avec `compounds`, ces deux clés de premier niveau sont refusées.
   - `treadDepthMm` (mm, 0 pour un slick) et `evacuationMm` (mm, de 0 à `treadDepthMm`) règlent l’aquaplanage.
   - `modelOverrides` ne remplace que les champs cités de `frontModel` et `rearModel` (fenêtre `optimalMinC`/`optimalMaxC`, `hotGripLoss`, `wearRate`, `heatCapacityJPerC`…), pour les deux essieux ; un champ inconnu est refusé. `frontModelOverrides` et `rearModelOverrides` font de même pour un seul essieu, après lui. Dans les trois, `thermal` ne remplace que les champs cités du bloc.
-  - `squeal` (facultatif) : seuils de crissement de la gomme, décrits dans [Crissement des pneus](../../src/RacingGame.Audio/README.md#crissement-des-pneus). `onsetSaturation` (0,2 à 5) et `fullSaturation` (au-dessus, 10 au plus) ; `onsetSlideSpeedMps` (m/s, 0 à 20) et `fullSlideSpeedMps` (au-dessus, 60 au plus). Un champ absent garde son défaut.
+  - `squeal` (facultatif) : anciens seuils de crissement de la gomme, acceptés mais sans effet : le crissement est [calculé](../../src/RacingGame.Audio/README.md#contacts-calculés). `onsetSaturation` (0,2 à 5) et `fullSaturation` (au-dessus, 10 au plus) ; `onsetSlideSpeedMps` (m/s, 0 à 20) et `fullSlideSpeedMps` (au-dessus, 60 au plus). Un champ absent garde son défaut.
   - Le composé se choisit à la création (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) ; un nom inconnu est une erreur.
 - **`surfaces.<profil>.brakeSlip`** : Bloc facultatif. `peakSlipRatio` règle le glissement au pic et `lockedGripFraction` la part d’adhérence longitudinale à roue bloquée. Les deux valeurs sont strictement positives et au plus égales à 1. Sans bloc, la courbe longitudinale de base du solveur s’applique.
 - **`surfaces.<profil>.tractionSlip`** : `tractionSlip` (facultatif) donne le glissement de motricité au pic `peakSlipRatio` et la part d’adhérence en patinage `spinningGripFraction`.
@@ -655,7 +655,7 @@ Les plages des quatre voitures sont des **estimations** (voir leur `SPECIFICATIO
 
 ### Audio véhicule (optionnel)
 
-Une voiture avec `pipeEngine` est entièrement synthétisée : aucune banque n'est chargée. Sinon, ou si l'option « Sons de la voiture synthétisés » est désactivée, le son vient de sa **banque FMOD Studio** (moteur, passages, retours de flamme, crissements, vent). Les **vibrations des roues** des vibreurs (`cabinVibration`) s'ajoutent dans les deux cas. Une voiture non synthétisée et sans `bank` n'a pas de son moteur (une ligne dans le journal, aucune erreur), sans `cabinVibration` pas de vibration, et sans bloc `audio` elle est muette. Les champs présents remplacent uniquement leur valeur générique ; un champ absent ou `null` conserve la valeur par défaut, un champ inconnu de `audio` est refusé au chargement (les blocs `cabinVibration` et `wipers` sont lus par leur propre lecteur : `wipers` refuse un champ inconnu, `cabinVibration` l’ignore). Le lecteur rejette les chemins absolus (`:`), les antislashs et les segments vides, `.` ou `..` pour `bank` et `studioMasterBanks`, et les identifiants événement qui ne sont pas des chemins `event:/`.
+Tous les sons sont calculés : aucune voiture n'a d'enregistrement. `pipeEngine` décrit le moteur, `carSynth` la boîte, les freins, l'air et la caisse ; les pneus et les chocs se déduisent de `physics`. Les **vibrations des roues** des vibreurs (`cabinVibration`) s'y ajoutent. Sans `pipeEngine`, pas de son moteur (une ligne dans le journal, aucune erreur) ; sans `cabinVibration`, pas de vibration. Un champ absent ou `null` garde sa valeur par défaut, un champ inconnu de `audio` est refusé au chargement (les blocs `cabinVibration` et `wipers` sont lus par leur propre lecteur : `wipers` refuse un champ inconnu, `cabinVibration` l’ignore).
 
 #### Moteur à tubes (`audio.pipeEngine`)
 
@@ -681,18 +681,6 @@ Bloc optionnel. Présent, la voiture est synthétisée et ce bloc décrit son mo
 Régler d'abord les longueurs et `muffler`, puis la prise de son.
 
 Les valeurs de la Porsche 911 GT3 Cup viennent du préréglage « Porsche 911 GT3 Cup (992) » du site keir.is/revving de @probabletrain. Celles de la GT3 R, de la Mercedes et de l'IndyCar sont des **estimations**. La voix n'a été écoutée en jeu sur aucune voiture.
-
-#### Banque FMOD Studio (`bank`, `studioEvents`)
-
-| Champ | Rôle | Unité / bornes | Défaut |
-|---|---|---|---|
-| `bank` | Banque Studio 2.04 du véhicule, relative au dossier du package (sans `..`). Absent : pas de son moteur. Chargement non bloquant ; échec ou DLL absente : message au journal, vibrations seules. | chemin | absent |
-| `studioMasterBanks` | `Master.strings.bank` puis `Master.bank` (2.04), chargées avant `bank`. Sans Master bank, les événements restent muets. | liste de chemins | absent |
-| `studioEvents` | Événement Studio par rôle : `engineExt`, `engineInt`, `limiter`, `gearExt`, `gearInt`, `backfireExt`, `backfireInt`, `transmission`, `skidExt`, `skidInt`, `wind`, `turbo` (voiture suralimentée), `wheel`, `bodywork`, `tractionControlExt`, `tractionControlInt`. Valeur `{guid}` (sans strings bank) ou `event:/chemin`. Un rôle absent reste muet. | objet | absent |
-| `studioParameters` | Noms et bornes des paramètres Studio : `rpm` ("rpms"), `throttle` ("throttle"), `state` ("state"), `windSpeed` ("speed"), `drivetrainSpeed` ("drivetrain_speed"), `airPressure` ("air_pressure"), `decay` ("decay"), `rainIntensity` ("rain_intensity") et `tireSpray` ("tire_spray") (0 à 1, réservés à une banque dotée de ces événements : la couche de pluie synthétisée ne les lit pas) ; `engineExtMaxRpm` (tr/min, 20000), `engineIntMaxRpm` (tr/min, 15000), `transmissionMaxKmh` (km/h, 350), `windMaxKmh` (km/h, 500) ; `engineRpmScale` (1) multiplie le régime simulé avant ces bornes, pour caler la plage de régime de la voiture sur celle de l’enregistrement ; `turboFullBoostBar` (bar, 1), `suspensionFullSpeedMps` (m/s, 0,5), `gearUpState` (1) et `gearDownState` (0). Chaque champ absent garde la valeur entre parenthèses (banque Porsche). | objet ; noms non vides, bornes > 0, `engineRpmScale` dans ]0, 2] | absent |
-| `studioCabinVibrationGain` | Gain linéaire de la vibration des roues en vue intérieure quand la banque est active. | [1, 8] | 1 |
-
-Les `.bank` se placent dans `<id>/audio/` ; `export-godot.ps1` copie tout `vehicles/*/audio/*` à côté de l’exécutable. Sans `bank`, ou si la banque ne se charge pas, la voiture n'a pas de son moteur (vibrations seules). Banque de la Porsche : [SPECIFICATIONS.md](2024_porsche_992_gt3_r/SPECIFICATIONS.md#audio). Détails des rôles, paramètres et événements non branchés : [architecture audio](../../src/RacingGame.Audio/README.md#fmod-studio-et-manifeste-véhicule).
 
 #### Son des essuie-glaces (`audio.wipers`)
 
@@ -721,26 +709,19 @@ Exemple de forme (valeurs de la Porsche) :
 
 ```json
 "audio": {
-  "bank": "audio/lm_911_992_gt3r.bank",
-  "studioMasterBanks": ["audio/Master.strings.bank", "audio/Master.bank"],
-  "studioCabinVibrationGain": 6.0,
-  "studioEvents": { "engineExt": "{44740bb3-e599-40be-999b-1094cb6e7c23}", "engineInt": "{1ed9e177-3132-431a-a018-a49d0dcc0e3e}" },
+  "cabinVibrationGain": 6.0,
   "cabinVibration": {
     "gainPerNewton": 4.5e-4,
     "highPassHz": 70.0,
     "resonances": [{ "hz": 85.0, "q": 2.0, "level": 1.0 }, { "hz": 150.0, "q": 2.5, "level": 1.0 }, { "hz": 230.0, "q": 3.0, "level": 0.9 }],
     "lowPassHz": 380.0, "stereoWidth": 0.6, "latencyMs": 6.0, "fadeSeconds": 0.15, "exteriorGain": 3.0, "limiterCeiling": 0.9
   },
-  "minTireLoadNewtons": 150,
-  "smoothingSeconds": 0.02,
   "minDistanceMeters": 2,
   "maxDistanceMeters": 90
 }
 ```
 
-**`audio.backfire`** (optionnel, `{}` = défauts) : pétarades ajoutées par la couche audio. `minRpmFraction` (part du rupteur, 0,6), `minThrottle` (pédale avant le lever ou pendant le passage, 0,6), `pops` (1 à 12, 3), `intervalSeconds` (0,02 à 0,5 s, 0,09).
-
-Réglages communs (tous optionnels ; défauts 150 · 0,02 · 2 · 80) : `minTireLoadNewtons` [0–2000 N] (charge de roue sous laquelle le crissement se tait ; les seuils du crissement sont dans le bloc `squeal` du composé), `smoothingSeconds` [5 ms–1 s, 20 ms par défaut] (lissage de la charge moteur), `minDistanceMeters` et `maxDistanceMeters` (atténuation de distance des vibrations en vue extérieure, max > min > 0). Ils sont validés au chargement. Les identifiants `engineEvent`, `turboEvent`, `tireEvent`, `shiftEvent` et `backfireEvent` (chemins `event:/…`) sont validés mais aucun code ne les lit : les événements joués sont ceux de `studioEvents`.
+Réglages communs, facultatifs et validés au chargement : `cabinVibrationGain` ([1, 8], défaut 1 ; gain de la vibration des roues en vue intérieure), `minDistanceMeters` (2) et `maxDistanceMeters` (80) (atténuation de distance des vibrations en vue extérieure, max > min > 0). Le bloc `squeal` des composés de `physics` reste accepté mais n'a plus d'effet : le crissement est calculé.
 
 ## Réglage physique
 
