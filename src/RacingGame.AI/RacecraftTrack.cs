@@ -10,7 +10,7 @@ public sealed class RacecraftTrack
     private const int MaxExitNodes = 60;
 
     private readonly DrivableCorridor _corridor;
-    private readonly float[] _speed, _curvature, _brake, _straight, _exit;
+    private readonly float[] _speed, _curvature, _brake, _straight, _exit, _apex;
     private readonly int[] _onset;
     private readonly sbyte[] _turn;
     private readonly bool[] _corner;
@@ -26,6 +26,8 @@ public sealed class RacecraftTrack
         _brake = new float[count];
         _straight = new float[count];
         _exit = new float[count];
+        _apex = new float[count];
+        Array.Fill(_apex, float.PositiveInfinity);
         _onset = new int[count];
         _turn = new sbyte[count];
         _corner = new bool[count];
@@ -60,6 +62,8 @@ public sealed class RacecraftTrack
     public float StraightMeters(float s) => Rest(_straight, s);
     /// <summary>Distance to the exit of the next corner the line brakes for; +∞ without one.</summary>
     public float ExitMeters(float s) => Rest(_exit, s);
+    /// <summary>Distance to the end of the braking of the next corner, where the line takes its apex; +∞ without one.</summary>
+    public float ApexMeters(float s) => Rest(_apex, s);
     /// <summary>Node of the next braking point, which names the straight before it; -1 without one.</summary>
     public int Onset(float s) => _onset[Node(s)];
     /// <summary>Sense of the next corner: one to the left, minus one to the right, zero without one.</summary>
@@ -122,6 +126,7 @@ public sealed class RacecraftTrack
                 int i = _corridor.Index(n);
                 _brake[i] = Math.Max(0, begin - n) * _corridor.SpacingMeters;
                 _exit[i] = (exit - n) * _corridor.SpacingMeters;
+                _apex[i] = (end - n) * _corridor.SpacingMeters;
                 _onset[i] = _corridor.Index(begin);
                 _turn[i] = (sbyte)MathF.Sign(sharpest);
             }
