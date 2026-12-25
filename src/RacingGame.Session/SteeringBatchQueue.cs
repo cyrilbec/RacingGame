@@ -35,7 +35,7 @@ public sealed class SteeringBatchQueue
 
     /// <summary>
     /// Consumer side: removes every waiting sample and averages those of <paramref name="attempt"/> into <paramref name="mean"/>
-    /// (newest tick, timestamp and angle; <see cref="SteeringTorqueSample.Batches"/> counts them). False when none.
+    /// (newest tick and timestamp; <see cref="SteeringTorqueSample.Batches"/> counts them). False when none.
     /// </summary>
     public bool TryReadMean(long attempt, out SteeringTorqueSample mean)
     {

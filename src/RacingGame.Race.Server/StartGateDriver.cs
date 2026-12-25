@@ -38,6 +38,8 @@ public sealed class StartGateDriver(IDriverCommandSource inner, RaceStartGate ga
 
     public float SteeringLockExcessRadians => inner.SteeringLockExcessRadians;
 
+    public long SteeringReadTimestamp => inner.SteeringReadTimestamp;
+
     public void BindTrackState(TrackWaterState? water) => inner.BindTrackState(water);
 
     public bool UsesRaceView => inner.UsesRaceView;
