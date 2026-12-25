@@ -82,7 +82,7 @@ public sealed partial class PhysicsSession
         RecordOrientation(step);
         // Arrived during the race: no pair with this car for the first seconds, and none while it waits for the track.
         if (HoldingForTrack || LocalGhosted(step)) return;
-        _provisional.Expire(step, 2L * ProvisionalWindow + 2L * connection.LatencySteps);
+        _provisional.Expire(step, ProvisionalHorizon);
         bool asTarget = false;
         _contactBodies[0] = local;
         for (int i = 0; i < count; i++)

@@ -280,7 +280,7 @@ Sans `NetworkConditions.None` (défaut), le solo passe par `InMemoryRaceLink` et
 - **Prédiction** : les voitures distantes avancent par leurs commandes publiées (`CarControls`) ; correction lissée `Δp`. Sebring, 150 s, conditions de référence : 0,247 m au plus (modèle M1 retenu, 0 saut).
 - **Rollback du joueur** : `PlayerRollback` range les corrections par profondeur. Immédiat si D ≤ 4 pas à 1 000 Hz (3 au-delà), sinon étalé sur 10 pas au présent. La re-simulation tourne sur une copie fantôme du solveur, sur un thread « Rollback shadow » sans verrou (le thread de simulation ne l'attend jamais). Mesure à D = 200 : k = 8 pas à 1 000 Hz, 15 à 2 000 Hz (banc 8 IA : k moyen 16,7 et 65,3), 0 octet alloué sur le thread de simulation.
 - **Lissage** : `PresentationSmoother` lisse la pose (e^{-dt/0,1}) et le couple (rampe de 10 · 12 N·m/s). Le replay passe au format 8 avec une section Corrections.
-- **Contacts entre humains** : résolveur côté serveur, impulsions provisoires puis définitives après une fenêtre de 0,05 s, rollback de la voiture locale. Contact à 1 000 Hz : écarts de ΔV et d'impulsion de +3,7 % à +12,4 % en valeur absolue selon le cas, marge mince sur un choc arrière (voir le contrat du plan).
+- **Contacts entre humains** : résolveur côté serveur, impulsions provisoires puis définitives après une fenêtre de 0,05 s, rollback de la voiture locale. Un définitif ne retire des provisoires que le ΔV qu'il apporte ; leur reste sort quand le résolveur se tait, la cible ayant alors appliqué exactement les définitifs. Contact à 1 000 Hz : écarts de ΔV et d'impulsion de +3,7 % à +12,4 % en valeur absolue selon le cas, marge mince sur un choc arrière (voir le contrat du plan).
 
 ## Multijoueur réseau (plan 139)
 

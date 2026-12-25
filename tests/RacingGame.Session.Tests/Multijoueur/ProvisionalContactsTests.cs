@@ -96,6 +96,42 @@ public sealed class ProvisionalContactsTests
         Assert.Equal(V(-6f), sum);
     }
 
+    [Fact(DisplayName = "provisoires : un définitif partiel ne retire que sa part, le reste sort ensuite et le total retiré est exactement ce qui a été appliqué")]
+    public void PartialDefinitiveTakesOnlyItsShare()
+    {
+        ProvisionalContacts ring = new();
+        ring.Add(0, 1000, V(4f), V(0f, 0f, -2f), V(.04f));
+        Span<ContactCorrection> removals = stackalloc ContactCorrection[4];
+        double budget = 1;
+        Assert.Equal(0, ring.Consume(0, 1040, 1040, Window, ref budget, removals, out int count));
+        Assert.Equal(1, count);
+        Assert.Equal(1000, removals[0].ContactStep);
+        Assert.Equal(V(-1f), removals[0].LinearDeltaV);
+        Assert.Equal(V(0f, 0f, .5f), removals[0].AngularDeltaW);
+        Assert.Equal(V(-.01f), removals[0].PositionShift);
+        Assert.Equal(0d, budget);
+        Assert.Equal(1, ring.Count);
+
+        Assert.Equal(1, ring.Replace(0, 1040, 1040, Window, removals, out count));
+        Assert.Equal(1, count);
+        Assert.Equal(V(-3f), removals[0].LinearDeltaV);
+        Assert.Equal(V(0f, 0f, 1.5f), removals[0].AngularDeltaW);
+        Assert.Equal(0, ring.Count);
+    }
+
+    [Fact(DisplayName = "provisoires : un définitif plus grand que le provisoire l'épuise et rend le solde")]
+    public void LargerDefinitiveEmptiesTheProvisional()
+    {
+        ProvisionalContacts ring = new();
+        ring.Add(0, 1000, V(2f), default, default);
+        Span<ContactCorrection> removals = stackalloc ContactCorrection[4];
+        double budget = 5;
+        Assert.Equal(1, ring.Consume(0, 1000, 1000, Window, ref budget, removals, out _));
+        Assert.Equal(V(-2f), removals[0].LinearDeltaV);
+        Assert.Equal(3d, budget);
+        Assert.Equal(0, ring.Count);
+    }
+
     [Fact(DisplayName = "provisoires : un provisoire que personne ne confirme reste appliqué et est compté à la sortie de son horizon")]
     public void UnconfirmedLeavesAfterItsHorizon()
     {
