@@ -122,7 +122,7 @@ public sealed partial class HybridReplayRecorder
         for (int i = 0; i < CompletedCapacity; i++) _spareAttempts.Enqueue(new HybridAttempt());
     }
 
-    /// <summary>One state sample every this many steps; set at the creation of the session from its frequency.</summary>
+    /// <summary>Sampling interval of the states (player: one every this many steps; other cars: at most one and a half apart), set from the frequency of the session.</summary>
     public int StateIntervalSteps
     {
         get => _intervalSteps;

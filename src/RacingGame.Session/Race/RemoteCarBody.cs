@@ -3,6 +3,9 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Session.Race;
 
+/// <summary>A state of a car simulated elsewhere at the end of <paramref name="Step"/>, as a hybrid recording sees it.</summary>
+internal readonly record struct RemoteCarSample(long Step, OpponentState State, Vector3 AngularVelocity);
+
 /// <summary>
 /// Ghost of a car simulated elsewhere, seen by a session as a body of its contact solver. It is fed with the state of the remote car at the end
 /// of a step, then predicted to the current step of the session at constant velocity. The impulses it receives are accumulated, not applied to
@@ -299,14 +302,63 @@ public sealed class RemoteCarBody : IChassisCollisionBody
             return;
         }
         float t = span <= 0 ? 1f : Math.Clamp((step - _replayStep0) / (float)span, 0f, 1f);
-        float h = span * _stepSeconds;
-        float t2 = t * t, t3 = t2 * t;
-        float h00 = 2f * t3 - 3f * t2 + 1f, h10 = t3 - 2f * t2 + t, h01 = -2f * t3 + 3f * t2, h11 = t3 - t2;
-        _position = h00 * _replayP0 + h10 * h * _replayV0 + h01 * _replayP1 + h11 * h * _replayV1;
+        _position = Hermite(_replayP0, _replayV0, _replayP1, _replayV1, t, span * _stepSeconds);
         _orientation = Quaternion.Slerp(_replayQ0, _replayQ1, t);
         _velocity = Vector3.Lerp(_replayV0, _replayV1, t);
         _angularVelocity = Vector3.Lerp(_replayW0, _replayW1, t);
         _predictedStep = step;
+    }
+
+    // Cubic Hermite between two positions and their velocities, `seconds` apart.
+    private static Vector3 Hermite(Vector3 p0, Vector3 v0, Vector3 p1, Vector3 v1, float t, float seconds)
+    {
+        float t2 = t * t, t3 = t2 * t;
+        float h00 = 2f * t3 - 3f * t2 + 1f, h10 = t3 - 2f * t2 + t, h01 = -2f * t3 + 3f * t2, h11 = t3 - t2;
+        return h00 * p0 + h10 * seconds * v0 + h01 * p1 + h11 * seconds * v1;
+    }
+
+    // How far the replay may stand from a state of the race that the recording leaves out. The quantization of the two samples around it comes on
+    // top (position 1/1 024 m, velocity 1/20 m/s): the pose shown stays well under the 1 cm of the replay.
+    private const float ReplayPositionToleranceMeters = .004f, ReplayVelocityToleranceMps = .1f, ReplayAngleToleranceRad = .0025f,
+        ReplaySuspensionToleranceMeters = .008f;
+    // Wheels are only drawn: these two cap how far a spinning or steered wheel may be shown from the race.
+    private const float ReplaySteerToleranceRad = .2f, ReplayWheelSpeedToleranceRadPerS = 30f;
+
+    /// <summary>
+    /// True when a replay that only holds <paramref name="from"/> and <paramref name="to"/> gives back every state of <paramref name="between"/> (steps between
+    /// the two, oldest first), interpolating as <see cref="InterpolateTo"/> does: pose of the reference point, orientation, velocity and wheels within the tolerances.
+    /// </summary>
+    internal bool ReplayGives(in RemoteCarSample from, in RemoteCarSample to, ReadOnlySpan<RemoteCarSample> between)
+    {
+        if (between.IsEmpty) return true;
+        Vector3 center = _description.CenterOfMassOffsetMeters;
+        Vector3 offset0 = Vector3.Transform(center, from.State.Orientation), offset1 = Vector3.Transform(center, to.State.Orientation);
+        Vector3 p0 = from.State.PositionMeters + offset0, v0 = from.State.LinearVelocityMps + Vector3.Cross(from.AngularVelocity, offset0);
+        Vector3 p1 = to.State.PositionMeters + offset1, v1 = to.State.LinearVelocityMps + Vector3.Cross(to.AngularVelocity, offset1);
+        long span = to.Step - from.Step;
+        float seconds = span * _stepSeconds;
+        // The chord of two unit quaternions an angle apart is half that angle.
+        const float chord = .25f * ReplayAngleToleranceRad * ReplayAngleToleranceRad;
+        // Newest first: a state that does not fit is most often just before the newest one.
+        for (int i = between.Length - 1; i >= 0; i--)
+        {
+            ref readonly RemoteCarSample truth = ref between[i];
+            float t = (truth.Step - from.Step) / (float)span;
+            Vector3 velocity = Vector3.Lerp(from.State.LinearVelocityMps, to.State.LinearVelocityMps, t);
+            if (Vector3.DistanceSquared(velocity, truth.State.LinearVelocityMps) > ReplayVelocityToleranceMps * ReplayVelocityToleranceMps) return false;
+            if (Vector4.DistanceSquared(Vector4.Lerp(from.State.SuspensionMeters, to.State.SuspensionMeters, t), truth.State.SuspensionMeters) >
+                ReplaySuspensionToleranceMeters * ReplaySuspensionToleranceMeters) return false;
+            if (Vector4.DistanceSquared(Vector4.Lerp(from.State.WheelSteerRad, to.State.WheelSteerRad, t), truth.State.WheelSteerRad) >
+                ReplaySteerToleranceRad * ReplaySteerToleranceRad) return false;
+            if (Vector4.DistanceSquared(Vector4.Lerp(from.State.WheelSpeedsRadPerSec, to.State.WheelSpeedsRadPerSec, t), truth.State.WheelSpeedsRadPerSec) >
+                ReplayWheelSpeedToleranceRadPerS * ReplayWheelSpeedToleranceRadPerS) return false;
+            Quaternion orientation = Quaternion.Slerp(from.State.Orientation, to.State.Orientation, t), expected = truth.State.Orientation;
+            if (Quaternion.Dot(orientation, expected) < 0f) expected = Quaternion.Negate(expected);
+            if (Quaternion.Subtract(orientation, expected).LengthSquared() > chord) return false;
+            Vector3 position = Hermite(p0, v0, p1, v1, t, seconds) - Vector3.Transform(center, orientation);
+            if (Vector3.DistanceSquared(position, truth.State.PositionMeters) > ReplayPositionToleranceMeters * ReplayPositionToleranceMeters) return false;
+        }
+        return true;
     }
 
     /// <summary>The position of the reference point of the car (the pose body works at the center of mass).</summary>
