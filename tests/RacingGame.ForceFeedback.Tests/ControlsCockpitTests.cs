@@ -42,6 +42,12 @@ public sealed class ControlsCockpitTests
         FfbRackStopScenarios.RampsBackAfterAnInterruption();
     }
 
+    [Fact(DisplayName = "FFB : la vitesse du volant suit ses lectures à toute cadence de sortie")]
+    public void FfbRackStopScenarios_WheelSpeedFollowsTheReadings()
+    {
+        FfbRackStopScenarios.WheelSpeedFollowsTheReadings();
+    }
+
     [Fact(DisplayName = "FFB : processeur remplaçable (catalogue, repli, équivalence au bit)")]
     public void FfbProcessorCatalogScenarios_Verify()
     {

@@ -29,6 +29,7 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private float _detailLow;
     private float _angle, _omega, _omegaSlow, _alpha;
     private bool _angleValid;
+    private long _angleReadAt;
     private float _system, _friction;
     private readonly SteeringSystemSpecs? _systemSpecs;
     private SteeringTorqueSample _last;
@@ -250,6 +251,16 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private void UpdateSteeringMechanics(in SteeringTorqueSample sample, long previousTick)
     {
         double dt = _rate.StepSeconds * Math.Max(1, sample.Tick - previousTick);
+        // A dated reading of the wheel gives the time of the angle: an input held over several steps, or the mean angle of a window, does
+        // not advance with the ticks.
+        long readAt = sample.SteeringReadTimestamp;
+        if (readAt != 0 && _angleReadAt != 0 && _angleValid)
+        {
+            // Same reading as before: nothing new about the wheel, the speed holds until the next one, unless the input stopped coming.
+            if (readAt == _angleReadAt && sample.Timestamp - readAt <= _maxAgeTicks) return;
+            if (readAt > _angleReadAt) dt = (readAt - _angleReadAt) / (double)Stopwatch.Frequency;
+        }
+        _angleReadAt = readAt;
         // Angle of the physical wheel: the published angle stops at the vehicle lock, the rotation beyond it comes apart.
         float angle = sample.SteeringWheelAngleRad + sample.SteeringLockExcessRad;
         if (!_angleValid || previousTick == 0 || dt > _settings.MaxSampleAgeSeconds || !float.IsFinite(angle))

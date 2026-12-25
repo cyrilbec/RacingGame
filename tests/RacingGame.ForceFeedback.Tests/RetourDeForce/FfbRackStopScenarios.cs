@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
+using RacingGame.Session.Replay;
 
 namespace RacingGame.ForceFeedback.Tests;
 
@@ -193,6 +195,78 @@ internal static class FfbRackStopScenarios
         SteeringTorqueSample mean = sum.Mean(in beyond);
         float physical = mean.SteeringWheelAngleRad + mean.SteeringLockExcessRad;
         Check(MathF.Abs(physical - (VehicleLockRad - .04f)) < 1e-5f, $"angle physique moyen faux : {physical} au lieu de {VehicleLockRad - .04f}");
+    }
+
+    /// <summary>
+    /// Volant tourné à vitesse constante, lu par la boucle de sortie (360, 500 ou 1 000 Hz, avec gigue) et appliqué à 1 000 ou 2 000 Hz :
+    /// la vitesse tirée des échantillons moyennés est celle du volant. Chaîne réelle : axe rapide, <see cref="ConfiguredDriver"/>,
+    /// <see cref="ReplayRecorder"/>, <see cref="PhysicsSession"/>, file des lots et processeur, amortisseur seul.
+    /// </summary>
+    public static void WheelSpeedFollowsTheReadings()
+    {
+        const float speed = 2f, damping = .7f;
+        List<string> failures = [];
+        foreach ((int physicsHz, int outputHz) in new[] { (1000, 360), (1000, 500), (1000, 1000), (2000, 360) })
+        {
+            FastAxisChannel channel = new();
+            ConfiguredDriver driver = new(new VehicleConfiguration
+            {
+                SteeringRatio = SteeringRatio, MaximumRoadWheelAngleRadians = RoadLockRad, WheelbaseMeters = 2.5f, Gearbox = Gearbox
+            });
+            driver.AttachFastAxes(channel);
+            PhysicsSession session = new(new RestSolver(), new ReplayRecorder(driver), rate: new SimulationRate(physicsHz));
+            session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
+            session.TryReadSteeringTorqueMean(session.Attempt, out _);
+            ForceFeedbackProcessor processor = new(new(GainRampSeconds: 0f), 100, new SimulationRate(physicsHz),
+                new SteeringSystemSpecs { DampingNmsPerRad = damping });
+            SimulatedForceFeedbackOutput output = new();
+            DriverControlSettings settings = new(TransmissionMode.Automatic);
+            NormalizedDrivingControls controls = new() { Enabled = true };
+            // Lectures datées en avance sur l'horloge réelle : le pilote ne les tient jamais pour périmées, et leurs écarts sont ceux voulus.
+            const long origin = long.MaxValue / 4;
+            int loop = 0;
+            double nextLoop = .0005;
+            List<double> torques = [];
+            for (int milliseconds = 1; milliseconds <= 2500; milliseconds++)
+            {
+                while (nextLoop <= milliseconds * .001)
+                {
+                    // La boucle de sortie lit le volant puis traite les lots écoulés, comme le worker DirectInput.
+                    channel.Publish(new FastAxes(origin + (long)(nextLoop * Stopwatch.Frequency), 1, FastAxisMask.Steering,
+                        (float)(speed * nextLoop) / HalfRangeRad, 0f, 0f, 0f));
+                    if (session.TryReadSteeringTorqueMean(session.Attempt, out SteeringTorqueSample mean))
+                    {
+                        var point = processor.Update(mean, session.Attempt, true, mean.Timestamp, output);
+                        if (milliseconds > 500) torques.Add(point.SteeringSystemNm.GetValueOrDefault());
+                    }
+                    // Gigue reproductible de la boucle : ±0,2 ms.
+                    nextLoop += 1d / outputHz + (++loop * 7919 % 401 - 200) * 1e-6;
+                }
+                driver.Capture(session.Attempt, 1, in settings, in controls);
+                session.AdvanceBatch(out _);
+            }
+            double average = torques.Average(), deviation = Math.Sqrt(torques.Sum(t => (t - average) * (t - average)) / torques.Count);
+            string result = string.Create(CultureInfo.InvariantCulture,
+                $"physique {physicsHz} Hz, sortie {outputHz} Hz : amortissement {average:F3} N·m, écart-type {deviation / Math.Abs(average):P1}");
+            Console.WriteLine("  " + result);
+            if (Math.Abs(average + speed * damping) > .03 * speed * damping || deviation > .03 * Math.Abs(average)) failures.Add(result);
+        }
+        Check(failures.Count == 0, "vitesse du volant fausse : " + string.Join(" ; ", failures));
+    }
+
+    /// <summary>Voiture immobile, couple de colonne nul et valide : seule la mécanique de direction agit.</summary>
+    private sealed class RestSolver : IVehicleSimulation
+    {
+        private VehicleFrame _frame;
+
+        public VehicleFrame Reset(in VehicleSpawn spawn)
+        {
+            _frame = new(new(spawn.PositionMeters, spawn.Orientation, Vector3.Zero, Vector3.Zero, 0f, spawn.InitialGear));
+            return _frame;
+        }
+
+        public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command) =>
+            _frame with { ForceFeedback = new ForceFeedbackOutput { IsValid = true } };
     }
 
     private static void Check(bool condition, string message)

@@ -39,4 +39,11 @@ public interface IDriverCommandSource
     /// lecture du périphérique avec un axe rapide, sinon celui de la capture de l'image ; 0 sans mesure possible. Sert à la mesure de latence.
     /// </summary>
     long InputTimestamp => 0L;
+
+    /// <summary>
+    /// Horodatage (Stopwatch) de la lecture du volant physique d'où vient l'angle de la dernière <see cref="GetCommand"/> : il date l'angle
+    /// publié au retour de force, qui en tire la vitesse du volant. 0 quand l'angle n'est pas une lecture datée (clavier, rampes, pilote
+    /// virtuel, capture d'image sans axe rapide).
+    /// </summary>
+    long SteeringReadTimestamp => 0L;
 }
