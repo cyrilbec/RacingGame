@@ -40,6 +40,8 @@ public sealed record LimitRefineOptions
     public double MinGainSeconds { get; init; } = .02;
     /// <summary>Scheduler of the parallel draws; null for the default one. Searches that share one lend it the same budget of threads.</summary>
     public TaskScheduler? Scheduler { get; init; }
+    /// <summary>Called after each generation with everything it tried (visualisation tool); null: nothing is recorded. It changes nothing to the search.</summary>
+    public Action<LimitRefineGeneration>? Observer { get; init; }
 }
 
 /// <summary>State of the search after a generation.</summary>
@@ -60,6 +62,8 @@ public sealed record LimitRefineState(int Generation, float[] Mean, float[] Best
 /// </summary>
 public sealed class LimitRefiner
 {
+    /// <summary>Time between two samples of <see cref="LimitRefineTrial.Path"/>, in seconds.</summary>
+    public const double TraceSeconds = .2;
     private const int Kinds = 3;
     /// <summary>Lap time over the one of the profile past which a car that no longer moves forward is given up.</summary>
     private const float LostPace = 1.6f;
@@ -73,7 +77,7 @@ public sealed class LimitRefiner
     private readonly Func<LimitControl, AiDriver> _driver;
     private readonly int _zones;
 
-    private sealed record Outcome(double[] Cost, bool[] Known, double Score, bool Lost);
+    private sealed record Outcome(double[] Cost, bool[] Known, double Score, bool Lost, LimitRefineTrial? Trial);
 
     public LimitRefiner(StageSetup stage, in VehicleSpecs specs, DrivableCorridor corridor, LimitEnvelope envelope, LimitUse use, LimitGains? gains, LimitRefineOptions options, Func<LimitControl, AiDriver> driver)
     {
@@ -133,9 +137,10 @@ public sealed class LimitRefiner
                 }
             // A centre that drifted over the edge comes back halfway to the best lap driven.
             bool astray = outcomes[0].Lost || outcomes[0].Score > bestScore + _options.StrayedSeconds;
-            Move(mean, draws, outcomes);
+            int[] winners = Move(mean, draws, outcomes);
             if (astray) for (int j = 0; j < mean.Length; j++) mean[j] = .5f * (mean[j] + bestPoint[j]);
             report?.Invoke(new LimitRefineProgress(generation, outcomes[0].Lost ? double.NaN : outcomes[0].Score, bestScore, outcomes.Count(o => o.Lost), current, best));
+            _options.Observer?.Invoke(new LimitRefineGeneration(generation, shrink, bestScore, current, best, winners, [.. outcomes.Select(o => o.Trial!)]));
             // With draws still wide a stagnation brings the tightening forward rather than stopping: stopping there would lose the fine gain the narrow draws find.
             LimitStagnation.Verdict verdict = LimitStagnation.After(history, shift, bestScore, generation, _options.Generations, _options.PatienceGenerations, _options.MinGainSeconds);
             (history, shift) = (verdict.History, verdict.Shift);
@@ -147,8 +152,11 @@ public sealed class LimitRefiner
 
     private float Spread(int kind) => kind switch { 0 => _options.LineSpreadMeters, 1 => _options.SpeedSpread, _ => _options.BrakeSpread };
 
-    private void Move(float[] mean, float[][] draws, Outcome[] outcomes)
+    /// <summary>Moves the centre, zone by zone, towards the elites; gives the best trial of each zone (-1: too few known).</summary>
+    private int[] Move(float[] mean, float[][] draws, Outcome[] outcomes)
     {
+        int[] winners = new int[_zones];
+        Array.Fill(winners, -1);
         int population = draws.Length;
         float spacing = _corridor.LengthMeters / _zones;
         int before = (int)MathF.Ceiling(_options.BeforeMeters / spacing), after = (int)MathF.Ceiling(_options.AfterMeters / spacing);
@@ -174,6 +182,7 @@ public sealed class LimitRefiner
             int elites = Math.Min(_options.Elites, known / 2);
             if (elites == 0) continue;
             Array.Sort(order, 0, known, Comparer<int>.Create((a, b) => cost[a] != cost[b] ? cost[a].CompareTo(cost[b]) : a.CompareTo(b)));
+            winners[z] = order[0];
             float total = 0f;
             for (int e = 0; e < elites; e++) total += MathF.Log(elites + .5f) - MathF.Log(e + 1f);
             for (int kind = 0; kind < Kinds; kind++)
@@ -184,6 +193,7 @@ public sealed class LimitRefiner
                 mean[j] += _options.Rate * move;
             }
         }
+        return winners;
     }
 
     /// <summary>The start plus the learnt functions, periodic cubic B-splines over the zones.</summary>
@@ -208,6 +218,13 @@ public sealed class LimitRefiner
         return new LimitTuning { OffsetsMeters = offsets, SpeedScale = speed, BrakeScale = brake };
     }
 
+    private LimitRefineTrial Trial(StintRun run, LimitLapWatch watch, LimitPathRecorder recorder, double[] cost, bool[] known, double score)
+    {
+        // The warm-up lap is not in LapSeconds: timed lap i is lap i + 1.
+        int lap = run.Lost ? run.LostAtLap : 1 + run.LapSeconds.Select((seconds, i) => (seconds, i)).Min().i;
+        return new LimitRefineTrial(score, run.Lost, run.LossReason, run.Lost ? watch.Zone : -1, watch.Contacts, watch.Offences, [.. cost.Select((c, z) => known[z] ? c : double.NaN)], lap, recorder.Lap(lap));
+    }
+
     private Outcome Evaluate(LimitTuning tuning)
     {
         LimitControl control = tuning.CreateControl(in _specs, _corridor, _envelope, _use, _gains);
@@ -215,7 +232,8 @@ public sealed class LimitRefiner
         control.StartTires(_options.Run.TireStart, _options.TirePlateau);
         AiDriver driver = _driver(control);
         LimitLapWatch watch = new(_specs, _stage, control, driver, _zones);
-        StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = watch.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });
+        LimitPathRecorder? recorder = _options.Observer is null ? null : new(watch, driver);
+        StintRun run = LapSimulation.RunStint(_stage, in _specs, driver, 1, _options.Laps - 1, _options.Run with { StepObserver = recorder is null ? watch.See : recorder.See, MaxSimulatedSeconds = MathF.Min(_options.Run.MaxSimulatedSeconds, LostPace * control.ProfileSeconds) });
         double[] cost = new double[_zones];
         bool[] known = new bool[_zones];
         int lostZone = run.Lost ? watch.Zone : _zones, lostLap = run.Lost ? run.LostAtLap : int.MaxValue;
@@ -233,6 +251,6 @@ public sealed class LimitRefiner
         }
         if (run.Lost && lostLap > 0) { cost[lostZone] += 10; known[lostZone] = true; for (int k = 1; k < 12 && lostLap == 1; k++) known[(lostZone + k) % _zones] = true; }
         double score = run.Lost ? double.PositiveInfinity : run.LapSeconds.Average() + watch.Faults.Skip(1).Take(_options.Laps - 1).Sum(f => f.Sum()) / (_options.Laps - 1);
-        return new Outcome(cost, known, score, run.Lost);
+        return new Outcome(cost, known, score, run.Lost, recorder is null ? null : Trial(run, watch, recorder, cost, known, score));
     }
 }

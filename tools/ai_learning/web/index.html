@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apprentissage des IA</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <label>Apprentissage <select id="session"></select></label>
+  <span id="live" hidden>● en cours</span>
+  <p id="summary"></p>
+  <button id="help">Comment lire</button>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="map" aria-label="Circuit et essais de la génération"></canvas>
+    <div id="modes" role="group" aria-label="Ce que montre le circuit"></div>
+    <div id="gaps" hidden><div><span>← en avance</span><span>Écart à l'IA, au même endroit du tour</span><span>en retard →</span></div><svg id="gap-axis"></svg></div>
+    <div id="legend"></div>
+    <div id="views"><button data-view="all">Tout le circuit</button><button data-view="follow">Suivre une voiture</button></div>
+    <p id="notice" hidden></p>
+  </section>
+  <aside>
+    <h1 id="phase"></h1>
+    <p id="explain"></p>
+    <div id="tiles"></div>
+    <h2>Temps au tour, génération après génération</h2>
+    <div id="chart"></div>
+    <div id="trials-block">
+      <h2 id="trials-title"></h2>
+      <table><thead><tr><th>Essai</th><th>Temps jugé</th><th title="Nombre de zones du circuit où cet essai a le plus pesé dans ce que l'IA retient">Zones apprises</th><th>Résultat</th></tr></thead><tbody id="trials"></tbody></table>
+    </div>
+    <details><summary>Journal du calcul</summary><ol id="journal"></ol></details>
+  </aside>
+</main>
+<footer>
+  <div class="row"><button id="play">Lecture</button><span class="speeds" id="speeds"></span><input id="time" type="range" min="0" step="0.1" value="0" aria-label="Temps dans le tour"><output id="clock"></output></div>
+  <div class="row"><button id="previous" aria-label="Génération précédente">◀</button><button id="next" aria-label="Génération suivante">▶</button><label><input id="chain" type="checkbox" checked> Enchaîner</label><input id="generation" type="range" min="0" step="1" value="0" aria-label="Génération"><output id="which"></output></div>
+</footer>
+<div id="tip" hidden></div>
+<dialog id="guide">
+  <h1>Comment l'IA apprend</h1>
+  <p>Elle ne regarde aucun pilote. Elle conduit la vraie simulation du jeu, des centaines de fois, et garde ce qui marche.</p>
+  <ul>
+    <li><b>Une génération</b> : 15 voitures roulent chacune seule en piste. La bleue conduit ce que l'IA sait faire à ce moment ; les 14 autres essaient une variante au hasard, un peu différente partout : trajectoire, vitesse en virage, freinage.</li>
+    <li><b>Le tri</b> se fait zone par zone, tous les 60 m environ : l'IA retient ce qu'ont fait les plus rapides <em>à cet endroit</em>. Une voiture lente ou perdue au virage 8 peut donc apprendre le virage 1 aux autres.</li>
+    <li><b>Temps jugé</b> : temps au tour moyen, plus des pénalités (mur touché, sortie de piste, écart à la ligne). Il peut dépasser le temps affiché par la voiture.</li>
+    <li><b>Affinage large</b>, pneus déjà chauds et grands écarts, puis <b>affinage fin</b>, pneus dans l'état du jeu et petits écarts. Les conditions changent entre les deux : leurs temps ne se comparent pas.</li>
+    <li>À la fin, dix tours d'affilée doivent passer sans faute, sinon l'IA recule d'un cran.</li>
+  </ul>
+  <p>Les voitures sont superposées pour la comparaison ; elles ne se sont jamais croisées. Molette pour zoomer, glisser pour déplacer, espace pour lire, flèches pour changer de génération.</p>
+  <button id="close">Fermer</button>
+</dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

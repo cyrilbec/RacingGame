@@ -42,7 +42,11 @@ public sealed record AiLimitRelayRequest
 }
 
 /// <summary>Un affinage : réglage de départ, réglages de la recherche et graine.</summary>
-public sealed record AiLimitRefineRequest(LimitTuning Start, LimitUse Use, float SlipTarget, float HybridKilojoules, int Generations, int Laps, float LineSpreadMeters, float SpeedSpread, float BrakeSpread, ulong Seed, bool Hot);
+public sealed record AiLimitRefineRequest(LimitTuning Start, LimitUse Use, float SlipTarget, float HybridKilojoules, int Generations, int Laps, float LineSpreadMeters, float SpeedSpread, float BrakeSpread, ulong Seed, bool Hot)
+{
+    /// <summary>Reçoit tout ce que chaque génération a essayé (visualisation) ; nul : rien n'est relevé. Ne change pas le résultat.</summary>
+    public Action<LimitRefineGeneration>? Observer { get; init; }
+}
 
 /// <summary>
 /// Les calculs de simulation d'un couple, seuls coûteux de <see cref="AiLimitGenerator"/> : remplaçables dans les tests par des relais factices.
@@ -132,7 +136,7 @@ public sealed class AiLimitEngine : IAiLimitEngine
             Generations = request.Generations, Laps = request.Laps, Population = _o.Population, Elites = _o.Elites,
             LineSpreadMeters = request.LineSpreadMeters, SpeedSpread = request.SpeedSpread, BrakeSpread = request.BrakeSpread,
             Seed = request.Seed, Threads = _o.Threads, TirePlateau = request.Hot ? 1f : ColdTirePlateau.Of(_job.VehicleId), Run = Conditions(request.Hot),
-            Scheduler = Scheduler, PatienceGenerations = request.Hot ? _o.CoarsePatience : _o.FinePatience, MinGainSeconds = _o.MinGainSeconds,
+            Scheduler = Scheduler, PatienceGenerations = request.Hot ? _o.CoarsePatience : _o.FinePatience, MinGainSeconds = _o.MinGainSeconds, Observer = request.Observer,
         }, c => NewDriver(corridor, c));
         if (resume is not null && resume.Mean.Length != refiner.StateLength) resume = null;
         return refiner.Run(request.Start, report, resume, checkpoint);

@@ -51,23 +51,31 @@ public sealed class LimitLongTests
         Assert.Equal(first.LapSeconds, Drive().run.LapSeconds);
     }
 
-    [Fact(DisplayName = "Affinage : même résultat pour un ou plusieurs fils, jamais plus lent que le départ")]
+    [Fact(DisplayName = "Affinage : même résultat pour un ou plusieurs fils, avec ou sans relevé, jamais plus lent que le départ")]
     public void Refiner_is_deterministic_and_never_slower()
     {
         VehicleSpecs specs = TestVehicles.Specs(Car);
         LimitTuning start = LimitTuning.Of(RacingLine.Constant(Corridor, 0f).Offsets);
-        List<LimitRefineProgress> Refine(int threads)
+        List<LimitRefineProgress> Refine(int threads, Action<LimitRefineGeneration>? observer = null)
         {
             List<LimitRefineProgress> reports = [];
             new LimitRefiner(Oval, in specs, Corridor, LimitFixtures.Envelope(), new LimitUse(.7f, .6f, .8f), null,
-                new LimitRefineOptions { Generations = 2, Population = 4, Elites = 2, Laps = 2, Threads = threads, Run = new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) } },
+                new LimitRefineOptions { Generations = 2, Population = 4, Elites = 2, Laps = 2, Threads = threads, Observer = observer, Run = new LapRunOptions { OpponentModel = true, TireStart = TireStartConditions.Optimal(in specs, 20f) } },
                 c => NewDriver(in specs, c)).Run(start, reports.Add);
             return reports;
         }
-        List<LimitRefineProgress> one = Refine(1), many = Refine(4);
+        List<LimitRefineGeneration> seen = [];
+        List<LimitRefineProgress> one = Refine(1), many = Refine(4, seen.Add);
         Assert.Equal(one.Select(r => r.BestSeconds), many.Select(r => r.BestSeconds));
         Assert.Equal(one[^1].Best.OffsetsMeters, many[^1].Best.OffsetsMeters);
         Assert.True(one[^1].BestSeconds <= one[0].MeanSeconds);
+        // Le relevé dit ce que la recherche a jugé, et la trajectoire montrée est bien celle du tour chronométré.
+        Assert.Equal(many.Select(r => (r.Generation, r.BestSeconds)), seen.Select(g => (g.Generation, g.BestScore)));
+        LimitRefineTrial centre = seen[0].Trials[0];
+        Assert.Equal((4, 1, false), (seen[0].Trials.Length, centre.Lap, centre.Lost));
+        Assert.InRange(centre.Path.Length * LimitRefiner.TraceSeconds, centre.Score - 2, centre.Score + 2);
+        float driven = centre.Path.Zip(centre.Path.Skip(1), (a, b) => MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y))).Sum();
+        Assert.InRange(driven, .9f * Corridor.LengthMeters, 1.1f * Corridor.LengthMeters);
     }
 
     private static uint Hash(LimitControl control, in VehicleSpecs specs)

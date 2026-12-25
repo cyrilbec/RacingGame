@@ -70,6 +70,8 @@ public sealed record AiLimitJob
     public bool Force { get; init; }
     /// <summary>Calculs de simulation ; nul : les vrais (<see cref="AiLimitEngine"/>). Remplacé par des relais factices dans les tests.</summary>
     public IAiLimitEngine? Engine { get; init; }
+    /// <summary>Relevé des générations de l'affinage, lu par <c>tools/ai_learning</c> ; nul : rien n'est écrit.</summary>
+    public AiLimitTrace? Trace { get; init; }
 }
 
 public enum AiLimitOutcome { Delivered, Skipped, Verdict, Error }
@@ -118,6 +120,7 @@ public static partial class AiLimitGenerator
         }
         Pair pair = new(job, store, log, cancel, scheduler);
         (LearnedLine line, bool delivered, string reason) = pair.Run();
+        job.Trace?.End(reason);
         return new AiLimitResult(delivered ? AiLimitOutcome.Delivered : AiLimitOutcome.Verdict, line, reason);
     }
 }

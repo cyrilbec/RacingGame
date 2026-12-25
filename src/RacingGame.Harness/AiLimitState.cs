@@ -56,7 +56,7 @@ public static class AiLimitStateFile
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         string temporary = path + "." + Environment.ProcessId + ".tmp";
         File.WriteAllText(temporary, Serialize(state));
-        File.Move(temporary, path, overwrite: true);
+        FileReplacer.Replace(temporary, path);
     }
 
     public static string Serialize(AiLimitState state) => JsonSerializer.Serialize(state, AiLimitStateJsonContext.Default.AiLimitState);
