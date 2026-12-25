@@ -26,8 +26,8 @@ public sealed class IaCourseTests
         public static readonly bool C2RequireNoStopNoLoss = true;
         /// <summary>C3 : contacts de l'humain avec perception, sans latence (contrat : 0), et à 100 ms de plus que sans latence (contrat : +1).</summary>
         public static readonly int? C3MaxContactsNoLatency = 0, C3MaxExtraContactsAt100Ms = 1;
-        /// <summary>C5 : empreinte SHA-256 des poses, sans vue. Celle du plan 141 est périmée depuis que la grille part derrière le joueur (<c>GridSpawns</c>) : reprise après cette correction.</summary>
-        public static readonly string? C5ReferenceFingerprint = "BBEA243801A802895F9EEFC25706C9F55747E8CA2239DBECA8391F15B31BBB85";
+        /// <summary>C5 : empreinte SHA-256 des poses, sans vue. Celle du plan 141 est périmée depuis que la grille part derrière le joueur (<c>GridSpawns</c>) : reprise après cette correction, puis après le mur extérieur de l'ovale (les voitures poussées au virage 1 ne tombent plus, la course finit).</summary>
+        public static readonly string? C5ReferenceFingerprint = "60A493DC11709150D65923B533C97747E47C9AE89E80310FCC924A532B9A7AE7";
         /// <summary>R1 : dépassements au moins, en moins de tours que <see cref="R1MaxLaps"/> (contrat : 3), contacts au plus.</summary>
         public static readonly int? R1MinPasses = 3, R1MaxContactEpisodes = 0;
         public static readonly double? R1MaxLaps = 3;
