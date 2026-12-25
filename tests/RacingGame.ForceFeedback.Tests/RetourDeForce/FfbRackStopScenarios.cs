@@ -1,0 +1,144 @@
+using System.Diagnostics;
+using System.Globalization;
+using RacingGame.ForceFeedback;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
+using RacingGame.Session.Driving;
+
+namespace RacingGame.ForceFeedback.Tests;
+
+/// <summary>
+/// Butée de crémaillère avec l'angle tel que le chemin réel le publie : <see cref="WheelDriver"/> borne l'angle au braquage maximal du
+/// véhicule et publie le dépassement à part. Au-delà de la butée, seul le dépassement varie.
+/// </summary>
+internal static class FfbRackStopScenarios
+{
+    private const int Hz = 1000;
+    private const float Dt = 1f / Hz, SteeringRatio = 12f, RoadLockRad = .5f, VehicleLockRad = SteeringRatio * RoadLockRad;
+    /// <summary>Demi-course de la plage par défaut (900°), en radians : l'axe calibré donne l'angle physique 1:1.</summary>
+    private const float HalfRangeRad = MathF.PI * 900f / 360f;
+    private static readonly long TickDuration = Stopwatch.Frequency / Hz;
+    private static readonly GearboxConfiguration Gearbox = new() { ForwardRatios = [3f, 2f], ReverseRatio = 2.5f };
+
+    /// <summary>Volant réel et processeur, pas à 1 000 Hz.</summary>
+    private sealed class Pipeline(ForceFeedbackSettings settings, SteeringSystemSpecs? system)
+    {
+        private readonly WheelDriver _driver = new(SteeringRatio, Gearbox, false, RoadLockRad);
+        private readonly ForceFeedbackProcessor _processor = new(settings, 100, new SimulationRate(Hz), system);
+        private readonly SimulatedForceFeedbackOutput _output = new();
+        private long _tick;
+
+        /// <summary>Publie l'angle physique <paramref name="angleRad"/> et rend le couple envoyé à la base, en N·m.</summary>
+        public float Step(float angleRad)
+        {
+            _tick++;
+            _driver.Capture(1, new WheelControls(true, angleRad / HalfRangeRad, 0f, 0f, false), false);
+            DriverInputs command = _driver.GetCommand(new DriverStep(_tick, Dt, 1), default);
+            SteeringTorqueSample sample = new(1, _tick, TickDuration * _tick, true, 0f,
+                SteeringLockExcessRad: _driver.SteeringLockExcessRadians) { SteeringWheelAngleRad = command.SteeringWheelAngleRad };
+            _processor.Update(sample, 1, true, TickDuration * _tick, _output);
+            return _output.Command * settings.ReferenceTorqueNm;
+        }
+    }
+
+    private static ForceFeedbackSettings Immediate => new(GainRampSeconds: 0f);
+
+    /// <summary>L'amortissement de butée agit : à pénétration égale, le volant qui s'enfonce est plus retenu que celui qui ressort.</summary>
+    public static void DampingActsBeyondTheLock()
+    {
+        const float speed = 2f, probe = .03f;
+        float Probe(float from, float velocity)
+        {
+            Pipeline pipeline = new(Immediate, null);
+            float torque = 0f;
+            int steps = (int)MathF.Round((VehicleLockRad + probe - from) / (velocity * Dt));
+            for (int i = 0; i <= steps; i++) torque = pipeline.Step(from + velocity * Dt * i);
+            return torque;
+        }
+        float into = Probe(VehicleLockRad - .05f, speed), away = Probe(VehicleLockRad + .1f, -speed);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  butée à {probe} rad et {speed} rad/s : {into:F2} N·m en s'enfonçant, {away:F2} N·m en ressortant"));
+        // Ressort 6 N·m à mi-rampe ; amortissement 2 N·m·s/rad × pénétration 0,5 × 2 rad/s = 2 N·m.
+        Check(MathF.Abs(into + 8f) < .2f && MathF.Abs(away + 4f) < .2f,
+            $"l'amortissement de butée n'agit pas : {into:F2} N·m en s'enfonçant, {away:F2} N·m en ressortant (attendu -8 et -4)");
+    }
+
+    /// <summary>Le couple de butée ne tire jamais vers la butée au retour, et ne fait pas de marche à l'impact.</summary>
+    public static void NeverPullsIntoTheStopAndBuildsUp()
+    {
+        foreach (float side in new[] { 1f, -1f })
+        {
+            Pipeline leaving = new(Immediate, null);
+            for (float excess = .2f; excess > 0f; excess -= 10f * Dt)
+            {
+                float torque = side * leaving.Step(side * (VehicleLockRad + excess));
+                Check(torque <= 0f, $"le couple de butée tire vers la butée au retour ({torque:F2} N·m à {excess:F3} rad)");
+            }
+
+            Pipeline entering = new(Immediate, null);
+            for (float angle = VehicleLockRad - .1f; angle <= VehicleLockRad + .006f; angle += 10f * Dt)
+            {
+                float torque = side * entering.Step(side * angle);
+                if (angle > VehicleLockRad)
+                    Check(MathF.Abs(torque) <= 3f, $"marche à l'impact : {torque:F2} N·m à {angle - VehicleLockRad:F3} rad de pénétration");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Volant lâché (inertie 0,035 kg·m²) lancé à 5 rad/s dans la butée, couple appliqué 3 à 5 ms après son calcul, mécanique de la
+    /// 992 GT3 R : la butée ne rend pas plus de vitesse qu'elle n'en reçoit et le volant se stabilise en moins de 0,5 s.
+    /// </summary>
+    public static void ReleasedWheelDoesNotGainSpeed()
+    {
+        const float inertia = .035f, entrySpeed = 5f;
+        SteeringSystemSpecs mechanics = new() { InertiaKgM2 = .02f, FrictionNm = .07f, DampingNmsPerRad = .7f };
+        List<string> failures = [];
+        foreach (int delayMs in new[] { 3, 4, 5 })
+        {
+            Pipeline pipeline = new(new ForceFeedbackSettings(), mechanics);
+            float angle = VehicleLockRad - .005f, omega = 0f, rebound = 0f, settle = 0f;
+            float[] delayed = new float[delayMs];
+            for (int i = 0; i < 300; i++) pipeline.Step(angle); // volant tenu : rampes terminées, vitesse nulle
+            omega = entrySpeed;
+            bool entered = false;
+            for (int i = 0; i < 1500; i++)
+            {
+                float torque = pipeline.Step(angle);
+                float applied = delayed[i % delayMs];
+                delayed[i % delayMs] = torque;
+                omega += applied / inertia * Dt;
+                angle += omega * Dt;
+                entered |= angle > VehicleLockRad;
+                if (entered) rebound = MathF.Max(rebound, -omega);
+                if (MathF.Abs(omega) > .2f) settle = (i + 1) * Dt;
+            }
+            string result = string.Create(CultureInfo.InvariantCulture,
+                $"retard {delayMs} ms : rebond {rebound / entrySpeed:F2} × la vitesse d'entrée, stabilisé en {settle:F2} s");
+            Console.WriteLine("  " + result);
+            if (!entered || rebound >= entrySpeed || settle >= .5f) failures.Add(result);
+        }
+        Check(failures.Count == 0, "butée qui renvoie le volant : " + string.Join(" ; ", failures));
+    }
+
+    /// <summary>
+    /// Un échantillon moyenné (sous-pas à 2 000 Hz, lecture à cadence réduite) garde l'angle physique moyen : angle borné et dépassement
+    /// sont moyennés ensemble, sinon la vitesse vue à la butée est fausse.
+    /// </summary>
+    public static void MeanKeepsThePhysicalAngle()
+    {
+        SteeringTorqueSample inside = new(1, 1, 1, true, 0f) { SteeringWheelAngleRad = VehicleLockRad - .1f };
+        SteeringTorqueSample beyond = new(1, 2, 2, true, 0f, SteeringLockExcessRad: .02f) { SteeringWheelAngleRad = VehicleLockRad };
+        SteeringTorqueAccumulator sum = default;
+        sum.Add(in inside);
+        sum.Add(in beyond);
+        SteeringTorqueSample mean = sum.Mean(in beyond);
+        float physical = mean.SteeringWheelAngleRad + mean.SteeringLockExcessRad;
+        Check(MathF.Abs(physical - (VehicleLockRad - .04f)) < 1e-5f, $"angle physique moyen faux : {physical} au lieu de {VehicleLockRad - .04f}");
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

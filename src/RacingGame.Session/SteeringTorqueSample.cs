@@ -44,7 +44,7 @@ public struct SteeringTorqueAccumulator
 {
     private int _count;
     private bool _valid;
-    private float _torque, _left, _right, _lateral, _vertical, _longitudinal, _speed, _angle;
+    private float _torque, _left, _right, _lateral, _vertical, _longitudinal, _speed, _angle, _excess;
 
     public readonly int Count => _count;
 
@@ -60,9 +60,13 @@ public struct SteeringTorqueAccumulator
         _longitudinal += sample.LongitudinalNm;
         _speed += sample.SpeedMps;
         _angle += sample.SteeringWheelAngleRad;
+        _excess += sample.SteeringLockExcessRad;
     }
 
-    /// <summary>Mean of the accumulated samples, with the identity, lock excess and tick of the newest one.</summary>
+    /// <summary>
+    /// Mean of the accumulated samples, with the identity and tick of the newest one. The lock excess is averaged with the angle: their sum is
+    /// the mean angle of the physical wheel.
+    /// </summary>
     public readonly SteeringTorqueSample Mean(in SteeringTorqueSample newest)
     {
         if (_count == 0) return newest;
@@ -72,7 +76,7 @@ public struct SteeringTorqueAccumulator
             IsValid = _valid, SteeringWheelTorqueNm = _torque * scale,
             FrontLeftPivotMomentNm = _left * scale, FrontRightPivotMomentNm = _right * scale,
             LateralNm = _lateral * scale, VerticalNm = _vertical * scale, LongitudinalNm = _longitudinal * scale,
-            SpeedMps = _speed * scale, SteeringWheelAngleRad = _angle * scale
+            SpeedMps = _speed * scale, SteeringWheelAngleRad = _angle * scale, SteeringLockExcessRad = _excess * scale
         };
     }
 }

@@ -116,10 +116,7 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
         // filter, and only the output ceiling bounds it.
         float rackStopRamp = _systemSpecs?.RackStopRampRadians ?? _settings.SoftLockRampRadians;
         float rackStopDamping = _systemSpecs?.RackStopDampingNmsPerRad ?? _settings.SoftLockDampingNmsPerRad;
-        float softLock = valid
-            ? (_settings.SoftLockTorqueNm(_last.SteeringLockExcessRad, rackStopRamp)
-                - (_last.SteeringLockExcessRad == 0f ? 0f : rackStopDamping * _omega)) * _settings.Sign
-            : 0f;
+        float softLock = valid ? RackStopNm(rackStopRamp, rackStopDamping) * _settings.Sign : 0f;
         // The physical torque components, each with its linear gain, scaled by the steering weight; the steering mechanics of the vehicle
         // (their own linear gain) are physical N·m added after the weight, so that a released wheel stays damped whatever the weight.
         // Nothing is compressed. All gains at 1 and no smoothing: setpoint = NominalGain x T + SteeringSystemNm.
@@ -195,6 +192,19 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
             false, 0f, ForceFeedbackStatus.SessionStopped, _missed, null);
     }
 
+    /// <summary>
+    /// Rack stop, in the solver's sign convention: the spring of the soft lock plus a damping that builds up with the penetration, so that
+    /// reaching the stop gives no step. It never pulls towards the stop, whatever the speed of a returning wheel.
+    /// </summary>
+    private float RackStopNm(float rampRadians, float dampingNmsPerRad)
+    {
+        float excess = _last.SteeringLockExcessRad;
+        float spring = _settings.SoftLockTorqueNm(excess, rampRadians);
+        if (spring == 0f) return 0f;
+        float total = spring - dampingNmsPerRad * MathF.Min(1f, MathF.Abs(excess) / rampRadians) * _omega;
+        return excess > 0f ? MathF.Min(total, 0f) : MathF.Max(total, 0f);
+    }
+
     private void Accept(in SteeringTorqueSample sample)
     {
         if (_last.Tick != 0) _missed += Math.Max(0, (sample.Tick - _last.Tick) / _rate.SubStepsPerBatch - sample.Batches);
@@ -235,7 +245,8 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private void UpdateSteeringMechanics(in SteeringTorqueSample sample, long previousTick)
     {
         double dt = _rate.StepSeconds * Math.Max(1, sample.Tick - previousTick);
-        float angle = sample.SteeringWheelAngleRad;
+        // Angle of the physical wheel: the published angle stops at the vehicle lock, the rotation beyond it comes apart.
+        float angle = sample.SteeringWheelAngleRad + sample.SteeringLockExcessRad;
         if (!_angleValid || previousTick == 0 || dt > _settings.MaxSampleAgeSeconds || !float.IsFinite(angle))
         {
             _angle = float.IsFinite(angle) ? angle : 0f;
