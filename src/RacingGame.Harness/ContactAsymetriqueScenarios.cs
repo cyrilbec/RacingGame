@@ -78,11 +78,11 @@ public static class ContactAsymetriqueScenarios
         public readonly float[] ImpulseA = new float[steps + 1], Penetration = new float[steps + 1];
     }
 
-    private static (Scripted A, Scripted B) Build(VehicleSpecs specs, ContactCase contactCase, float leadSeconds = 0f)
+    private static (Scripted A, Scripted B) Build(VehicleSpecs specs, ContactCase contactCase, float leadSeconds = 0f, float rearOffsetMeters = 0f)
     {
         if (contactCase == ContactCase.RearEnd)
             return (Scripted.Spawn(specs, 0f, 0f, 110f / 3.6f, 0f, 4, .50f, _ => 0f),
-                Scripted.Spawn(specs, RearGap(leadSeconds), 0f, 80f / 3.6f, 0f, 3, .45f, _ => 0f));
+                Scripted.Spawn(specs, RearGap(leadSeconds), rearOffsetMeters, 80f / 3.6f, 0f, 3, .45f, _ => 0f));
         const float radius = 120f, speed = 90f / 3.6f;
         float Hold(float r) => MathF.Atan(specs.WheelbaseMeters / r);
         // A à l'intérieur du virage (à gauche), B à l'extérieur ; A braque de 0,05 rad vers B (à droite) pendant 0,3 s après un temps de stabilisation.
@@ -116,13 +116,13 @@ public static class ContactAsymetriqueScenarios
 
     private readonly record struct Message(long DueStep, Vector3 Linear, Vector3 Angular, Vector3 Shift, uint Sequence);
 
-    private static Trace Run(VehicleSpecs specs, ContactCase contactCase, int hz, bool asymmetric, float leadSeconds = 0f)
+    private static Trace Run(VehicleSpecs specs, ContactCase contactCase, int hz, bool asymmetric, float leadSeconds = 0f, float rearOffsetMeters = 0f)
     {
         SimulationRate rate = new(hz);
         float dt = rate.StepDeltaSeconds;
         int latency = rate.SubStepsPerBatch;
         int steps = (int)((TotalSeconds + leadSeconds) * hz);
-        (Scripted a, Scripted b) = Build(specs, contactCase, leadSeconds);
+        (Scripted a, Scripted b) = Build(specs, contactCase, leadSeconds, rearOffsetMeters);
         Trace trace = new(steps);
         trace.A[0] = a.Read();
         trace.B[0] = b.Read();
@@ -173,10 +173,12 @@ public static class ContactAsymetriqueScenarios
             (trace.B[to].LinearVelocityMps - trace.B[from].LinearVelocityMps).Length(), impulse, penetration);
     }
 
-    /// <summary>Mesure les deux résolutions sur la fenêtre [premier contact − 0,1 s, + 0,5 s]; le premier contact est le premier recouvrement des sphères dans la résolution symétrique.</summary>
-    public static Outcome Compare(VehicleSpecs specs, ContactCase contactCase, int hz, float leadSeconds = 0f)
+    /// <summary>Mesure les deux résolutions sur la fenêtre [premier contact − 0,1 s, + 0,5 s]; le premier contact est le premier recouvrement des sphères dans la résolution symétrique.
+    /// <paramref name="rearOffsetMeters"/> décale latéralement B au départ du choc arrière (sans effet sur le choc latéral).</summary>
+    public static Outcome Compare(VehicleSpecs specs, ContactCase contactCase, int hz, float leadSeconds = 0f, float rearOffsetMeters = 0f)
     {
-        Trace symmetric = Run(specs, contactCase, hz, asymmetric: false, leadSeconds), asymmetric = Run(specs, contactCase, hz, asymmetric: true, leadSeconds);
+        Trace symmetric = Run(specs, contactCase, hz, asymmetric: false, leadSeconds, rearOffsetMeters),
+            asymmetric = Run(specs, contactCase, hz, asymmetric: true, leadSeconds, rearOffsetMeters);
         int contact = Array.FindIndex(symmetric.Penetration, p => p > 0f);
         if (contact <= 0) throw new InvalidOperationException($"Contact asymétrique : aucun contact ({contactCase}, {hz} Hz).");
         int from = Math.Max(1, contact - (int)(BeforeContactSeconds * hz)), to = Math.Min(symmetric.A.Length - 1, contact + (int)(AfterContactSeconds * hz));
@@ -201,14 +203,14 @@ public static class ContactAsymetriqueScenarios
     /// Le choc de <paramref name="contactCase"/> avec A comme voiture du joueur et B comme IA du serveur local : les contacts passent par
     /// <c>RemoteCarBody</c>, <c>ContactMessage</c> et <c>ApplyExternalImpulse</c>. Mesuré sur la même fenêtre que <see cref="Compare"/>.
     /// </summary>
-    public static ConnectionOutcome ThroughConnection(VehicleSpecs specs, ContactCase contactCase, int hz)
+    public static ConnectionOutcome ThroughConnection(VehicleSpecs specs, ContactCase contactCase, int hz, float rearOffsetMeters = 0f)
     {
-        Outcome reference = Compare(specs, contactCase, hz);
+        Outcome reference = Compare(specs, contactCase, hz, rearOffsetMeters: rearOffsetMeters);
         SimulationRate rate = new(hz);
         float dt = rate.StepDeltaSeconds;
         int steps = (int)(TotalSeconds * hz);
         int from = Math.Max(1, reference.ContactStep - (int)(BeforeContactSeconds * hz)), to = Math.Min(steps, reference.ContactStep + (int)(AfterContactSeconds * hz));
-        (ScriptedParameters a, ScriptedParameters b) = Parameters(specs, contactCase);
+        (ScriptedParameters a, ScriptedParameters b) = Parameters(specs, contactCase, rearOffsetMeters: rearOffsetMeters);
         VehicleSimulator solverA = AdversairesScenarios.Solver(specs, opponent: false), solverB = AdversairesScenarios.Solver(specs, opponent: true);
         PhysicsSession session = new(solverA, new ScriptedDriver(specs, dt, a.Gear, a.Throttle, a.Steering), rate: rate);
         LocalRaceComposer.AddOpponent(session, solverB, new ScriptedDriver(specs, dt, b.Gear, b.Throttle, b.Steering), AdversairesScenarios.Pose(specs, b.X, b.Y));
@@ -240,10 +242,10 @@ public static class ContactAsymetriqueScenarios
 
     internal readonly record struct ScriptedParameters(float X, float Y, float Speed, float YawRate, int Gear, float Throttle, Func<float, float> Steering);
 
-    internal static (ScriptedParameters A, ScriptedParameters B) Parameters(VehicleSpecs specs, ContactCase contactCase, float leadSeconds = 0f)
+    internal static (ScriptedParameters A, ScriptedParameters B) Parameters(VehicleSpecs specs, ContactCase contactCase, float leadSeconds = 0f, float rearOffsetMeters = 0f)
     {
         if (contactCase == ContactCase.RearEnd)
-            return (new(0f, 0f, 110f / 3.6f, 0f, 4, .50f, _ => 0f), new(RearGap(leadSeconds), 0f, 80f / 3.6f, 0f, 3, .45f, _ => 0f));
+            return (new(0f, 0f, 110f / 3.6f, 0f, 4, .50f, _ => 0f), new(RearGap(leadSeconds), rearOffsetMeters, 80f / 3.6f, 0f, 3, .45f, _ => 0f));
         const float radius = 120f, speed = 90f / 3.6f;
         float Hold(float r) => MathF.Atan(specs.WheelbaseMeters / r);
         float steerStart = SteerStartSeconds + leadSeconds;

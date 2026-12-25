@@ -29,12 +29,12 @@ public sealed class ContactConnexionTests
     [MemberData(nameof(References))]
     public void Connexion_DansLaPorte(ContactCase contactCase, int hz, float dvA, float dvB, float impulse)
     {
-        ConnectionOutcome outcome = ThroughConnection(Specs(), contactCase, hz);
+        ConnectionOutcome outcome = ThroughConnection(Specs(), contactCase, hz, ContactAsymetriqueTests.RearOffsetMeters);
         Within(.10f, dvA, outcome.Indicators.DeltaVA, "ΔV A");
         Within(.10f, dvB, outcome.Indicators.DeltaVB, "ΔV B");
         Within(.10f, impulse, outcome.Indicators.ImpulseA, "impulsion A");
         // La voiture du serveur est planifiée à 550 Hz et reçoit l'impulsion un pas plus tard : l'interpénétration dépasse un peu celle du symétrique (au plus 5 cm).
-        float symmetric = Compare(Specs(), contactCase, hz).Symmetric.Penetration;
+        float symmetric = Compare(Specs(), contactCase, hz, rearOffsetMeters: ContactAsymetriqueTests.RearOffsetMeters).Symmetric.Penetration;
         Assert.True(outcome.Indicators.Penetration <= symmetric + .05f, $"interpénétration {outcome.Indicators.Penetration} m contre {symmetric} m en symétrique");
     }
 
@@ -43,7 +43,7 @@ public sealed class ContactConnexionTests
     public void Connexion_Registre(ContactCase contactCase, int hz, float dvA, float dvB, float impulse)
     {
         _ = (dvA, dvB, impulse);
-        ConnectionOutcome outcome = ThroughConnection(Specs(), contactCase, hz);
+        ConnectionOutcome outcome = ThroughConnection(Specs(), contactCase, hz, ContactAsymetriqueTests.RearOffsetMeters);
         Assert.True(outcome.Sent > 0, "aucune impulsion envoyée");
         Assert.True(outcome.PairImbalanceNs <= 1e-6, $"somme des impulsions de la paire {outcome.PairImbalanceNs} N·s");
         // La dernière impulsion émise au dernier pas n'a pas encore été livrée.
