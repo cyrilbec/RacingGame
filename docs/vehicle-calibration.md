@@ -210,16 +210,16 @@ Les valeurs ci-dessous sont celles du manifeste ; le détail de chaque levier et
 
 | Grandeur | Valeur |
 |---|---|
-| Masse roulante | 1283 kg par défaut : voiture 1160 kg (composant `chassis`) + pilote 80 kg + demi-plein 43 kg ; le poids BoP de 1250 kg inclut le pilote et pas l’essence |
+| Masse roulante | 1373 kg par défaut : voiture vide 1250 kg (composant `chassis`, masse d’homologation sans pilote ni essence) + pilote 80 kg + demi-plein 43 kg |
 | Répartition / centre de gravité | 0,42 sur l’avant avec pilote et demi-plein ; centre de gravité à 0,44 m (estimation) |
 | Pneus slick | raideur longitudinale 25, motricité au pic à 13 %, charges nominales 3100 / 4000 N |
 | Freins par roue | 2900 / 1550 N·m (65 % à l’avant, centre de gravité avancé) |
-| Banc | SCx de roue libre 1,04 m², SCz 2,0 m², balance 42,6 % ; 0-100 3,82 s ; vitesse de pointe 272 km/h ; 200-0 89 m ; R40 1,67 g |
+| Banc | SCx de roue libre 1,00 m², SCz 2,06 m², balance 43,3 % ; 0-100 3,39 s ; vitesse de pointe 281 km/h ; 200-0 104 m ; R40 1,55 g |
 | Imola (historique, circuit retiré) | QSS 100,7 s (bande P1 99-103 s) ; pole LMGT3 réelle 1:42,365 ; tour lancé du pilote 2:27,565 (écart du pilote, pas de la voiture) |
 
 ### Recalibration du grip (2026-11-24)
 
-Le grip absolu est le seul levier de cette étape, réglé sur les cercles et le freinage ; la balance, le moteur et les masses ne bougent pas pendant la mesure. Valeurs retenues sur le slick de la Porsche (`compound.front`) : `longitudinalGrip` 1,85, `lateralGrip` 2,20. Effet mesuré au banc à cette étape : R40 1,34 → 1,54 g, R160 1,39 → 1,69 g, 200-0 de 100,5 à 89,3 m, 250-0 133,8 m (les valeurs du banc actuel sont dans le tableau ci-dessus et dans la fiche du véhicule).
+Le grip absolu est le seul levier de cette étape, réglé sur les cercles et le freinage ; la balance, le moteur et les masses ne bougent pas pendant la mesure. Valeurs retenues alors sur le slick de la Porsche (`compound.front`) : `longitudinalGrip` 1,85, `lateralGrip` 2,20 (1,92 à l’avant et 2,02 à l’arrière aujourd’hui, voir plus bas). Effet mesuré au banc à cette étape : R40 1,34 → 1,54 g, R160 1,39 → 1,69 g, 200-0 de 100,5 à 89,3 m, 250-0 133,8 m (les valeurs du banc actuel sont dans le tableau ci-dessus et dans la fiche du véhicule).
 
 Références publiques : puissance 416 kW et 1 250 kg (BoP, Porsche) ; pole LMGT3 WEC Imola 2024 en 1:42,365 (Malykhin, Manthey Porsche). Aucune donnée publique fiable de grip ou d’appui de la GT3 R n’a été trouvée : le 200-0 d’environ 85-90 m est une estimation de classe GT3 (bande D5 82-95 m). Un écart d’environ 3 s avec le temps réel subsistait à cette étape, à attribuer à l’appui (carte aéro synthétique) et à la motricité en sortie de virage lent. Point ouvert : `--aero verify` échoue sur la balance au freinage (43,32 → 43,83 %), indépendamment du grip.
 
@@ -229,13 +229,13 @@ Source : export CSV MoTeC d’un tour lancé à Imola (992 GT3 R, 100,1 s, 200 H
 
 Constats et valeurs retenues :
 
-- **Masse (cause de l’accélération trop faible)** : la voiture mesurée accélère environ 9 % plus fort qu’un manifeste qui compte le poids BoP comme véhicule vide. Le poids BoP de 1 250 kg **inclut le pilote** et pas l’essence : le composant `chassis` est à 1 160 kg (inertie propre `[418,9 ; 1201,2 ; 1500]` kg·m²), masse roulante par défaut 1 283 kg. Un défaut de masse ne se compense ni par le couple ni par la traînée : le moteur reste à 416 kW.
-- **Accélération** : 100-200 km/h en 5,97 s et vitesse de pointe de 271,6 km/h (MoTeC : 266 km/h). À la recalibration, l’enveloppe suivait la télémétrie à 0,05 g près de 140 à 260 km/h.
+- **Accélération trop faible** : la voiture mesurée accélérait environ 9 % plus fort que le manifeste. La cause était le plancher : ses sondes de contact, prises sur un modèle 3D déjà posé, frottaient la route dès que la caisse s’enfonçait ([sondes de carrosserie](../content/vehicles/README.md#sondes-de-carrosserie)). Le manifeste avait été allégé de 90 kg et son adhérence latérale montée à 2,20 pour compenser. Plancher corrigé, il porte la masse d’homologation (1 250 kg à vide, sans pilote ni essence) et une adhérence latérale de 1,92 à l’avant et 2,02 à l’arrière ; le moteur reste à 416 kW.
+- **Accélération** : 100-200 km/h en 5,73 s et vitesse de pointe de 281 km/h (MoTeC : 266 km/h). À la recalibration, l’enveloppe suivait la télémétrie à 0,05 g près de 140 à 260 km/h.
 - **Rapports** : régime / vitesse mesuré 241 / 191,5 / 157,4 / 133,4 / 115,6 tr/min par m/s (rapports 2 à 6) contre 247 / 194 / 158 / 134 / 113 avec le manifeste (écart de 0,4 à 2,5 %, compatible avec le patinage). Rapports conservés.
 - **Freinage** : décélération mesurée de 1,6 à 1,9 g (médiane 1,73 g à 180-220 km/h, pics à 2,0 g) ; l’enveloppe donne 1,98 à 2,05 g de 160 à 200 km/h, le 200-0 est de 89 m.
-- **Grip** : `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral). Les vitesses mini en virage sont à 0-9 km/h de la télémétrie.
+- **Grip** : `TarmacDry` 1,85 (longitudinal) / 1,92 à l’avant et 2,02 à l’arrière (latéral). Avec 2,20 et le plancher frottant, les vitesses mini en virage étaient à 0-9 km/h de la télémétrie ; elles n’ont pas été remesurées depuis.
 - **QSS** : 100,7 s contre 100,1 s mesuré. La marge de bord de la ligne (`EdgeMargin`) est de 0 m (vibreurs utilisables). L’écart moyen de vitesse avec la télémétrie est de 6,8 km/h, surtout à la sortie du dernier virage et dans la chicane vers 1 300 m, où le pilote mesuré prend une trajectoire plus droite que la ligne de courbure minimale.
-- **Mesure du banc** : le cercle (`Circle`) relève le pic de g sur une rampe de vitesse pendant que les pneus chauffent. Il est bruité de ±0,1 g d’un réglage à l’autre : ne pas déduire une tendance d’un écart plus petit.
+- **Mesure du banc** : le cercle (`Circle`) relève le pic de g sur une rampe de vitesse pendant que les pneus chauffent. Chaque rampe se fait à rapport fixe : un passage à la limite d’adhérence bruitait la mesure de ±0,1 g.
 - **Seuils de scénarios sensibles à la masse et au grip**. `tests/RacingGame.Physics.Tests/Vehicule/FuelScenarios.cs` dérive les masses à vide, demi-plein et plein des composants du manifeste. Le pic de couple du limiteur de stand (`DashboardScenarios.cs` de `src/RacingGame.Harness`) est borné à 665 / 490 du couple maximal. Sur le tour de Sebring à 400 Hz, le scénario de tour de Sebring tolère 0,05 % des échantillons au-dessus du plafond FFB de 12 N·m. Le pic est affiché à titre de diagnostic.
 - **Aérodynamique** : le contrôle « au freinage la plongée doit accroître la balance AV » exige une masse correcte (avec une masse excessive, la caisse plongeait trop peu).
 

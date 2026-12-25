@@ -87,7 +87,7 @@ public sealed class Dial
         Theme.Text(g, "rapport", Theme.Small, Theme.Dim, Centre.X - r * .52f, under + r * .04f, .5f);
         Theme.Text(g, $"{s.Speed * 3.6:0}", Theme.Digits(r * .17f), Theme.Ink, Centre.X + r * .52f, y + r * .08f, .5f);
         Theme.Text(g, "km/h", Theme.Small, Theme.Dim, Centre.X + r * .52f, under + r * .04f, .5f);
-        string hint = !s.Running ? "Entrée pour démarrer" : s.Cut ? "COUPURE" : d.Slow > 1.5 ? $"image ralentie ×{d.Slow:0}" : "";
+        string hint = !s.Running ? "Entrée pour relancer" : s.Cut ? "COUPURE" : d.Slow > 1.5 ? $"image ralentie ×{d.Slow:0}" : "";
         Theme.Text(g, hint, Theme.Small, s.Cut && s.Running ? Theme.Warm : Theme.Faint, Centre.X, under + Math.Max(14, r * .11f), .5f);
     }
 }

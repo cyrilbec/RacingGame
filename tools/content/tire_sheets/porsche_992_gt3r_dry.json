@@ -1,7 +1,7 @@
 {
   "name": "porsche_992_gt3r_dry",
   "mu": {
-    "lateral": 2.2,
+    "lateral": 1.92,
     "longitudinal": 1.85,
     "loadSensitivity": 0.15
   },
@@ -39,6 +39,7 @@
       "pressureGripLongitudinalQuadratic": -0.8
     },
     "rear": {
+      "lateralGripScale": 1.05,
       "radiusMeters": 0.3475,
       "nominalLoadNewtons": 4000,
       "nominalPressureBar": 1.95,

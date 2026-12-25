@@ -1,6 +1,5 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using RacingGame.Audio;
 
 namespace EngineSound.Sim;
 
@@ -41,16 +40,14 @@ public sealed class EngineView : Control
 
     private float Scaling => DeviceDpi / 96f;
 
-    public void SetEngine(EngineSynthSpec spec, DrivetrainData data, string name)
+    public void SetVehicle(GameVehicle car)
     {
-        _model.Load(spec, data.RedlineRpm);
-        (Data.Spec, Data.Data, Data.Name, Data.Angles) = (spec, data, name, _model.FiringAngles);
+        _model.Load(car.Shape, car.Specs.EngineRedlineRpm);
+        (Data.Shape, Data.Specs, Data.Name) = (car.Shape, car.Specs, car.Name);
         Data.Log.Clear();
         _fit = null;
         Invalidate();
     }
-
-    public void SetRedline(double value) => _model.SetRedline(value);
 
     /// <summary>Avance l'animation et la chronologie de <paramref name="seconds"/> secondes.</summary>
     public void Advance(SimulatorState state, double seconds)
@@ -137,8 +134,7 @@ public sealed class EngineView : Control
     /// <summary>Fond fixe : refait quand la taille, le moteur ou la voiture changent.</summary>
     private void Layer(Size device)
     {
-        var car = Data.Data;
-        object key = (device, Data.Name, Data.Spec, Data.Angles, Data.Spec.Induction, Data.Redline, car?.FinalDrive, car?.Ratios.Length);
+        object key = (device, Data.Shape, Data.Shape.Pipes.Induction);
         if (_layer is not null && key.Equals(_layerKey)) return;
         _layerKey = key;
         _fit = null;

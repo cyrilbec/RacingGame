@@ -119,7 +119,8 @@ public struct VehicleSpecs
     public float EngineRedlineRpm;
     public EngineTorquePoint[]? EngineTorqueCurveNm;
     public EngineDynamicsSpecs? EngineDynamics;
-    public IdleCombustionFluctuationSpecs? IdleCombustionFluctuation;
+    /// <summary>Firing-by-firing torque of the engine; null: mean torque.</summary>
+    public EngineCylindersSpecs? EngineCylinders;
     public EngineLimiterSpecs? EngineLimiter;
     public float[]? ForwardGearRatios;
     public float ReverseGearRatio;
@@ -128,6 +129,8 @@ public struct VehicleSpecs
     public ClutchDynamicsSpecs? ClutchDynamics;
     public TorqueConverterDynamicsSpecs? ConverterDynamics;
     public float? GearboxInputInertiaKgM2;
+    /// <summary>Elasticity and lash between the gearbox and the driven wheels; null: rigid.</summary>
+    public DriveshaftSpecs? Driveshafts;
     public float? DrivetrainEfficiency;
     public GearChangeSpecs? GearChange;
     public Drivetrain Drivetrain;
@@ -244,13 +247,13 @@ public struct VehicleSpecs
                 !(EffectiveHandbrakeTorqueNm >= 0f && float.IsFinite(EffectiveHandbrakeTorqueNm)) ||
                 !(EngineIdleRpm > 0f && EngineRedlineRpm > EngineIdleRpm && float.IsFinite(EngineRedlineRpm)) ||
                 EngineDynamics?.IsValid(EngineIdleRpm) == false ||
-                IdleCombustionFluctuation is { IsValid: false } ||
+                EngineCylinders is { IsValid: false } ||
                 EngineLimiter?.IsValid(EngineIdleRpm, EngineRedlineRpm) == false ||
                 !Turbo.IsValid(EngineRedlineRpm) ||
                 EngineFriction is { IsValid: false } || Wastegate is { IsValid: false } || PushToPass is { IsValid: false } ||
                 Hybrid is { IsValid: false } || BrakeThermal is { IsValid: false } || ChassisTorsion is { IsValid: false } ||
                 !(ReverseGearRatio > 0f && FinalDriveRatio > 0f && float.IsFinite(ReverseGearRatio) && float.IsFinite(FinalDriveRatio)) ||
-                ClutchDynamics is { IsValid: false } || ConverterDynamics is { IsValid: false } ||
+                Driveshafts is { IsValid: false } || ClutchDynamics is { IsValid: false } || ConverterDynamics is { IsValid: false } ||
                 (ConverterDynamics is { } converter &&
                  (TorqueConverterStallRpm <= 0f || converter.LockupGear > ForwardGearRatios?.Length)) ||
                 (GearboxInputInertiaKgM2 is { } inertia && !(inertia is > 0f and <= 2f)) ||

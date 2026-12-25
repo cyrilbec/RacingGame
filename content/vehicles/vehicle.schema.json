@@ -2134,30 +2134,55 @@
               },
               "additionalProperties": false
             },
-            "idleCombustionFluctuation": {
+            "cylinders": {
               "type": "object",
-              "description": "Idle roughness.",
+              "description": "Four-stroke cylinders: the mean torque is delivered firing by firing, with the gas compression. Needs displacementLiters. Absent = mean torque only.",
               "properties": {
-                "eventsPerRevolution": {
-                  "type": "number",
-                  "description": "Combustion events per revolution (0.25 to 8).",
-                  "minimum": 0.25,
-                  "maximum": 8,
-                  "default": 1
+                "count": {
+                  "type": "integer",
+                  "description": "Number of cylinders (1 to 16).",
+                  "minimum": 1,
+                  "maximum": 16,
+                  "default": 6
                 },
-                "periodicAmplitudeFraction": {
-                  "type": "number",
-                  "description": "Periodic amplitude (0 to 0.15).",
-                  "minimum": 0,
-                  "maximum": 0.15,
-                  "default": 0.025
+                "firingAnglesDeg": {
+                  "type": "array",
+                  "description": "Crank angles of the firings, in firing order, starting at 0, increasing and below 720. Absent = evenly spaced.",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 720
+                  },
+                  "minItems": 1,
+                  "maxItems": 16
                 },
-                "cycleVariabilityFraction": {
+                "compressionRatio": {
                   "type": "number",
-                  "description": "Cycle variability (0 to 0.05).",
+                  "description": "Compression ratio (6 to 20).",
+                  "minimum": 6,
+                  "maximum": 20,
+                  "default": 12
+                },
+                "cylinderSpreadFraction": {
+                  "type": "number",
+                  "description": "Largest fixed torque difference between a cylinder and the mean one (0 to 0.3).",
                   "minimum": 0,
-                  "maximum": 0.05,
-                  "default": 0.005
+                  "maximum": 0.3,
+                  "default": 0.02
+                },
+                "idleVariabilityFraction": {
+                  "type": "number",
+                  "description": "Cycle-to-cycle standard deviation of the torque of a firing at idle (0 to 0.3).",
+                  "minimum": 0,
+                  "maximum": 0.3,
+                  "default": 0.08
+                },
+                "fullLoadVariabilityFraction": {
+                  "type": "number",
+                  "description": "Same at full load (0 to 0.3).",
+                  "minimum": 0,
+                  "maximum": 0.3,
+                  "default": 0.015
                 }
               },
               "additionalProperties": false
@@ -2405,6 +2430,34 @@
                   "maximum": 10000,
                   "exclusiveMinimum": 0,
                   "default": 520
+                }
+              },
+              "additionalProperties": false
+            },
+            "driveshafts": {
+              "type": "object",
+              "description": "Elasticity and lash of the driveline from the gearbox to the driven wheels, all driven wheels together, seen at the wheels. Absent = rigid driveline.",
+              "properties": {
+                "stiffnessNmPerRad": {
+                  "type": "number",
+                  "description": "Torsional stiffness (N.m/rad, 1000 to 1000000).",
+                  "minimum": 1000,
+                  "maximum": 1000000,
+                  "default": 20000
+                },
+                "dampingNmsPerRad": {
+                  "type": "number",
+                  "description": "Torsional damping (N.m.s/rad, 0 to 10000).",
+                  "minimum": 0,
+                  "maximum": 10000,
+                  "default": 60
+                },
+                "lashDeg": {
+                  "type": "number",
+                  "description": "Total free play of dogs, gears and joints (degrees, 0 to 15).",
+                  "minimum": 0,
+                  "maximum": 15,
+                  "default": 2
                 }
               },
               "additionalProperties": false
@@ -3019,7 +3072,7 @@
         },
         "carSynth": {
           "type": "object",
-          "description": "Gearbox, tyre, wind and body sounds synthesized with engineSynth, and the place of the sound sources on the car (RacingGame.Audio.CarSynthSpec). Absent = default values. Tuned with tools/engine_sound.",
+          "description": "Gearbox, tyre, wind and body sounds synthesized with pipeEngine, and the place of the sound sources on the car (RacingGame.Audio.CarSynthSpec). Absent = default values.",
           "properties": {
             "gearWhine": { "type": "number", "minimum": 0, "maximum": 2, "description": "Sifflement aigu des pignons" },
             "gearStraight": { "type": "number", "minimum": 0, "maximum": 1, "description": "Pignons droits (1) ou hélicoïdaux (0)" },
@@ -3029,11 +3082,6 @@
             "gearRattle": { "type": "number", "minimum": 0, "maximum": 2, "description": "Cliquetis à vide" },
             "shiftLevel": { "type": "number", "minimum": 0, "maximum": 2, "description": "Claquement des crabots" },
             "shiftAir": { "type": "number", "minimum": 0, "maximum": 2, "description": "Souffle du passage de rapport" },
-            "shaftHz": { "type": "number", "minimum": 0, "maximum": 60, "description": "Raideur de la transmission : fréquence du rebond au rapport 1 (Hz) ; 0 : rigide" },
-            "shaftDamping": { "type": "number", "minimum": 0.02, "maximum": 1, "description": "Amortissement du rebond après un passage de rapport" },
-            "shaftLash": { "type": "number", "minimum": 0, "maximum": 30, "description": "Jeu de la transmission, en degrés de vilebrequin au rapport 1 ; il se rattrape d'un choc" },
-            "clutchGrip": { "type": "number", "minimum": 5, "maximum": 150, "description": "Freinage maximal du moteur par l'embrayage (milliers de tr/min par seconde)" },
-            "shiftHold": { "type": "number", "minimum": 0, "maximum": 0.2, "description": "Temps où le moteur reste libre pendant une montée de rapport (s)" },
             "shiftJolt": { "type": "number", "minimum": 0, "maximum": 2, "description": "Secousse de la transmission au passage de rapport" },
             "squeal": { "type": "number", "minimum": 0, "maximum": 2, "description": "Crissement" },
             "squealHz": { "type": "number", "minimum": 300, "maximum": 2000, "description": "Hauteur du crissement (Hz)" },
@@ -3060,88 +3108,308 @@
           },
           "additionalProperties": false
         },
-        "engineSynth": {
+        "pipeEngine": {
           "type": "object",
-          "description": "Engine synthesized in real time (RacingGame.Audio.EngineSynth). Present and enabled, it replaces the engine and backfire events of the bank. Tuned with tools/engine_sound.",
+          "description": "Engine whose pipes are simulated from the physics: speed, load, cylinders, cuts, gears and boost come from physics.*, only the gas path and the recording are set here (RacingGame.Audio.PipeEngineVoice). Present = the car is synthesized and no bank is played.",
           "properties": {
-            "enabled": { "type": "boolean", "default": true },
-            "firingOrder": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 16 }, "minItems": 1, "maxItems": 16 },
-            "bankOfCylinder": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 1 }, "minItems": 1, "maxItems": 16 },
-            "firingIntervals": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "description": "Crank degrees between firings, 720 in total; absent = even." },
-            "bankAngleDeg": { "type": "number", "minimum": 0, "maximum": 180, "default": 90, "description": "Angle entre les deux bancs (180 : à plat), pour la vue du simulateur ; sans effet sur le son" },
-            "sharpness": { "type": "number", "minimum": 0, "maximum": 1, "description": "Raideur de la bouffée d'échappement" },
-            "blowdownMs": { "type": "number", "minimum": 0.3, "maximum": 6, "description": "Durée de la détente (ms)" },
-            "crack": { "type": "number", "minimum": 0, "maximum": 3, "description": "Claquement à l'ouverture en charge" },
-            "cycleJitter": { "type": "number", "minimum": 0, "maximum": 0.5, "description": "Irrégularité entre cycles" },
-            "cylinderSpread": { "type": "number", "minimum": 0, "maximum": 0.5, "description": "Écart entre cylindres" },
-            "turbulence": { "type": "number", "minimum": 0, "maximum": 2, "description": "Souffle des gaz" },
-            "offLoadLevel": { "type": "number", "minimum": 0.05, "maximum": 1, "description": "Niveau de la combustion à vide" },
-            "headerMeters": { "type": "number", "minimum": 0.2, "maximum": 1.6, "description": "Tubes primaires (m)" },
-            "headerSpreadMeters": { "type": "number", "minimum": 0, "maximum": 0.4, "description": "Inégalité des primaires (m)" },
-            "collectorMeters": { "type": "number", "minimum": 0.1, "maximum": 2, "description": "Collecteur (m)" },
-            "chamberMeters": { "type": "number", "minimum": 0.05, "maximum": 1.5, "description": "Chambre de détente (m)" },
-            "chamberGain": { "type": "number", "minimum": 0, "maximum": 1.2, "description": "Résonance de la chambre" },
-            "tailpipeMeters": { "type": "number", "minimum": 0.1, "maximum": 3, "description": "Sortie (m)" },
-            "muffler": { "type": "number", "minimum": 0, "maximum": 1, "description": "Silencieux" },
-            "radiation": { "type": "number", "minimum": 0, "maximum": 4, "description": "Mordant à la sortie" },
-            "drive": { "type": "number", "minimum": 0.2, "maximum": 6, "description": "Saturation" },
-            "cylinderPattern": { "type": "array", "items": { "type": "number", "minimum": -1, "maximum": 1 }, "description": "Share of cylinderSpread added to each cylinder; absent = computed." },
-            "headerPattern": { "type": "array", "items": { "type": "number", "minimum": -1, "maximum": 1 }, "description": "Share of headerSpreadMeters added to each header; absent = computed." },
-            "bankSkew": { "type": "number", "minimum": 0, "maximum": 0.8, "description": "Écart de longueur entre les deux échappements" },
-            "bankBalance": { "type": "number", "minimum": 0, "maximum": 1, "description": "Écart de niveau entre les deux sorties à haut régime" },
-            "density": { "type": "number", "minimum": 0.1, "maximum": 6, "description": "Saturation de l'ensemble" },
-            "liftLevel": { "type": "number", "minimum": 0.05, "maximum": 1, "description": "Niveau conservé pied levé" },
-            "dynamics": { "type": "number", "minimum": -1, "maximum": 2, "description": "Montée du niveau avec le régime (exposant)" },
-            "turbine": { "type": "number", "minimum": 0, "maximum": 1, "description": "Étouffement par la turbine" },
-            "intakeLevel": { "type": "number", "minimum": 0, "maximum": 2, "description": "Niveau de l'admission" },
-            "intakeMeters": { "type": "number", "minimum": 0.1, "maximum": 1, "description": "Conduit d'admission (m)" },
-            "mechanical": { "type": "number", "minimum": 0, "maximum": 1, "description": "Bruits mécaniques" },
-            "body": { "type": "number", "minimum": 0, "maximum": 2, "description": "Grondement du bloc" },
-            "pops": { "type": "number", "minimum": 0, "maximum": 1, "description": "Détonations en décélération" },
-            "width": { "type": "number", "minimum": 0, "maximum": 1, "description": "Largeur stéréo : part de chaque banc envoyée de son côté" },
-            "roughness": { "type": "number", "minimum": 0, "maximum": 1, "description": "Irrégularité du niveau d'un allumage à l'autre, plus forte en décélération" },
-            "lowDb": { "type": "number", "minimum": -15, "maximum": 15, "description": "Graves de la sortie, sous 80 Hz (dB)" },
-            "presenceDb": { "type": "number", "minimum": -15, "maximum": 15, "description": "Présence, autour de 2 kHz (dB)" },
-            "airDb": { "type": "number", "minimum": -15, "maximum": 20, "description": "Air, au-dessus de 8 kHz (dB)" },
-            "liftHz": { "type": "number", "minimum": 300, "maximum": 20000, "description": "Coupure de la sortie pied levé (Hz)" },
-            "idleSpread": { "type": "number", "minimum": 0, "maximum": 1, "description": "Part des écarts entre tubes et entre bancs gardée au ralenti : 0, ralenti régulier ; plus haut, il glougloute" },
-            "misfire": { "type": "number", "minimum": 0, "maximum": 0.8, "description": "Part des cycles ratés en décélération" },
-            "popRate": { "type": "number", "minimum": 0, "maximum": 4, "description": "Fréquence des détonations" },
-            "popCracks": { "type": "number", "minimum": 1, "maximum": 8, "description": "Claquements par détonation" },
-            "popSpreadMs": { "type": "number", "minimum": 1, "maximum": 60, "description": "Étalement des claquements (ms)" },
-            "popSharpness": { "type": "number", "minimum": 0.2, "maximum": 4, "description": "Sécheresse" },
-            "popSize": { "type": "number", "minimum": 0, "maximum": 3, "description": "Taille" },
-            "bangs": { "type": "number", "minimum": 0, "maximum": 1, "description": "Part de coups de canon" },
-            "popPitch": { "type": "number", "minimum": 0.3, "maximum": 3, "description": "Hauteur" },
-            "popCrack": { "type": "number", "minimum": 0, "maximum": 3, "description": "Souffle du claquement" },
-            "popWhump": { "type": "number", "minimum": 0, "maximum": 2, "description": "Coup sourd" },
-            "popTone": { "type": "number", "minimum": 0, "maximum": 2, "description": "Note" },
-            "exhaustValve": { "type": "string", "enum": ["open", "closed", "rpm"], "description": "Clapet d'échappement : ouvert, fermé, ou ouvert au-dessus de valveOpensRpm" },
-            "valveOpensRpm": { "type": "number", "minimum": 500, "maximum": 15000, "description": "Régime d'ouverture du clapet" },
-            "valveOpenOnStart": { "type": "number", "minimum": 0, "maximum": 1, "description": "1 : clapet ouvert quelques secondes au démarrage" },
-            "induction": { "type": "string", "enum": ["none", "turbo", "supercharger"], "description": "Suralimentation ; turbo ou compresseur remplace celui de la banque" },
-            "boostBar": { "type": "number", "minimum": 0, "maximum": 4, "description": "Pression relative maximale (bar)" },
-            "whine": { "type": "number", "minimum": 0, "maximum": 2, "description": "Niveau du sifflement" },
-            "whinePitch": { "type": "number", "minimum": 0.3, "maximum": 2, "description": "Hauteur du sifflement" },
-            "turboLagSeconds": { "type": "number", "minimum": 0.02, "maximum": 3, "description": "Temps de réponse sans pression publiée (s)" },
-            "blowOff": { "type": "string", "enum": ["none", "vent", "flutter"], "description": "Soupape de décharge : aucune, franche ou pompage" },
-            "blowOffLevel": { "type": "number", "minimum": 0, "maximum": 2, "description": "Niveau de la décharge" },
-            "flutterHz": { "type": "number", "minimum": 4, "maximum": 40, "description": "Cadence du pompage (Hz)" },
-            "flutterPitchHz": { "type": "number", "minimum": 80, "maximum": 3000, "description": "Hauteur au début (Hz)" },
-            "flutterPitchEndHz": { "type": "number", "minimum": 40, "maximum": 3000, "description": "Hauteur à la fin (Hz)" },
-            "flutterSeconds": { "type": "number", "minimum": 0.1, "maximum": 3, "description": "Durée du pompage (s)" },
-            "flutterHiss": { "type": "number", "minimum": 0, "maximum": 2, "description": "Souffle du pompage" },
-            "recoveryWhine": { "type": "number", "minimum": 0, "maximum": 2, "description": "Sifflement de la récupération électrique" },
-            "heatEffect": { "type": "number", "minimum": 0, "maximum": 2, "description": "Effet de la température : gaz froids plus graves, moteur froid plus bruyant" },
-            "tractionSkip": { "type": "number", "minimum": 0, "maximum": 1, "description": "Antipatinage : 0 le papillon se referme, 1 des cylindres sautent leur allumage" },
-            "relight": { "type": "number", "minimum": 0, "maximum": 2, "description": "Claquement du premier allumage après une coupure" },
-            "crankShake": { "type": "number", "minimum": 0, "maximum": 4, "description": "Tremblement du régime sous les explosions (0 : régulier)" },
-            "cabinExhaust": { "type": "number", "minimum": 0, "maximum": 2, "description": "Habitacle : part venue par l'air (échappement)" },
-            "cabinStructure": { "type": "number", "minimum": 0, "maximum": 2, "description": "Habitacle : part venue par les fixations du moteur" },
-            "cabinHz": { "type": "number", "minimum": 300, "maximum": 8000, "description": "Coupure de l'habitacle (Hz)" },
-            "cabinBoomDb": { "type": "number", "minimum": 0, "maximum": 18, "description": "Résonances de l'habitacle (dB)" },
-            "gain": { "type": "number", "minimum": 0, "maximum": 3, "description": "Niveau général" }
+            "firing": {
+              "type": "array",
+              "description": "Firings in firing order: crank angle (degrees, below 720) and exhaust bank. Same count as physics.engine.cylinders.",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "angle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 720
+                  },
+                  "bank": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "angle",
+                  "bank"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "banks": {
+              "type": "integer",
+              "description": "Separate exhausts, 1 or 2.",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "bankAngleDeg": {
+              "type": "number",
+              "description": "Angle between the banks (180 = flat), for the engine view only; no effect on the sound.",
+              "minimum": 0,
+              "maximum": 180,
+              "default": 90
+            },
+            "headerMeters": {
+              "type": "number",
+              "description": "Header length (m).",
+              "minimum": 0.05,
+              "maximum": 5
+            },
+            "collectorMeters": {
+              "type": "number",
+              "description": "Collector length (m).",
+              "minimum": 0.05,
+              "maximum": 5
+            },
+            "tailMeters": {
+              "type": "number",
+              "description": "Tail pipe length (m).",
+              "minimum": 0.05,
+              "maximum": 5
+            },
+            "chamberMeters": {
+              "type": "number",
+              "description": "Muffler chamber length (m).",
+              "minimum": 0.05,
+              "maximum": 3
+            },
+            "chamberGain": {
+              "type": "number",
+              "description": "Muffler chamber level.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "muffler": {
+              "type": "number",
+              "description": "Silencing, 0 open to 1.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "intakeMeters": {
+              "type": "number",
+              "description": "Intake length (m).",
+              "minimum": 0.05,
+              "maximum": 3
+            },
+            "bankBalance": {
+              "type": "number",
+              "description": "Level of a bank against the other, -1 to 1.",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "blowdownSharp": {
+              "type": "number",
+              "description": "Sharpness of the exhaust valve opening.",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "pops": {
+              "type": "number",
+              "description": "Detonations on lift-off, 0 to 1.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "popRate": {
+              "type": "number",
+              "description": "Detonation rate.",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "popSub": {
+              "type": "number",
+              "description": "Low share of a detonation.",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "popSpreadMs": {
+              "type": "number",
+              "description": "Spread of a detonation (ms).",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "popCrack": {
+              "type": "number",
+              "description": "Crack of a detonation.",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "popThump": {
+              "type": "number",
+              "description": "Body of a detonation.",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "popBang": {
+              "type": "number",
+              "description": "Large detonations.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "popPitch": {
+              "type": "number",
+              "description": "Pitch of a detonation.",
+              "minimum": 0.1,
+              "maximum": 5
+            },
+            "popBright": {
+              "type": "number",
+              "description": "Brightness of a detonation.",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "popWhump": {
+              "type": "number",
+              "description": "Thump felt in the body.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "popTone": {
+              "type": "number",
+              "description": "Tilt of a detonation.",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "boost": {
+              "type": "number",
+              "description": "Boost above the atmosphere at full spool (bar).",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "whine": {
+              "type": "number",
+              "description": "Turbine or compressor whine.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "whinePitch": {
+              "type": "number",
+              "description": "Whine pitch.",
+              "minimum": 0.1,
+              "maximum": 5
+            },
+            "blowOffLevel": {
+              "type": "number",
+              "description": "Blow-off level.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "electricWhine": {
+              "type": "number",
+              "description": "Whine of an electric machine on the crank.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "gearWhine": {
+              "type": "number",
+              "description": "Gear whine; above 0 it replaces the one of carSynth.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "finalTeeth": {
+              "type": "number",
+              "description": "Teeth of the final pinion.",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "gearWhineInput": {
+              "type": "number",
+              "description": "Input gears share of the whine.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "inputTeethDefault": {
+              "type": "number",
+              "description": "Input teeth without inputTeeth.",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "mic": {
+              "type": "number",
+              "description": "Microphone, 0 near the exhaust to 1 near the engine.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "body": {
+              "type": "number",
+              "description": "Low end of the body.",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "room": {
+              "type": "number",
+              "description": "Reverberation of the cabin.",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "cabin": {
+              "type": "number",
+              "description": "Cabin resonances, 0 to 1.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "clip": {
+              "type": "number",
+              "description": "Clipping of the recording, 0 to 1.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "master": {
+              "type": "number",
+              "description": "Level before clipping.",
+              "minimum": 0.01,
+              "maximum": 10
+            },
+            "induction": {
+              "type": "string",
+              "enum": [
+                "none",
+                "turbo",
+                "supercharger"
+              ],
+              "default": "none"
+            },
+            "blowOff": {
+              "type": "string",
+              "enum": [
+                "none",
+                "vent",
+                "flutter"
+              ],
+              "default": "vent"
+            },
+            "valve": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed",
+                "auto"
+              ],
+              "default": "open"
+            },
+            "valveRpm": {
+              "type": "number",
+              "description": "Opening speed of an automatic exhaust valve (rpm).",
+              "minimum": 0,
+              "maximum": 30000
+            },
+            "inputTeeth": {
+              "type": "array",
+              "description": "Teeth of the input pinion of each gear.",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "openAir": {
+              "type": "boolean",
+              "description": "Open cockpit."
+            }
           },
+          "required": [
+            "firing"
+          ],
           "additionalProperties": false
         },
         "studioCabinVibrationGain": {

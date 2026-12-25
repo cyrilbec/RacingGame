@@ -15,7 +15,7 @@ internal static class TireCompoundScenarios
     public static void Verify(string manifestPath)
     {
         string manifest = File.ReadAllText(manifestPath);
-        VehicleSpecs shipped = Load(manifest, null);
+        VehicleSpecs shipped = Load(manifest, root => SlickCompound(root).AsObject().Remove("rear"));
 
         // Le profil attendu se déduit du composé slick du manifeste (valeurs de l'avant) et des surfaces qu'il déclare,
         // plus de valeurs littérales d'un réglage ; la migration reste vérifiée (le profil résolu égale composé × surface).

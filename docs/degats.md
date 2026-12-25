@@ -58,7 +58,7 @@ En `Full`, une caisse écrasée est réellement plus courte. Les sphères de col
 
 ## Calibration Porsche
 
-Outil : `dotnet run --project src/RacingGame.DevTools -c Release -- --vehicles content/vehicles --damage-report` (tour propre par circuit livré, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %), pas par le `LapDriver`, qui ne termine plus le tour d'Imola (sortie à 660 m). Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin). Les mesures datent d'une masse de 1293 kg ; le manifeste donne aujourd'hui 1283 kg (à remesurer avec `--damage-report`).
+Outil : `dotnet run --project src/RacingGame.DevTools -c Release -- --vehicles content/vehicles --damage-report` (tour propre par circuit livré, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %), pas par le `LapDriver`, qui ne termine plus le tour d'Imola (sortie à 660 m). Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin). Les mesures datent d'une masse de 1293 kg ; le manifeste donne aujourd'hui 1373 kg (à remesurer avec `--damage-report`).
 
 | Mesure (Porsche, 1293 kg) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Aucun écart au défaut n'atteint un facteur 2 (le plus grand est 1,8 sur `plate
 
 ## Calibration Mercedes-AMG GT3
 
-Même outil (`--damage-report` mesure chaque véhicule livré), même méthode et mêmes marges que la Porsche. Les 16 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse mesurée 1329 kg (Porsche 1293 kg) ; le manifeste donne aujourd'hui 1319 kg.
+Même outil (`--damage-report` mesure chaque véhicule livré), même méthode et mêmes marges que la Porsche. Les 16 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse mesurée 1329 kg (Porsche 1293 kg) ; le manifeste donne aujourd'hui 1409 kg.
 
 | Mesure (Mercedes) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
 |---|---|---|---|

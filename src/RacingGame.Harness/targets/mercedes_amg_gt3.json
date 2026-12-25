@@ -324,14 +324,14 @@
   },
   {
    "id": "E6",
-   "label": "masse en ordre de course (pilote compris)",
+   "label": "masse en ordre de course (pilote et demi-plein compris)",
    "group": "straight",
-   "min": 1246,
-   "max": 1323,
+   "min": 1367,
+   "max": 1451,
    "unit": "kg",
    "confidence": "sourced",
    "source": "Mercedes-AMG GT3 Evo : < 1 285 kg selon BoP (homologation FIA), 24h Series, 'Inside the 2020 Mercedes-AMG GT3 Evo' (https://www.24hseries.com/news/inside-the-2020-mercedes-amg-gt3-andlsquo-evo-stefan-wendl) ; more-cars.net, Mercedes-AMG GT3 Evo : 1285 kg (https://more-cars.net/mercedes-amg-gt3-evo__92151)",
-   "note": "1285 kg +/- 3 % ; la source donne un maximum (« moins de 1285 kg », BoP) ; deux sources concordantes, dispersion nulle"
+   "note": "voiture vide 1285 kg + pilote 80 kg + demi-plein 44 kg = 1409 kg, +/- 3 % ; FIA, annexe J, art. 257A, 201 : voiture vide, réservoir vide, sans pilote, équipement ni lest (https://www.fia.com/sites/default/files/257a_2024.pdf) ; tableau de BoP SRO du 26/04/2025, masses d'homologation (https://www.gt-world-challenge-america.com/documents/notice/1438/f8ff82bd4e7af413592def5ffa0eb6.pdf)"
   },
   {
    "id": "L1",

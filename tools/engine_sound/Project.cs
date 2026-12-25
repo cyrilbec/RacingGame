@@ -4,12 +4,11 @@ using RacingGame.Audio;
 
 namespace EngineSound;
 
-/// <summary>Emplacements dans le dépôt et lecture du véhicule (content/vehicles/&lt;id&gt;/vehicle.json).</summary>
+/// <summary>Emplacements dans le dépôt, et lecture et écriture du véhicule (content/vehicles/&lt;id&gt;/vehicle.json).</summary>
 public sealed class Project
 {
     public string Root { get; }
-    public string Output(string id) => Path.Combine(Root, "artifacts", "engine_sound", id);
-    public string Recordings(string id) => Path.Combine(Output(id), "recordings");
+    public string Captures(string id) => Path.Combine(Root, "artifacts", "engine_sound", id, "captures");
     public string VehicleFolder(string id) => Path.Combine(Root, "content", "vehicles", id);
 
     private Project(string root) => Root = root;
@@ -22,8 +21,9 @@ public sealed class Project
         throw new DirectoryNotFoundException("Racine du dépôt introuvable (RacingGame.sln).");
     }
 
+    /// <summary>Les véhicules du jeu qui ont un moteur à tubes.</summary>
     public IReadOnlyList<string> Vehicles() => Directory.GetDirectories(Path.Combine(Root, "content", "vehicles"))
-        .Where(d => File.Exists(Path.Combine(d, "vehicle.json"))).Select(d => Path.GetFileName(d)!).Order().ToList();
+        .Select(d => Path.GetFileName(d)!).Where(id => Pipes(id) is not null).Order().ToList();
 
     public JsonObject? Vehicle(string id)
     {
@@ -33,78 +33,30 @@ public sealed class Project
             : null;
     }
 
-    /// <summary>Réglage du véhicule (<c>audio.engineSynth</c> et <c>audio.carSynth</c>) ; ralenti et régime maximal viennent du bloc physique.</summary>
-    public EnginePreset Preset(string id)
-    {
-        JsonObject? vehicle = Vehicle(id);
-        EngineSynthSpec? spec = null;
-        if (vehicle?["audio"]?["engineSynth"] is JsonObject section)
-        {
-            JsonObject enabled = (JsonObject)section.DeepClone();
-            enabled.Remove("enabled");
-            using JsonDocument document = JsonDocument.Parse(enabled.ToJsonString());
-            spec = EngineSynthSpec.Parse(document.RootElement);
-        }
-        CarSynthSpec car = new();
-        if (vehicle?["audio"]?["carSynth"] is JsonObject sounds)
-        {
-            using JsonDocument document = JsonDocument.Parse(sounds.ToJsonString());
-            car = CarSynthSpec.Parse(document.RootElement);
-        }
-        return new EnginePreset
-        {
-            Name = vehicle?["displayName"]?.GetValue<string>() ?? id,
-            Spec = spec ?? new EngineSynthSpec(),
-            Car = car,
-            IdleRpm = FindNumber(vehicle, "idleRpm") ?? 1200,
-            RedlineRpm = FindNumber(vehicle, "redlineRpm") ?? 8500
-        };
-    }
+    /// <summary>Bloc <c>audio.pipeEngine</c> du véhicule, tel qu'il est écrit ; nul s'il n'en a pas.</summary>
+    public string? Pipes(string id) => Vehicle(id)?["audio"]?["pipeEngine"]?.ToJsonString();
 
-    /// <summary>Remplace la seule section <c>audio.engineSynth</c> de <c>vehicle.json</c>, sans reformater le reste.</summary>
-    public void SaveEngine(string id, EngineSynthSpec spec)
+    /// <summary>
+    /// Réécrit <c>audio.pipeEngine</c> avec les seuls réglages qui diffèrent entre <paramref name="was"/> et <paramref name="now"/> :
+    /// ce que la physique fournit n'y entre pas. Le reste du fichier et ses fins de ligne sont gardés.
+    /// </summary>
+    /// <returns>Le bloc écrit.</returns>
+    public string SavePipes(string id, string block, PipeEngineSpec was, PipeEngineSpec now)
     {
-        spec.Validate();
-        SaveSection(id, "engineSynth", newLine => Tunable.ToJson(spec, "    ", newLine));
-    }
-
-    /// <summary>De même pour <c>audio.carSynth</c>.</summary>
-    public void SaveCar(string id, CarSynthSpec spec) => SaveSection(id, "carSynth", newLine => Tunable.ToJson(spec, "    ", newLine));
-
-    private void SaveSection(string id, string name, Func<string, string> json)
-    {
+        now.Validate();
+        JsonObject written = (JsonObject)JsonNode.Parse(block)!, before = (JsonObject)JsonNode.Parse(was.ToJson())!;
+        foreach (var (key, value) in (JsonObject)JsonNode.Parse(now.ToJson())!)
+            if (!JsonNode.DeepEquals(value, before[key])) written[key] = value?.DeepClone();
         string path = Path.Combine(VehicleFolder(id), "vehicle.json");
         string text = File.ReadAllText(path), newLine = text.Contains("\r\n") ? "\r\n" : "\n";
-        int key = text.IndexOf($"\"{name}\"", StringComparison.Ordinal);
-        if (key >= 0)
-        {
-            int open = text.IndexOf('{', key), depth = 0, close = open;
-            for (; close < text.Length; close++)
-                if (text[close] == '{') depth++;
-                else if (text[close] == '}' && --depth == 0) break;
-            text = string.Concat(text.AsSpan(0, open), json(newLine), text.AsSpan(close + 1));
-        }
-        else
-        {
-            int audio = text.IndexOf("\"audio\"", StringComparison.Ordinal);
-            if (audio < 0) throw new InvalidDataException($"{path} : section audio absente.");
-            int open = text.IndexOf('{', audio);
-            text = text.Insert(open + 1, $"{newLine}    \"{name}\": {json(newLine)},");
-        }
-        File.WriteAllText(path, text);
-    }
-
-    private static double? FindNumber(JsonNode? node, string name)
-    {
-        if (node is JsonObject o)
-        {
-            if (o.TryGetPropertyValue(name, out JsonNode? v) && v is JsonValue value && value.TryGetValue(out double number)) return number;
-            foreach (var pair in o)
-                if (FindNumber(pair.Value, name) is { } found) return found;
-        }
-        else if (node is JsonArray a)
-            foreach (JsonNode? child in a)
-                if (FindNumber(child, name) is { } found) return found;
-        return null;
+        int key0 = text.IndexOf("\"pipeEngine\"", StringComparison.Ordinal);
+        if (key0 < 0) throw new InvalidDataException($"{path} : section pipeEngine absente.");
+        int open = text.IndexOf('{', key0), depth = 0, close = open;
+        for (; close < text.Length; close++)
+            if (text[close] == '{') depth++;
+            else if (text[close] == '}' && --depth == 0) break;
+        string json = written.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings(newLine + "    ");
+        File.WriteAllText(path, string.Concat(text.AsSpan(0, open), json, text.AsSpan(close + 1)));
+        return written.ToJsonString();
     }
 }

@@ -76,7 +76,7 @@ Valeurs du slick du manifeste sur asphalte sec, estimées et non mesurées :
 
 | Paramètre | Valeur | Effet |
 |---|---|---|
-| `lateralGrip` / `longitudinalGrip` | 2,20 / 1,85 (Porsche 992) | Frottement de pic à charge nominale, `loadSensitivity` 0,15 |
+| `lateralGrip` / `longitudinalGrip` | 1,92 avant et 2,02 arrière / 1,85 (Porsche 992) | Frottement de pic à charge nominale, `loadSensitivity` 0,15 |
 | `peakSlipAngleDegrees` | 6,5° (estimation) | Valeur déclarée seulement : la brosse discrétisée ne la lit pas, l'angle de pic de `Fy` vient de ses raideurs (mesuré à la charge nominale : 6,4° avant et arrière de la GT3 R, de l'AMG et de la Cup avant ; 6,8° à l'arrière de la Cup ; `tools/content/tire_sheet.py`, calcul hors jeu à 17 m/s). La valeur déclarée sert encore à la pente de la brosse analytique et au pilote du banc de tour (limite de dérive avant `α* + 0,5°`). Cα et MzRatio inchangés (GT3 R avant 2 368 N/° et 0,377, arrière 2 921 N/° et 0,378 ; AMG avant 2 288 et 0,378, arrière 2 803 et 0,377 ; Cup avant 1 832 et 0,379, arrière 2 236 et 0,384) |
 | `brakeSlip` / `tractionSlip` | κ* 0,16 / 0,13 (traction) ; bloqué 0,73, patinage 0,80 | L’ABS (0,12) et l’antipatinage (0,11) agissent à environ 98 % de l’effort maximal |
 | `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,80 / 5 m/s | Un slick garde 85 à 95 % de son effort latéral à 2·α_pic ; valeur de l'effet à 15° et 30 m/s : à confirmer |
@@ -100,7 +100,7 @@ Mesures (valeurs initiales à calibrer) :
 
 ### Lever de pied en virage
 
-Le test `lever de pied : virage stabilisé` (`tests/RacingGame.Physics.Tests/Pneus/LiftOffTests.cs`) tient un cercle de 90 m à 80, 90, 93 et 95 % de la vitesse limite, coupe les gaz en gardant le volant et mesure le dérapage de la caisse ; il tourne aussi avec l'arrière à 100 °C et l'avant à 70 °C, état atteint après quelques tours. Il exige moins de 8° de dérapage à 90 et 93 % sur les quatre voitures, arrière à 100 °C (à 95 % avec un arrière chaud, le cercle lui-même dépasse la limite du pneu). Réglages qui le tiennent : `hotGripLoss` 0,12 (perte à chaud douce, sinon l'arrière chaud perd son adhérence, glisse, chauffe davantage et part), capacité thermique ×1,4, grip latéral arrière +5 % sur la Cup (1,89) et +2 % sur l'IndyCar (1,62). Le train avant limite toujours en régime établi : la limite de virage ne change pas.
+Le test `lever de pied : virage stabilisé` (`tests/RacingGame.Physics.Tests/Pneus/LiftOffTests.cs`) tient un cercle de 90 m à 80, 90, 93 et 95 % de la vitesse limite, coupe les gaz en gardant le volant et mesure le dérapage de la caisse ; il tourne aussi avec l'arrière à 100 °C et l'avant à 70 °C, état atteint après quelques tours. Il exige moins de 8° de dérapage à 90 et 93 % sur les quatre voitures, arrière à 100 °C (à 95 % avec un arrière chaud, le cercle lui-même dépasse la limite du pneu). Réglages qui le tiennent : `hotGripLoss` 0,12 (perte à chaud douce, sinon l'arrière chaud perd son adhérence, glisse, chauffe davantage et part), capacité thermique ×1,4, grip latéral arrière +5 % sur la Cup (1,97) et +2 % sur l'IndyCar (1,62). Le train avant limite toujours en régime établi : la limite de virage ne change pas.
 
 ### Écart de température avant/arrière
 

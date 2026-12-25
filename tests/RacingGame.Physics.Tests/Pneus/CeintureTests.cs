@@ -207,7 +207,9 @@ public sealed class CeintureTests
     {
         // Jante tenue à zéro par le frein, la ceinture n'a qu'un enroulement de quelques µrad/s dont le signe basculait à chaque demi-période : la brosse
         // inversait le sens de défilement de ses éléments et le couple de colonne vibrait de 15,7 mN·m efficaces (0,6 mN·m sans la clé belt).
+        // Sans les cylindres : leurs à-coups au ralenti secouent la caisse, ce que ce test ne mesure pas.
         VehicleSpecs specs = TestVehicles.Specs(Id);
+        specs.EngineCylinders = null;
         VehicleSimulator car = RacingGame.Harness.CalibrationBenchSetup.NewSim(specs, null);
         List<float> torque = [];
         for (int tick = 0; tick < 6000; tick++)

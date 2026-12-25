@@ -1,6 +1,6 @@
 namespace RacingGame.Audio;
 
-/// <summary>Cylindres : allumages, ratés et détonations, bouffée d'échappement, aspiration et couple.</summary>
+/// <summary>Cylindres : allumages et détonations, bouffée d'échappement, aspiration et bruit du bloc.</summary>
 public sealed partial class PipeEngine
 {
     private void Cylinder(int c, ref Sample s)
@@ -36,84 +36,30 @@ public sealed partial class PipeEngine
         double gas = flow + _noise.Next() * lift * (blow * .22 + 3e-4 * s.Effort * s.Breath);
         _headerOut[_bank[c]] += _header[c].Process(gas * 9);
 
-        if (_huff > .002 && at > IntakeOpenDeg - 20 && at < IntakeOpenDeg + 40) s.Intake += _huff * (.6 + .5 * _noise.Next()) * .012;
         s.Intake += IntakeLift(at, IntakeOpenDeg - s.IntakeAdvance * .7, IntakeCloseDeg + s.IntakeAdvance * .7) * (push > 0 ? push : 0) * (.3 + .7 * s.Load) * s.Breath * s.IntakeGain;
-        if (at < 180)
-        {
-            double burnt = _charged[c] * Expansion(at);
-            s.Block += burnt;
-            s.Push += burnt * push;
-        }
-        if (at >= 540 || at < 180)
-        {
-            double squeezed = .3 * s.Effort * Expansion(at >= 540 ? 720 - at : at);
-            s.Squeeze += squeezed * push;
-            if (at >= 540) s.Block += squeezed;
-        }
+        if (at < 180) s.Block += _charged[c] * Expansion(at);
+        // La compression avant le point mort haut s'entend aussi dans le bloc.
+        if (at >= 540) s.Block += .3 * s.Effort * Expansion(720 - at);
     }
 
-    /// <summary>Nouveau cycle d'un cylindre : il allume, rate, ou envoie son essence détoner dans l'échappement.</summary>
+    /// <summary>Nouveau cycle d'un cylindre : il allume, ou envoie son essence détoner dans l'échappement.</summary>
     private void Fire(int c, in Sample s)
     {
         PipeEngineSpec p = _spec;
-        double load = s.Load, overlap = s.Overlap;
-        _fired |= 1 << c;
         _openJitter[c] = 3 * _noise.Next() + _late[c];
-        bool cut = s.Bang ? _cut : s.Rpm > s.Top;
+        double given = _drive.Strength[_firingRank[c]];
+        bool cut = given < .02;
         double charge = s.Quiet ? _charge : 1;
-        int rotor = p.CycleDeg > 720 ? c / 3 : -1;
-        double fresh = overlap > 0 ? PipeMath.Clamp(1 - _plenum * (1.1 + .4 * _noise.Unit()), 0, 1) : 1;
-        bool misses;
-        if (rotor >= 0)
+        if (s.Combustion && !cut && _noise.Unit() < (s.Overrun ? .3 * charge : 1))
         {
-            double clean = 1 - _plenum * 1.25;
-            if (overlap > 0 && !_missing && clean < .3 + .08 * _hunt) _missing = true;
-            if (_missing && (overlap <= 0 || clean > .62 + .08 * _hunt)) _missing = false;
-            misses = _missing;
-            if (overlap > 0) _plenum *= .9;
-        }
-        else misses = overlap > 0 && _wet[c] < .5 && fresh < .3 + .2 * _noise.Unit();
-        if (overlap > 0) _hunt += (1.5 * _noise.Next() - _hunt) * .025;
-
-        if (s.Combustion && !cut && !misses && _noise.Unit() < (s.Overrun ? .3 * charge : 1))
-        {
-            double spread = .08 + .22 * p.IdleRough * (1 - load) * (1 - load) + .5 * (1 - charge);
             double strength = s.Quiet ? .1 + .35 * _charge : s.Effort * (.35 + .65 * _charge);
-            double mixture = (.3 + .7 * fresh) * (1 + .6 * _wet[c]) * (rotor >= 0 && _wet[c] > .5 ? 1.4 : 1);
-            _wet[c] = 0;
-            _charged[c] = strength * mixture * (1 + spread * _noise.Next()) * _filling[c];
+            _charged[c] = strength * given;
             // Injection puis basculement du piston sous la pression.
             Tap(.5 + .9 * _charged[c]);
-            if (overlap > 0)
-            {
-                double back = overlap * Math.Min(1.6, _charged[c] / s.Effort);
-                _plenum = Math.Min(1.2, _plenum + (rotor >= 0 ? .25 : 1) * back);
-                _huff = Math.Max(_huff, back);
-            }
             return;
         }
         _charged[c] = 0;
-        if (misses && s.Combustion && !cut)
-        {
-            _wet[c] = 1;
-            _missed |= 1 << c;
-            if (rotor < 0) _plenum *= .5;
-            else for (int k = rotor * 3; k < rotor * 3 + 3; k++) _wet[k] = 1;
-            if (rotor >= 0 && p.Pops > 0 && _popWait <= 0 && _noise.Unit() < .12 * p.Pops)
-            {
-                double size = .15 + .2 * _noise.Unit();
-                Detonate(size, (.7 + 4.5 * size) * p.PopThump * .7, s.Rpm, s.ExhaustOpen);
-                _popWait = PipeMath.Round(.03 * _rate);
-            }
-        }
-        else if (cut && _controls.LaunchRpm > 0 && p.TwoStep && _popWait <= 0 && _noise.Unit() < .6)
-        {
-            double size = .75 + .25 * _noise.Unit();
-            Detonate(size, (.7 + 4.5 * size) * 1.3, s.Rpm, s.ExhaustOpen);
-            _popMax = 1;
-            _popWait = PipeMath.Round((.035 + .03 * _noise.Unit()) * _rate);
-        }
-        else if (s.Overrun && s.Rpm > p.IdleRpm * 1.5 && p.Pops > 0 && _popWait <= 0)
+        if (s.Overrun && s.Rpm > p.IdleRpm * 1.5 && p.Pops > 0 && _popWait <= 0)
         {
             double fade = Math.Exp(-_liftTime / .7) + .012 * s.Share;
             double chance = p.Pops * p.PopRate * (1 + 1.5 * p.PopBang) * ((.03 + .09 * s.Share) * fade * (1 + 4 * _popCluster) + .35 * _cutBurst);
@@ -139,7 +85,5 @@ public sealed partial class PipeEngine
             break;
         }
         pop.Start(_rate, size, level, _spec, _noise, PipeMath.Round(opens / 360 * 60 * _rate / Math.Max(300, rpm)));
-        _popCount++;
-        _popMax = Math.Max(_popMax, size);
     }
 }

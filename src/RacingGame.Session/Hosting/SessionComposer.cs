@@ -17,7 +17,7 @@ public sealed record SessionCompositionRequest(
     IReadOnlyList<OpponentRequest>? Opponents = null,
     Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null,
     Func<RaceCompositionContext, RaceAttachment>? Race = null, int RaceLaps = 0, NetworkConditions Network = default, bool AiPipeline = false,
-    bool HapticVibration = false);
+    bool HapticVibration = false, bool Driveline = false);
 
 /// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
@@ -70,6 +70,7 @@ public static class SessionComposer
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         else if (request.HapticVibration) session.ConfigureCabinVibration();
         if (request.HapticVibration) session.ConfigureHapticVibration();
+        if (request.Driveline) session.ConfigureDriveline();
         ConfigureWheelImpacts(session, in specs);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
         IReadOnlyList<OpponentRequest> opponents = request.Opponents ?? [];

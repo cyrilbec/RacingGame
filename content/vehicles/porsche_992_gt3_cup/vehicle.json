@@ -110,16 +110,16 @@
     "massComponents": [
       {
         "name": "chassis",
-        "massKg": 1145,
+        "massKg": 1260,
         "positionMeters": [
           -0.2361,
           0.0,
           0.4135
         ],
         "inertiaKgM2": [
-          430.5,
-          1487.85,
-          1664.25
+          473.7,
+          1637.3,
+          1831.4
         ]
       },
       {
@@ -1504,11 +1504,7 @@
         "engineBrakeNmAtRedline": 122,
         "throttleExponent": 0.95
       },
-      "idleCombustionFluctuation": {
-        "eventsPerRevolution": 3,
-        "periodicAmplitudeFraction": 0.12,
-        "cycleVariabilityFraction": 0.035
-      },
+      "cylinders": { "count": 6, "compressionRatio": 13.3, "cylinderSpreadFraction": 0.02, "idleVariabilityFraction": 0.08, "fullLoadVariabilityFraction": 0.015 },
       "limiter": {
         "softRpm": 8550,
         "cutRpm": 8750,
@@ -1529,6 +1525,7 @@
       "reverseRatio": 3.55,
       "finalDriveRatio": 3.7375,
       "inputInertiaKgM2": 0.055,
+      "driveshafts": { "stiffnessNmPerRad": 18000, "dampingNmsPerRad": 12, "lashDeg": 2.5 },
       "efficiency": 0.94,
       "shiftDynamics": {
         "kind": "dog",
@@ -1760,7 +1757,7 @@
             "compound": {
               "front": {
                 "longitudinalGrip": 1.5540,
-                "lateralGrip": 1.8000,
+                "lateralGrip": 1.8720,
                 "peakSlipAngleDegrees": 6.5,
                 "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
@@ -1779,7 +1776,7 @@
               },
               "rear": {
                 "longitudinalGrip": 1.5540,
-                "lateralGrip": 1.8900,
+                "lateralGrip": 1.9656,
                 "peakSlipAngleDegrees": 6.5,
                 "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
@@ -1956,11 +1953,6 @@
       "gearTeeth": 48,
       "finalWhine": 0.9,
       "finalTeeth": 15,
-      "shaftHz": 22.5,
-      "shaftDamping": 0.12,
-      "shaftLash": 9.3,
-      "clutchGrip": 35,
-      "shiftHold": 0.06,
       "exhaustX": -2.25,
       "exhaustZ": 0.3,
       "intakeX": -1.9,
@@ -1969,23 +1961,11 @@
       "squealHz": 760,
       "rattle": 0.5
     },
-    "engineSynth": {
-      "enabled": true,
-      "firingOrder": [1, 6, 2, 4, 3, 5], "bankOfCylinder": [0, 0, 0, 1, 1, 1], "bankAngleDeg": 180,
-      "cylinderPattern": [0.129, -0.826, 0.328, -0.797, 1.0, 0.166], "headerPattern": [1.0, -0.441, 0.094, -0.398, -0.177, -0.079],
-      "sharpness": 0.003, "blowdownMs": 0.841, "crack": 1.152, "cycleJitter": 0.4, "cylinderSpread": 0.234, "turbulence": 0.13, "offLoadLevel": 0.774,
-      "headerMeters": 0.628, "headerSpreadMeters": 0.393, "collectorMeters": 1.62, "chamberMeters": 1.299, "chamberGain": 0.831, "tailpipeMeters": 2.042,
-      "muffler": 0.414, "radiation": 0.318, "drive": 2.799, "bankSkew": 0.631, "bankBalance": 0.136, "density": 4.705, "liftLevel": 0.811, "dynamics": 0.394,
-      "width": 0.272, "roughness": 0.232, "lowDb": -9.11, "presenceDb": -11.189, "airDb": 4.901, "liftHz": 6500,
-      "intakeLevel": 0.363, "intakeMeters": 0.663, "mechanical": 0.152, "body": 1.2,
-      "pops": 0.5, "misfire": 0.522, "popRate": 2, "popSize": 0.7, "popCrack": 0.4,
-      "heatEffect": 0.5,
-      "tractionSkip": 0,
-      "relight": 0.7,
-      "crankShake": 0.3,
-      "cabinExhaust": 0.8,
-      "cabinStructure": 0.9,
-      "cabinHz": 2800, "cabinBoomDb": 8
+    "pipeEngine": {
+      "firing": [{ "angle": 0, "bank": 0 }, { "angle": 120, "bank": 1 }, { "angle": 240, "bank": 0 }, { "angle": 360, "bank": 1 }, { "angle": 480, "bank": 0 }, { "angle": 600, "bank": 1 }],
+      "bankAngleDeg": 180, "headerMeters": 0.55, "collectorMeters": 0.5, "tailMeters": 0.5, "muffler": 0.05, "chamberMeters": 0.3, "intakeMeters": 0.3,
+      "pops": 0.5, "popBang": 0.1, "gearWhine": 0.9, "finalTeeth": 15, "gearWhineInput": 0.4, "inputTeeth": [13, 17, 20, 24, 24, 28], "body": 2.5,
+      "mic": 0.3, "cabin": 0.5, "room": 0.4, "clip": 0.15
     },
     "bank": "audio/bny_porsche_992_gt3_cup.bank",
     "studioMasterBanks": ["audio/Master.strings.bank", "audio/Master.bank"],

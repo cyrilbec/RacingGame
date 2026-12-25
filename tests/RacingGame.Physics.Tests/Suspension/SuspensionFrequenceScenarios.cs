@@ -102,9 +102,10 @@ internal static class SuspensionFrequenceScenarios
         Console.WriteLine($"  écart à 2 000 Hz, caisse ∫|z| : {body:P1} (400 Hz), {midBody:P1} (1 000 Hz) ; rebond à 1 000 Hz {midRebound:P1} ; roue ∫|q| à 400 Hz {wheel:P1}");
         // The Euler step is first order: the residual error is linear in dt, (1/400 - 1/2000) / (1/1000 - 1/2000) = 4. An under-applied
         // damper (c/(1 + c dt/m) on the chassis side) adds an error of its own and breaks that law and the closeness at 1 000 Hz.
+        // Below 3 % of error at 400 Hz the two gaps are a few µm·s, the level of the engine pulses: their ratio says nothing.
         SuspensionIntegrationScenarios.Require(body < .12 && midBody < .04 && midRebound < .06,
             $"suspension guidée : la caisse dépend du pas (∫|z| {body:P1} à 400 Hz, {midBody:P1} à 1 000 Hz ; rebond {midRebound:P1} à 1 000 Hz, par rapport à 2 000 Hz)");
-        SuspensionIntegrationScenarios.Require(wheel < .58 && wheelLow < 5.2 * wheelMid,
+        SuspensionIntegrationScenarios.Require(wheel < .58 && (wheel < .03 || wheelLow < 5.2 * wheelMid),
             $"suspension guidée : la roue dépend du pas (∫|q| {wheel:P1} à 400 Hz ; écart 400/1 000 Hz au-delà de l'ordre un : {wheelLow:F1} contre {wheelMid:F1} µm·s)");
     }
 

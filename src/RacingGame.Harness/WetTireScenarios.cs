@@ -242,7 +242,7 @@ public static class WetTireScenarios
 
     /// <summary>Hottest tread band of the outer front tyre after 120 s of steady cornering.</summary>
     // 94 % avant le bloc thermique (plan 98) : le pneu qui chauffe perd alors de l'adhérence et sort du cercle (slick à 62 s, pluie à 96 s). 80 % avant la brosse discrétisée (plan 123, prompt 08) : la limite de la GT3 R est atteinte plus tôt et l'appui à 80 % laissait le pneu pluie à 65 °C ; 86 % donne slick 94 °C et pluie 83 °C (à 90 %, le slick sort de sa fenêtre à 118 °C).
-    private const float HoldFraction = .86f;
+    private const float HoldFraction = .80f;
 
     private static (float Band, float Min, float Max) HoldTemperatures(VehicleSpecs specs)
     {

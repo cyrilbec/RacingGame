@@ -1,7 +1,7 @@
 {
   "name": "porsche_992_gt3_cup_dry",
   "mu": {
-    "lateral": 1.8,
+    "lateral": 1.872,
     "longitudinal": 1.554,
     "loadSensitivity": 0.15
   },

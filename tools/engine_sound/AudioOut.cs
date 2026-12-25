@@ -3,11 +3,13 @@ using System.Runtime.InteropServices;
 namespace EngineSound;
 
 /// <summary>
-/// Sortie temps réel 48 kHz par winmm ; <paramref name="render"/> remplit des échantillons entrelacés sur le thread audio.
+/// Sortie temps réel 48 kHz par winmm ; <c>render</c> remplit des échantillons entrelacés sur le thread audio.
 /// La réserve s'agrandit à chaque coupure : en Bureau à distance, le périphérique réclame les tampons par rafales.
 /// </summary>
 public sealed class AudioOut : IDisposable
 {
+    /// <summary>Fréquence d'échantillonnage du simulateur, en hertz.</summary>
+    public const int Rate = 48000;
     private const int Frames = 480, MaxBuffers = 40, Done = 1; // tampons de 10 ms
 
     [StructLayout(LayoutKind.Sequential, Pack = 2)]
@@ -29,25 +31,23 @@ public sealed class AudioOut : IDisposable
     private readonly IntPtr[] _headers = new IntPtr[MaxBuffers], _data = new IntPtr[MaxBuffers];
     private readonly Thread _thread;
     private readonly Action<float[]> _render;
-    private readonly int _channels;
     private volatile bool _stop;
     private volatile int _count, _underruns;
 
-    public AudioOut(Action<float[]> render, int channels = 1)
+    public AudioOut(Action<float[]> render)
     {
         _render = render;
-        _channels = channels;
         // Bureau à distance : réserve large dès le départ.
         bool remote = Environment.GetEnvironmentVariable("SESSIONNAME")?.StartsWith("RDP", StringComparison.OrdinalIgnoreCase) == true;
         _count = remote ? 14 : 6;
         Format format = new()
         {
-            Tag = 1, Channels = (ushort)channels, Rate = LoopSet.Rate, BytesPerSecond = (uint)(LoopSet.Rate * 2 * channels),
-            Align = (ushort)(2 * channels), Bits = 16
+            Tag = 1, Channels = 2, Rate = Rate, BytesPerSecond = Rate * 4,
+            Align = 4, Bits = 16
         };
         int result = waveOutOpen(out _handle, -1, ref format, IntPtr.Zero, IntPtr.Zero, 0);
         if (result != 0) throw new InvalidOperationException($"Sortie audio indisponible (waveOutOpen {result}).");
-        int size = Marshal.SizeOf<Header>(), bytes = Frames * channels * 2;
+        int size = Marshal.SizeOf<Header>(), bytes = Frames * 4;
         for (int i = 0; i < MaxBuffers; i++)
         {
             _data[i] = Marshal.AllocHGlobal(bytes);
@@ -60,12 +60,12 @@ public sealed class AudioOut : IDisposable
     }
 
     /// <summary>Retard entre une commande et le son, hors périphérique.</summary>
-    public int LatencyMilliseconds => _count * Frames * 1000 / LoopSet.Rate;
+    public int LatencyMilliseconds => _count * Frames * 1000 / Rate;
     public int Underruns => _underruns;
 
     private void Pump()
     {
-        float[] mix = new float[Frames * _channels];
+        float[] mix = new float[Frames * 2];
         short[] pcm = new short[mix.Length];
         bool[] queued = new bool[MaxBuffers];
         int flags = (int)Marshal.OffsetOf<Header>(nameof(Header.Flags)), written = 0;

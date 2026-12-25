@@ -13,9 +13,9 @@ public sealed partial class PipeEngine
     private double GearWhine(double hiss)
     {
         PipeEngineSpec p = _spec;
-        double overall = _lastRatio;
+        double overall = _ratio;
         if (p.GearWhine <= 0 || overall <= 0 || _input <= 1) return 0;
-        double ratio = p.Gears[_controls.Gear - 1], turnsOut = _input / ratio / (2 * Math.PI), turnsIn = _input / (2 * Math.PI), hz = turnsOut * p.FinalTeeth;
+        double ratio = p.Gears[_gear - 1], turnsOut = _input / ratio / (2 * Math.PI), turnsIn = _input / (2 * Math.PI), hz = turnsOut * p.FinalTeeth;
         Advance(ref _shaftOut, turnsOut);
         Advance(ref _shaftIn, turnsIn);
         double o = _shaftOut * 2 * Math.PI, i = _shaftIn * 2 * Math.PI, runout = .3 * Math.Sin(o) + .15 * Math.Sin(2 * o + 1.3) + .12 * Math.Sin(i + .5);
@@ -30,7 +30,7 @@ public sealed partial class PipeEngine
         double pull = .03 + .36 * Math.Pow(load, .7) * flank, final = p.GearWhine * fast * pull * sway;
         if ((_meshCount++ & 63) == 0) _meshNoise.BandPass(_rate, Math.Min(hz, _rate * .4), 6);
         double grind = _meshNoise.Process(hiss) * p.GearWhine * fast * (.08 + .1 * rough + .25 * Math.Pow(1 - Math.Min(1, load), 2)) * PipeMath.Clamp(sway, .5, 1.5);
-        double hzIn = turnsIn * (_controls.Gear <= p.InputTeeth.Length ? p.InputTeeth[_controls.Gear - 1] : p.InputTeethDefault);
+        double hzIn = turnsIn * (_gear <= p.InputTeeth.Length ? p.InputTeeth[_gear - 1] : p.InputTeethDefault);
         Advance(ref _meshInput, hzIn * (1 + .003 * Math.Sin(i + 1.7)));
         double c = _meshInput * 2 * Math.PI, fastIn = Math.Min(1.4, Math.Pow(hzIn / 1500, 1.3));
         double input = p.GearWhine * p.GearWhineInput * fastIn * Math.Min(1, fast) * pull * (1 + .25 * Math.Sin(i)) * PipeMath.Clamp(sway, .5, 1.5);

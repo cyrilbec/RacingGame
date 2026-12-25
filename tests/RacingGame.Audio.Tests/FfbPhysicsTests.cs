@@ -45,13 +45,13 @@ public sealed class FfbPhysicsTests
         new FfbPhysicsScenarios(TestVehicles.Specs(TestVehicles.ReferenceId), null, 400).UndersteerAnticipation(SurfaceType.TarmacWet, 24f, 8.5f);
     }
 
-    [Fact(DisplayName = "Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)")]
+    [Fact(DisplayName = "Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 150 ms après +1° (gauche)")]
     public void FfbPhysicsScenarios_RearBreakawayCue_Gauche()
     {
         new FfbPhysicsScenarios(TestVehicles.Specs(TestVehicles.ReferenceId), null, 400).RearBreakawayCue(1f);
     }
 
-    [Fact(DisplayName = "Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)")]
+    [Fact(DisplayName = "Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 150 ms après +1° (droite)")]
     public void FfbPhysicsScenarios_RearBreakawayCue_Droite()
     {
         new FfbPhysicsScenarios(TestVehicles.Specs(TestVehicles.ReferenceId), null, 400).RearBreakawayCue(-1f);

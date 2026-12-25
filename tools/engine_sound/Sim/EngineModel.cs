@@ -3,8 +3,8 @@ using RacingGame.Audio;
 namespace EngineSound.Sim;
 
 /// <summary>
-/// Moteur en volume, construit à partir de la description du véhicule : bancs, angle du V, ordre d'allumage, longueurs
-/// d'échappement, silencieux et suralimentation. Les manetons se placent d'eux-mêmes : chaque piston est en haut à son allumage.
+/// Moteur en volume, construit à partir du véhicule : bancs, angle du V, allumages, longueurs d'échappement, silencieux
+/// et suralimentation. Les manetons se placent d'eux-mêmes : chaque piston est en haut à son allumage.
 /// </summary>
 public sealed class EngineModel
 {
@@ -17,43 +17,39 @@ public sealed class EngineModel
 
     private sealed class Puff { public int Cylinder; public double Progress, Strength; }
 
-    private EngineSynthSpec _spec = new();
+    private EngineShape _shape = EngineShape.None;
     private double[] _angles = [], _charge = [], _last = [], _flash = [];
     private int[] _slot = [];
     private readonly List<Puff> _puffs = [];
     private readonly Random _random = new(1);
     private double _crank, _redline = 8500, _spool, _spin, _length = 3;
-    private SimulatorState _state;
 
     public double CrankDegrees => _crank;
-    public double[] FiringAngles => _angles;
     /// <summary>Combien de fois l'image est plus lente que le moteur.</summary>
     public double Slow { get; private set; } = 1;
 
-    public void Load(EngineSynthSpec spec, double redline)
+    public void Load(EngineShape shape, double redline)
     {
-        _spec = spec;
+        _shape = shape;
         _redline = redline;
-        _angles = spec.FiringAngles();
+        _angles = shape.Angles;
         int n = _angles.Length;
         (_charge, _last, _flash, _slot) = (new double[n], new double[n], new double[n], new int[n]);
         int[] used = new int[2];
-        for (int i = 0; i < n; i++) _slot[i] = used[spec.BankOfCylinder[i] & 1]++;
+        for (int i = 0; i < n; i++) _slot[i] = used[shape.Banks[i]]++;
         _length = Math.Max(used[0], used[1]) * Pitch;
         _puffs.Clear();
     }
-
-    public void SetRedline(double value) => _redline = value;
 
     private static double Wrap(double a) => (a % 720 + 720) % 720;
 
     public void Advance(SimulatorState state, double seconds)
     {
-        _state = state;
         double turns = state.Rpm > 60 ? .35 + 2.1 * Math.Min(1.1, state.Rpm / _redline) : 0;
         Slow = turns > 0 ? Math.Max(1, state.Rpm / 60 / turns) : 1;
         _crank = Wrap(_crank + turns * 360 * seconds);
-        double meters = _spec.HeaderMeters + _spec.CollectorMeters + _spec.ChamberMeters + _spec.TailpipeMeters;
+        PipeEngineSpec pipes = _shape.Pipes;
+        double meters = pipes.HeaderMeters + pipes.CollectorMeters + pipes.ChamberMeters + pipes.TailMeters;
         double travel = Math.Clamp(meters / 500 * Slow * 4, .8, 2.5);
         for (int i = 0; i < _angles.Length; i++)
         {
@@ -70,7 +66,7 @@ public sealed class EngineModel
         }
         foreach (Puff p in _puffs) p.Progress += seconds / travel;
         _puffs.RemoveAll(p => p.Progress >= 1);
-        double share = Math.Min(1.2, state.Rpm / _redline), wanted = _spec.Induction == InductionKind.Supercharger ? share : .15 * share + state.Boost / Math.Max(.05, _spec.BoostBar);
+        double share = Math.Min(1.2, state.Rpm / _redline), wanted = pipes.Induction == PipeInduction.Supercharger ? share : .15 * share + state.Boost / Math.Max(.05, pipes.Boost);
         _spool += (wanted - _spool) * Math.Min(1, seconds * 6);
         _spin += _spool * seconds * 22;
     }
@@ -79,8 +75,8 @@ public sealed class EngineModel
     {
         int n = _angles.Length;
         if (n == 0) return;
-        bool two = _spec.BankOfCylinder.Any(b => b == 1);
-        double half = two ? _spec.BankAngleDeg / 2 * Math.PI / 180 : 0, start = -_length / 2;
+        bool two = _shape.Banks.Contains(1);
+        double half = two ? _shape.BankAngleDeg / 2 * Math.PI / 180 : 0, start = -_length / 2;
         c.Target = new V3(.55, two ? .55 * Math.Cos(half) : 1.05, 0);
 
         // Carter et vilebrequin.
@@ -90,7 +86,6 @@ public sealed class EngineModel
             c.Cylinder(new V3(x, 0, 0), new V3(Math.Min(x + .5, _length / 2 + .3), 0, 0), .11, .11, Metal, Soft);
         Flywheel(c, start - .5);
 
-        V3[][] headers = new V3[n][];
         for (int bank = 0; bank < (two ? 2 : 1); bank++)
         {
             double beta = bank == 0 ? half : -half, side = bank == 0 ? 1 : -1;
@@ -105,11 +100,11 @@ public sealed class EngineModel
             List<(double, double)> down = [];
             for (int i = 0; i < n; i++)
             {
-                if ((_spec.BankOfCylinder[i] & 1) != bank) continue;
+                if (_shape.Banks[i] != bank) continue;
                 double x = start + (_slot[i] + .5) * Pitch + (two ? side * .07 : 0);
                 Cylinder(c, i, new V3(x, 0, 0), up, beta, font);
                 V3 from = port + new V3(x, 0, 0);
-                double reach = .45 + .5 * Math.Clamp(_spec.HeaderMeters, .2, 1.6);
+                double reach = .45 + .5 * Math.Clamp(_shape.Pipes.HeaderMeters, .2, 1.6);
                 List<(double, double)> inside = [];
                 foreach (Puff p in _puffs)
                     if (p.Cylinder == i) (p.Progress < .5 ? inside : down).Add((p.Progress < .5 ? p.Progress * 2 : p.Progress * 2 - 1, p.Strength));
@@ -187,7 +182,7 @@ public sealed class EngineModel
     private void Intake(Canvas3D c, int i, V3 port, V3 up, bool two, V3 outward)
     {
         double phase = Wrap(_crank - _angles[i] - IntakeOpen), open = phase < IntakeDuration ? Math.Sin(Math.PI * phase / IntakeDuration) : 0;
-        V3 end = two ? new V3(port.X, PlenumHeight(_spec.BankAngleDeg / 2 * Math.PI / 180), outward.Z * .12) : new V3(port.X, port.Y + .35, port.Z - .85);
+        V3 end = two ? new V3(port.X, PlenumHeight(_shape.BankAngleDeg / 2 * Math.PI / 180), outward.Z * .12) : new V3(port.X, port.Y + .35, port.Z - .85);
         c.Tube(Canvas3D.Curve(port, port - outward * .3 + up * .1, end - new V3(0, two ? .35 : 0, two ? 0 : -.3), end, 8), .1, Canvas3D.Mix(Dark, Cold, .75 * open), Soft, null, -.05);
     }
 
@@ -199,7 +194,7 @@ public sealed class EngineModel
         c.Cylinder(centre - along * .95, centre + along * .95, .2, .2, Dark, Edge);
         V3 mouth = centre - along * .95;
         c.Cylinder(mouth - new V3(.32, 0, 0), mouth, .17, .2, Metal, Edge);
-        if (_spec.Induction != InductionKind.Supercharger) return;
+        if (_shape.Pipes.Induction != PipeInduction.Supercharger) return;
         V3 blower = centre + new V3(0, .4, 0);
         c.Box(blower, along * .7, new V3(0, .24, 0), new V3(0, 0, .3), Dark, Edge, .1);
         V3 pulley = blower - along * .7;
@@ -212,7 +207,7 @@ public sealed class EngineModel
     {
         List<(double, double)> first = [.. puffs.Where(p => p.At < .55).Select(p => (p.At / .55, p.Strength))], last = [.. puffs.Where(p => p.At >= .7).Select(p => ((p.At - .7) / .3, p.Strength))];
         c.Cylinder(at - new V3(.12, 0, 0), at + new V3(.2, 0, 0), .2, .15, Pipe, Edge, null, .3);
-        if (_spec.Induction == InductionKind.Turbo)
+        if (_shape.Pipes.Induction == PipeInduction.Turbo)
         {
             // Carter de turbine, puis compresseur sur le même arbre.
             V3 turbine = at + new V3(.42, 0, 0);
@@ -223,19 +218,12 @@ public sealed class EngineModel
             Blades(c, wheel + new V3(.13, 0, 0), .26, _spin);
             at = turbine;
         }
-        double box = .45 + .5 * Math.Clamp(_spec.ChamberMeters, 0, 1.5), radius = .2 + .14 * _spec.Muffler;
-        V3 inlet = at + new V3(.7, -.75, side * .5), outlet = inlet + new V3(box, 0, 0), tip = outlet + new V3(.35 + .22 * _spec.TailpipeMeters, 0, 0);
+        double box = .45 + .5 * Math.Clamp(_shape.Pipes.ChamberMeters, 0, 1.5), radius = .2 + .14 * _shape.Pipes.Muffler;
+        V3 inlet = at + new V3(.7, -.75, side * .5), outlet = inlet + new V3(box, 0, 0), tip = outlet + new V3(.35 + .22 * _shape.Pipes.TailMeters, 0, 0);
         c.Tube(Canvas3D.Curve(at + new V3(.05, 0, 0), at + new V3(.3, -.1, side * .25), inlet - new V3(.45, 0, 0), inlet), .13, Pipe, Edge, first, .28);
         c.Cylinder(inlet, outlet, radius, radius, Color.FromArgb(66, 70, 80), Edge, null, .3);
         c.Tube([outlet, (outlet + tip) * .5, tip], .12, Pipe, Edge, last, .29);
         c.Cylinder(tip, tip + new V3(.12, 0, 0), .15, .16, Metal, Edge, Color.FromArgb(18, 18, 22), .33);
-        // Clapet : un volet en travers de la sortie, debout quand il est fermé.
-        if (_spec.ExhaustValve != ExhaustValveMode.Open)
-        {
-            double angle = (1 - _state.Valve) * Math.PI / 2;
-            V3 flap = new V3(Math.Cos(angle), Math.Sin(angle), 0) * .14, m = tip + new V3(.13, 0, 0);
-            c.Box(m, flap, new V3(-flap.Y, flap.X, 0).Unit() * .012, new V3(0, 0, .1), Hot, Edge, .4);
-        }
         foreach (var (p, strength) in last)
             if (p > .85) c.Glow(tip + new V3(.3, 0, 0), .35 + .5 * strength, strength * .8, .5);
     }

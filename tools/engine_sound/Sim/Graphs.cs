@@ -30,13 +30,38 @@ public sealed class SpectrumPanel : Instrument
         }
     }
 
+    /// <summary>Transformée de Fourier rapide en place, sur une taille puissance de deux.</summary>
+    private static void Fft(Complex[] x)
+    {
+        for (int i = 1, j = 0; i < x.Length; i++)
+        {
+            int bit = x.Length >> 1;
+            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+            j |= bit;
+            if (i < j) (x[i], x[j]) = (x[j], x[i]);
+        }
+        for (int length = 2; length <= x.Length; length <<= 1)
+        {
+            Complex turn = Complex.FromPolarCoordinates(1, -2 * Math.PI / length);
+            for (int start = 0; start < x.Length; start += length)
+            {
+                Complex w = Complex.One;
+                for (int k = start; k < start + length / 2; k++, w *= turn)
+                {
+                    Complex a = x[k], b = x[k + length / 2] * w;
+                    (x[k], x[k + length / 2]) = (a + b, a - b);
+                }
+            }
+        }
+    }
+
     /// <summary>Niveau de chaque colonne, en dB ; la retombée est freinée pour rester lisible.</summary>
     private void Analyze(float[] sound)
     {
         int from = sound.Length - Size;
         for (int i = 0; i < Size; i++) _bins[i] = sound[from + i] * _window[i];
-        Calibration.Fft(_bins);
-        double perHz = (double)Size / LoopSet.Rate;
+        Fft(_bins);
+        double perHz = (double)Size / AudioOut.Rate;
         for (int c = 0; c < Columns; c++)
         {
             double a = Low * Math.Pow(High / Low, c / (double)Columns) * perHz, b = Low * Math.Pow(High / Low, (c + 1.0) / Columns) * perHz, power = 0;
@@ -81,12 +106,12 @@ public sealed class RatioGraph : Instrument
     private readonly Queue<(double Speed, double Rpm)> _trail = new();
 
     protected override string Title => "Régime × vitesse";
-    protected override string Note(ViewData d) => d.Data is { } car ? $"{car.Ratios.Length} rapports" : "";
+    protected override string Note(ViewData d) => $"{d.Ratios.Length} rapports";
     public override bool Grows => true;
     public override (float Min, float Best) Height(ViewData d, float width) => (Head + 90, Head + 150);
 
     private RectangleF Plot => new(Inner.X, Inner.Y + 2, Inner.Width, Inner.Height - 15);
-    private static double TopSpeed(ViewData d) => d.Data is { } car ? d.Speed(car.Ratios.Length, d.TopRpm) : 300;
+    private static double TopSpeed(ViewData d) => d.Ratios.Length > 0 ? d.Speed(d.Ratios.Length, d.TopRpm) : 300;
     private PointF At(ViewData d, double speed, double rpm) =>
         new(Plot.X + (float)Math.Clamp(speed / TopSpeed(d), 0, 1) * Plot.Width, Plot.Bottom - (float)Math.Clamp(rpm / d.TopRpm, 0, 1) * Plot.Height);
 
@@ -95,8 +120,7 @@ public sealed class RatioGraph : Instrument
         g.DrawRectangle(Theme.Pen(Theme.Grid, 1), Plot.X, Plot.Y, Plot.Width, Plot.Height);
         float red = At(d, 0, d.RedZone).Y, top = Plot.Y;
         g.FillRectangle(Theme.Brush(Color.FromArgb(28, Theme.Red)), Plot.X, top, Plot.Width, red - top);
-        if (d.Data is not { } car) return;
-        for (int gear = 1; gear <= car.Ratios.Length; gear++)
+        for (int gear = 1; gear <= d.Ratios.Length; gear++)
         {
             PointF end = At(d, d.Speed(gear, d.TopRpm), d.TopRpm);
             g.DrawLine(Theme.Pen(Theme.Line, 1), At(d, 0, 0), end);
@@ -110,7 +134,7 @@ public sealed class RatioGraph : Instrument
     {
         SimulatorState s = d.State;
         double speed = s.Speed * 3.6;
-        if (d.Data is { } car && s.Gear > 0 && s.Gear <= car.Ratios.Length)
+        if (s.Gear > 0 && s.Gear <= d.Ratios.Length)
             g.DrawLine(Theme.Pen(Color.FromArgb(170, Theme.Live), 1.6f), At(d, 0, 0), At(d, d.Speed(s.Gear, d.TopRpm), d.TopRpm));
         _trail.Enqueue((speed, s.Rpm));
         while (_trail.Count > 90) _trail.Dequeue();
@@ -157,7 +181,7 @@ public sealed class WaveStrip
     {
         // Deux cycles du moteur, bornés pour rester lisibles.
         double seconds = Math.Clamp(240 / Math.Max(1, d.State.Rpm), .018, .08);
-        int length = (int)(seconds * LoopSet.Rate), start = Trigger(d.Sound, length), points = Math.Max(2, (int)(area.Width / 2.5f));
+        int length = (int)(seconds * AudioOut.Rate), start = Trigger(d.Sound, length), points = Math.Max(2, (int)(area.Width / 2.5f));
         double peak = .02;
         for (int i = start; i < start + length; i++) peak = Math.Max(peak, Math.Abs(d.Sound[i]));
         // Le gain baisse d'un coup, pour ne pas écrêter le tracé, et remonte doucement.

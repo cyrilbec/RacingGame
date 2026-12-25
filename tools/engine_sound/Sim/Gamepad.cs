@@ -3,11 +3,11 @@ using System.Runtime.InteropServices;
 namespace EngineSound.Sim;
 
 /// <summary>
-/// Manette compatible XInput : gâchette droite gaz, gauche frein, RB et LB rapports, X embrayage, Y départ, A démarrage, B détonation.
+/// Manette compatible XInput : gâchette droite gaz, gauche frein, RB et LB rapports, X embrayage, A relance, B détonation.
 /// </summary>
 public sealed partial class Gamepad
 {
-    private const ushort Start = 0x1000, Bang = 0x2000, Clutch = 0x4000, Launch = 0x8000, Left = 0x100, Right = 0x200;
+    private const ushort Restart = 0x1000, Bang = 0x2000, Clutch = 0x4000, Left = 0x100, Right = 0x200;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct State
@@ -41,10 +41,9 @@ public sealed partial class Gamepad
         input.PadThrottle = Trigger(s.RightTrigger);
         input.PadBrake = Trigger(s.LeftTrigger);
         input.PadClutch = (s.Buttons & Clutch) != 0;
-        input.PadLaunch = (s.Buttons & Launch) != 0;
         int pressed = s.Buttons & ~_previous;
         _previous = s.Buttons;
-        if ((pressed & Start) != 0) sim.ToggleEngine();
+        if ((pressed & Restart) != 0) sim.Restart();
         if ((pressed & Bang) != 0) sim.Pop();
         if ((pressed & Right) != 0) sim.Shift(1);
         if ((pressed & Left) != 0) sim.Shift(-1);
@@ -53,7 +52,7 @@ public sealed partial class Gamepad
     public void Release(DriverInput input)
     {
         input.PadThrottle = input.PadBrake = 0;
-        input.PadClutch = input.PadLaunch = false;
+        input.PadClutch = false;
     }
 
     private static double Trigger(byte value) => value < 20 ? 0 : (value - 20) / 235.0;

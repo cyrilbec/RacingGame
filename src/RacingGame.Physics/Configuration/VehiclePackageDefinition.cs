@@ -49,13 +49,13 @@ public sealed class VehicleAudioConfiguration
     /// </summary>
     public System.Text.Json.JsonElement? Wipers { get; init; }
     /// <summary>
-    /// Synthesized engine, kept as raw JSON: the audio module parses and validates it (<c>EngineSynthSpec.Parse</c>).
-    /// Present and not <c>enabled: false</c> = it replaces the engine and backfire events of the bank.
+    /// Engine whose pipes are simulated from the physics (firings, crank, driveline), kept as raw JSON (<c>PipeEngineSpec.Parse</c>).
+    /// Present = the car is synthesized: it replaces the sounds of the bank.
     /// </summary>
-    public System.Text.Json.JsonElement? EngineSynth { get; init; }
+    public System.Text.Json.JsonElement? PipeEngine { get; init; }
     /// <summary>
     /// Gearbox, tyre, wind and body sounds and the place of the sources, kept as raw JSON (<c>CarSynthSpec.Parse</c>). Played with
-    /// <see cref="EngineSynth"/> instead of the bank; absent = default values.
+    /// <see cref="PipeEngine"/> instead of the bank; absent = default values.
     /// </summary>
     public System.Text.Json.JsonElement? CarSynth { get; init; }
     /// <summary>Exhaust pops of a car without anti-lag, played by the audio layer only. Absent = none.</summary>

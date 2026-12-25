@@ -11,11 +11,10 @@ public sealed partial class PipeEngine
     private readonly PipeTube _intake = new();
     private readonly PipePop[] _pops = [new(), new(), new(), new(), new(), new(), new(), new(), new(), new(), new(), new()];
     private readonly PipeRoom _room;
-    private readonly PipeTunnel _tunnelRoom;
     private readonly PipeFilter[][] _formants = [new PipeFilter[5], new PipeFilter[5]];
-    private readonly double[] _formantLow = new double[2], _dcIn = new double[2], _dcOut = new double[2], _clip = new double[2], _popLow = new double[2], _turboLow = new double[2];
+    private readonly double[] _formantLow = new double[2], _dcIn = new double[2], _dcOut = new double[2], _openIn = new double[3], _openOut = new double[3], _clip = new double[2], _popLow = new double[2], _turboLow = new double[2];
     private PipeFilter _body = new(), _body2 = new();
-    private double _cabinNow = -1, _tunnel, _intakeLow, _intakeCoefficient, _blockLow, _blockCoefficient, _turboCoefficient, _tick;
+    private double _cabinNow = -1, _intakeLow, _intakeCoefficient, _blockLow, _blockCoefficient, _turboCoefficient, _tick;
     private double _thump, _thumpPhase, _thumpHz = 80;
     private int _driftCount;
     private double _driftA, _driftB, _driftPhase;
@@ -86,11 +85,7 @@ public sealed partial class PipeEngine
         double whine = GearWhine(hiss), extra = Induction(in s, hiss);
         double bay = _blockLow * 1.2 + intake + valves + Mechanics(s.Rpm) + (gasA + gasB) * .02 + extra;
 
-        if (p.Scene != PipeScene.Onboard)
-        {
-            Trackside(outA, outB, bay, boom, out left, out right);
-            return;
-        }
+        (_exhaustOut, _sideOut, _bayOut) = (Open((outA + outB) * .55 + boom * .3, 0), Open((outA - outB) * .5, 1), Open(bay * .9 + whine * .5, 2));
 
         double mic = p.Mic, windL = 0, windR = 0;
         if (p.Wind > 0 && _speed > .5) Wind(out windL, out windR);
@@ -108,21 +103,9 @@ public sealed partial class PipeEngine
             l += trim;
             r += trim;
         }
-        _tunnel += ((p.Tunnel ? 1 : 0) - _tunnel) * (_dt / .45);
-        double middle = (l + r) * .5;
-        _room.Process(middle, out double roomL, out double roomR);
-        if (_tunnel > .002)
-        {
-            _tunnelRoom.Process(middle, out double tunnelL, out double tunnelR);
-            double loud = 1 + .8 * _tunnel;
-            l = l * loud + (float)roomL * p.Room * (1 - .5 * _tunnel) + (float)tunnelL * p.Room * 3 * _tunnel;
-            r = r * loud + (float)roomR * p.Room * (1 - .5 * _tunnel) + (float)tunnelR * p.Room * 3 * _tunnel;
-        }
-        else
-        {
-            l += (float)roomL * p.Room;
-            r += (float)roomR * p.Room;
-        }
+        _room.Process((l + r) * .5, out double roomL, out double roomR);
+        l += (float)roomL * p.Room;
+        r += (float)roomR * p.Room;
         double felt = thump * (.5 + .5 * (1 - mic)) * p.Master * OutputGain;
         left = (float)Math.Tanh(Saturate(Centre(l, 0), 0) + felt);
         right = (float)Math.Tanh(Saturate(Centre(r, 1), 1) + felt);
@@ -174,6 +157,14 @@ public sealed partial class PipeEngine
         for (int i = 0; i < filters.Length; i++) x = filters[i].Process(x);
         double low = _formantLow[ear] += (x - _formantLow[ear]) * .3;
         return (low + (x - low) * (1 - .45 * cabin)) / (1 + .2 * cabin);
+    }
+
+    /// <summary>À l'air libre, le débit moyen des gaz ne s'entend pas : seules ses variations sortent.</summary>
+    private double Open(double x, int source)
+    {
+        double y = x - _openIn[source] + .995 * _openOut[source];
+        (_openIn[source], _openOut[source]) = (x, y);
+        return y;
     }
 
     private double Centre(double x, int ear)

@@ -26,7 +26,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     /// <summary>Kerb teeth of the stage, for their pitch; null: the usual teeth of the calendar.</summary>
     public KerbTeethField? KerbTeeth { get; set; }
     private ChassisScrapeState _scrape;
-    private readonly BackfireScheduler? _backfire = (profile?.Backfire) is { } pops ? new BackfireScheduler(pops, profile!) : null;
+    // Le moteur à tubes tire lui-même les détonations de l'essence restée dans ses conduits.
+    private readonly BackfireScheduler? _backfire = profile is { PipeEngine: null, Backfire: { } pops } ? new BackfireScheduler(pops, profile!) : null;
     private SimulationAudioEventQueue? _events;
     private readonly HapticModel _haptic = new(profile);
     private Vector3[] _wiperBody = [], _wiperWorld = [];
@@ -51,7 +52,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
 
     public void Update(PublishedStep? newest, long requestedAttempt, SimulationAudioEventQueue events,
         in AudioListener listener, float deltaSeconds, CabinVibrationQueue? cabinVibration = null, float cabinViewGain01 = 0f,
-        WiperAudioQueue? wiperAudio = null, float rain01 = 0f, bool paused = false)
+        WiperAudioQueue? wiperAudio = null, float rain01 = 0f, bool paused = false,
+        DrivelineQueue? driveline = null)
     {
         _events = events;
         if (requestedAttempt != _attempt)
@@ -87,6 +89,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         }
         _backend.SetListener(in listener);
         _backend.SetCabinVibration(cabinVibration, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
+        _backend.SetDriveline(driveline);
         _backend.SetWipers(wiperAudio, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f, _wiperWorld);
         _backend.SetRain(float.IsFinite(rain01) ? Math.Clamp(rain01, 0f, 1f) : 0f,
             float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
@@ -210,8 +213,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             oriented ? Vector3.Transform(Vector3.UnitZ, orientation) : Vector3.UnitZ,
             s.Throttle01, available ? t.TractionTorqueFraction : 1f, float.IsFinite(damper) ? damper : 0f,
             airSpeed, wake, yaw, stall,
-            s.Vehicle.State.Gear, available ? FiniteOrZero(t.Drivetrain.TransmissionInputRpm) : 0f, available ? FiniteOrZero(t.Drivetrain.ClutchTorqueNm) : 0f,
-            available && (t.Engine.CutCause & CombustionCutCause.Shift) != 0, available ? FiniteOrZero(t.WaterTempC) : 0f);
+            s.Vehicle.State.Gear, available ? FiniteOrZero(t.Drivetrain.TransmissionInputRpm) : 0f, available ? FiniteOrZero(t.Drivetrain.ClutchTorqueNm) : 0f);
     }
 
     /// <summary>Wheel, brake and the kerb teeth under it. A painted kerb without teeth keeps a faint relief.</summary>
