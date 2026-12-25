@@ -7,6 +7,7 @@ Double-cliquer sur [`tools/simulateur-son.cmd`](../simulateur-son.cmd) compile p
 ```powershell
 dotnet run --project tools/engine_sound -c Release                                         # simulateur
 dotnet run --project tools/engine_sound -c Release -- --sim-check <png> <wav> [véhicule]   # conduite scriptée, sans audio
+dotnet run --project tools/engine_sound -c Release -- --contacts <dossier> [véhicule]      # un WAV par essai de contact, dehors et dedans
 ```
 
 ## Ce qui vient du jeu
@@ -23,9 +24,17 @@ dotnet run --project tools/engine_sound -c Release -- --sim-check <png> <wav> [v
 
 Manette XInput : gâchettes gaz et frein, `RB`/`LB` rapports, `X` embrayage, `A` relance, `B` détonation (jamais essayée sur une vraie manette).
 
-## Route, pneus et chocs à l'essai
+## Contacts calculés
 
-Maintenir `V` : vibreur sous les roues droites ; `X` : glisse ; `F` : roues bloquées ; `U` : carrosserie qui racle. Touches `1` à `7` : mur, glissière, pneus, grillage, plancher, réception de saut, coup de vibreur.
+Pneus et carrosserie ne sont ni enregistrés ni déclenchés : `ContactVoice` les calcule depuis les efforts que la physique publie à chaque pas ([modèle](../../src/RacingGame.Audio/README.md#contacts-calculés)). **Le jeu ne les joue pas encore** ; `H` bascule entre eux et les anciens sons, qui sont ceux du jeu.
+
+La voiture conduite fait entendre ses propres contacts : patinage au départ, blocage au freinage, sol choisi sous chaque côté. Dix essais lancent en plus une seconde voiture dans le solveur du jeu (`Sim/ContactBench.cs`), à la vitesse que règle « Vitesse des essais » : `1` mur de face, `2` mur en biais, `3` glissière, `4` autre voiture dans la portière, `5` saut, `6` roues bloquées, `7` dérive, `8` patinage, `9` vibreur, `0` gravier. Maintenir `V` (vibreur), `X` (dérive), `F` (roues bloquées) ou `U` (glissière) joue l'essai jusqu'au relâchement.
+
+Les curseurs de la page « Contacts calculés » règlent niveaux et matériaux ; ils ne sont pas enregistrés. `--contacts` écrit chaque essai à mi-vitesse et affiche niveau, crête et temps de calcul ; `CONTACTS_TRACE=1` ajoute un CSV des efforts.
+
+## Anciens sons de route, pneus et chocs
+
+Touche `H` pour les entendre. Maintenir `V` : vibreur sous les roues droites ; `X` : glisse ; `F` : roues bloquées ; `U` : carrosserie qui racle. Touches `1` à `7` : mur, glissière, pneus, grillage, plancher, réception de saut, coup de vibreur.
 
 Le panneau choisit le sol sous chaque côté, la glisse, le méplat, les dents du vibreur, les freins, les bosses, l'eau, la pluie et la force des chocs. « Vitesse d'essai » fait entendre ces bruits voiture arrêtée. Rien n'est enregistré.
 

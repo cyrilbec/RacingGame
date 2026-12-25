@@ -2,7 +2,13 @@ using EngineSound;
 using EngineSound.Sim;
 
 // Sans argument : simulateur. « --sim-check <png> <wav> [véhicule] » : conduite scriptée du simulateur, sans audio.
+// « --contacts <dossier> [véhicule] » : un WAV par essai de contact.
 Project project = Project.Find();
+if (args is ["--contacts", var folder, .. var car])
+{
+    ContactCheck.Run(project, Path.GetFullPath(folder), car.FirstOrDefault() ?? "porsche_992_gt3_cup");
+    return;
+}
 Thread ui = new(() =>
 {
     ApplicationConfiguration.Initialize();

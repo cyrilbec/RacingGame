@@ -68,6 +68,8 @@ public sealed class SimulatorAudio
 
     /// <summary>Sol, glisse, chocs et pluie, commandés à la main.</summary>
     public RoadEffects Road { get; } = new();
+    /// <summary>Pneus et carrosserie calculés depuis la physique.</summary>
+    public ContactPlayer Contacts { get; } = new();
     public DriverInput Input { get; } = new();
     public Listening Listening { get; } = new();
     /// <summary>Volume d'écoute ; 1 : le niveau du jeu.</summary>
@@ -88,9 +90,11 @@ public sealed class SimulatorAudio
         GameCar car = new(vehicle.Physics);
         Heard heard = new(new Voices(vehicle, vehicle.Tuned with { Extra = new PipeRealism() }), null, false);
         AudioProfile profile = vehicle.Profile(vehicle.Tuned.Car);
+        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs), vehicle.Contacts, AudioOut.Rate);
         _commands.Enqueue(() =>
         {
             (_car, _profile, _frame, _gear) = (car, profile, 0, 0);
+            Contacts.Load(vehicle, contacts);
             Play(heard, null);
         });
     }
@@ -116,6 +120,9 @@ public sealed class SimulatorAudio
 
     public void Restart() => _commands.Enqueue(() => _car?.Restart());
     public void Shift(int direction) => _commands.Enqueue(() => _car?.Shift(direction));
+    /// <summary>Joue un essai de contact, calculé par le solveur du jeu.</summary>
+    public void Try(int trial) => Contacts.Play(trial, _commands.Enqueue);
+    public void EndTrial() => Contacts.Stop(_commands.Enqueue);
     public void Pop() => _commands.Enqueue(() => Pop(.9f));
 
     private void Pop(float strength)
@@ -162,7 +169,10 @@ public sealed class SimulatorAudio
             _frame -= Frame;
             car.Drive(Input, Frame);
         }
-        car.Advance(seconds, _queues);
+        Road.Computed = Contacts.Computed;
+        bool real = Contacts.Computed;
+        car.SetGround(real ? Road.Left : Ground.Road, real ? Road.Right : Ground.Road, Road.KerbPitch, Road.KerbHeightMm / 1000);
+        car.Advance(seconds, _queues, Contacts);
         // Ce que le jeu annonce à part : retour de flamme de la physique, et passage de rapport.
         if (car.Backfired) Pop(1f);
         int gear = car.TargetGear;
@@ -175,6 +185,7 @@ public sealed class SimulatorAudio
         Prepare(heard, in state, frames);
         if (_leaving is { } old) Prepare(old, in state, frames);
         Road.BeginBlock(car.Speed, Listening.Inside);
+        Contacts.BeginBlock(frames, Listening);
         _turn = (_turn + seconds / (2 * Turn)) % 1;
         _boost += (Math.Clamp(EffectLevel / Math.Sqrt(_power + 1e-9), 1, MostBoost) - _boost) * Math.Min(1, seconds / .3);
         for (int i = 0; i < samples.Length; i += 2)
@@ -194,6 +205,8 @@ public sealed class SimulatorAudio
                 if (--_fade <= 0) (_leaving, _queues) = (null, [.. heard.All.Select(v => v.Queue)]);
             }
             var (addedLeft, addedRight) = Road.Extras();
+            var (contactLeft, contactRight) = Contacts.Next();
+            (addedLeft, addedRight) = (addedLeft + contactLeft, addedRight + contactRight);
             if (Road.Enabled) Road.Join(ref left, ref right, carLeft + addedLeft * road, carRight + addedRight * road);
             (samples[i], samples[i + 1]) = ((float)(left * Volume), (float)(right * Volume));
             peak = Math.Max(peak, Math.Max(Math.Abs(samples[i]), Math.Abs(samples[i + 1])));

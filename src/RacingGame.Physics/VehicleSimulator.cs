@@ -179,6 +179,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         Array.Clear(_flatSpotDeficit);
         _totalForce = _totalMoment = Vector3.Zero;
         ClearChassisStep();
+        _bodyContactCount = 0;
         ResetDamage();
         _inputs = new DriverInputs { RequestedGear = 1 };
         SeedSuspension();

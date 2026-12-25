@@ -15,6 +15,7 @@ public sealed partial class SimulatorForm
         }
         if (_car is not { } car) return _message.Text;
         string stem = Path.ChangeExtension(png, null);
+        _sim.Contacts.Waits = true;
         float[] block = new float[Block];
         List<float> sound = [];
         double rpm = 0, speed = 0;
@@ -127,11 +128,15 @@ public sealed partial class SimulatorForm
         At(4, () => { i.Throttle = true; i.AutoGearbox = true; _sim.Shift(1); });
         Hold(8, 8.6, Keys.V); Hold(9, 9.6, Keys.X);
         At(10, () => road.Left = Ground.Grass); At(10.5, () => road.Left = Ground.Gravel); At(11, () => road.Left = Ground.Sand); At(11.5, () => road.Left = Ground.Road);
-        for (int strike = 0; strike < RoadEffects.Impacts.Length; strike++) Press(12 + .2 * strike, Keys.D1 + strike);
+        for (int trial = 0; trial < 4; trial++) Press(12 + .3 * trial, Keys.D1 + trial);
         At(13.2, () => (road.Rain, road.Wet) = (1, 1)); At(13.8, () => (road.Rain, road.Wet) = (0, 0));
         Press(14, Keys.J);
         At(15, () => { i.Throttle = false; i.Brake = true; });
         Hold(16.5, 17, Keys.F); Hold(17.2, 17.6, Keys.U);
+        // Les mêmes commandes avec les anciens sons.
+        Press(17.7, Keys.H); Hold(17.72, 17.8, Keys.X);
+        for (int strike = 0; strike < RoadEffects.Impacts.Length; strike++) Press(17.8 + .02 * strike, Keys.D1 + strike);
+        Press(17.98, Keys.H);
         At(18, () => { i.Brake = false; i.Throttle = true; });
         Press(19, Keys.C);
         At(20, () => { _car!.Tuned.Pipes.Muffler = Math.Min(1, _car.Tuned.Pipes.Muffler + .3); Tune(); });
