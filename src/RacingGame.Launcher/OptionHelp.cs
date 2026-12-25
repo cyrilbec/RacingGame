@@ -43,7 +43,7 @@ internal static partial class OptionHelp
         ["outputs.hapticDevice"] = "Périphérique audio qui reçoit le signal tactile : choisissez un autre que la sortie du jeu, sinon la vibration se mélange au son.",
         ["outputs.hapticGain"] = "Niveau du signal tactile, de 0 à 200 % (50 % par défaut). Commencez bas : un vibreur d'assise amplifié peut être violent.",
         ["outputs.drivingSoundVolume"] = "Niveau des sons synthétisés de conduite, hors moteur : boîte, pneus, vent, caisse, vibreur et frein moteur (de -24 à +6 dB).",
-        ["outputs.engineSynth"] = "Activé : le moteur, la boîte, les pneus et le vent sont synthétisés en direct, sans banque FMOD. Désactivé : ils viennent de la banque du véhicule.",
+        ["outputs.listening"] = "Casque : chaque son arrive à chaque oreille comme autour d'une tête, avant et arrière compris. Haut-parleurs : gauche et droite seulement. Automatique : casque si le nom du périphérique de Windows le dit. À désactiver si Windows applique déjà un son spatial (Windows Sonic, Dolby Atmos).",
         ["render.quality"] = "Réglage d'ensemble, appliqué à toutes les options en Auto.",
         ["render.display"] = "Fenêtre ou plein écran.",
         ["render.fx.alphahash"] = "Rend les feuillages et grillages par un tramage au lieu d'une découpe nette.",

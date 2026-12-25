@@ -190,7 +190,7 @@ public sealed class LimitRecoveryTests
             DriverInputs a = plain.GetCommand(Dt, in body, in observation, 16f), b = neutral.GetCommand(Dt, in body, in observation, 16f);
             Assert.True(a.Throttle == b.Throttle && a.Brake == b.Brake && a.SteeringWheelAngleRad == b.SteeringWheelAngleRad && a.RequestedGear == b.RequestedGear, $"pas {i}");
         }
-        neutral.Impose(2f, 30f);
+        neutral.Impose(2f, 30f, .8f);
         neutral.Reset();
         plain.Reset();
         DriverKinematics start = At(plain, station, 35f, left: .5f);
@@ -210,6 +210,13 @@ public sealed class LimitRecoveryTests
         control.Impose(0f, 20f);
         DriverInputs capped = Run(control, body, observation);
         Assert.True(capped.Brake > .5f && capped.Throttle == 0f, $"frein {capped.Brake}, gaz {capped.Throttle}");
+        control.Reset();
+        control.Impose(0f, float.PositiveInfinity, .8f);
+        Run(control, body, observation);
+        float reserved = control.TargetSpeedMps;
+        control.Reset();
+        Run(control, body, observation);
+        Assert.True(reserved < control.TargetSpeedMps, $"visée {reserved} puis {control.TargetSpeedMps}");
         control.Reset();
         control.Impose(2f, float.PositiveInfinity);
         Assert.True(Run(control, body, observation).SteeringWheelAngleRad > .02f);

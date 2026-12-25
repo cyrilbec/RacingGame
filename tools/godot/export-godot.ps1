@@ -32,13 +32,10 @@ $exe = Join-Path $Output 'RacingGame.exe'
 & $GodotPath --headless --path $project --export-release 'Windows Desktop' $exe
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe)) { Write-Error "Export Godot en echec (code $LASTEXITCODE)"; exit 1 }
 
-# Donnees : *.json, *.bin, vehicles/*/audio/* (meme arborescence que content/).
+# Donnees : *.json, *.bin (meme arborescence que content/).
 $destContent = Join-Path $Output 'content'
 if (Test-Path -LiteralPath $destContent) { Remove-Item -LiteralPath $destContent -Recurse -Force }
-$sources = Get-ChildItem -LiteralPath $content -Recurse -File | Where-Object {
-    $rel = $_.FullName.Substring($content.Length + 1).Replace('\', '/')
-    $_.Extension -in '.json', '.bin' -or $rel -like 'vehicles/*/audio/*'
-}
+$sources = Get-ChildItem -LiteralPath $content -Recurse -File | Where-Object { $_.Extension -in '.json', '.bin' }
 foreach ($f in $sources) {
     $rel = $f.FullName.Substring($content.Length + 1)
     $target = Join-Path $destContent $rel

@@ -4,27 +4,24 @@ using RacingGame.Audio.Fmod;
 
 namespace RacingGame.Audio.Tests;
 
-/// <summary>Hôte natif sous Unreal : les DLL FMOD sont préchargées d'un autre dossier que celui de l'application, qui en a sa propre copie.</summary>
+/// <summary>Hôte natif sous Unreal : fmod.dll est préchargée d'un autre dossier que celui de l'application, qui en a sa propre copie.</summary>
 internal static class FmodPreloadScenarios
 {
     public static void Verify()
     {
-        string[] names = ["fmod.dll", "fmodstudio.dll"];
-        if (!names.All(n => File.Exists(Path.Combine(AppContext.BaseDirectory, n))))
+        const string Name = "fmod.dll";
+        string own = Path.Combine(AppContext.BaseDirectory, Name);
+        if (!File.Exists(own))
         {
-            Console.WriteLine("DLL FMOD absentes : contrôle sans objet.");
+            Console.WriteLine("DLL FMOD absente : contrôle sans objet.");
             return;
         }
         string other = Path.Combine(AppContext.BaseDirectory, "fmod-prechargees");
         Directory.CreateDirectory(other);
-        foreach (string name in names)
-        {
-            File.Copy(Path.Combine(AppContext.BaseDirectory, name), Path.Combine(other, name), overwrite: true);
-            NativeLibrary.Load(Path.Combine(other, name));
-        }
+        File.Copy(own, Path.Combine(other, Name), overwrite: true);
+        NativeLibrary.Load(Path.Combine(other, Name));
 
-        // Banque volontairement invalide : seul le démarrage de FMOD Studio est contrôlé.
-        using var backend = new FmodCoreAudioBackend(studioBank: new StudioBankSource(null, new byte[16]));
-        if (!backend.IsAvailable) throw new InvalidOperationException("backend FMOD indisponible avec des DLL préchargées");
+        using var backend = new FmodCoreAudioBackend();
+        if (!backend.IsAvailable) throw new InvalidOperationException("backend FMOD indisponible avec une DLL préchargée");
     }
 }

@@ -79,10 +79,10 @@ public sealed partial class HostSettings : IHostSettings
         return _audio.Save(_directory);
     }
 
-    /// <summary>Choisit le moteur synthétisé ou la banque FMOD ; faux si le fichier n'a pas pu être écrit.</summary>
-    internal bool SetSynthEngine(bool enabled)
+    /// <summary>Casque, haut-parleurs ou choix automatique ; faux si le fichier n'a pas pu être écrit.</summary>
+    internal bool SetSoundOutput(SoundOutput output)
     {
-        _audio = (_audio ??= AudioSettings.Load(_directory)) with { SynthEngine = enabled };
+        _audio = ((_audio ??= AudioSettings.Load(_directory)) with { Output = output }).Normalized();
         return _audio.Save(_directory);
     }
 

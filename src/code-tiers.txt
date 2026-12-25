@@ -2,4 +2,3 @@
 RacingGame.Audio.Fmod/Bindings/fmod.cs
 RacingGame.Audio.Fmod/Bindings/fmod_dsp.cs
 RacingGame.Audio.Fmod/Bindings/fmod_errors.cs
-RacingGame.Audio.Fmod/Bindings/fmod_studio.cs

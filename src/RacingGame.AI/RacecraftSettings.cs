@@ -20,8 +20,15 @@ public sealed record RacecraftSettings
     /// <summary>Mean drift over which a car is taken to drive a line of its own, and the time of that mean.</summary>
     public float StrayMps { get; init; } = 1.2f;
     public float StraySeconds { get; init; } = 3f;
+    /// <summary>How far ahead in time the own line is read for a car alongside that drives a line of its own.</summary>
+    public float AlongsideAheadSeconds { get; init; } = 1f;
     /// <summary>Speed at which a shift is given back to an edge that comes closer.</summary>
     public float EdgeReturnMps { get; init; } = 1.2f;
+
+    /// <summary>Share of the grip a car that moves across under the brakes or in a corner plans its speed on, until it has kept to its path, within this distance and for this time.</summary>
+    public float CrossingShare { get; init; } = .92f;
+    public float SettledMeters { get; init; } = .3f;
+    public float SettleSeconds { get; init; } = .5f;
 
     public float RejoinOffLineMeters { get; init; } = 4f;
     public float RejoinSpeedShare { get; init; } = .6f;
@@ -48,12 +55,26 @@ public sealed record RacecraftSettings
     public float AttackSlowerShare { get; init; } = .015f;
     public float AttackSlowerSeconds { get; init; } = 3f;
     public float AttackOutsideMps { get; init; } = 3f;
-    /// <summary>Time over which the side of an attack must stay free, up to the braking point: the one a pass takes.</summary>
+    /// <summary>Time over which the side of an attack must stay free, up to the braking point, when the target is not reached: the one a pass takes.</summary>
     public float AttackRoomSeconds { get; init; } = 3f;
     public float AttackMinSpeedMps { get; init; } = 15f;
     /// <summary>Time left before the braking point under which no attack starts: the car could not even leave the line.</summary>
     public float AttackMinSeconds { get; init; } = 1f;
     public float AttackAbortMeters { get; init; } = 15f;
+
+    /// <summary>Closing on a slower car to pass it: share of the largest deceleration taken and time gap kept, in place of the ones of the following.
+    /// Close behind, the later braking of the faster car brings it alongside.</summary>
+    public float PrepareBrakeShare { get; init; } = .9f;
+    public float PrepareHeadwaySeconds { get; init; } = .1f;
+    /// <summary>Above <see cref="PrepareSlowMps"/> the gap grows by the whole time the car takes to answer a full braking: a car that brakes early and hard is not hit from behind.
+    /// Under it, the speed left to shed is small and the short gap holds.</summary>
+    public float PrepareReactionSeconds { get; init; } = .3f;
+    public float PrepareSlowMps { get; init; } = 30f;
+    /// <summary>Where an attack reaches the tail of its target: both cars are run on the speeds of the line with this acceleration, over this distance at most.</summary>
+    public float MeetAccelerationMps2 { get; init; } = 3f;
+    public float MeetMaxMeters { get; init; } = 300f;
+    /// <summary>Time past that point over which the side of the attack must still be free.</summary>
+    public float AttackRoomAfterSeconds { get; init; } = .5f;
     /// <summary>Longest attack without an overlap, where no braking point ends it.</summary>
     public float AttackMaxSeconds { get; init; } = 12f;
     public float AttackCooldownAtFullAggression { get; init; } = 3f;

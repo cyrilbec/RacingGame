@@ -7,17 +7,44 @@ namespace EngineSound.Sim;
 public sealed class Listening
 {
     public volatile bool Inside = true;
+    /// <summary>Vrai, dehors : au bord de la piste, la voiture passe. Faux : l'auditeur la suit.</summary>
+    public volatile bool Trackside;
+    /// <summary>Son placé autour de la tête, pour le casque.</summary>
+    public volatile bool Headphones = true;
+    /// <summary>Bord de piste : écart à la trajectoire (m).</summary>
+    public double PostMeters = 9;
+    private const double Before = 90, After = 150;
+    private double _along = -Before;
     /// <summary>Autour de la voiture : angle (0 derrière, 180 devant) et distance à son centre (m).</summary>
     public double Angle = 20, Radius = 8;
 
-    /// <summary>Place les sons de contact : au milieu de la voiture.</summary>
-    public void Place(ContactVoice contacts)
+    /// <summary>Place suivante : habitacle, autour de la voiture, bord de piste.</summary>
+    public void Cycle() => (Inside, Trackside) = Inside ? (false, false) : Trackside ? (true, false) : (false, true);
+
+    /// <summary>La voiture avance devant l'auditeur, puis revient vers un nouveau poste.</summary>
+    public void Advance(double meters) => _along = _along + meters > After ? -Before : _along + meters;
+
+    /// <summary>Un essai commence : la voiture passera devant l'auditeur dans une seconde.</summary>
+    public void Approach(double mps) => _along = Math.Max(-Before, -mps);
+
+    /// <summary>Voiture, tête, droite et regard de l'auditeur.</summary>
+    private (Vector3 Car, Vector3 Ear, Vector3 Right, Vector3 Facing) Where()
+    {
+        // Pilote à gauche, tête droite.
+        if (Inside) return (Vector3.Zero, new(-.1f, .35f, 1), -Vector3.UnitY, Vector3.UnitX);
+        if (Trackside) return (new((float)_along, 0, 0), new(0, (float)PostMeters, 1.6f), -Vector3.UnitX, -Vector3.UnitY);
+        double a = Angle * Math.PI / 180;
+        Vector3 ear = new((float)(-Math.Cos(a) * Radius), (float)(Math.Sin(a) * Radius), 1.5f), facing = Vector3.Normalize(new(-ear.X, -ear.Y, 0));
+        return (Vector3.Zero, ear, Vector3.Normalize(Vector3.Cross(facing, Vector3.UnitZ)), facing);
+    }
+
+    /// <summary>Place les sons de contact : voiture à l'origine, entre les murs de l'essai en cours.</summary>
+    public void Place(ContactVoice contacts, in AudioSurroundings walls)
     {
         contacts.SetInteriorView(Inside ? 1 : 0);
-        double a = Angle * Math.PI / 180;
-        Vector3 ear = new((float)(-Math.Cos(a) * Radius), (float)(Math.Sin(a) * Radius), 1.5f);
-        Vector3 right = Vector3.Normalize(Vector3.Cross(new Vector3(-ear.X, -ear.Y, 0), Vector3.UnitZ));
-        contacts.SetPath(SpatialModel.Direct(Vector3.Zero, ear, right, Vector3.UnitX, 0));
+        contacts.Headphones = Headphones;
+        var (origin, ear, right, facing) = Where();
+        contacts.SetListener(new ContactListener(origin, Vector3.UnitX, Vector3.UnitZ, ear, right, facing, walls));
     }
 
     /// <summary>Place les voix comme le fait le jeu, voiture à l'origine et sans mur.</summary>
@@ -26,13 +53,13 @@ public sealed class Listening
         float view = Inside ? 1 : 0;
         engine.SetInteriorView(view);
         car.SetInteriorView(view);
-        double a = Angle * Math.PI / 180;
-        Vector3 ear = new((float)(-Math.Cos(a) * Radius), (float)(Math.Sin(a) * Radius), 1.5f), forward = Vector3.UnitX;
-        Vector3 right = Vector3.Normalize(Vector3.Cross(new Vector3(-ear.X, -ear.Y, 0), Vector3.UnitZ));
-        Vector3 Point(double x, double z) => new((float)x, 0, (float)z);
+        engine.Headphones = car.Headphones = Headphones;
+        var (origin, ear, right, facing) = Where();
+        Vector3 forward = Vector3.UnitX;
+        Vector3 Point(double x, double z) => origin + new Vector3((float)x, 0, (float)z);
         Span<SoundPath> paths = stackalloc SoundPath[SpatialModel.Paths];
-        SpatialModel.Fill(paths, Point(place.ExhaustX, place.ExhaustZ), default, ear, right, forward, default, (float)place.Directivity, (float)place.Echo);
-        engine.SetPaths(paths, SpatialModel.Direct(Point(place.IntakeX, place.IntakeZ), ear, right, forward, 0));
-        car.SetPath(SpatialModel.Direct(Point(place.GearboxX * .5, 0), ear, right, forward, 0));
+        SpatialModel.Fill(paths, Point(place.ExhaustX, place.ExhaustZ), origin, ear, right, forward, default, (float)place.Directivity, (float)place.Echo, facing);
+        engine.SetPaths(paths, SpatialModel.Direct(Point(place.IntakeX, place.IntakeZ), ear, right, forward, 0, facing));
+        car.SetPath(SpatialModel.Direct(Point(place.GearboxX * .5, 0), ear, right, forward, 0, facing));
     }
 }

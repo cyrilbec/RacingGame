@@ -66,7 +66,7 @@ public sealed class SimulatorAudio
     private double _frame;
     private int _fade, _gear;
 
-    /// <summary>Sol, glisse, chocs et pluie, commandés à la main.</summary>
+    /// <summary>Sol, bosses et pluie, commandés à la main.</summary>
     public RoadEffects Road { get; } = new();
     /// <summary>Pneus et carrosserie calculés depuis la physique.</summary>
     public ContactPlayer Contacts { get; } = new();
@@ -90,7 +90,7 @@ public sealed class SimulatorAudio
         GameCar car = new(vehicle.Physics);
         Heard heard = new(new Voices(vehicle, vehicle.Tuned with { Extra = new PipeRealism() }), null, false);
         AudioProfile profile = vehicle.Profile(vehicle.Tuned.Car);
-        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs), vehicle.Contacts, AudioOut.Rate);
+        ContactVoice contacts = new(ContactAcoustics.From(vehicle.Specs, vehicle.Tuned.Car.OpenCockpit), vehicle.Contacts, AudioOut.Rate);
         _commands.Enqueue(() =>
         {
             (_car, _profile, _frame, _gear) = (car, profile, 0, 0);
@@ -169,9 +169,8 @@ public sealed class SimulatorAudio
             _frame -= Frame;
             car.Drive(Input, Frame);
         }
-        Road.Computed = Contacts.Computed;
-        bool real = Contacts.Computed;
-        car.SetGround(real ? Road.Left : Ground.Road, real ? Road.Right : Ground.Road, Road.KerbPitch, Road.KerbHeightMm / 1000);
+        Listening.Advance((Contacts.TrialMps ?? car.Speed) * seconds);
+        car.SetGround(Road.Left, Road.Right, Road.KerbPitch, Road.KerbHeightMm / 1000);
         car.Advance(seconds, _queues, Contacts);
         // Ce que le jeu annonce à part : retour de flamme de la physique, et passage de rapport.
         if (car.Backfired) Pop(1f);
@@ -247,7 +246,7 @@ public sealed class SimulatorAudio
         var sample = car.Sample;
         double slip = sample.Gear > 0 ? sample.EngineRpm - sample.InputRpm : 0;
         SimulatorState state = new(sample.EngineRpm, car.Speed, car.Gear, car.Throttle, car.Brake, car.Clutch, sample.Combustion01, sample.Cut,
-            sample.Running, Listening.Inside ? 0 : Listening.Radius, peak, Math.Max(0, sample.BoostAbsoluteBar - 1), car.TractionLimited,
+            sample.Running, Listening.Inside ? 0 : Listening.Trackside ? Listening.PostMeters : Listening.Radius, peak, Math.Max(0, sample.BoostAbsoluteBar - 1), car.TractionLimited,
             sample.ShaftTorqueNm / 600, slip, sample.Gear > 0 && Math.Abs(slip) < 5);
         lock (_gate) _state = state;
     }

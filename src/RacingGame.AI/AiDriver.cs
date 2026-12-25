@@ -255,7 +255,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         if (_planActive) PlanStep(dt, point, speed);
         if (Limit is not null)
         {
-            if (_planActive) Limit.Impose(_shift, SpeedCapMps);
+            if (_planActive) Limit.Impose(_shift, SpeedCapMps, _paceShare);
             return LimitCommand(dt, in body, in observation, speed);
         }
 
@@ -324,6 +324,7 @@ public sealed partial class AiDriver : IDriverCommandSource
         }
         if (_planActive)
         {
+            if (_paceShare < 1f) (targetSpeed, nextSpeed) = (targetSpeed * MathF.Sqrt(_paceShare), nextSpeed * MathF.Sqrt(_paceShare));
             targetSpeed = MathF.Min(targetSpeed, SpeedCapMps);
             nextSpeed = MathF.Min(nextSpeed, SpeedCapMps);
         }

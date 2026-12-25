@@ -14,7 +14,7 @@ public interface IContentSource
     byte[] ReadBytes(string path);
     /// <summary>Noms seuls, triés ordinalement ; vide si le dossier n'existe pas.</summary>
     IReadOnlyList<string> ListDirectories(string path);
-    /// <summary>Chemin absolu du fichier s'il existe sur le disque (banques audio lues en flux) ; faux sinon.</summary>
+    /// <summary>Chemin absolu du fichier s'il existe sur le disque ; faux sinon.</summary>
     bool TryGetDiskPath(string path, out string diskPath);
     /// <summary>Le moteur sait instancier la scène (chemin relatif au contenu) ; vrai sans validation.</summary>
     bool SceneExists(string path);

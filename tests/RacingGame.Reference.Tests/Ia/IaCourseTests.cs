@@ -26,8 +26,10 @@ public sealed class IaCourseTests
         public static readonly bool C2RequireNoStopNoLoss = true;
         /// <summary>C3 : contacts de l'humain avec perception, sans latence (contrat : 0), et à 100 ms de plus que sans latence (contrat : +1).</summary>
         public static readonly int? C3MaxContactsNoLatency = 0, C3MaxExtraContactsAt100Ms = 1;
-        /// <summary>C5 : empreinte SHA-256 des poses, sans vue. Celle du plan 141 est périmée depuis que la grille part derrière le joueur (<c>GridSpawns</c>) : reprise après cette correction, puis après le mur extérieur de l'ovale (les voitures poussées au virage 1 ne tombent plus, la course finit).</summary>
-        public static readonly string? C5ReferenceFingerprint = "60A493DC11709150D65923B533C97747E47C9AE89E80310FCC924A532B9A7AE7";
+        /// <summary>C5 : empreinte SHA-256 des poses, sans vue. Celle du plan 141 est périmée depuis que la grille part derrière le joueur (<c>GridSpawns</c>) : reprise après cette correction, puis après le mur extérieur de l'ovale (les voitures poussées au virage 1 ne tombent plus, la course finit), puis après les masses réelles et la transmission élastique (la physique a changé ; même valeur sur deux passes).</summary>
+        public static readonly string? C5ReferenceFingerprint = "173DFDF151C07967467411FA0B9522D401605C8F275D229AA69F0DF91D441AC4";
+        /// <summary>D1 (plan 145) : les 8 IA devant le joueur, sans contact ni perte.</summary>
+        public static readonly int? D1MinPassed = 8, D1MaxContactEpisodes = 0, D1MaxLosses = 0;
         /// <summary>R1 : dépassements au moins, en moins de tours que <see cref="R1MaxLaps"/> (contrat : 3), contacts au plus.</summary>
         public static readonly int? R1MinPasses = 3, R1MaxContactEpisodes = 0;
         public static readonly double? R1MaxLaps = 3;
@@ -107,6 +109,16 @@ public sealed class IaCourseTests
         IaCourseScenarios.Outcome outcome = Scenarios.SansVueIdentique();
         string fingerprint = outcome.Runs[0].Fingerprint;
         Check(outcome, (Thresholds.C5ReferenceFingerprint is null || fingerprint == Thresholds.C5ReferenceFingerprint, $"empreinte {fingerprint} au lieu de {Thresholds.C5ReferenceFingerprint}"));
+    }
+
+    [Fact(DisplayName = "IA course D1 : VoitureLente, 8 IA passent le joueur lent avant la fin de son 2e tour")]
+    public void VoitureLente()
+    {
+        IaCourseScenarios.Outcome outcome = Scenarios.VoitureLente();
+        Check(outcome,
+            AtLeast("Passed", outcome["Passed"], Thresholds.D1MinPassed),
+            AtMost("ContactEpisodes", outcome["ContactEpisodes"], Thresholds.D1MaxContactEpisodes),
+            AtMost("Losses", outcome["Losses"], Thresholds.D1MaxLosses));
     }
 
     [Fact(DisplayName = "IA course R1 : dépassement d'une voiture à 95 % du rythme")]

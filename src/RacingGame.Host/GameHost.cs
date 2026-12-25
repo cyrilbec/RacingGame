@@ -86,7 +86,7 @@ public sealed partial class GameHost : IGameSession
         _definition = definition;
         _specs = specs;
         _stage = stage;
-        _audioProfile = audioProfile with { HasTurbo = specs.Turbo.MaximumBoostAbsoluteBar > 1f };
+        _audioProfile = audioProfile with { Contacts = ContactAcoustics.From(in specs, audioProfile.CarSynth.OpenCockpit) };
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _replayFile = replayFile;
         _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
@@ -150,8 +150,7 @@ public sealed partial class GameHost : IGameSession
         var (definition, _) = PlayerSetupReader.ReadManifest(options, store, vehicleDirectory, replay?.Header);
         string? compound = ReplayConditionsCodec.ResolveCompound(definition.Physics, conditions.TireCompound);
         VehicleSpecs specs = definition.Physics.ToVehicleSpecs(options.FuelLoadKg, options.DriverMassKg, compound);
-        AudioProfile audio = AudioProfile.FromVehicle(definition.Audio).WithTires(definition.Physics.TireSqueal(compound), specs.MassKg)
-            .WithPowertrain(definition.Physics);
+        AudioProfile audio = AudioProfile.FromVehicle(definition.Audio).WithPowertrain(definition.Physics);
         float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
 
         if (string.IsNullOrEmpty(stageId))

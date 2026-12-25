@@ -209,7 +209,6 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
     {
         DriverInput i = _sim.Input;
         i.Throttle = i.Brake = i.Clutch = false;
-        _sim.Road.KerbHeld = _sim.Road.SkidHeld = _sim.Road.LockHeld = _sim.Road.ScrapeHeld = false;
         _sim.EndTrial();
         _pad.Release(i);
     }
@@ -244,7 +243,8 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
             case Keys.F1: if (press) _view.ShowKeys = !_view.ShowKeys; break;
             case Keys.Enter: if (press) _sim.Restart(); break;
             case Keys.B: if (press) _sim.Pop(); break;
-            case Keys.C: if (press) _sim.Listening.Inside = !_sim.Listening.Inside; break;
+            case Keys.C: if (press) _sim.Listening.Cycle(); break;
+            case Keys.K: if (press) _sim.Listening.Headphones = !_sim.Listening.Headphones; break;
             case Keys.J: if (press) { _extraOn = !_extraOn; Tune(); } break;
             case Keys.R: if (press) ToggleRecording(); break;
             case Keys.Escape: if (press && _settings.Traced is not null) _settings.Trace(null); break;
@@ -271,10 +271,10 @@ public sealed partial class SimulatorForm : Form, IMessageFilter
         _view.Data.Lamps =
         [
             ("Entrée", "moteur", state.Running), ("", "coupure", state.Cut && state.Running), ("G", "boîte auto", _sim.Input.AutoGearbox),
-            ("", "patinage retenu", state.Traction), ("N", "voiture et chocs", _sim.Road.Enabled), ("H", "contacts calculés", _sim.Contacts.Computed), ("J", "compléments", _extraOn),
+            ("", "patinage retenu", state.Traction), ("N", "voiture et chocs", _sim.Road.Enabled), ("K", "casque", _sim.Listening.Headphones), ("J", "compléments", _extraOn),
             ("R", "enregistrement", _sim.Recording), ("", "manette", _pad.Connected)
         ];
-        string view = _sim.Listening.Inside ? "habitacle" : $"extérieur, à {state.Distance:0} m";
+        string view = _sim.Listening.Inside ? "habitacle" : _sim.Listening.Trackside ? $"bord de piste, à {state.Distance:0} m" : $"extérieur, à {state.Distance:0} m";
         string audio = _audio is null ? "sans sortie audio" : $"latence {_audio.LatencyMilliseconds} ms  ·  coupures audio {_audio.Underruns}";
         _view.Data.Status = $"vue d'écoute (C) : {view}  ·  {audio}";
         _view.Advance(state, seconds);

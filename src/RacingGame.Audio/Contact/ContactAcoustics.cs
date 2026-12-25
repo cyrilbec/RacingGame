@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
@@ -39,10 +40,34 @@ public sealed record BodyAcoustics(double MassKg, double[] CrushForceN, double[]
     }
 }
 
+/// <summary>Niveaux choisis par l'utilisateur : pneus, secousses de roue, carrosserie.</summary>
+public readonly record struct ContactGains(float Tires, float Bumps, float Body)
+{
+    public static ContactGains Full => new(1, 1, 1);
+}
+
 /// <summary>Ce que la physique dit de la voiture aux sons de contact.</summary>
 public sealed record ContactAcoustics(TireAcoustics Front, TireAcoustics Rear, BodyAcoustics Body)
 {
-    public static ContactAcoustics From(in VehicleSpecs specs) => new(TireAcoustics.From(in specs, true), TireAcoustics.From(in specs, false), BodyAcoustics.From(in specs));
+    /// <summary>Habitacle, d'où le pilote écoute.</summary>
+    public CabinAcoustics Cabin { get; init; } = new(1.9, 1.4, 1.02, 0);
+    /// <summary>Centre de masse depuis le milieu des essieux, au sol : la physique place la voiture par lui.</summary>
+    public Vector3 CenterOfMass { get; init; }
+
+    /// <summary>Demi-empattement, puis demi-voies avant et arrière (m) : d'où sort le son de chaque pneu.</summary>
+    public Vector3 Layout { get; init; } = new(1.3f, .82f, .8f);
+
+    /// <param name="openCockpit01">1 : monoplace, sans toit.</param>
+    public static ContactAcoustics From(in VehicleSpecs specs, double openCockpit01 = 0) =>
+        new(TireAcoustics.From(in specs, true), TireAcoustics.From(in specs, false), BodyAcoustics.From(in specs))
+        {
+            Cabin = CabinAcoustics.From(in specs, openCockpit01),
+            CenterOfMass = specs.CenterOfMassFromAxleMidpointMeters,
+            Layout = .5f * new Vector3(specs.WheelbaseMeters, specs.FrontTrackMeters, specs.RearTrackMeters)
+        };
+
+    /// <summary>Empreinte d'une roue (avant gauche, avant droite, arrière gauche, arrière droite) dans le repère de la voiture.</summary>
+    internal Vector3 Wheel(int wheel) => new(wheel < 2 ? Layout.X : -Layout.X, (wheel < 2 ? Layout.Y : Layout.Z) * (wheel % 2 == 0 ? 1 : -1), .05f);
 }
 
 /// <summary>
@@ -68,7 +93,7 @@ public sealed record ContactSoundSpec
     public PlateMaterial Panel { get; set; } = new(60e9, 1550, .002, .03);
     /// <summary>Longueur écrasée entre deux ruptures (mm) : courte pour un composite qui éclate, longue pour une tôle qui plie.</summary>
     public double RuptureMm { get; set; } = 4;
-    /// <summary>Son à un mètre qui remplit l'échelle numérique (Pa).</summary>
+    /// <summary>Son à un mètre qui remplirait l'échelle numérique (Pa) ; le limiteur tasse ce qui dépasse la moitié.</summary>
     public double FullScalePa { get; set; } = 24;
 }
 

@@ -1,4 +1,6 @@
 using RacingGame.Audio.Fmod;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
 using RacingGame.Tests.Support;
 using Xunit;
 
@@ -7,7 +9,7 @@ namespace RacingGame.Audio.Tests;
 /// <summary>Contrôles portés de Registres/ImpactAudioChecks.cs (plan 126).</summary>
 public sealed class ImpactAudioTests
 {
-    [Fact(DisplayName = "conditionnement audio, surfaces, file d’événements et resets")]
+    [Fact(DisplayName = "état audio publié, file d’événements et resets")]
     public void AudioScenarios_Verify()
     {
         AudioScenarios.Verify();
@@ -23,24 +25,6 @@ public sealed class ImpactAudioTests
     public void FmodPreloadScenarios_Verify()
     {
         FmodPreloadScenarios.Verify();
-    }
-
-    [Fact(DisplayName = "audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche")]
-    public void StudioAudioScenarios_Verify()
-    {
-        StudioAudioScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.ReferenceId));
-    }
-
-    [Fact(DisplayName = "audio FMOD Studio : son moteur (accélérateur vu par la combustion, un son par rapport, cap de la voiture, pétarades, turbo, antipatinage)")]
-    public void StudioEngineSoundScenarios_Verify_Cup()
-    {
-        StudioEngineSoundScenarios.Verify(TestPaths.VehicleManifest("porsche_992_gt3_cup"));
-    }
-
-    [Fact(DisplayName = "audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)")]
-    public void StudioAudioScenarios_Verify_MercedesAmgGt3()
-    {
-        StudioAudioScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.SecondId), "audio/rss_gtm_mercer_v8.bank", shared: false);
     }
 
     [Fact(DisplayName = "composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées")]
@@ -91,20 +75,43 @@ public sealed class ImpactAudioAllocationsTests
     }
 
     // Ici, avec l'autre essai FMOD : un seul backend peut être actif dans le processus.
-    [Fact(DisplayName = "voiture synthétisée : aucune banque FMOD n'est ouverte, même fournie")]
-    public void NoBank()
+    [Fact(DisplayName = "voiture synthétisée : FMOD démarre sans FMOD Studio et rend des blocs")]
+    public void StartsWithoutStudio()
     {
-        List<string> log = [];
         FmodCoreAudioBackend backend;
-        try { backend = new FmodCoreAudioBackend(new AudioProfile { PipeEngine = new PipeEngineSpec() }, new StudioBankSource(null, new byte[16]), log.Add); }
+        try { backend = new FmodCoreAudioBackend(new AudioProfile { PipeEngine = new PipeEngineSpec() }, offline: true); }
         catch (Exception e) when (e is DllNotFoundException or InvalidOperationException) { Assert.Skip($"FMOD indisponible : {e.Message}"); return; }
         using (backend)
         {
-            backend.Update();
-            Assert.True(backend.EngineSynthesized);
-            Assert.False(backend.StudioActive);
-            // Une banque de 16 octets nuls serait signalée en erreur si elle était ouverte.
-            Assert.DoesNotContain(log, m => m.Contains("ERROR", StringComparison.OrdinalIgnoreCase) || m.Contains("loadBank", StringComparison.Ordinal));
+            for (int image = 0; image < 200 && backend.ProcessedBlocks == 0; image++) backend.Update();
+            Assert.True(backend.IsAvailable && backend.ProcessedBlocks > 0);
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            Assert.DoesNotContain(process.Modules.Cast<System.Diagnostics.ProcessModule>(), m => m.ModuleName.StartsWith("fmodstudio", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Theory(DisplayName = "contacts calculés : le fil audio de FMOD lit la file de la physique, au casque comme aux haut-parleurs")]
+    [InlineData(SoundOutput.Headphones, true)]
+    [InlineData(SoundOutput.Speakers, false)]
+    public void ContactsArePlayed(SoundOutput output, bool headphones)
+    {
+        AudioProfile profile = new() { PipeEngine = new PipeEngineSpec(), Contacts = new ContactAcoustics(TireAcoustics.Default, TireAcoustics.Default, new BodyAcoustics(1300, [.. Enumerable.Repeat(150000.0, 16)], [.. Enumerable.Repeat(200.0, 16)])), Output = output };
+        FmodCoreAudioBackend backend;
+        try { backend = new FmodCoreAudioBackend(profile, offline: true); }
+        catch (Exception e) when (e is DllNotFoundException or InvalidOperationException) { Assert.Skip($"FMOD indisponible : {e.Message}"); return; }
+        using (backend)
+        {
+            Assert.Equal(headphones, backend.Headphones);
+            ContactQueue queue = new(1000);
+            backend.SetContacts(queue, null, new ContactGains(1, 1, 1));
+            long written = 0;
+            for (int image = 0; image < 200 && written - queue.Count < 500; image++)
+            {
+                for (int i = 0; i < 10; i++)
+                    if (queue.TryWrite(new ContactSample { SpeedMps = 20 })) written++;
+                backend.Update();
+            }
+            Assert.True(written - queue.Count >= 500, $"{written} pas écrits, {queue.Count} non lus, {backend.ProcessedBlocks} blocs");
         }
     }
 }

@@ -2764,7 +2764,7 @@
                       },
                       "squeal": {
                         "type": "object",
-                        "description": "Squeal character of this compound. Saturation is that of the tyre's brush model: 1 = the whole contact patch slides (the tyre's own peak slip angle or slip ratio). Absent fields keep the defaults of a racing slick.",
+                        "description": "No longer read by the sound, which is computed from the tyre forces; kept because the physics block signs the AI lines. Saturation is that of the tyre's brush model: 1 = the whole contact patch slides (the tyre's own peak slip angle or slip ratio). Absent fields keep the defaults of a racing slick.",
                         "properties": {
                           "onsetSaturation": { "type": "number", "minimum": 0.2, "maximum": 5, "default": 1.15, "description": "Saturation at which the squeal starts (0.2 to 5)." },
                           "fullSaturation": { "type": "number", "exclusiveMinimum": 0.2, "maximum": 10, "default": 2.5, "description": "Saturation of the full squeal (above onsetSaturation, at most 10)." },
@@ -2826,253 +2826,11 @@
     },
     "audio": {
       "type": "object",
-      "description": "Audio. Absent = no sound; the vibration layer and the Studio bank are independent options.",
+      "description": "Audio, all synthesized from the physics. Without pipeEngine the car has no engine sound.",
       "properties": {
-        "bank": {
-          "type": "string",
-          "description": "FMOD Studio bank, relative to the package folder (no '..'). Absent = no engine sound.",
-          "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))[^\\\\:/]+(?:/[^\\\\:/]+)*$"
-        },
-        "studioMasterBanks": {
-          "type": "array",
-          "description": "Master and strings banks (strings first) loaded before bank.",
-          "items": {
-            "type": "string",
-            "description": "Bank path relative to the package folder.",
-            "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))[^\\\\:/]+(?:/[^\\\\:/]+)*$"
-          }
-        },
-        "studioEvents": {
-          "type": "object",
-          "description": "Studio event per role: '{guid}' or 'event:/path'.",
-          "properties": {
-            "engineExt": {
-              "type": "string",
-              "description": "Event of role engineExt.",
-              "minLength": 1
-            },
-            "engineInt": {
-              "type": "string",
-              "description": "Event of role engineInt.",
-              "minLength": 1
-            },
-            "limiter": {
-              "type": "string",
-              "description": "Event of role limiter.",
-              "minLength": 1
-            },
-            "gearExt": {
-              "type": "string",
-              "description": "Event of role gearExt.",
-              "minLength": 1
-            },
-            "gearInt": {
-              "type": "string",
-              "description": "Event of role gearInt.",
-              "minLength": 1
-            },
-            "backfireExt": {
-              "type": "string",
-              "description": "Event of role backfireExt.",
-              "minLength": 1
-            },
-            "backfireInt": {
-              "type": "string",
-              "description": "Event of role backfireInt.",
-              "minLength": 1
-            },
-            "transmission": {
-              "type": "string",
-              "description": "Event of role transmission.",
-              "minLength": 1
-            },
-            "skidExt": {
-              "type": "string",
-              "description": "Event of role skidExt.",
-              "minLength": 1
-            },
-            "skidInt": {
-              "type": "string",
-              "description": "Event of role skidInt.",
-              "minLength": 1
-            },
-            "wind": {
-              "type": "string",
-              "description": "Event of role wind.",
-              "minLength": 1
-            },
-            "turbo": {
-              "type": "string",
-              "description": "Event of role turbo.",
-              "minLength": 1
-            },
-            "wheel": {
-              "type": "string",
-              "description": "Event of role wheel.",
-              "minLength": 1
-            },
-            "bodywork": {
-              "type": "string",
-              "description": "Event of role bodywork.",
-              "minLength": 1
-            },
-            "tractionControlExt": {
-              "type": "string",
-              "description": "Event of role tractionControlExt.",
-              "minLength": 1
-            },
-            "tractionControlInt": {
-              "type": "string",
-              "description": "Event of role tractionControlInt.",
-              "minLength": 1
-            }
-          },
-          "additionalProperties": false
-        },
-        "studioParameters": {
-          "type": "object",
-          "description": "Studio parameter names and bounds of the bank.",
-          "properties": {
-            "rpm": {
-              "type": "string",
-              "description": "Engine rpm parameter.",
-              "minLength": 1,
-              "default": "rpms"
-            },
-            "throttle": {
-              "type": "string",
-              "description": "Engine load parameter.",
-              "minLength": 1,
-              "default": "throttle"
-            },
-            "state": {
-              "type": "string",
-              "description": "One-shot state parameter.",
-              "minLength": 1,
-              "default": "state"
-            },
-            "windSpeed": {
-              "type": "string",
-              "description": "Wind speed parameter.",
-              "minLength": 1,
-              "default": "speed"
-            },
-            "drivetrainSpeed": {
-              "type": "string",
-              "description": "Transmission speed parameter.",
-              "minLength": 1,
-              "default": "drivetrain_speed"
-            },
-            "airPressure": {
-              "type": "string",
-              "description": "Air pressure parameter.",
-              "minLength": 1,
-              "default": "air_pressure"
-            },
-            "decay": {
-              "type": "string",
-              "description": "Limiter parameter.",
-              "minLength": 1,
-              "default": "decay"
-            },
-            "engineExtMaxRpm": {
-              "type": "number",
-              "description": "Exterior engine rpm upper bound (rpm, > 0).",
-              "exclusiveMinimum": 0,
-              "default": 20000
-            },
-            "engineIntMaxRpm": {
-              "type": "number",
-              "description": "Interior engine rpm upper bound (rpm, > 0).",
-              "exclusiveMinimum": 0,
-              "default": 15000
-            },
-            "transmissionMaxKmh": {
-              "type": "number",
-              "description": "Transmission speed upper bound (km/h, > 0).",
-              "exclusiveMinimum": 0,
-              "default": 350
-            },
-            "windMaxKmh": {
-              "type": "number",
-              "description": "Wind speed upper bound (km/h, > 0).",
-              "exclusiveMinimum": 0,
-              "default": 500
-            },
-            "engineRpmScale": {
-              "type": "number",
-              "description": "Factor applied to the simulated rpm before the engine bounds, mapping the vehicle's rpm range onto the range the bank was recorded over.",
-              "exclusiveMinimum": 0,
-              "maximum": 2,
-              "default": 1
-            },
-            "turboFullBoostBar": {
-              "type": "number",
-              "description": "Boost above atmosphere (bar) sent as 1 to the turbo event.",
-              "exclusiveMinimum": 0,
-              "default": 1
-            },
-            "suspensionFullSpeedMps": {
-              "type": "number",
-              "description": "Damper speed (m/s) sent as 1 to the bodywork event.",
-              "exclusiveMinimum": 0,
-              "default": 0.5
-            },
-            "gearUpState": {
-              "type": "number",
-              "description": "State parameter of the gear events on an upshift.",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 1
-            },
-            "gearDownState": {
-              "type": "number",
-              "description": "State parameter of the gear events on a downshift.",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 0
-            }
-          },
-          "additionalProperties": false
-        },
-        "backfire": {
-          "type": "object",
-          "description": "Exhaust pops added by the audio layer on a lift-off or an upshift at high rpm. Absent = only the simulation's anti-lag.",
-          "properties": {
-            "minRpmFraction": {
-              "type": "number",
-              "description": "Rpm share of the redline above which pops are possible.",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 0.6
-            },
-            "minThrottle": {
-              "type": "number",
-              "description": "Pedal held before the lift-off or during the upshift.",
-              "minimum": 0.1,
-              "maximum": 1,
-              "default": 0.6
-            },
-            "pops": {
-              "type": "integer",
-              "description": "Pops of a lift-off burst.",
-              "minimum": 1,
-              "maximum": 12,
-              "default": 3
-            },
-            "intervalSeconds": {
-              "type": "number",
-              "description": "Mean time between two pops.",
-              "minimum": 0.02,
-              "maximum": 0.5,
-              "default": 0.09
-            }
-          },
-          "additionalProperties": false
-        },
         "carSynth": {
           "type": "object",
-          "description": "Gearbox, tyre, wind and body sounds synthesized with pipeEngine, and the place of the sound sources on the car (RacingGame.Audio.CarSynthSpec). Absent = default values.",
+          "description": "Gearbox, brake, wind and body sounds synthesized with pipeEngine, and the place of the sound sources on the car (RacingGame.Audio.CarSynthSpec). Absent = default values.",
           "properties": {
             "gearWhine": { "type": "number", "minimum": 0, "maximum": 2, "description": "Sifflement aigu des pignons" },
             "gearStraight": { "type": "number", "minimum": 0, "maximum": 1, "description": "Pignons droits (1) ou hélicoïdaux (0)" },
@@ -3083,13 +2841,6 @@
             "shiftLevel": { "type": "number", "minimum": 0, "maximum": 2, "description": "Claquement des crabots" },
             "shiftAir": { "type": "number", "minimum": 0, "maximum": 2, "description": "Souffle du passage de rapport" },
             "shiftJolt": { "type": "number", "minimum": 0, "maximum": 2, "description": "Secousse de la transmission au passage de rapport" },
-            "squeal": { "type": "number", "minimum": 0, "maximum": 2, "description": "Crissement" },
-            "squealHz": { "type": "number", "minimum": 300, "maximum": 2000, "description": "Hauteur du crissement (Hz)" },
-            "scrub": { "type": "number", "minimum": 0, "maximum": 2, "description": "Frottement de la gomme" },
-            "roll": { "type": "number", "minimum": 0, "maximum": 2, "description": "Roulement" },
-            "rollHz": { "type": "number", "minimum": 200, "maximum": 2500, "description": "Hauteur du roulement (Hz)" },
-            "kerb": { "type": "number", "minimum": 0, "maximum": 2, "description": "Vibreurs et méplats" },
-            "loose": { "type": "number", "minimum": 0, "maximum": 2, "description": "Gravier, herbe et sable" },
             "brakes": { "type": "number", "minimum": 0, "maximum": 2, "description": "Freins" },
             "wind": { "type": "number", "minimum": 0, "maximum": 2, "description": "Vent" },
             "windHz": { "type": "number", "minimum": 150, "maximum": 3000, "description": "Hauteur du vent (Hz)" },
@@ -3520,9 +3271,9 @@
           ],
           "additionalProperties": false
         },
-        "studioCabinVibrationGain": {
+        "cabinVibrationGain": {
           "type": "number",
-          "description": "Linear boost of the interior wheel vibration layer while the Studio bank is active (1 to 8).",
+          "description": "Linear boost of the interior wheel vibration layer (1 to 8).",
           "minimum": 1,
           "maximum": 8,
           "default": 1
@@ -3666,43 +3417,6 @@
             }
           },
           "additionalProperties": false
-        },
-        "engineEvent": {
-          "type": "string",
-          "description": "FMOD event path (event:/..., no '..').",
-          "pattern": "^event:/(?!.*\\.\\.).*$"
-        },
-        "turboEvent": {
-          "type": "string",
-          "description": "FMOD event path (event:/..., no '..').",
-          "pattern": "^event:/(?!.*\\.\\.).*$"
-        },
-        "tireEvent": {
-          "type": "string",
-          "description": "FMOD event path (event:/..., no '..').",
-          "pattern": "^event:/(?!.*\\.\\.).*$"
-        },
-        "shiftEvent": {
-          "type": "string",
-          "description": "FMOD event path (event:/..., no '..').",
-          "pattern": "^event:/(?!.*\\.\\.).*$"
-        },
-        "backfireEvent": {
-          "type": "string",
-          "description": "FMOD event path (event:/..., no '..').",
-          "pattern": "^event:/(?!.*\\.\\.).*$"
-        },
-        "minTireLoadNewtons": {
-          "type": "number",
-          "description": "Minimum tire load (N, 0 to 2000).",
-          "minimum": 0,
-          "maximum": 2000
-        },
-        "smoothingSeconds": {
-          "type": "number",
-          "description": "Smoothing (s, 0.005 to 1).",
-          "minimum": 0.005,
-          "maximum": 1
         },
         "minDistanceMeters": {
           "type": "number",

@@ -39,6 +39,16 @@ public sealed class ContactVoiceTests
         Assert.True(Level(Play(only, 1, _ => default)) < 1e-7, "bruit sans contact");
     }
 
+    [Fact(DisplayName = "contacts calculés : un choc violent n'écrête pas, et reste plus fort qu'un choc moyen")]
+    public void ShocksDoNotClip()
+    {
+        ContactSoundSpec only = Only(s => s.Crush = 1);
+        float[] medium = Play(only, 1, i => Hit(i, 2000, 4)), hard = Play(only, 1, i => Hit(i, 25000, 17));
+        int crushed = hard.Count(x => Math.Abs(x) > .985f);
+        Assert.True(crushed == 0, $"{crushed} échantillons contre le plafond");
+        Assert.True(hard.Max(Math.Abs) > 1.05f * medium.Max(Math.Abs), $"violent {hard.Max(Math.Abs):0.000}, moyen {medium.Max(Math.Abs):0.000}");
+    }
+
     [Theory(DisplayName = "contacts calculés : toute valeur d'entrée donne un son fini et borné")]
     [InlineData(1f)]
     [InlineData(1e9f)]

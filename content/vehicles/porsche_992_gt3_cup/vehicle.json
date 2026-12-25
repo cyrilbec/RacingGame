@@ -1958,7 +1958,6 @@
       "intakeX": -1.9,
       "intakeZ": 1,
       "gearboxX": -0.9,
-      "squealHz": 760,
       "rattle": 0.5
     },
     "pipeEngine": {
@@ -1967,9 +1966,7 @@
       "pops": 0.5, "popBang": 0.1, "gearWhine": 0.9, "finalTeeth": 15, "gearWhineInput": 0.4, "inputTeeth": [13, 17, 20, 24, 24, 28], "body": 2.5,
       "mic": 0.3, "cabin": 0.5, "room": 0.4, "clip": 0.15
     },
-    "bank": "audio/bny_porsche_992_gt3_cup.bank",
-    "studioMasterBanks": ["audio/Master.strings.bank", "audio/Master.bank"],
-    "studioCabinVibrationGain": 6.0,
+    "cabinVibrationGain": 6.0,
     "wipers": {
       "enabled": true,
       "friction": { "gain": 0.12, "bandHz": 2000, "bandQ": 1.5, "squeakGain": 0.08, "referenceNewtons": 10, "referenceSpeedMps": 0.4 },
@@ -1994,24 +1991,6 @@
       "fadeSeconds": 0.15,
       "exteriorGain": 3.0,
       "limiterCeiling": 0.9
-    },
-    "backfire": {},
-    "studioEvents": {
-      "engineExt": "{5eb91b08-6594-48d9-acd8-7985307a2b3a}",
-      "engineInt": "{743ebaa9-78b3-4d5d-8132-a2d2a1d1d018}",
-      "limiter": "{a24047da-206c-4d81-9700-3b16ba1421ca}",
-      "gearExt": "{63708de6-1aa4-48f8-8c75-78a08e70b9b2}",
-      "gearInt": "{e37ce2f1-7693-46c2-b140-129532f1226a}",
-      "backfireExt": "{49597a9e-91cd-4561-b0fb-b68871a19c06}",
-      "backfireInt": "{9a06233e-c61d-4196-82cf-d786da4510b9}",
-      "transmission": "{4ff37dc4-734e-4d74-98f3-f1f9e0617aa8}",
-      "skidExt": "{f47f0ad6-c768-438d-a79f-177821d48044}",
-      "skidInt": "{8f1845d9-228d-4a20-8c30-fa8e8b9e1f23}",
-      "wind": "{ce84cefc-b39e-46d6-9a24-e9869cd66ec5}",
-      "wheel": "{6bfbcb67-0696-4bb6-bba3-42f10468490d}",
-      "bodywork": "{d01c352f-d3e7-48e4-9249-31e051b8e6ba}",
-      "tractionControlExt": "{83fcea63-b77f-4f3f-ac92-e0cdf7a38a14}",
-      "tractionControlInt": "{11eea959-a590-4edc-923c-ed0e2bfbdc56}"
     }
   },
   "dashboardDisplay": {

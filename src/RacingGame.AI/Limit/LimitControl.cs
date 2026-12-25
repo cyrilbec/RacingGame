@@ -70,7 +70,7 @@ public sealed partial class LimitControl
     private float _throttle, _brake, _wheel, _lateral, _acceleration, _lastSpeed, _brakeAsked, _sliding;
     private bool _hasSpeed;
     private SlipRegulator _throttleRegulator, _brakeRegulator;
-    private float _shift, _shiftSeen, _shiftRate, _cap = float.PositiveInfinity, _distance, _coldFloor = 1f, _coldPlateau = 1f;
+    private float _shift, _shiftSeen, _shiftRate, _cap = float.PositiveInfinity, _paceShare = 1f, _distance, _coldFloor = 1f, _coldPlateau = 1f;
     private LimitState _state;
     private bool _stalled, _turnBackwards, _turnStopping, _turnCommitted;
     private float _turnDirection;
@@ -154,10 +154,12 @@ public sealed partial class LimitControl
     public float ThrottleCommand => _throttle;
     public float BrakeCommand => _brake;
 
-    /// <summary>Lateral shift of the line asked from outside (positive to the left, already smoothed by the caller) and a cap on the speed; neutral: 0 and +∞.
+    /// <summary>Lateral shift of the line asked from outside (positive to the left, already smoothed by the caller), a cap on the speed and the share of the grip the speed is planned on
+    /// (the rest is left to move across: only the speed aimed at follows it, as with <see cref="DriverShare"/>); neutral: 0, +∞ and one.
     /// They hold until the next call; <see cref="Reset"/> restores the neutral values (<c>contrat-hors-ligne.md</c>, § 1).</summary>
-    public void Impose(float shiftLeftMeters, float speedCapMps)
+    public void Impose(float shiftLeftMeters, float speedCapMps, float paceShare = 1f)
     {
+        _paceShare = paceShare;
         _shift = shiftLeftMeters;
         // A cap is a limit, not a target: the car aims a little under it so that it is under it when it arrives, not just reaching it.
         // Never under zero: a car stopped behind another one aims at a standstill, not at a negative speed.
@@ -190,6 +192,7 @@ public sealed partial class LimitControl
         TurnReversals = 0;
         _shift = _shiftSeen = _shiftRate = 0f;
         _cap = float.PositiveInfinity;
+        _paceShare = 1f;
         _distance = 0f;
         _placed = false;
         _station = 0;
@@ -246,7 +249,7 @@ public sealed partial class LimitControl
         float brakes = Math.Clamp(.95f / (BrakeGain * MathF.Max(_pedalNeeded, .1f)), LimitCourse.BrakeRows[^1], 1f);
         // Cold tyres lower the share of the track; a car far from its line gives back some of its share to come back (0.6 per 6 m).
         float mu = Math.Clamp(_coldFloor >= 1f ? TrackGrip : TrackGrip * ColdGrip(_coldFloor, _distance, plateau: _coldPlateau), MinGrip, 1f);
-        float share = DriverShare * ReturnShare(shifted);
+        float share = DriverShare * ReturnShare(shifted) * _paceShare;
         float grip = share >= 1f && mu >= 1f ? 1f : Math.Clamp(share, MinGrip, 1f) * mu;
         float target = _course.ReadSpeed(reading, grip, brakes), after = _course.ReadSpeed(reading + 1f, grip, brakes);
         // A course with a single grip row (the line search, the generation) reads no lower grip: the speed follows the root of it, as below the last row of the others.

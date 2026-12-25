@@ -56,6 +56,8 @@ public sealed partial class RealtimePhysicsLoop
     public CabinVibrationQueue CabinVibration => _session.CabinVibration;
     /// <summary>Engine and driveline for the audio thread; null when the session was not asked for them (<see cref="PhysicsSession.ConfigureDriveline"/>).</summary>
     public DrivelineQueue? Driveline => _session.Driveline;
+    /// <summary>Tyres and body contacts for the audio thread; null when the session was not asked for them (<see cref="PhysicsSession.ConfigureContactSamples"/>).</summary>
+    public ContactQueue? ContactSamples => _session.ContactSamples;
     /// <summary>Filtered suspension forces for the haptic channel; null when the session was not asked for it (<see cref="PhysicsSession.ConfigureHapticVibration"/>).</summary>
     public CabinVibrationQueue? HapticVibration => _session.HapticVibration;
     /// <summary>Steering mechanics of the loaded vehicle, read once by the force feedback processor; null when none was configured.</summary>

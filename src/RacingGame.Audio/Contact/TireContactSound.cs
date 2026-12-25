@@ -40,7 +40,7 @@ internal sealed class TireContactSound
     private BandNoise _scrub, _belt, _hiss, _rumble, _cavityLow, _cavityHigh;
     private EngineBiquad _soft, _loadA, _loadB;
     private EngineNoise _noise;
-    private TireSoundState _soil;
+    private SoilContact _soil;
 
     // Valeurs interpolées entre deux pas de la physique.
     private double _load, _slide, _tread, _loadStep, _slideStep, _treadStep, _lastLoad;
@@ -72,6 +72,8 @@ internal sealed class TireContactSound
 
     /// <summary>Force que le choc envoie dans la suspension (N), sans la charge établie.</summary>
     public double Structure { get; private set; }
+    /// <summary>Niveau des secousses choisi par l'utilisateur.</summary>
+    public double BumpGain { get; set; } = 1;
 
     public void Clear()
     {
@@ -140,7 +142,7 @@ internal sealed class TireContactSound
         double cavity = SoundSpeed / (2 * Math.PI * _tire.RadiusM * .8), turn = tread / (2 * Math.PI * _tire.RadiusM);
         _cavityLow.Tune(Math.Max(60, cavity - turn), 14, _rate);
         _cavityHigh.Tune(cavity + turn, 14, _rate);
-        _soil = new TireSoundState(0, slide, Math.Min(1.5, load / _tire.NominalLoadN), _paved, wet) { Grass01 = s.Grass01, Gravel01 = s.Gravel01, Sand01 = s.Sand01 };
+        _soil = new SoilContact(slide, Math.Min(1.5, load / _tire.NominalLoadN), s.Grass01, s.Gravel01, s.Sand01);
         _speed = speedMps;
     }
 
@@ -207,7 +209,7 @@ internal sealed class TireContactSound
     {
         _slowLoad += (_load - _slowLoad) * 2 * Math.PI * 30 * _dt;
         double shock = _loadB.Process(_loadA.Process(_load - _slowLoad));
-        Structure = _spec.Bumps * shock;
+        Structure = _spec.Bumps * BumpGain * shock;
         double slap = 0;
         if (_slapLeft > 0)
         {
@@ -216,7 +218,7 @@ internal sealed class TireContactSound
             slap = _slap * at * at * (1 + .5 * _noise.Next());
             _slapLeft--;
         }
-        return _spec.Bumps * .25 * _carcass.Step(shock + slap);
+        return _spec.Bumps * BumpGain * .25 * _carcass.Step(shock + slap);
     }
 
     /// <summary>Part de l'adhérence gardée à une vitesse de glissement : la loi de la physique, sans exponentielle.</summary>

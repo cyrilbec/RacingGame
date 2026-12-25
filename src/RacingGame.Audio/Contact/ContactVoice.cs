@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
@@ -5,23 +6,32 @@ namespace RacingGame.Audio;
 
 /// <summary>
 /// Sons de contact calculés : pneus et carrosserie suivent pas à pas les efforts de la physique (<see cref="ContactQueue"/>). Rien
-/// n'est enregistré ni déclenché par un événement. <see cref="Attach"/>, <see cref="SetPath"/> et les autres réglages viennent du
+/// n'est enregistré ni déclenché par un événement. <see cref="Attach"/>, <see cref="SetListener"/> et les autres réglages viennent du
 /// thread principal, le reste du seul thread de rendu ; sans verrou ni allocation.
 /// </summary>
 public sealed class ContactVoice
 {
+    /// <summary>Niveau, dans l'habitacle, des échos que renvoient les murs (même part que pour l'échappement).</summary>
+    private const double CabinEcho = .3;
+    private const int Tires = WheelContactSamples.Count, Sources = Tires + BodyContactSound.Sources;
     private readonly int _rate;
     private readonly ContactSoundSpec _spec;
     private readonly StepReader<ContactSample> _reader;
     private readonly TireContactSound[] _tires = new TireContactSound[WheelContactSamples.Count];
     private readonly BodyContactSound _body;
-    private readonly SpatialSource _place;
-    private readonly double _viewAlpha, _fall;
-    private EngineBiquad _muffleLeft, _muffleRight;
+    private readonly ContactPlaces _places;
+    private readonly CockpitSound _cockpit;
+    private readonly LookAheadLimiter _limiter;
+    private readonly ContactAcoustics _car;
+    private readonly double[] _sound = new double[Sources];
+    private readonly double _viewAlpha;
     private IImpactMaterialLookup? _materials;
     private long _attempt;
-    private double _view, _loud = 1;
-    private int _viewBits, _reset;
+    private double _view;
+    private int _viewBits, _reset, _headphones;
+    private int _tireBits = One, _bumpBits = One, _bodyBits = One;
+    private double _tireGain = 1, _bodyGain = 1;
+    private static readonly int One = BitConverter.SingleToInt32Bits(1f);
 
     /// <param name="structureShare">Part des secousses de roue jouée dans l'habitacle : réduite quand la vibration de caisse les joue déjà.</param>
     public ContactVoice(ContactAcoustics car, ContactSoundSpec spec, int outputRateHz, double structureShare = 1)
@@ -29,16 +39,14 @@ public sealed class ContactVoice
         ArgumentNullException.ThrowIfNull(car);
         ArgumentNullException.ThrowIfNull(spec);
         if (outputRateHz is < 8000 or > 192000) throw new ArgumentOutOfRangeException(nameof(outputRateHz));
-        (_rate, _spec, StructureShare) = (outputRateHz, spec, structureShare);
+        (_rate, _car, _spec, StructureShare) = (outputRateHz, car, spec, structureShare);
         _reader = new StepReader<ContactSample>(outputRateHz);
         for (int i = 0; i < _tires.Length; i++) _tires[i] = new TireContactSound(outputRateHz, i, i < 2 ? car.Front : car.Rear, spec);
         _body = new BodyContactSound(outputRateHz, car.Body, spec);
-        _place = new SpatialSource(outputRateHz, 1);
-        _place.Set(0, new SoundPath(6, 1, 0, 1));
+        _places = new ContactPlaces(outputRateHz, Sources);
+        _cockpit = new CockpitSound(outputRateHz, car.Cabin, spec.Panel, Sources);
+        _limiter = new LookAheadLimiter(outputRateHz);
         _viewAlpha = 1 - Math.Exp(-1 / (.04 * outputRateHz));
-        _fall = 1 - Math.Exp(-1 / (.15 * outputRateHz));
-        _muffleLeft.LowPass(1300, .6, outputRateHz);
-        _muffleRight.LowPass(1300, .6, outputRateHz);
     }
 
     private double StructureShare { get; }
@@ -51,7 +59,21 @@ public sealed class ContactVoice
     /// <summary>Vue intérieure, de 0 à 1.</summary>
     public void SetInteriorView(float view01) => Volatile.Write(ref _viewBits, BitConverter.SingleToInt32Bits(float.IsFinite(view01) ? Math.Clamp(view01, 0f, 1f) : 0f));
 
-    public void SetPath(in SoundPath path) => _place.Set(0, in path);
+    /// <summary>Voiture, auditeur et murs : chaque roue et chaque côté de la caisse s'entend de sa place.</summary>
+    public void SetListener(in ContactListener listener) => _places.Move(in listener);
+
+    /// <summary>Écoute au casque : chaque son arrive à chaque oreille comme autour d'une tête.</summary>
+    public bool Headphones { get => Volatile.Read(ref _headphones) != 0; set => Volatile.Write(ref _headphones, value ? 1 : 0); }
+
+    public void SetGains(in ContactGains gains)
+    {
+        Write(ref _tireBits, gains.Tires);
+        Write(ref _bumpBits, gains.Bumps);
+        Write(ref _bodyBits, gains.Body);
+    }
+
+    private static void Write(ref int slot, float gain) => Volatile.Write(ref slot, BitConverter.SingleToInt32Bits(float.IsFinite(gain) ? Math.Clamp(gain, 0f, 4f) : 0f));
+    private static double Read(ref int slot) => BitConverter.Int32BitsToSingle(Volatile.Read(ref slot));
 
     public void Reset() => Volatile.Write(ref _reset, 1);
 
@@ -59,14 +81,29 @@ public sealed class ContactVoice
     {
         bool cleared = Interlocked.Exchange(ref _reset, 0) == 1;
         if (_reader.BeginBlock(frames) || cleared) Silence();
+        _places.Refresh();
+        _places.Headphones = Headphones;
+        foreach (TireContactSound tire in _tires) tire.BumpGain = Read(ref _bumpBits);
+        for (int i = 0; i < Tires; i++) Place(i, _car.Wheel(i), ground: false, snap: false);
+        for (int i = 0; i < BodyContactSound.Sources; i++) PlaceBody(i);
+    }
+
+    private void PlaceBody(int source) => Place(Tires + source, _body.Point(source), ground: true, _body.TakeMoved(source));
+
+    private void Place(int source, Vector3 point, bool ground, bool snap)
+    {
+        // Dans l'habitacle, le sol ne renvoie rien au pilote : seuls comptent les murs et le toit.
+        _places.Set(source, point, ground && _view < .99, snap);
+        _cockpit.Set(source, point, _places.Head, _places.HeadRight, _places.HeadFacing, Headphones, snap);
     }
 
     private void Silence()
     {
         foreach (TireContactSound tire in _tires) tire.Clear();
         _body.Clear();
-        _place.Clear();
-        _loud = 1;
+        _places.Clear();
+        _cockpit.Clear();
+        _limiter.Clear();
     }
 
     public void NextSample(out float left, out float right)
@@ -76,23 +113,32 @@ public sealed class ContactVoice
         // Physique arrêtée : les pneus se taisent au lieu de tenir leur dernier état.
         if (!_reader.Live) { left = right = 0; return; }
 
-        double fl = _tires[0].Step(), fr = _tires[1].Step(), rl = _tires[2].Step(), rr = _tires[3].Step(), body = _body.Step();
-        double outside = fl + fr + rl + rr + body;
-        // Dedans, la coque arrête l'aigu ; ce qui passe par les fixations et la structure arrive entier.
-        double side = .35 * _body.Side, shocks = .0009 * StructureShare;
-        double airLeft = fl + .8 * rl + .25 * (fr + rr) + body * (1 + side), airRight = fr + .8 * rr + .25 * (fl + rl) + body * (1 - side);
-        double cabinLeft = .55 * _muffleLeft.Process(airLeft) + .14 * airLeft + 1.2 * _body.Structure + shocks * (_tires[0].Structure + _tires[2].Structure);
-        double cabinRight = .55 * _muffleRight.Process(airRight) + .14 * airRight + 1.2 * _body.Structure + shocks * (_tires[1].Structure + _tires[3].Structure);
-
+        for (int i = 0; i < Tires; i++) _sound[i] = _tires[i].Step();
+        _body.Step(_sound.AsSpan(Tires));
+        _tireGain += (Read(ref _tireBits) - _tireGain) * _viewAlpha;
+        _bodyGain += (Read(ref _bodyBits) - _bodyGain) * _viewAlpha;
         _view += (BitConverter.Int32BitsToSingle(Volatile.Read(ref _viewBits)) - _view) * _viewAlpha;
-        _place.Next(outside, 0, 1 - _view, 0, out double l, out double r);
-        double scale = 1 / _spec.FullScalePa;
-        (l, r) = ((l + cabinLeft * _view) * scale, (r + cabinRight * _view) * scale);
-        // Un choc dépasse de 30 dB les pneus : comme l'oreille, on tasse ce qui dépasse l'échelle, puis on relâche lentement.
-        double peak = Math.Max(Math.Abs(l), Math.Abs(r)), need = peak > .5 ? Math.Pow(peak / .5, .7) : 1;
-        _loud = need > _loud ? _loud + (need - _loud) * .25 : _loud + (need - _loud) * _fall;
-        left = (float)Math.Tanh(l / _loud);
-        right = (float)Math.Tanh(r / _loud);
+        bool inside = _view > .0001, outside = _view < .9999;
+        double heardLeft = 0, heardRight = 0;
+        for (int i = 0; i < Sources; i++)
+        {
+            double x = _sound[i] * (i < Tires ? _tireGain : _bodyGain);
+            _places.Add(i, x, echoesOnly: !outside, ref heardLeft, ref heardRight);
+            if (inside) _cockpit.Add(i, x);
+        }
+        double l = heardLeft * (1 - _view), r = heardRight * (1 - _view);
+        if (inside)
+        {
+            _cockpit.Step(CabinEcho * _view * heardLeft, CabinEcho * _view * heardRight, out double cabinLeft, out double cabinRight);
+            // Ce qui passe par les fixations et la structure arrive entier.
+            double shocks = .0009 * StructureShare * _tireGain, shell = 1.2 * _bodyGain * _body.Structure;
+            l += (cabinLeft + shell + shocks * (_tires[0].Structure + _tires[2].Structure)) * _view;
+            r += (cabinRight + shell + shocks * (_tires[1].Structure + _tires[3].Structure)) * _view;
+        }
+        (l, r) = (l / _spec.FullScalePa, r / _spec.FullScalePa);
+        // Un choc dépasse les pneus de 30 dB et plus : le limiteur le voit venir, et son attaque passe entière.
+        _limiter.Next(ref l, ref r);
+        (left, right) = ((float)l, (float)r);
     }
 
     private void Follow(in ContactSample step)
@@ -109,6 +155,8 @@ public sealed class ContactVoice
             ref readonly BodyContactSample contact = ref step.Bodies[i];
             _body.Touch(in contact, MaterialOf(in contact), samples, _reader.StepsPerSecond);
         }
+        // Un choc commence au milieu d'un bloc : sa source se place tout de suite, avant son premier échantillon.
+        for (int i = 0; i < BodyContactSound.Sources && step.BodyCount > 0; i++) PlaceBody(i);
     }
 
     private ImpactMaterial MaterialOf(in BodyContactSample contact)

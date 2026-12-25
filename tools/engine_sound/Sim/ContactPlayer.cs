@@ -16,7 +16,7 @@ public sealed class ContactPlayer
     /// <summary>Silence après un changement de voiture, le temps que la file se vide.</summary>
     private const int Pause = AudioOut.Rate / 40;
 
-    private sealed record Shown(ContactSample[] Steps, IImpactMaterialLookup Materials);
+    private sealed record Shown(ContactSample[] Steps, AudioSurroundings[] Walls, IImpactMaterialLookup Materials);
 
     private readonly ContactQueue _queue = new(GameCar.Hz);
     private ContactVoice? _voice;
@@ -27,8 +27,6 @@ public sealed class ContactPlayer
     private long _attempt;
     private double _gain = 1;
 
-    /// <summary>Vrai : contacts calculés. Faux : anciens sons du jeu.</summary>
-    public volatile bool Computed = true;
     /// <summary>Vitesse des essais, de 0 à 1, et volume des contacts.</summary>
     public double Strength = .5, Volume = 1;
     /// <summary>Vrai pendant un contrôle scripté : l'essai se calcule sur place, pour tomber au même instant à chaque fois.</summary>
@@ -49,7 +47,7 @@ public sealed class ContactPlayer
         double strength = Strength;
         Task work = Task.Run(() =>
         {
-            Shown shown = new(ContactBench.Run(vehicle.Specs, trial, strength), ContactBench.Materials(trial));
+            Shown shown = new(ContactBench.Run(vehicle.Specs, trial, strength, out AudioSurroundings[] walls), walls, ContactBench.Materials(trial));
             // Touche déjà relâchée, ou autre essai demandé entre-temps.
             post(() => { if (asked == Volatile.Read(ref _asked) && vehicle == _vehicle) (_next, _switching) = (shown, true); });
         });
@@ -76,6 +74,9 @@ public sealed class ContactPlayer
         _queue.TryWrite(in step);
     }
 
+    /// <summary>Vitesse de la voiture de l'essai (m/s) ; nulle sans essai.</summary>
+    public double? TrialMps => _trial is { } trial ? trial.Steps[Math.Min(_at, trial.Steps.Length - 1)].SpeedMps : null;
+
     public void BeginBlock(int frames, Listening listening)
     {
         if (_voice is not { } voice) return;
@@ -84,8 +85,9 @@ public sealed class ContactPlayer
             (_trial, _next, _switching, _at, _pause) = (_next, null, false, 0, Pause);
             _attempt++;
             voice.SetMaterials(_trial?.Materials);
+            if (_trial is { } begun) listening.Approach(begun.Steps[0].SpeedMps);
         }
-        listening.Place(voice);
+        listening.Place(voice, _trial is { } trial ? trial.Walls[Math.Min(_at, trial.Walls.Length - 1)] : default);
         voice.BeginBlock(frames);
     }
 
@@ -94,7 +96,7 @@ public sealed class ContactPlayer
         if (_voice is not { } voice) return default;
         voice.NextSample(out float left, out float right);
         if (_pause > 0) _pause--;
-        _gain += ((Computed && !_switching && _pause == 0 ? 1 : 0) - _gain) * FadeAlpha;
+        _gain += ((!_switching && _pause == 0 ? 1 : 0) - _gain) * FadeAlpha;
         float gain = (float)(_gain * Volume);
         return (left * gain, right * gain);
     }

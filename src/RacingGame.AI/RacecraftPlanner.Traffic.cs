@@ -16,8 +16,9 @@ public sealed partial class RacecraftPlanner
     /// <param name="Clearance">Lateral distance between centres that keeps the two cars apart.</param>
     /// <param name="Width">Lateral distance between centres at which they touch.</param>
     /// <param name="Beside">Alongside: overlap in length, with the margins of the tactics.</param>
+    /// <param name="Age">Age of its state in the view.</param>
     private readonly record struct Neighbour(int Id, float Node, float Distance, float Lateral, float LateralSpeed, float RoadLateral, float RoadLateralSpeed, float Offset, float Drift, float Gap, float Speed,
-        float Clearance, float Width, bool Ahead, bool Beside, bool OnLeft);
+        float Clearance, float Width, bool Ahead, bool Beside, bool OnLeft, float Age);
 
     /// <summary>Shifts the edges allow, zero always included: the line itself is legal even where it runs closer to the edge than the margins.</summary>
     private readonly record struct Room(float Left, float Right)
@@ -68,7 +69,7 @@ public sealed partial class RacecraftPlanner
         _stray[id] += (MathF.Min(MathF.Abs(drift), Settings.StrayMps * 4f) - _stray[id]) * MathF.Min(1f, _dt / Settings.StraySeconds);
         bool onLeft = MathF.Abs(lateral) < .05f ? id < selfId : lateral > 0f;
         _cars[_count++] = new(id, node, distance, lateral, o.SpeedLateralMps - me.SpeedLateralMps, o.LateralMeters, o.SpeedLateralMps, offset, drift, gap, MathF.Max(o.SpeedAlongMps, 0f),
-            clearance, width, ahead, beside, onLeft);
+            clearance, width, ahead, beside, onLeft, o.AgeSeconds);
     }
 
     private int Find(int id)
@@ -142,7 +143,7 @@ public sealed partial class RacecraftPlanner
     /// Under a yellow flag the gap is doubled and a car on another path is not passed either, unless it is an obstacle.</summary>
     private float FollowCap(RaceView view, int selfId, in Situation now, float shift)
     {
-        float cap = float.PositiveInfinity, brake = Tactics.Settings.BrakeShare * now.Deceleration, factor = _yellow ? Settings.CautionGapFactor : 1f;
+        float cap = float.PositiveInfinity, factor = _yellow ? Settings.CautionGapFactor : 1f;
         for (int i = 0; i < _count; i++)
         {
             ref readonly Neighbour o = ref _cars[i];
@@ -150,9 +151,13 @@ public sealed partial class RacecraftPlanner
             bool held = _yellow && !IsObstacle(in o, now.Speed);
             bool overlaps = o.Beside ? MathF.Abs(o.Lateral) < o.Width
                 : MathF.Abs(o.Lateral) < o.Clearance || MathF.Abs(o.Offset - shift) < o.Clearance - .25f;
+            // The side of a defence is given back in the corner: it does not clear the car ahead, which brakes on the line it comes back to.
+            overlaps |= _mode == RacecraftMode.Defend && !o.Beside && MathF.Abs(o.Offset - _base) < o.Clearance - .25f;
             overlaps |= Converges(view, selfId, in now, in o, shift);
             if (!held && !overlaps) continue;
             float limit;
+            bool prepare = Preparing(in o, now.Speed);
+            float brake = (prepare ? Settings.PrepareBrakeShare : Tactics.Settings.BrakeShare) * now.Deceleration;
             if (o.Gap <= 0f) limit = MathF.Max(o.Speed - (overlaps ? 2f : .5f), Settings.CrawlMps);
             else
             {
@@ -163,7 +168,9 @@ public sealed partial class RacecraftPlanner
                     cap = MathF.Min(cap, MathF.Max(Settings.CrawlMps, MathF.Sqrt(2f * brake * MathF.Max(o.Gap - Settings.StoppedGapMeters, 0f))));
                     continue;
                 }
-                float standoff = factor * (Tactics.Settings.StandstillGapMeters + Tactics.HeadwaySeconds * o.Speed);
+                float standoff = factor * (Tactics.Settings.StandstillGapMeters + (prepare ? Settings.PrepareHeadwaySeconds + o.Age : Tactics.HeadwaySeconds) * o.Speed);
+                // Closing to pass, the two cars brake alike at best: the speed the one ahead can shed without warning is lost over the whole time of the answer.
+                if (prepare) standoff += (Settings.PrepareReactionSeconds - Settings.PrepareHeadwaySeconds) * MathF.Max(0f, o.Speed - Settings.PrepareSlowMps);
                 if (stopped) standoff = MathF.Max(standoff, Settings.StoppedGapMeters);
                 float free = o.Gap - standoff;
                 limit = free >= 0f ? MathF.Sqrt(o.Speed * o.Speed + 2f * brake * free) : MathF.Max(0f, o.Speed + .5f * free);
@@ -172,6 +179,10 @@ public sealed partial class RacecraftPlanner
         }
         return cap;
     }
+
+    /// <summary>The slower car ahead that this one closes on to pass it: in a race, one it may attack.</summary>
+    private bool Preparing(in Neighbour o, float speed) => _racing && _mode is RacecraftMode.Follow or RacecraftMode.Attack or RacecraftMode.Defend
+        && o.Id == _slowerId && _slower >= Settings.AttackSlowerShare && !o.Beside && !IsObstacle(in o, speed);
 
     /// <summary>A car ahead that is clear of the path now and will not be when this one gets there: it moves across the line, or it drives a line of its own (a human),
     /// and two lines metres apart before a corner meet at its apex. The second one is taken to stay where it is on the road, while the own line crosses it.</summary>
@@ -244,6 +255,20 @@ public sealed partial class RacecraftPlanner
             if ((o.Ahead || o.Beside) && o.Speed < .5f * speed && o.Gap < speed - o.Speed && MathF.Abs(o.Offset - _applied) > o.Width) return true;
         }
         return false;
+    }
+
+    /// <summary>The line takes all the grip under the brakes and in a corner: a car that moves across there runs wide. A move that is not over before the braking point is paid for in speed,
+    /// from the straight where it is still free to brake, until the car is back on its path.</summary>
+    private float PaceShare(float s, float speed, float offLine)
+    {
+        float left = MathF.Abs(_shift - _applied);
+        bool moving = left > Settings.SettledMeters;
+        if (moving && !_laneHeld && (_track.InCorner(s) || _track.BrakeMeters(s) < (left / DriverShiftRateMps + Settings.SettleSeconds) * speed)) _crossing = true;
+        if (!_crossing) return 1f;
+        _settledSeconds = moving || MathF.Abs(offLine - _applied) > Settings.SettledMeters ? 0f : _settledSeconds + _dt;
+        if (_settledSeconds < Settings.SettleSeconds) return Settings.CrossingShare;
+        (_crossing, _settledSeconds) = (false, 0f);
+        return 1f;
     }
 
     private float AirShare(float speed)
