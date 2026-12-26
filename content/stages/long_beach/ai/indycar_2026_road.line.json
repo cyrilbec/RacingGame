@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "indycar_2026_road",
-  "sourceHash": "1487d3b19fd99acbcc713b0721a1dca399a5cb8834ab2dc096a5030148042496",
+  "sourceHash": "a47cb84ca89409424ed7d3e39ef2e92caff34dd3c5fa718071601a13368aff66",
   "modelSignature": "m23|opp=550|indycar_2026_road:1",
   "learned": true,
   "limits": "Curbs",
@@ -1402,7 +1402,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "bea181e4529294cb540cf9a3b8970af92923a9bce92a02f953cc6ae6962e4b0f",
+    "physicsHash": "978b80a52560c88802b0f05d7841c8286368eedc7379c6fe53054d8f5711e5e6",
     "modelSignature": "m23|opp=550|indycar_2026_road:1",
     "courseHash": "f1f7e1835d6eb394172502fd40456d76fe7b8928329700f02ec5877dc0dcfd5b",
     "envelopeHash": "7c1f21454cb5b29b48fcbab8089aa66894be69997a75c67f2bc54f338afda31a",

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "sebring",
   "vehicleId": "indycar_2026_road",
-  "sourceHash": "34ad2eb7148d01d197abdf51017c59b669cf84b25565bca781718b47ee51c624",
+  "sourceHash": "52e3c585e132b3a6812d029cc70a81a139bbeaefcdaca341b35183c02c979e02",
   "modelSignature": "m23|opp=550|indycar_2026_road:1",
   "learned": true,
   "limits": "Curbs",
@@ -2458,5 +2458,5 @@
     149.8001056989076
   ],
   "limit": null,
-  "limitVerdict": "perte (fuel) au tour 8 n\u0153ud 424 [r\u00E9visions 1.1.6 physique bea181e45292 enveloppe 7c1f21454cb5 circuit 8686cf2cb441]"
+  "limitVerdict": "perte (fuel) au tour 8 n\u0153ud 424 [r\u00E9visions 1.1.6 physique 978b80a52560 enveloppe 7c1f21454cb5 circuit 8686cf2cb441]"
 }

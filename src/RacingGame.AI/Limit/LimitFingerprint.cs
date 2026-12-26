@@ -9,25 +9,13 @@ namespace RacingGame.AI.Limit;
 public static class LimitFingerprint
 {
     /// <summary>
-    /// Empreinte de <c>physicsModel</c> puis <c>physics</c> de <c>vehicle.json</c>, réécrits sans blancs (un nœud absent compte pour <c>null</c>).
-    /// <c>dashboardDisplay</c> et les blancs n'y entrent pas.
+    /// Empreinte de ce que <c>physicsModel</c> et <c>physics</c> de <c>vehicle.json</c> changent à la conduite d'une IA (<see cref="DrivingSource"/>) : la mise en
+    /// forme, le son, l'écran de bord et les blocs neutres n'y entrent pas.
     /// </summary>
     public static string Physics(string vehicleJsonPath)
     {
-        // Un document lu en mémoire refuse la marque d'ordre des octets, que le chargeur du véhicule (lecture en flux) accepte.
-        ReadOnlyMemory<byte> bytes = File.ReadAllBytes(vehicleJsonPath);
-        if (bytes.Span.StartsWith(System.Text.Encoding.UTF8.Preamble)) bytes = bytes[System.Text.Encoding.UTF8.Preamble.Length..];
-        using JsonDocument document = JsonDocument.Parse(bytes);
-        JsonElement root = document.RootElement;
-        using MemoryStream buffer = new();
-        using (Utf8JsonWriter writer = new(buffer))
-        {
-            writer.WriteStartArray();
-            WriteNode(writer, root, "physicsModel");
-            WriteNode(writer, root, "physics");
-            writer.WriteEndArray();
-        }
-        return Convert.ToHexString(SHA256.HashData(buffer.ToArray())).ToLowerInvariant();
+        using JsonDocument document = DrivingSource.Parse(File.ReadAllBytes(vehicleJsonPath));
+        return Convert.ToHexString(SHA256.HashData(DrivingSource.Vehicle(document.RootElement))).ToLowerInvariant();
     }
 
     /// <summary>
@@ -72,11 +60,5 @@ public static class LimitFingerprint
         static string Short(string hash) => hash.Length > 12 ? hash[..12] : hash;
         LimitRevisions r = LimitRevisions.Current;
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[révisions {r.Probe}.{r.Optimizer}.{r.Pilot} physique {Short(physicsHash)} enveloppe {Short(envelopeHash)} circuit {Short(courseHash)}]");
-    }
-
-    private static void WriteNode(Utf8JsonWriter writer, JsonElement root, string name)
-    {
-        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out JsonElement node)) node.WriteTo(writer);
-        else writer.WriteNullValue();
     }
 }

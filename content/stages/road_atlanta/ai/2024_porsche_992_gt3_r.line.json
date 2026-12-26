@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "road_atlanta",
   "vehicleId": "2024_porsche_992_gt3_r",
-  "sourceHash": "49adf9891629ca1bfcd26c6f7b1c11862ac5799924c611b0b880bc75e9520d2a",
+  "sourceHash": "024f60a53e1cbd33c466be1cc3293a1483bd36c0812aaeed50f8045493eee14d",
   "modelSignature": "m23|opp=550|2024_porsche_992_gt3_r:1",
   "learned": true,
   "limits": "Curbs",
@@ -1760,7 +1760,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "1e64cd28b16ba2110ddf3b459e7d2b8e39abc0e83a7cd4f14924c6bfb1d95b1d",
+    "physicsHash": "4dc477d412ab62a4e09c6a8a9f0b111b6d96b6f1f83f237ffd6e2dd31fc4399d",
     "modelSignature": "m23|opp=550|2024_porsche_992_gt3_r:1",
     "courseHash": "190b3da6caed76ea72830fcc6dc37f396cd6a9bf14bed1a690a411ff903f2a0c",
     "envelopeHash": "4008bf03a03be0ac2aeef459b955afb247b37541209a96593281ed8df26500d6",

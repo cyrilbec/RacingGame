@@ -16,7 +16,7 @@ public sealed record OptimalTrajectory
     public int SchemaVersion { get; init; } = 1;
     public required string StageId { get; init; }
     public required string VehicleId { get; init; }
-    /// <summary>Fingerprint of <c>vehicle.json</c>, <c>stage.json</c> and the algorithm revision.</summary>
+    /// <summary>Fingerprint of the sources (<see cref="OptimalTrajectoryFile.ComputeSourceHash"/>).</summary>
     public required string SourceHash { get; init; }
     /// <summary>Solver revision (<see cref="SolverRevision.Current"/>) the lap was driven with.</summary>
     public int SolverRevision { get; init; }
@@ -82,39 +82,25 @@ public static class OptimalTrajectoryFile
         File.WriteAllText(path, JsonSerializer.Serialize(trajectory, OptimalTrajectoryJsonContext.Default.OptimalTrajectory));
     }
 
-    /// <summary>Sections de <c>vehicle.json</c> sans effet sur la conduite : les retoucher ne périme pas une ligne.</summary>
-    private static readonly string[] PresentationSections = ["audio", "dashboardDisplay", "lapTimerDisplay", "dashboardLights", "lamps"];
-
     /// <summary>
-    /// Fingerprint of the sources of a file: SHA-256 of <c>vehicle.json</c> (presentation sections left out) and <c>stage.json</c>, both rewritten
-    /// without whitespace, and of the algorithm revision, in hexadecimal. A file that is not a JSON object is hashed byte for byte.
+    /// Fingerprint of the sources of a file: SHA-256 of the part of <c>vehicle.json</c> and <c>stage.json</c> that changes the driving
+    /// (<see cref="DrivingSource"/>) and of the algorithm revision, in hexadecimal. A file that is not a JSON object is hashed byte for byte.
     /// </summary>
     public static string ComputeSourceHash(string vehicleJsonPath, string stageJsonPath)
     {
         using var sha = System.Security.Cryptography.SHA256.Create();
-        sha.TransformBlock(Canonical(File.ReadAllBytes(vehicleJsonPath), PresentationSections));
-        sha.TransformBlock(Canonical(File.ReadAllBytes(stageJsonPath), []));
+        sha.TransformBlock(Canonical(File.ReadAllBytes(vehicleJsonPath), DrivingSource.Vehicle));
+        sha.TransformBlock(Canonical(File.ReadAllBytes(stageJsonPath), DrivingSource.Stage));
         sha.TransformFinalBlock(BitConverter.GetBytes(AlgorithmRevision), 0, 4);
         return Convert.ToHexString(sha.Hash!).ToLowerInvariant();
     }
 
-    private static byte[] Canonical(byte[] bytes, string[] ignored)
+    private static byte[] Canonical(byte[] bytes, Func<JsonElement, byte[]> driving)
     {
-        ReadOnlyMemory<byte> text = bytes;
-        if (text.Span.StartsWith(System.Text.Encoding.UTF8.Preamble)) text = text[System.Text.Encoding.UTF8.Preamble.Length..];
         try
         {
-            using JsonDocument document = JsonDocument.Parse(text);
-            if (document.RootElement.ValueKind != JsonValueKind.Object) return bytes;
-            using MemoryStream buffer = new();
-            using (Utf8JsonWriter writer = new(buffer))
-            {
-                writer.WriteStartObject();
-                foreach (JsonProperty property in document.RootElement.EnumerateObject())
-                    if (Array.IndexOf(ignored, property.Name) < 0) property.WriteTo(writer);
-                writer.WriteEndObject();
-            }
-            return buffer.ToArray();
+            using JsonDocument document = DrivingSource.Parse(bytes);
+            return document.RootElement.ValueKind == JsonValueKind.Object ? driving(document.RootElement) : bytes;
         }
         catch (JsonException) { return bytes; }
     }

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "porsche_992_gt3_cup",
-  "sourceHash": "3fbed737ab8f5dba5286a09bb79bbc1e791732902d436be18414cbc2957fa40d",
+  "sourceHash": "0e9c855e252cc1234b13e6d9082f2be23745d4ff34792281c1544f4656509980",
   "modelSignature": "m23|opp=550|porsche_992_gt3_cup:1",
   "learned": true,
   "limits": "Curbs",
@@ -1402,7 +1402,7 @@
       "pilot": 6
     },
     "kind": "Optimized",
-    "physicsHash": "2b5a5bb35828429e63878c41600009e785a36e126eb1c5f63dfcdecf7f13e67d",
+    "physicsHash": "1f209db78b8397464b7cd838a795f6e4752152bbb4adb02bae15a234843131f3",
     "modelSignature": "m23|opp=550|porsche_992_gt3_cup:1",
     "courseHash": "6e4c9e9852b8d25dc4a1ebaebd083d25d204bb7fcb2ed802cfd6c6bc41092ccc",
     "envelopeHash": "d600c0cb7029967888cf91baf53bc5a0a036f857a26af93b603ecd69940dad2b",

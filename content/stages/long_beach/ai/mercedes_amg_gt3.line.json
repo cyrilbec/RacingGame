@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "mercedes_amg_gt3",
-  "sourceHash": "072a9b00252b31bf99f51df7b84fc8a79d4f795a19acc6ff4065a90db3443d98",
+  "sourceHash": "ca75236a34ed2eca45f6e92ddfca31f98c835685ad40c7b064a4258adb766069",
   "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
   "learned": true,
   "limits": "Curbs",
@@ -1402,7 +1402,7 @@
       "pilot": 6
     },
     "kind": "Optimized",
-    "physicsHash": "e72aba425fbe5b9f4b97299d2e59b69d4d8047ad2fe509e66e7d5b68f01c4715",
+    "physicsHash": "d982094de5a0750f4410ff871f08ca289746bc2371667bcad07e925834598277",
     "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
     "courseHash": "7273c386bfbf592211347f5e3d71d58028660ed5cd693bff92fe05a2d51865f2",
     "envelopeHash": "350adedf9190f02794469f8b389a75e279c3fa29d27160f2cebeaae99ca25f1c",

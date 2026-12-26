@@ -17,7 +17,7 @@ public sealed record LearnedLine
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public required string StageId { get; init; }
     public required string VehicleId { get; init; }
-    /// <summary>Empreinte de <c>vehicle.json</c> et <c>stage.json</c> (<see cref="OptimalTrajectoryFile.ComputeSourceHash"/>).</summary>
+    /// <summary>Empreinte de ce qui change la conduite dans <c>vehicle.json</c> et <c>stage.json</c> (<see cref="OptimalTrajectoryFile.ComputeSourceHash"/>).</summary>
     public required string SourceHash { get; init; }
     /// <summary>Signature du mode de calcul de la voiture (<see cref="PhysicsModelSignature"/>).</summary>
     public required string ModelSignature { get; init; }

@@ -4,7 +4,7 @@
   "vehicleId": "indycar_2026_road",
   "compound": "alternate",
   "massKg": 921.239,
-  "physicsHash": "bea181e4529294cb540cf9a3b8970af92923a9bce92a02f953cc6ae6962e4b0f",
+  "physicsHash": "978b80a52560c88802b0f05d7841c8286368eedc7379c6fe53054d8f5711e5e6",
   "modelSignature": "m23|opp=550|indycar_2026_road:1",
   "slipTarget": 0.08,
   "data": {
