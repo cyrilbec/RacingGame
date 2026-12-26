@@ -1,5 +1,8 @@
 using System.Numerics;
+using RacingGame.AI;
+using RacingGame.AI.Limit;
 using RacingGame.Harness;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Tests.Support;
 using Xunit;
@@ -26,7 +29,7 @@ public sealed class IaGrilleTests
             HostOptions options = new()
             {
                 LoopOptions = pace.LoopOptions,
-                Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), userData, HostEngine.Godot),
+                Content = new CurrentAiContent(new DirectoryHostContent(GameHostScenarios.FindClientRoot(), userData, HostEngine.Godot), userData),
                 VehicleId = Player,
                 StageId = "sebring",
                 WindowHandle = 0,
@@ -62,6 +65,50 @@ public sealed class IaGrilleTests
             try { Directory.Delete(userData, recursive: true); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>
+    /// Le contenu livré, avec les fichiers d'IA de l'adversaire au cachet de la physique du jour : l'essai porte sur la composition, pas sur la fraîcheur
+    /// du contenu livré, que <c>LignesApprisesTests</c> signale.
+    /// </summary>
+    private sealed class CurrentAiContent : HostContent
+    {
+        private readonly DirectoryHostContent _inner;
+        private readonly Dictionary<string, string> _files = [];
+
+        public CurrentAiContent(DirectoryHostContent inner, string directory)
+        {
+            _inner = inner;
+            string vehicleJson = Disk($"vehicles/{Opponent}/vehicle.json");
+            string signature = AiLineGenerator.ModelSignatureOf(Opponent, VehicleConfigLoader.LoadPackage(vehicleJson).Physics);
+            string physics = LimitFingerprint.Physics(vehicleJson);
+            string envelopePath = $"vehicles/{Opponent}/ai/slick.envelope.json", linePath = $"stages/sebring/ai/{Opponent}.line.json";
+            LimitEnvelopeRecord envelope = LimitEnvelopeFile.Load(Disk(envelopePath));
+            LearnedLine line = LearnedLineFile.Load(Disk(linePath));
+            LimitLine limit = Assert.IsType<LimitLine>(line.Limit);
+            string envelopeCopy = Path.Combine(directory, "slick.envelope.json"), lineCopy = Path.Combine(directory, "sebring.line.json");
+            LimitEnvelopeFile.Save(envelopeCopy, envelope with { PhysicsHash = physics, ModelSignature = signature });
+            LearnedLineFile.Save(lineCopy, line with
+            {
+                SourceHash = OptimalTrajectoryFile.ComputeSourceHash(vehicleJson, Disk("stages/sebring/stage.json")), ModelSignature = signature,
+                Limit = limit with { PhysicsHash = physics, ModelSignature = signature }
+            });
+            (_files[envelopePath], _files[linePath]) = (envelopeCopy, lineCopy);
+        }
+
+        private string Disk(string path) => _inner.TryGetDiskPath(path, out string disk) ? disk : throw new FileNotFoundException(path);
+
+        public override HostEngine Engine => _inner.Engine;
+        public override string UserDataDirectory => _inner.UserDataDirectory;
+        public override bool Exists(string path) => _inner.Exists(path);
+        public override byte[] ReadBytes(string path) => _files.TryGetValue(path, out string? file) ? File.ReadAllBytes(file) : _inner.ReadBytes(path);
+        public override IReadOnlyList<string> ListDirectories(string path) => _inner.ListDirectories(path);
+        public override bool TryGetDiskPath(string path, out string diskPath)
+        {
+            if (!_files.TryGetValue(path, out string? file)) return _inner.TryGetDiskPath(path, out diskPath);
+            diskPath = file;
+            return true;
         }
     }
 }
