@@ -45,10 +45,28 @@ internal record struct GearShiftTuning
     public float BlipSettleSeconds { get; set; } = 0.25f;
     /// <summary>Margin, in rpm, added to the target input speed by the downshift blip. Default 150.</summary>
     public float BlipTargetMarginRpm { get; set; } = 150f;
+    /// <summary>Part of the target input speed added to that margin (dimensionless). Default 0.</summary>
+    public float BlipTargetMarginFraction { get; set; }
     /// <summary>Speed gap, in rpm, that opens the blip fully. Default 800.</summary>
     public float BlipSpanRpm { get; set; } = 800f;
-    /// <summary>Engine speed still missing, in rpm, under which the blip has matched the target and the dogs may engage. Default 200.</summary>
+    /// <summary>
+    /// Engine speed still missing, in rpm, under which the blip has matched the target and the dogs may engage. Default 200.
+    /// </summary>
     public float BlipMatchToleranceRpm { get; set; } = 200f;
+    /// <summary>Part of the target input speed added to that tolerance (dimensionless). Default 0.</summary>
+    public float BlipMatchToleranceFraction { get; set; }
+    /// <summary>
+    /// Time constant of the engine speed the blip controller reads, in s: a real controller sees the speed late, so the faster the engine
+    /// climbs the further it goes past the target. Default 0, no delay.
+    /// </summary>
+    public float BlipSensorSeconds { get; set; }
+    /// <summary>
+    /// Part of the torque the controller removes by retarding the ignition during the blip when the engine reaches its cut speed (0 to 1),
+    /// throttle open: a lightly loaded engine would otherwise shoot past the target near the limiter. Default 0.
+    /// </summary>
+    public float BlipRetardFraction { get; set; }
+    /// <summary>Engine speed, as a part of the cut speed, from which that retard grows (0 to below 1). Default 0.5.</summary>
+    public float BlipRetardOnsetFraction { get; set; } = 0.5f;
     /// <summary>Time constant of the throttle plate that opens for the blip, in s. Default 0.05.</summary>
     public float BlipOpenSeconds { get; set; } = 0.05f;
     /// <summary>Time constant of the throttle plate that closes after the blip, in s. Default 0.012.</summary>
@@ -79,7 +97,9 @@ internal record struct GearShiftTuning
     internal bool IsValid => InRange(RecoveryExcessOnsetRpm, 0f, 5000f) && RecoveryExcessSpanRpm is > 0f and <= 10000f &&
         InRange(RecoveryExcessReduction, 0f, 1f) && InRange(RecoveryExcessTimeoutSeconds, 0f, 2f) &&
         InRange(BlipSettleSeconds, 0f, 2f) && InRange(BlipTargetMarginRpm, 0f, 2000f) && BlipSpanRpm is > 0f and <= 10000f &&
-        BlipMatchToleranceRpm is > 0f and <= 4000f && InRange(BlipOpenSeconds, 0f, 1f) && InRange(BlipCloseSeconds, 0f, 1f) &&
+        InRange(BlipMatchToleranceRpm, 0f, 4000f) && InRange(BlipTargetMarginFraction, 0f, 0.5f) &&
+        InRange(BlipMatchToleranceFraction, 0f, 0.5f) && InRange(BlipSensorSeconds, 0f, 0.1f) &&
+        InRange(BlipRetardFraction, 0f, 1f) && InRange(BlipRetardOnsetFraction, 0f, 0.95f) && InRange(BlipOpenSeconds, 0f, 1f) && InRange(BlipCloseSeconds, 0f, 1f) &&
         InRange(ClutchCloseSeconds, 0f, 1f) && InRange(ClutchOpenSeconds, 0f, 1f) &&
         InRange(DogEngageSeconds, 0f, 1f) &&
         InRange(MatchToleranceBaseRpm, 0f, 4000f) && InRange(MatchToleranceFraction, 0f, 1f) &&

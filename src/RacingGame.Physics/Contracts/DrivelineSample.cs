@@ -36,6 +36,8 @@ public struct DrivelineSample
     public int Gear;
     public int CylinderCount;
     public bool Running, Cut;
+    /// <summary>The cut only stops the ignition, as for a shift: the charges leave unburnt. The limiter stops the injection instead.</summary>
+    public bool IgnitionCut;
     public CylinderStrengths Strengths;
     /// <summary>Lateness of the burning of the same firings (crank degrees); 0 without <see cref="EngineIrregularitySpecs"/>.</summary>
     public CylinderStrengths BurnLagsDeg;

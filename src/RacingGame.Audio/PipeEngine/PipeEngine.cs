@@ -32,8 +32,8 @@ public sealed partial class PipeEngine
     private int _gear;
 
     // Allumage, charge, détonations.
-    private double _load, _driven, _afterglow, _aliveFor, _charge = 1, _throttleBefore, _liftTime, _cutBurst, _popCluster;
-    private int _popWait;
+    private double _load, _driven, _afterglow, _aliveFor, _charge = 1, _film;
+    private readonly double[] _unburnt = new double[2];
     private bool _running, _wasAlive, _highCam, _valveOpen = true;
     private double _valveCold, _mufflerNow = -1;
 
@@ -100,19 +100,15 @@ public sealed partial class PipeEngine
         public bool Alive, Overrun, Quiet, Waking, Combustion;
     }
 
-    /// <summary>Levée de pied, reste d'essence des conduits et réveil du moteur.</summary>
+    /// <summary>Levée de pied, essence restée dans les conduits et réveil du moteur.</summary>
     private void Burn(ref Sample s, bool alive, bool glowing)
     {
         PipeEngineSpec p = _spec;
         double rpm = s.Rpm, load = s.Load;
         s.Overrun = s.Throttle < .03 && rpm > p.IdleRpm * 1.4;
-        if (s.Throttle > .1) _liftTime = 0;
-        else _liftTime += _dt;
-        if (_throttleBefore > .3 && s.Throttle < .05 && rpm > p.IdleRpm * 1.6) _cutBurst = 1;
-        _throttleBefore += (s.Throttle - _throttleBefore) * Math.Min(1, _dt / .08);
-        _cutBurst *= 1 - _dt / .22;
-        _popCluster *= 1 - _dt / .18;
-        if (_popWait > 0) _popWait--;
+        // L'essence mouille les conduits d'admission à mesure de la charge ; quand la charge tombe, elle s'évapore moins vite.
+        double wet = alive ? load : 0;
+        _film += (wet - _film) * (_dt / (wet > _film ? .12 : .5));
 
         s.Quiet = s.Overrun || glowing;
         _aliveFor = alive ? _aliveFor + _dt : 0;

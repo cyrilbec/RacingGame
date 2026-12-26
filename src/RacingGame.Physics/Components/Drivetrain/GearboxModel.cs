@@ -22,6 +22,8 @@ internal sealed class GearboxModel
     private float _plateOpening;
     /// <summary>Travel of the clutch actuator, 1 = closed.</summary>
     private float _clutchTravel = 1f;
+    /// <summary>Engine speed as the blip controller reads it, late by its sensor time.</summary>
+    private float _measuredRpm;
     private GearShiftPhase _shiftPhase;
     private GearEngagementRefusal _gearRefusal;
 
@@ -38,6 +40,9 @@ internal sealed class GearboxModel
     public GearShiftPhase ShiftPhase => _shiftPhase;
     /// <summary>Driven wheel speed latched by the last <see cref="Update"/>, in rad/s.</summary>
     public float ShiftDrivenWheelSpeed => _shiftDrivenWheelSpeed;
+
+    /// <summary>Part of the combustion torque left by the ignition timing of the blip, in [0, 1].</summary>
+    public float BlipSpark { get; private set; } = 1f;
 
     public static GearChangeSpecs Settings(in VehicleSpecs specs) => specs.GearChange ??
         GearChangeSpecs.FromTransmission(specs.TorqueConverterStallRpm, specs.Turbo.ShiftIgnitionCutSeconds);
@@ -56,7 +61,8 @@ internal sealed class GearboxModel
     {
         _engagedGear = _shiftOriginGear = _shiftTargetGear = gear;
         _shiftElapsed = _shiftDrivenWheelSpeed = _shiftTargetInputRpm = _plateOpening = 0f;
-        _clutchTravel = 1f;
+        _clutchTravel = BlipSpark = 1f;
+        _measuredRpm = 0f;
         _shiftPhase = GearShiftPhase.Idle;
         _gearRefusal = GearEngagementRefusal.None;
     }
@@ -65,14 +71,14 @@ internal sealed class GearboxModel
     internal void Save(ref StateWriter w)
     {
         w.Write(_engagedGear); w.Write(_shiftOriginGear); w.Write(_shiftTargetGear);
-        w.Write(_shiftElapsed); w.Write(_shiftDrivenWheelSpeed); w.Write(_shiftTargetInputRpm); w.Write(_plateOpening); w.Write(_clutchTravel);
+        w.Write(_shiftElapsed); w.Write(_shiftDrivenWheelSpeed); w.Write(_shiftTargetInputRpm); w.Write(_plateOpening); w.Write(_clutchTravel); w.Write(_measuredRpm);
         w.WriteStruct(_shiftPhase); w.WriteStruct(_gearRefusal);
     }
 
     internal void Load(ref StateReader r)
     {
         _engagedGear = r.ReadInt32(); _shiftOriginGear = r.ReadInt32(); _shiftTargetGear = r.ReadInt32();
-        _shiftElapsed = r.ReadSingle(); _shiftDrivenWheelSpeed = r.ReadSingle(); _shiftTargetInputRpm = r.ReadSingle(); _plateOpening = r.ReadSingle(); _clutchTravel = r.ReadSingle();
+        _shiftElapsed = r.ReadSingle(); _shiftDrivenWheelSpeed = r.ReadSingle(); _shiftTargetInputRpm = r.ReadSingle(); _plateOpening = r.ReadSingle(); _clutchTravel = r.ReadSingle(); _measuredRpm = r.ReadSingle();
         _shiftPhase = r.ReadStruct<GearShiftPhase>(); _gearRefusal = r.ReadStruct<GearEngagementRefusal>();
     }
 
@@ -82,6 +88,8 @@ internal sealed class GearboxModel
         GearChangeSpecs settings = Settings(in specs);
         GearShiftTuning tune = settings.Tune;
         int request = inputs.RequestedGear;
+        _measuredRpm = Follow(_measuredRpm, inputs.EngineRpm, tune.BlipSensorSeconds, dt);
+        BlipSpark = 1f;
         _shiftDrivenWheelSpeed = drivenWheelSpeed;
         _shiftTargetInputRpm = MathF.Abs(drivenWheelSpeed * GearRatio(in specs, request) * specs.FinalDriveRatio) *
             PowertrainModel.RpmPerRadPerSecond;
@@ -129,7 +137,7 @@ internal sealed class GearboxModel
         {
             // The blip only raises the engine speed: an engine already above the target has nothing to wait for.
             bool dogStillMatching = Blips(in settings, manualGate) &&
-                _shiftTargetInputRpm - inputs.EngineRpm > tune.BlipMatchToleranceRpm &&
+                _shiftTargetInputRpm - _measuredRpm > tune.BlipMatchToleranceRpm + tune.BlipMatchToleranceFraction * _shiftTargetInputRpm &&
                 _shiftElapsed < settings.SynchronizationSeconds + tune.BlipSettleSeconds;
             if (!dogStillMatching) SetShiftPhase(GearShiftPhase.Engagement);
         }
@@ -228,8 +236,13 @@ internal sealed class GearboxModel
         bool open = Blips(in settings, manualGate) && _gearRefusal == GearEngagementRefusal.None &&
             _shiftPhase is GearShiftPhase.TorqueReduction or GearShiftPhase.Synchronization or GearShiftPhase.Engagement;
         float request = open
-            ? Unit((_shiftTargetInputRpm + tune.BlipTargetMarginRpm - inputs.EngineRpm) / tune.BlipSpanRpm) * settings.BlipThrottle
+            ? Unit((_shiftTargetInputRpm * (1f + tune.BlipTargetMarginFraction) + tune.BlipTargetMarginRpm - _measuredRpm) / tune.BlipSpanRpm) * settings.BlipThrottle
             : 0f;
+        if (open)
+        {
+            float onset = tune.BlipRetardOnsetFraction * inputs.EngineCutRpm;
+            BlipSpark = 1f - tune.BlipRetardFraction * Unit((inputs.EngineRpm - onset) / MathF.Max(1f, inputs.EngineCutRpm - onset));
+        }
         if (UsesActuators(in tune, manualGate))
         {
             bool closing = _shiftPhase == GearShiftPhase.TorqueRecovery;

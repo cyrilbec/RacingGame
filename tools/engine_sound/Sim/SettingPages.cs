@@ -161,7 +161,7 @@ public static class SettingPages
     [
         Car("shiftLevel", "Claquement des crabots", "Choc métallique des pignons qui s'enclenchent.", "muet", "« clac » franc", "au passage d'un rapport"),
         Car("shiftAir", "Souffle du passage", "Jet d'air du vérin qui déplace la boîte.", "aucun", "« pschitt » net", "au passage d'un rapport"),
-        Car("shiftJolt", "Secousse de la transmission", "Coup sourd dans la caisse quand le couple tombe puis revient.", "aucun", "coup lourd", "au passage d'un rapport, aux coups de gaz")
+        Car("shiftJolt", "Secousse de la transmission", "Coup sourd ajouté quand le couple tombe puis revient. À zéro par défaut : le régime rebondit déjà avec l'arbre.", "aucun", "coup lourd", "au passage d'un rapport, aux coups de gaz")
     ];
 
     private static Setting[] Brakes() =>

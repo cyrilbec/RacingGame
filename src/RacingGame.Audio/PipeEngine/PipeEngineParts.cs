@@ -156,46 +156,52 @@ internal sealed class PipeOutlet
     }
 }
 
-/// <summary>Détonation à l'échappement : quelques claquements rapprochés, chacun avec son souffle.</summary>
+/// <summary>
+/// Détonation à l'échappement : quelques ondes de souffle rapprochées, puis le grondement des gaz qui brûlent dans les tubes. Chaque onde
+/// monte d'un coup, retombe, puis tire autant qu'elle a poussé (onde de Friedlander) : elle claque sans déplacer le son du moteur.
+/// </summary>
 internal sealed class PipePop
 {
     private const int Most = 6;
     private readonly int[] _at = new int[Most];
-    private readonly double[] _amp = new double[Most], _riseK = new double[Most], _fallK = new double[Most], _rise = new double[Most], _fall = new double[Most];
-    private readonly double[] _hiss = new double[Most], _hissNow = new double[Most], _hissK = new double[Most];
+    private readonly double[] _amp = new double[Most], _age = new double[Most], _keep = new double[Most], _riseK = new double[Most], _front = new double[Most], _hiss = new double[Most], _hissK = new double[Most];
     private readonly PipeNoise _noise = new();
     private int _time, _count, _end;
+    private double _jet, _jetK, _roar, _roarK, _roarLow, _roarSlow, _lowK, _slowK;
 
     public bool Active { get; private set; }
     public int Bank { get; private set; }
     public double Size { get; private set; }
-    /// <summary>Force du claquement parti à cet échantillon, sinon 0.</summary>
+    /// <summary>Force de l'onde partie à cet échantillon, sinon 0.</summary>
     public double JustLit { get; private set; }
 
-    public void Start(double rate, double size, double level, PipeEngineSpec s, PipeNoise draw, int delay)
+    public void Start(double rate, double size, double level, int bank, PipeEngineSpec s, PipeNoise draw, int delay)
     {
-        (Active, _time, Size) = (true, 0, size);
+        (Active, _time, Size, Bank) = (true, 0, size, bank);
         _count = Math.Max(1, Math.Min(Most, PipeMath.Round(s.PopSub * (.4 + size + .4 * draw.Unit()))));
-        double spread = s.PopSpreadMs * .001 * rate * (.5 + size);
+        double spread = s.PopSpreadMs * .001 * rate * (.5 + size), pitch = Math.Max(.2, s.PopPitch), dry = Math.Pow(.5 + .5 * draw.Unit(), 2);
         _at[0] = delay;
         for (int i = 1; i < _count; i++) _at[i] = delay + PipeMath.Round(spread * draw.Unit());
         Array.Sort(_at, 0, _count);
-        double dry = Math.Pow(.5 + .5 * draw.Unit(), 2);
         for (int i = 0; i < _count; i++)
         {
-            double amp = level * (i == 0 ? 1 : .45 + .55 * draw.Unit()) * (.8 + .4 * draw.Unit()), body = size * (.6 + .8 * draw.Unit()), pitch = Math.Max(.2, s.PopPitch);
-            double rise = (12e-5 + 5e-4 * body) * (2.2 - 1.2 * dry) / pitch, fall = (.0012 + .006 * body) * (1.5 - .5 * dry) / pitch;
-            rise /= 1 + 2.5 * amp * s.PopCrack * (.5 + dry);
-            _amp[i] = amp;
-            _hiss[i] = amp * (.1 + 2.6 * dry) * s.PopBright * Math.Min(1, .4 + amp * s.PopCrack);
-            _hissK[i] = Math.Exp(-1 / ((.0012 + .0025 * dry) * rate));
+            // La première onde porte la détonation ; les suivantes sont ses retours et de petites poches qui brûlent après elle.
+            double share = i == 0 ? 1 : (.15 + .45 * draw.Unit()) * (1 - .5 * i / _count), amp = level * share, body = size * (.6 + .8 * draw.Unit());
+            double fall = (4e-4 + 1.5e-3 * body) * (1.4 - .4 * dry) / pitch, rise = (3e-5 + 1.2e-4 * body) / (pitch * (.4 + .6 * s.PopCrack));
+            (_amp[i], _age[i], _front[i]) = (WaveGain * amp, 0, 0);
+            _keep[i] = Math.Exp(-1 / (fall * rate));
             _riseK[i] = 1 - Math.Exp(-1 / (rise * rate));
-            _fallK[i] = 1 - Math.Exp(-1 / (fall * rate));
-            _hissNow[i] = _rise[i] = _fall[i] = 0;
+            _hiss[i] = amp * (.2 + .8 * dry) * s.PopBright;
+            _hissK[i] = Math.Exp(-1 / ((.0015 + .003 * size) * rate));
         }
-        Bank = draw.Unit() < .5 ? 0 : 1;
-        _end = _at[_count - 1] + PipeMath.Round(.08 * rate);
+        _jet = _jetK = _roar = _roarLow = _roarSlow = 0;
+        _roarK = Math.Exp(-1 / ((.006 + .022 * size) * rate));
+        _lowK = PipeMath.LowPass(900 * pitch, rate);
+        _slowK = PipeMath.LowPass(160 * pitch, rate);
+        _end = _at[_count - 1] + PipeMath.Round(.15 * rate);
     }
+
+    private const double WaveGain = 1.6, JetGain = .5, RoarGain = .9;
 
     public double Process()
     {
@@ -205,14 +211,24 @@ internal sealed class PipePop
         for (int i = 0; i < _count; i++)
         {
             if (now < _at[i]) continue;
-            bool lit = now == _at[i];
-            double kick = lit ? _amp[i] : 0;
-            _fall[i] += kick + _fallK[i] * (0 - _fall[i]);
-            _rise[i] += kick + _riseK[i] * (0 - _rise[i]);
-            if (lit) (_hissNow[i], JustLit) = (_hiss[i], Math.Max(JustLit, _amp[i]));
-            else _hissNow[i] *= _hissK[i];
-            sum += _fall[i] - _rise[i] + _hissNow[i] * _noise.Next() * .35;
+            if (now == _at[i])
+            {
+                JustLit = Math.Max(JustLit, _amp[i] / WaveGain);
+                (_jet, _jetK) = (_jet + _hiss[i], _hissK[i]);
+                _roar += .5 * _amp[i] * Size;
+            }
+            double keep = _keep[i], wave = _amp[i] * (1 - _age[i] * (1 - keep) / keep);
+            _amp[i] *= keep;
+            _age[i]++;
+            _front[i] += _riseK[i] * (wave - _front[i]);
+            sum += _front[i];
         }
+        double white = _noise.Next();
+        _roarLow += _lowK * (white - _roarLow);
+        _roarSlow += _slowK * (_roarLow - _roarSlow);
+        sum += JetGain * _jet * white + RoarGain * _roar * (_roarLow - _roarSlow);
+        _jet *= _jetK;
+        _roar *= _roarK;
         if (now > _end) Active = false;
         return sum;
     }

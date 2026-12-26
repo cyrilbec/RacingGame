@@ -14,7 +14,8 @@ internal sealed partial class PowertrainModel
                 (MathF.Max(1f, _engineRpm / RpmPerRadPerSecond) * hybrid.MotorMaxTorqueNm)) : 0f,
             InputRpm = _transmissionInputSpeed * RpmPerRadPerSecond, ShaftTorqueNm = _shaftTorque, LashImpactRadPerSec = _lashImpact,
             SpeedMps = speedMps, Gear = Gearbox.EngagedGear, Running = _engineRunning,
-            Cut = (_engineTelemetry.CutCause & (CombustionCutCause.Limiter | CombustionCutCause.Shift)) != 0
+            Cut = (_engineTelemetry.CutCause & (CombustionCutCause.Limiter | CombustionCutCause.Shift)) != 0,
+            IgnitionCut = (_engineTelemetry.CutCause & (CombustionCutCause.Limiter | CombustionCutCause.Shift)) == CombustionCutCause.Shift
         };
         if (_cylinders is not { } cylinders) return;
         sample.CrankDeg = cylinders.CrankDeg;

@@ -57,7 +57,8 @@ internal static class TransmissionAuditScenarios
             gear.RecoveryExcessTimeoutSeconds == 0.33f && gear.BlipSettleSeconds == 0.25f && gear.BlipTargetMarginRpm == 150f &&
             gear.BlipSpanRpm == 800f && gear.BlipMatchToleranceRpm == 200f && gear.BlipOpenSeconds == 0.05f && gear.BlipCloseSeconds == 0.012f &&
             gear.ClutchCloseSeconds == 0f && gear.ClutchOpenSeconds == 0.004f && gear.DogEngageSeconds == 0f && gear.MatchToleranceBaseRpm == 200f && gear.MatchToleranceFraction == 0.13f &&
-            gear.SynchronizerTorqueLimitNm == 70f, "défauts de la boîte");
+            gear.SynchronizerTorqueLimitNm == 70f && gear.BlipTargetMarginFraction == 0f && gear.BlipMatchToleranceFraction == 0f &&
+            gear.BlipSensorSeconds == 0f && gear.BlipRetardFraction == 0f && gear.BlipRetardOnsetFraction == 0.5f, "défauts de la boîte");
         TurboTuning turbo = new();
         Require(turbo.RestrictorReferenceDiameterMm == 34f && turbo.RestrictorLossCeiling == 0.65f &&
             turbo.RestrictorOnsetFullBoostRatio == 1.35f && turbo.BoostLoadExponent == 0.75f, "défauts du turbo");
@@ -75,6 +76,8 @@ internal static class TransmissionAuditScenarios
                 ["blipMatchToleranceRpm"] = 120, ["blipOpenSeconds"] = 0.03, ["blipCloseSeconds"] = 0.02,
                 ["clutchCloseSeconds"] = 0.04, ["clutchOpenSeconds"] = 0.01, ["dogEngageSeconds"] = 0.02,
                 ["matchToleranceBaseRpm"] = 250, ["matchToleranceFraction"] = 0.1, ["synchronizerTorqueLimitNm"] = 90,
+                ["blipTargetMarginFraction"] = 0.02, ["blipMatchToleranceFraction"] = 0.03, ["blipSensorSeconds"] = 0.015,
+                ["blipRetardFraction"] = 0.4, ["blipRetardOnsetFraction"] = 0.7,
             };
             ((JsonObject)r["physics"]!["engine"]!)["turbo"] = new JsonObject
             {
@@ -93,7 +96,8 @@ internal static class TransmissionAuditScenarios
             g.RecoveryExcessTimeoutSeconds == 0.4f && g.BlipSettleSeconds == 0.2f && g.BlipTargetMarginRpm == 60f && g.BlipSpanRpm == 500f &&
             g.BlipMatchToleranceRpm == 120f && g.BlipOpenSeconds == 0.03f && g.BlipCloseSeconds == 0.02f &&
             g.ClutchCloseSeconds == 0.04f && g.ClutchOpenSeconds == 0.01f && g.DogEngageSeconds == 0.02f &&
-            g.MatchToleranceBaseRpm == 250f && g.MatchToleranceFraction == 0.1f && g.SynchronizerTorqueLimitNm == 90f, "tuning de la boîte lu du manifeste");
+            g.MatchToleranceBaseRpm == 250f && g.MatchToleranceFraction == 0.1f && g.SynchronizerTorqueLimitNm == 90f && g.BlipTargetMarginFraction == 0.02f && g.BlipMatchToleranceFraction == 0.03f &&
+            g.BlipSensorSeconds == 0.015f && g.BlipRetardFraction == 0.4f && g.BlipRetardOnsetFraction == 0.7f, "tuning de la boîte lu du manifeste");
         TurboTuning t = specs.Turbo.Tune;
         Require(t.RestrictorReferenceDiameterMm == 30f && t.RestrictorLossCeiling == 0.5f && t.RestrictorOnsetFullBoostRatio == 1.2f &&
             t.BoostLoadExponent == 0.9f, "tuning du turbo lu du manifeste");

@@ -23,8 +23,8 @@ public sealed class CarSynthSpec
     public double ShiftLevel { get; set; } = .6;
     public double ShiftAir { get; set; } = .4;
 
-    /// <summary>Secousse de la transmission transmise à la caisse : coup sourd à la coupure, puis vibration du rebond.</summary>
-    public double ShiftJolt { get; set; } = .7;
+    /// <summary>Coup sourd ajouté quand le couple des arbres tombe ou revient. Nul : la secousse s'entend déjà au régime, qui rebondit avec l'arbre.</summary>
+    public double ShiftJolt { get; set; }
 
     public double Brakes { get; set; } = .4;
 

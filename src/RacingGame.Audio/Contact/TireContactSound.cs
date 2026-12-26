@@ -23,6 +23,8 @@ internal sealed class TireContactSound
     private const double LocalFade = 2.5;
     /// <summary>Le coin d'air entre pneu et route renforce le son, comme un pavillon.</summary>
     private const double Horn = 3;
+    /// <summary>Niveau d'un sol meuble à un mètre de la roue, puis sous le plancher (Pa, estimations).</summary>
+    private const double LoosePa = 14, FloorPa = 5;
     /// <summary>Plus courte longueur d'un coin de dent ou de joint (m), arrondi par la gomme (estimation).</summary>
     private const double CornerM = .012;
     /// <summary>Part de la puissance de frottement rendue en bruit (estimation).</summary>
@@ -78,6 +80,8 @@ internal sealed class TireContactSound
     public double Structure { get; private set; }
     /// <summary>Force du coup de chaque dent (N), que la physique lisse et ne transmet donc pas à la suspension.</summary>
     public double Thump { get; private set; }
+    /// <summary>Cailloux et bosses d'un sol meuble sous le plancher, tels que l'habitacle les entend (Pa).</summary>
+    public double Floor => _spec.Loose * FloorPa * _ground.Structure;
     /// <summary>Niveau des secousses choisi par l'utilisateur.</summary>
     public double BumpGain { get; set; } = 1;
     /// <summary>Niveau du roulement choisi pour la voiture.</summary>
@@ -172,7 +176,7 @@ internal sealed class TireContactSound
         if (_scrubPa > 1e-5) sound += _scrub.Next(white) * _scrubPa;
         if (_rollPa > 1e-5)
             sound += _rollPa * (.75 * _belt.Next(white) + .3 * _hiss.Next(white) + .45 * _rumble.Next(white) + .25 * (_cavityLow.Next(white) + _cavityHigh.Next(white)));
-        return sound + Shocks() + _spec.Loose * 10 * _ground.Step(in _soil, 1, _speed);
+        return sound + Shocks() + _spec.Loose * LoosePa * _ground.Step(in _soil, 1, _speed);
     }
 
     /// <summary>Quatre bandes de gomme, de l'avant à l'arrière de l'empreinte, couplées par la ceinture qui les porte.</summary>

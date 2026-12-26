@@ -257,9 +257,14 @@ internal sealed partial class PowertrainModel
             bool overrun = throttle < OverrunThrottle && _engineRpm > specs.EngineIdleRpm * OverrunIdleMultiple;
             _charge += ((overrun ? 0f : 1f) - _charge) *
                 (1f - MathF.Exp(-dt / (overrun ? _engineDynamics.ChargeDecaySeconds : _engineDynamics.ChargeRecoverySeconds)));
-            requestedTorque *= _charge;
-            appliedTorque *= _charge;
+            // On the overrun the injection is off: the floor only counts once the throttle has reopened.
+            float burnt = overrun ? _charge : _engineDynamics.ChargeFloor + (1f - _engineDynamics.ChargeFloor) * _charge;
+            requestedTorque *= burnt;
+            appliedTorque *= burnt;
         }
+        // The blip of a downshift may run on a late ignition: same charge, less torque.
+        requestedTorque *= Gearbox.BlipSpark;
+        appliedTorque *= Gearbox.BlipSpark;
         // The maps give the mean of a cycle; the cylinders deliver it firing by firing. The telemetry keeps the mean.
         float ripple = _cylinders is { } cylinders
             ? cylinders.Step(requestedTorque, combustionScale, load, _turboBoostAbsoluteBar, _engineRpm,

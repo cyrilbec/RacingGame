@@ -9,7 +9,7 @@ namespace RacingGame.Audio.Tests;
 /// Moteur à tubes : niveaux de ses cinq sorties sur une conduite écrite d'avance, avec le bloc <c>audio.pipeEngine</c> de chaque
 /// voiture et quelques réglages qu'aucune n'emploie, et des réglages sûrs. La référence (<c>Son/pipe-drive.json</c>) a été relevée
 /// quand le modèle avait encore sa marche autonome, dont l'identité au simulateur keir.is/revving (@probabletrain), échantillon par
-/// échantillon, est prouvée à la révision git 16597596. Après un changement voulu du son, la récrire en donnant son chemin à la
+/// échantillon, est prouvée à la révision git 16597596 ; depuis, les détonations ont été refaites (<c>DetonationTests</c>). Après un changement voulu du son, la récrire en donnant son chemin à la
 /// variable <c>RACINGGAME_PIPE_REFERENCE</c>.
 /// </summary>
 public sealed class PipeEngineTests

@@ -24,6 +24,8 @@ public abstract class PipeDrive
     public double SpeedMps { get; protected set; }
     public int Gear { get; protected set; }
     public bool Running { get; protected set; }
+    /// <summary>Allumage seul coupé, injection maintenue : les charges partent imbrûlées à l'échappement.</summary>
+    public bool IgnitionCut { get; protected set; }
 
     /// <summary>Force du dernier allumage de chaque cylindre, dans l'ordre d'allumage : 1 = couple moyen demandé, 0 = coupé.</summary>
     public double[] Strength { get; } = Filled();

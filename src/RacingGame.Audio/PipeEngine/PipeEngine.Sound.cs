@@ -15,7 +15,7 @@ public sealed partial class PipeEngine
     private readonly double[] _formantLow = new double[2], _dcIn = new double[2], _dcOut = new double[2], _openIn = new double[3], _openOut = new double[3], _clip = new double[2], _popLow = new double[2], _turboLow = new double[2];
     private PipeFilter _body = new(), _body2 = new();
     private double _cabinNow = -1, _intakeLow, _intakeCoefficient, _blockLow, _blockCoefficient, _turboCoefficient, _tick;
-    private double _thump, _thumpPhase, _thumpHz = 80;
+    private double _thump, _thumpDue, _thumpPhase, _thumpHz = 80, _thumpWanted = 80;
     private int _driftCount;
     private double _driftA, _driftB, _driftPhase;
 
@@ -124,9 +124,15 @@ public sealed partial class PipeEngine
             if (pop.Bank == 0 || p.Banks == 1) a += x;
             else b += x;
             if (pop.JustLit <= 0) continue;
-            _thump = Math.Min(_thump + pop.JustLit * (.3 + .7 * pop.Size) * p.PopThump * p.PopWhump * .07, .6);
-            _thumpHz = (55 + 50 * (1 - pop.Size) + 20 * _meshWobble) * Math.Sqrt(p.PopPitch);
+            // La caisse repart de son repos : un coup pris en pleine oscillation claquerait.
+            if (_thump + _thumpDue < .01) (_thumpPhase, _thumpHz) = (0, _thumpWanted);
+            _thumpDue = Math.Min(_thumpDue + pop.JustLit * (.3 + .7 * pop.Size) * p.PopThump * p.PopWhump * .07, .6);
+            _thumpWanted = (55 + 50 * (1 - pop.Size) + 20 * _meshWobble) * Math.Sqrt(p.PopPitch);
         }
+        double arrived = _thumpDue * Math.Min(1, _dt / .003);
+        _thumpDue -= arrived;
+        _thump += arrived;
+        _thumpHz += (_thumpWanted - _thumpHz) * (_dt / .02);
         _thumpPhase += _thumpHz * _dt;
         if (_thumpPhase >= 1) _thumpPhase -= 1;
         _thump *= 1 - _dt / .045;

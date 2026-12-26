@@ -20,6 +20,31 @@ public sealed class ContactSoundTests
         }
     }
 
+    [Fact(DisplayName = "gravier : un grondement autant qu'un crépitement, des chocs distincts, et le plancher s'entend aussi")]
+    public void Gravel()
+    {
+        LooseGroundSynth ground = new(Rate, 49979687);
+        SoilContact wheel = new(0, 1, 0, 1, 0);
+        double low = 0, below = 0, high = 0, floor = 0, square = 0, fourth = 0, slowest = 0, slow = 0, dull = 0;
+        for (int i = -Rate / 2; i < 2 * Rate; i++)
+        {
+            double x = ground.Step(in wheel, 1, 33);
+            // Trois filtres du premier ordre : moins de 15 Hz, moins de 300 Hz, plus de 1 000 Hz.
+            slowest += (x - slowest) * 2 * Math.PI * 15 / Rate;
+            slow += (x - slow) * 2 * Math.PI * 300 / Rate;
+            dull += (x - dull) * 2 * Math.PI * 1000 / Rate;
+            if (i < 0) continue;
+            double sharp = x - dull;
+            (below, low, high, floor) = (below + slowest * slowest, low + (slow - slowest) * (slow - slowest), high + sharp * sharp, floor + ground.Structure * ground.Structure);
+            (square, fourth) = (square + sharp * sharp, fourth + sharp * sharp * sharp * sharp);
+        }
+        Assert.True(low > .5 * high, $"grave {low:0.0} contre {high:0.0}");
+        Assert.True(below < .05 * low, $"composante continue {below:0.0}");
+        Assert.True(floor > .3 * high, $"plancher {floor:0.0}");
+        double peaky = fourth * 2 * Rate / (square * square);
+        Assert.True(peaky > 5, $"chocs noyés dans un souffle : {peaky:0.0}");
+    }
+
     [Fact(DisplayName = "freins : ils s'entendent en roulant, muets à l'arrêt, roue bloquée et pédale relâchée")]
     public void Brakes()
     {
@@ -28,6 +53,27 @@ public sealed class ContactSoundTests
         Assert.True(Level(Play(spec, 0, new WheelBrakeState(1, 0))) < 1e-5);
         Assert.True(Level(Play(spec, 60, new WheelBrakeState(1, 60))) < 1e-5);
         Assert.True(Level(Play(spec, 60, default)) < 1e-5);
+    }
+
+    [Fact(DisplayName = "transmission : aucun coup sourd ajouté quand le couple tombe et revient, sauf si la voiture le demande")]
+    public void Jolt()
+    {
+        double Heard(Action<CarSynthSpec> on)
+        {
+            CarSoundCore core = new(Only(on), GearboxRatios.Default, Rate);
+            double sum = 0;
+            for (int i = 0; i < Rate; i++)
+            {
+                // Coupure d'un dixième de seconde, puis jeu rattrapé.
+                bool cut = i % (Rate / 2) < Rate / 10;
+                CarSoundState c = new() { InputRpm = 6000, Gear = 3, SpeedMps = 40, ShaftTorqueNm = cut ? -50 : 400, Knock = i % (Rate / 2) == Rate / 10 ? 1 : 0 };
+                core.Step(in c);
+                sum += core.CabinLeft * core.CabinLeft;
+            }
+            return Math.Sqrt(sum / Rate);
+        }
+        Assert.True(Heard(_ => { }) < 1e-5);
+        Assert.True(Heard(s => s.ShiftJolt = .7) > 1e-3);
     }
 
     [Fact(DisplayName = "sons de la voiture : bornés et finis sur des entrées extrêmes, sans allocation")]

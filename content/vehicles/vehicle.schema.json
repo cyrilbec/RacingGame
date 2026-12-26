@@ -2138,6 +2138,13 @@
                   "maximum": 1,
                   "default": 0
                 },
+                "chargeFloor": {
+                  "type": "number",
+                  "description": "Part of the torque the very first firings give back when the throttle reopens after that cut; the rest follows chargeRecoverySeconds (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
+                },
                 "chargeDecaySeconds": {
                   "type": "number",
                   "description": "Time constant with which that charge fades on a closed throttle above idle (s, 0.005 to 1).",
@@ -2581,7 +2588,12 @@
                     "blipSettleSeconds": { "type": "number", "description": "Longest wait beyond synchronizationSeconds for a dog downshift blip to match the speed (s, 0 to 2).", "minimum": 0, "maximum": 2, "default": 0.25 },
                     "blipTargetMarginRpm": { "type": "number", "description": "Margin added to the target input speed by the downshift blip (rpm, 0 to 2000).", "minimum": 0, "maximum": 2000, "default": 150 },
                     "blipSpanRpm": { "type": "number", "description": "Speed gap that opens the blip fully (rpm, 0 excluded to 10000).", "exclusiveMinimum": 0, "maximum": 10000, "default": 800 },
-                    "blipMatchToleranceRpm": { "type": "number", "description": "Engine speed still missing under which the blip has matched the target and the dogs may engage (rpm, 0 excluded to 4000).", "exclusiveMinimum": 0, "maximum": 4000, "default": 200 },
+                    "blipMatchToleranceRpm": { "type": "number", "description": "Engine speed still missing under which the blip has matched the target and the dogs may engage (rpm, 0 to 4000).", "minimum": 0, "maximum": 4000, "default": 200 },
+                    "blipTargetMarginFraction": { "type": "number", "description": "Part of the target input speed added to blipTargetMarginRpm (0 to 0.5).", "minimum": 0, "maximum": 0.5, "default": 0 },
+                    "blipMatchToleranceFraction": { "type": "number", "description": "Part of the target input speed added to blipMatchToleranceRpm (0 to 0.5).", "minimum": 0, "maximum": 0.5, "default": 0 },
+                    "blipSensorSeconds": { "type": "number", "description": "Time constant of the engine speed the blip controller reads: the faster the engine climbs, the further it goes past the target (s, 0 to 0.1). 0: no delay.", "minimum": 0, "maximum": 0.1, "default": 0 },
+                    "blipRetardFraction": { "type": "number", "description": "Part of the torque removed by a late ignition during the blip when the engine reaches its cut speed, throttle open (0 to 1).", "minimum": 0, "maximum": 1, "default": 0 },
+                    "blipRetardOnsetFraction": { "type": "number", "description": "Engine speed, as a part of the cut speed, from which that retard grows (0 to 0.95).", "minimum": 0, "maximum": 0.95, "default": 0.5 },
                     "blipOpenSeconds": { "type": "number", "description": "Time constant of the throttle plate that opens for the blip (s, 0 to 1).", "minimum": 0, "maximum": 1, "default": 0.05 },
                     "blipCloseSeconds": { "type": "number", "description": "Time constant of the throttle plate that closes after the blip (s, 0 to 1).", "minimum": 0, "maximum": 1, "default": 0.012 },
                     "clutchCloseSeconds": { "type": "number", "description": "Time constant of the clutch actuator that closes after a forward shift (s, 0 to 1); capacity follows the square of its travel. 0: no actuator, clutch and torque return together over the recovery.", "minimum": 0, "maximum": 1, "default": 0 },
@@ -2860,7 +2872,7 @@
             "gearRattle": { "type": "number", "minimum": 0, "maximum": 2, "description": "Cliquetis à vide" },
             "shiftLevel": { "type": "number", "minimum": 0, "maximum": 2, "description": "Claquement des crabots" },
             "shiftAir": { "type": "number", "minimum": 0, "maximum": 2, "description": "Souffle du passage de rapport" },
-            "shiftJolt": { "type": "number", "minimum": 0, "maximum": 2, "description": "Secousse de la transmission au passage de rapport" },
+            "shiftJolt": { "type": "number", "minimum": 0, "maximum": 2, "description": "Coup sourd ajouté au passage de rapport ; 0 par défaut" },
             "brakes": { "type": "number", "minimum": 0, "maximum": 2, "description": "Freins" },
             "wind": { "type": "number", "minimum": 0, "maximum": 2, "description": "Vent" },
             "windHz": { "type": "number", "minimum": 150, "maximum": 3000, "description": "Hauteur du vent (Hz)" },

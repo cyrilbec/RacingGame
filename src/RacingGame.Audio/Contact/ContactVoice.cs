@@ -147,8 +147,8 @@ public sealed class ContactVoice
             _cockpit.Step(CabinEcho * _view * heardLeft, CabinEcho * _view * heardRight, out double cabinLeft, out double cabinRight);
             // Ce qui passe par les fixations et la structure arrive entier.
             double shocks = ShakePa * StructureShare * _tireGain, thump = ThumpPa * _tireGain * _view, shell = 1.2 * _bodyGain * _body.Structure;
-            l += (cabinLeft + shell + shocks * (_tires[0].Structure + _tires[2].Structure)) * _view;
-            r += (cabinRight + shell + shocks * (_tires[1].Structure + _tires[3].Structure)) * _view;
+            l += (cabinLeft + shell + shocks * (_tires[0].Structure + _tires[2].Structure) + _tireGain * (_tires[0].Floor + _tires[2].Floor)) * _view;
+            r += (cabinRight + shell + shocks * (_tires[1].Structure + _tires[3].Structure) + _tireGain * (_tires[1].Floor + _tires[3].Floor)) * _view;
             (thumpLeft, thumpRight) = (thump * (_tires[0].Thump + _tires[2].Thump), thump * (_tires[1].Thump + _tires[3].Thump));
         }
         (l, r) = (l / _spec.FullScalePa, r / _spec.FullScalePa);

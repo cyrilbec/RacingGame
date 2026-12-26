@@ -1503,7 +1503,8 @@
         "engineBrakeNmAtIdle": 22,
         "engineBrakeNmAtRedline": 122,
         "throttleExponent": 0.95,
-        "chargeRecoverySeconds": 0.06,
+        "chargeFloor": 0.4,
+        "chargeRecoverySeconds": 0.05,
         "chargeDecaySeconds": 0.1
       },
       "cylinders": { "count": 6, "compressionRatio": 13.3, "cylinderSpreadFraction": 0.02, "idleVariabilityFraction": 0.08, "fullLoadVariabilityFraction": 0.015 },
@@ -1538,7 +1539,9 @@
         "manualMatchToleranceRpm": 550,
         "blipThrottle": 1,
         "tuning": {
-          "blipTargetMarginRpm": 230, "blipMatchToleranceRpm": 60, "blipOpenSeconds": 0.05, "blipCloseSeconds": 0.012,
+          "blipTargetMarginRpm": 120, "blipTargetMarginFraction": 0.02, "blipSpanRpm": 800,
+          "blipMatchToleranceRpm": 0, "blipMatchToleranceFraction": 0.03, "blipSensorSeconds": 0.015,
+          "blipRetardFraction": 0.5, "blipRetardOnsetFraction": 0.5, "blipOpenSeconds": 0.05, "blipCloseSeconds": 0.012,
           "clutchCloseSeconds": 0.018, "clutchOpenSeconds": 0.015
         }
       },

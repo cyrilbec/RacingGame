@@ -65,7 +65,7 @@ public sealed class DrivelineFeed(int outputRate) : PipeDrive, IDrivelineSound
     /// <summary>Ce qui change d'un coup : marche, coupure, rapport, allumages, choc du jeu.</summary>
     private void Enter(in DrivelineSample next)
     {
-        (Running, Gear) = (next.Running, next.Gear);
+        (Running, Gear, IgnitionCut) = (next.Running, next.Gear, next.IgnitionCut);
         if (next.LashImpactRadPerSec > 0f) Knock = Math.Clamp(next.LashImpactRadPerSec / KnockSpeed, 0, 1);
         if (next.CylinderCount == 0)
         {

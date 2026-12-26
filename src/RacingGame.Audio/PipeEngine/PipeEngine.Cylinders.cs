@@ -3,6 +3,9 @@ namespace RacingGame.Audio;
 /// <summary>Cylindres : allumages et détonations, bouffée d'échappement, aspiration et bruit du bloc.</summary>
 public sealed partial class PipeEngine
 {
+    // Essence imbrûlée, en charges d'un cylindre : ce qu'il en faut pour détoner, et pour la plus grosse détonation.
+    private const double LeastFuel = 3, FullFuel = 22;
+
     private void Cylinder(int c, ref Sample s)
     {
         PipeEngineSpec p = _spec;
@@ -58,26 +61,37 @@ public sealed partial class PipeEngine
             _slowBurn[c] = PipeMath.Clamp(1 + .07 * _drive.BurnLagDeg[_firingRank[c]], .5, 2.5);
             // Injection puis basculement du piston sous la pression.
             Tap(.5 + .9 * _charged[c] / _slowBurn[c]);
+            // Papillon refermé, le film en trop brûle mal.
+            Smoulder(_bank[c], .5 * Math.Max(0, _film - s.Load), true, in s);
             return;
         }
         _charged[c] = 0;
-        if (s.Overrun && s.Rpm > p.IdleRpm * 1.5 && p.Pops > 0 && _popWait <= 0)
-        {
-            double fade = Math.Exp(-_liftTime / .7) + .012 * s.Share;
-            double chance = p.Pops * p.PopRate * (1 + 1.5 * p.PopBang) * ((.03 + .09 * s.Share) * fade * (1 + 4 * _popCluster) + .35 * _cutBurst);
-            if (_noise.Unit() >= chance) return;
-            double size = Math.Min(1, Math.Pow(_noise.Unit(), 1.6) + .35 * _cutBurst + p.PopBang * (.5 + .5 * _noise.Unit()));
-            Detonate(size, (.7 + 4.5 * size) * p.PopThump * (.6 + .4 * p.Pops) * (1 + .6 * p.PopBang), s.Rpm, s.ExhaustOpen);
-            _popCluster = Math.Min(1, _popCluster + .35);
-            _popWait = PipeMath.Round((.004 + .01 * _noise.Unit()) * (1 + 3 * p.PopBang) * _rate);
-        }
+        // Allumage coupé, toute la charge part à l'échappement ; injection coupée, seulement ce que les conduits évaporent.
+        Smoulder(_bank[c], cut && _drive.IgnitionCut ? s.Load : s.Overrun ? _film : .25 * _film, false, in s);
     }
 
+    /// <summary>
+    /// Essence imbrûlée d'un banc : chaque allumage manqué en ajoute, les gaz en chassent une part, et le reste détone d'un coup quand
+    /// il y en a assez, surtout si un cylindre rallumé (<paramref name="relit"/>) lui envoie ses gaz brûlants.
+    /// </summary>
+    private void Smoulder(int bank, double fuel, bool relit, in Sample s)
+    {
+        PipeEngineSpec p = _spec;
+        double pool = _unburnt[bank] = _unburnt[bank] * .97 + 2 * p.Pops * fuel, least = LeastFuel * (1 + 3 * p.PopBang);
+        if (pool <= least || !s.Alive || s.Rpm < p.IdleRpm * 1.5) return;
+        if (_noise.Unit() >= p.PopRate * (pool / least - 1) * (relit ? .5 : .08)) return;
+        double size = PipeMath.Clamp(pool / FullFuel * (.6 + .6 * _noise.Unit()) + .3 * p.PopBang * _noise.Unit(), .08, 1);
+        Detonate(size, Loudness(size), s.Rpm, s.ExhaustOpen, bank);
+        _unburnt[bank] = 0;
+    }
+
+    private double Loudness(double size) => (.7 + 4.5 * size) * _spec.PopThump;
+
     /// <summary>Détonation demandée de l'extérieur, de force 0 à 1.</summary>
-    public void Pop(double size) => Detonate(Math.Clamp(size, .05, 1), (.7 + 4.5 * Math.Clamp(size, .05, 1)) * _spec.PopThump, Rpm, ExhaustOpenDeg);
+    public void Pop(double size) => Detonate(Math.Clamp(size, .05, 1), Loudness(Math.Clamp(size, .05, 1)), Rpm, ExhaustOpenDeg, _noise.Unit() < .5 ? 0 : 1);
 
     /// <summary>L'essence imbrûlée détone quand la soupape l'aura lâchée dans l'échappement.</summary>
-    private void Detonate(double size, double level, double rpm, double opens)
+    private void Detonate(double size, double level, double rpm, double opens, int bank)
     {
         PipePop pop = _pops[0];
         foreach (PipePop free in _pops)
@@ -86,6 +100,6 @@ public sealed partial class PipeEngine
             pop = free;
             break;
         }
-        pop.Start(_rate, size, level, _spec, _noise, PipeMath.Round(opens / 360 * 60 * _rate / Math.Max(300, rpm)));
+        pop.Start(_rate, size, level, bank, _spec, _noise, PipeMath.Round(opens / 360 * 60 * _rate / Math.Max(300, rpm)));
     }
 }
