@@ -19,7 +19,7 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     public const float FrictionPreSlidingRadians = 0.02f;
     /// <summary>Cutoff of the filter on the wheel acceleration used by the simulated inertia, in Hz: a second derivative of a quantized angle is mostly sensor noise.</summary>
     public const float AccelerationFilterHertz = 10f;
-    private readonly ForceFeedbackSettings _settings;
+    private ForceFeedbackSettings _settings;
     private readonly SimulationRate _rate;
     private readonly long _maxAgeTicks;
     private int _gainPercent;
@@ -31,7 +31,7 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private bool _angleValid;
     private long _angleReadAt;
     private float _system, _friction;
-    private readonly SteeringSystemSpecs? _systemSpecs;
+    private SteeringSystemSpecs? _systemSpecs;
     private SteeringTorqueSample _last;
     private long _attempt;
     private long _lastUpdate = -1;
@@ -58,6 +58,17 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     {
         get => Volatile.Read(ref _gainPercent);
         set => Volatile.Write(ref _gainPercent, Math.Clamp(value, 0, 100));
+    }
+
+    /// <summary>
+    /// Replaces the gains and the steering mechanics without stopping the output (vehicle workshop). Same thread as <see cref="Update"/>;
+    /// the sample age limit keeps its first value.
+    /// </summary>
+    public void Retune(ForceFeedbackSettings settings, SteeringSystemSpecs? system)
+    {
+        settings.Validate();
+        (_settings, _systemSpecs) = (settings, system);
+        if (system is null) _system = _friction = 0f;
     }
 
     /// <param name="candidate">Newest publication, or null when the producer has not advanced.</param>

@@ -42,6 +42,7 @@ internal static class HostOptionsMapping
         Ghost = start.Ghost,
         // Seul Godot lit les zones d'herbe ; Unreal (modèle par pavé) ne les lit pas encore : ni calcul ni mémoire pour lui tant qu'il n'est pas migré.
         GrassZones = launch.Engine == HostEngine.Godot,
+        WorkshopPipe = Workshop.WorkshopMessage.PipeName,
     };
 }
 

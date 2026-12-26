@@ -125,6 +125,9 @@ public sealed record HostOptions
     /// <summary>Attente maximale de la capture du client avant d'écrire un signalement, en secondes.</summary>
     internal float ReportCaptureSeconds { get; init; } = 3f;
 
+    /// <summary>Tube de l'atelier voiture (<c>tools/car_workshop</c>), auquel une partie en solo se relie s'il est ouvert ; nul : jamais. Posé pour une session ouverte par un client.</summary>
+    internal string? WorkshopPipe { get; init; }
+
     /// <summary>Nom du tube du launcher ; nul = mode autonome.</summary>
     public string? LinkName { get; init; }
 }

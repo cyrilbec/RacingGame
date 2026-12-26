@@ -212,6 +212,17 @@ Scénarios `pare-brise simulé : …` (`tests/`, `WindscreenDropScenarios`) : im
 - **`session.ghost`** (groupe `session`, à la prochaine session) : fantôme du meilleur tour. Actif seulement en contre-la-montre (0 adversaire, 0 tour) ; un tour plus lent que le fichier chargé ne le remplace pas.
 - **`hud.standings`** (groupe `hud`, immédiate) : tour du classement de course dans le HUD. Affiché par défaut ; le choix est mémorisé dans le profil actif et relu à chaque image par `HudPublisher`.
 
+## Atelier voiture (Host/Workshop)
+
+Lien d'une partie en solo avec [`tools/car_workshop`](../../tools/car_workshop/README.md). Sans atelier ouvert, `VehicleWorkshop.TryConnect` rend null et la partie est composée comme d'habitude ; rejeu, adversaires et multijoueur l'excluent.
+
+- `WorkshopCar` remplace le solveur du joueur : deux `VehicleSimulator` (A et B) échangent leur état entre deux pas. Le couple passe de l'un à l'autre en 40 ms.
+- Retour à un point : l'état du solveur est relu, la voiture reste figée `HoldSeconds`, puis `ConfiguredDriver.SyncGear` rend le bon rapport à la boîte.
+- `WorkshopSteering` enveloppe le traitement du retour de force ; `ForceFeedbackProcessor.Retune` en change les réglages sans couper la force.
+- Messages (`WorkshopMessage`) : une ligne JSON chacun, lus et écrits hors du thread de simulation.
+
+Contrôles : [tests](../../tests/RacingGame.Host.Tests/AtelierVoitureTests.cs), et `verifier jeu` de l'outil avec le client Godot.
+
 ## Voir aussi
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.

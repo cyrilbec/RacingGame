@@ -108,6 +108,7 @@ public sealed partial class GameHost
         RealtimePhysicsLoop loop = _loop!;
         _router.Tick();
         PumpLink();
+        _workshop?.Tick(_workshopNotice ??= RaiseNotice);
         if (_clockRate is { } clockRate) loop.TimeScale = 1d + clockRate();
         if (_info?.Stage is { OverlayReady: false, OverlayMesh.IsCompletedSuccessfully: true } built) built.OverlayReady = true;
         double delta = double.IsFinite(realDeltaSeconds) && realDeltaSeconds > 0d ? realDeltaSeconds : 0d;

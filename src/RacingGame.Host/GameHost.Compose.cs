@@ -13,6 +13,7 @@ using RacingGame.Host.Features;
 using RacingGame.Host.Presentation;
 using RacingGame.Host.Multiplayer;
 using RacingGame.Host.Wildlife;
+using RacingGame.Host.Workshop;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -87,7 +88,7 @@ public sealed partial class GameHost
         };
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
-            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
+            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null && _workshop is null, Opponents: _replayFile is null && !joining ? OpponentRequests() : null, Race: attach,
             OpponentDriverFactory: _replayFile is null ? _options.OpponentDriverFactory ?? AiOpponentFactory() : null, Wind: _conditions.Wind, RaceLaps: _replayFile is null && !joining ? _options.RaceLaps : 0,
             Network: multiplayer != MultiplayerMode.None ? NetworkConditions.Live : _replayFile is null ? NetworkConditions.FromOptions(_options.NetLatencyMs, _options.NetLossPercent) : default,
             AiPipeline: _replayFile is null && multiplayer == MultiplayerMode.None && _options.AiPipeline, HapticVibration: hapticWanted,
@@ -289,6 +290,7 @@ public sealed partial class GameHost
         RealtimePhysicsLoop loop = _loop!;
         ControlsService controls = _controls!;
         ConnectLink();
+        StartWorkshop(composed, controls);
 
         // 7. Essuie-glaces : les spécifications viennent du modèle visuel, résolues avant le démarrage de la boucle.
         if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)
@@ -338,6 +340,20 @@ public sealed partial class GameHost
                 _vehicleId, _stageId, message => Report(HostLogLevel.Warning, message));
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, _pause!, RaiseNotice);
+    }
+
+    private Action<string>? _workshopNotice;
+
+    private void StartWorkshop(ComposedSession composed, ControlsService controls)
+    {
+        if (_workshop is not { } workshop) return;
+        controls.PressObserver = workshop.OnPress;
+        workshop.Start(composed.Driver, new WorkshopMessage(WorkshopVerb.Hello)
+        {
+            Vehicle = _vehicleId, Stage = _stageId, Rate = composed.Session.Rate.FrequencyHz, Weight = controls.Cockpit.Current.SteeringWeight,
+            Manifest = _options.Content.TryGetDiskPath($"{_vehicleDirectory}/vehicle.json", out string path) ? path : ""
+        });
+        Report(HostLogLevel.Info, "Atelier voiture relié.");
     }
 
     /// <summary>Adversaires de la session : grille derrière la pose de départ du joueur, pilote fourni par la fabrique de la composition.</summary>

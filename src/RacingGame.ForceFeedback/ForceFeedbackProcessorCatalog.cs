@@ -10,18 +10,17 @@ public sealed class ForceFeedbackProcessorCatalog
 
     private readonly List<ForceFeedbackProcessorDescriptor> _entries = [];
 
-    private ForceFeedbackProcessorCatalog()
-    {
-        _entries.Add(Physical);
-    }
+    private ForceFeedbackProcessorCatalog(ForceFeedbackProcessorDescriptor physical) => _entries.Add(physical);
 
     /// <summary>The default stage: <see cref="ForceFeedbackProcessor"/>, one shared instance.</summary>
     public static ForceFeedbackProcessorDescriptor Physical { get; } = new(
         DefaultId, "Physique", UsesMixSettings: true, (s, g, r, sys) => new ForceFeedbackProcessor(s, g, r, sys));
 
-    public static ForceFeedbackProcessorCatalog CreateDefault() => new();
+    /// <param name="physical">Replaces how the default stage is built, under the same identifier (vehicle workshop); null: <see cref="Physical"/>.</param>
+    public static ForceFeedbackProcessorCatalog CreateDefault(ForceFeedbackProcessorFactory? physical = null) =>
+        new(physical is null ? Physical : Physical with { Create = physical });
 
-    /// <summary>Entries in registration order, <see cref="Physical"/> first.</summary>
+    /// <summary>Entries in registration order, the default stage first.</summary>
     public IReadOnlyList<ForceFeedbackProcessorDescriptor> Entries => _entries;
 
     /// <exception cref="ArgumentException">The identifier is empty, blank or already registered.</exception>
@@ -33,9 +32,9 @@ public sealed class ForceFeedbackProcessorCatalog
         _entries.Add(descriptor);
     }
 
-    /// <summary>The entry with this identifier; null, empty or unknown identifiers resolve to <see cref="Physical"/>.</summary>
+    /// <summary>The entry with this identifier; null, empty or unknown identifiers resolve to the default stage.</summary>
     public ForceFeedbackProcessorDescriptor Resolve(string? id) =>
-        string.IsNullOrEmpty(id) ? Physical : Find(id) ?? Physical;
+        string.IsNullOrEmpty(id) ? _entries[0] : Find(id) ?? _entries[0];
 
     private ForceFeedbackProcessorDescriptor? Find(string id)
     {
