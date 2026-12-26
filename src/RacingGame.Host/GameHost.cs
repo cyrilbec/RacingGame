@@ -5,6 +5,7 @@ using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Weather;
 using RacingGame.Host.Features;
 using RacingGame.Host.Presentation;
+using RacingGame.Host.Workshop;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -133,6 +134,7 @@ public sealed partial class GameHost : IGameSession
     }
 
     private UserDataLock? _userLock;
+    private VehicleWorkshop? _workshop;
 
     private static GameHost CreateCore(HostOptions options)
     {
@@ -178,7 +180,16 @@ public sealed partial class GameHost : IGameSession
             opponents[i] = new OpponentVehicle(opponentDefinition, opponentSpecs);
         }
 
-        return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory, opponents);
+        // Atelier voiture : solo seulement. Les réglages changent en roulant, donc ni rejeu ni meilleur tour ne sont gardés.
+        VehicleWorkshop? workshop = options.WorkshopPipe is { } pipe && replay is null && opponents.Length == 0 && options.Multiplayer == MultiplayerMode.None
+            ? VehicleWorkshop.TryConnect(pipe, in specs, VehicleWorkshop.Reader(options, options.Setup, compound)) : null;
+        if (workshop is not null)
+            options = options with
+            {
+                Ghost = false, SimulationFactory = setup => workshop.CreateCar(setup, new SimulationRate(simulationSettings.FrequencyHz)),
+                ForceFeedbackProcessors = workshop.CreateProcessors()
+            };
+        return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory, opponents) { _workshop = workshop };
     }
 
     /// <summary>Véhicule d'un adversaire : manifeste et spécifications résolues.</summary>
@@ -410,6 +421,7 @@ public sealed partial class GameHost : IGameSession
         for (int i = _features.Length - 1; i >= 0; i--) (_features[i] as IDisposable)?.Dispose();
         _rubberFolder.Dispose();
         _waterFolder.Dispose();
+        _workshop?.Dispose();
         _link?.Send(new EndedMessage("quit"));
         _link?.Dispose();
         _link = null;

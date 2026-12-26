@@ -72,7 +72,12 @@ internal sealed partial class ControlsService
         (_additionalHeld, _heldScratch) = (held, _additionalHeld);
         Samples = samples;
         RefreshDevices(samples);
+        if (PressObserver is { } observer)
+            foreach (DevicePress press in _presses) observer(press);
     }
+
+    /// <summary>Reçoit les appuis de chaque relevé (atelier voiture) ; nul en jeu.</summary>
+    internal Action<DevicePress>? PressObserver { get; set; }
 
     /// <summary>Vue « indisponible » d'un échantillon, recréée seulement quand l'échantillon source change.</summary>
     private DeviceSample Unfocused(int ordinal, DeviceSample source)

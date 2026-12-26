@@ -39,8 +39,14 @@ public sealed class AiLineSourceLimitTests
             Directory.CreateDirectory(Path.Combine(vehicle, "ai"));
             VehicleJson = Path.Combine(vehicle, "vehicle.json");
             File.Copy(Path.Combine(client, "vehicle.json"), VehicleJson);
-            // L'enveloppe livrée de la Cup : la même physique, donc utilisable sans mesure.
-            File.Copy(Path.Combine(client, "ai", "slick.envelope.json"), Path.Combine(vehicle, "ai", "slick.envelope.json"));
+            // Tables livrées de la Cup, au cachet de la physique du jour : ces tests portent sur la résolution, pas sur la fraîcheur du contenu livré,
+            // que LignesApprisesTests et --ai-recompute --status signalent.
+            LimitEnvelopeRecord delivered = LimitEnvelopeFile.Load(Path.Combine(client, "ai", "slick.envelope.json"));
+            LimitEnvelopeFile.Save(Path.Combine(vehicle, "ai", "slick.envelope.json"), delivered with
+            {
+                ProbeRevision = LimitRevisions.Current.Probe, MassKg = Specs.MassKg,
+                PhysicsHash = LimitFingerprint.Physics(VehicleJson), ModelSignature = AiLineGenerator.ModelSignatureOf(VehicleId, Configuration)
+            });
         }
 
         public string? Disk(string relative) { string path = Path.Combine(Content, relative); return File.Exists(path) ? path : null; }

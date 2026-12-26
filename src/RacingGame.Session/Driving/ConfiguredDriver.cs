@@ -165,6 +165,18 @@ public sealed class ConfiguredDriver : IDriverCommandSource
         }
     }
 
+    /// <summary>Puts the sequential or automatic gearbox command on <paramref name="gear"/>, after the car was put back in an earlier state. The gate of an H-pattern shifter keeps the last word.</summary>
+    public void SyncGear(int gear)
+    {
+        lock (_gate)
+        {
+            if (_settings.Mode == TransmissionMode.HPattern) return;
+            _requests.Clear();
+            _transmission.Reset(gear);
+            _state = new(null, gear, ShiftRefusal.None);
+        }
+    }
+
     public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
     {
         lock (_gate)

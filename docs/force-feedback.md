@@ -392,6 +392,10 @@ Les scénarios « contrôles : » et « options : réglage au volant » du headl
 | Pointes aplaties | Utiliser le taux de saturation et comparer le traitement avec le signal brut. Réduire la force globale avant de revoir le plafond de sortie. |
 | Coupures | Relever le statut de la télémétrie F7 et les pas sautés. Si le flux reste frais, contrôler les pertes d’acquisition et la cadence dans le journal. |
 
+## Régler en roulant
+
+L'[atelier voiture](../tools/car_workshop/README.md) (`tools/atelier-voiture.cmd`) change les réglages de direction, de pneus et de freins pendant la conduite, bascule entre deux réglages au même virage et chiffre l'écart sur huit essais normalisés.
+
 ## Calibration et référence
 
 Les profils de retour de force reposent sur des estimations de géométrie, d’assistance, de torsion et de chasse pneumatique. Chaque profil réutilise le rapport de direction et les paramètres d’adhérence de son manifeste. La référence est la Porsche 992 GT3 R.

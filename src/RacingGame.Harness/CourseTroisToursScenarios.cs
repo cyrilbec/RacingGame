@@ -24,7 +24,7 @@ public static class CourseTroisToursScenarios
 
     /// <param name="StartStep">Pas S de l'extinction des feux.</param>
     /// <param name="EndStep">Pas de <c>RaceOver</c>.</param>
-    /// <param name="MaxGridDriftMeters">Plus grand écart horizontal d'une IA à sa pose de grille jusqu'au pas S compris.</param>
+    /// <param name="MaxGridDriftMeters">Plus grand écart horizontal d'une IA à sa pose de grille jusqu'au pas S compris, une fois posée.</param>
     /// <param name="AllocatedBytes">Octets alloués par le fil de simulation entre S + 1 et la fin.</param>
     /// <param name="FinalPhase">Phase du dernier classement publié.</param>
     /// <param name="Final">Dernier classement publié (trié par position).</param>
@@ -144,7 +144,8 @@ public static class CourseTroisToursScenarios
             PublishedStep step = session.AdvanceBatch(out _);
             tick += session.Rate.SubStepsPerBatch;
             if (startStep < 0 && t.StartedStep >= 0) startStep = t.StartedStep - 1 + director.StartStep;
-            if (startStep < 0 || tick <= startStep)
+            // La première seconde, la voiture tombe de sa pose et rebondit : 12 mm au contact, puis plus rien ne bouge.
+            if (tick >= hz && (startStep < 0 || tick <= startStep))
             {
                 for (int k = 0; k < OpponentCount; k++)
                 {
