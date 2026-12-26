@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "long_beach",
   "vehicleId": "2024_porsche_992_gt3_r",
-  "sourceHash": "0759c76db954eb3a3b4c7bd47d5e42f94d67e753725d88bea5ffd9b176880cf7",
+  "sourceHash": "5d1fb0507a56f277c2cb2c2f1f03a85e0c726d043dfba62aec538ba6e9256ca1",
   "modelSignature": "m23|opp=550|2024_porsche_992_gt3_r:1",
   "learned": true,
   "limits": "Curbs",
@@ -1402,7 +1402,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "1e64cd28b16ba2110ddf3b459e7d2b8e39abc0e83a7cd4f14924c6bfb1d95b1d",
+    "physicsHash": "4dc477d412ab62a4e09c6a8a9f0b111b6d96b6f1f83f237ffd6e2dd31fc4399d",
     "modelSignature": "m23|opp=550|2024_porsche_992_gt3_r:1",
     "courseHash": "ce30688b90b992673191a04bf37fe2904c75ea8cf34cfd37915d3cb429dece28",
     "envelopeHash": "4008bf03a03be0ac2aeef459b955afb247b37541209a96593281ed8df26500d6",

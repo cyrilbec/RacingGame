@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "sebring",
   "vehicleId": "mercedes_amg_gt3",
-  "sourceHash": "06dbb70ab2b987cebc5ba25633f550aaee53e082b9957ebb9317a74a767cdb61",
+  "sourceHash": "de9cf574edad17aabf4afa7605455157b49c1ad6d8e2264408d7e109167d9810",
   "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
   "learned": true,
   "limits": "Curbs",
@@ -2464,7 +2464,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "e72aba425fbe5b9f4b97299d2e59b69d4d8047ad2fe509e66e7d5b68f01c4715",
+    "physicsHash": "d982094de5a0750f4410ff871f08ca289746bc2371667bcad07e925834598277",
     "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
     "courseHash": "67567b2cc1af887db73e9a87e2405a1df2970cdd1db0fd61771fffaaf71ed5c5",
     "envelopeHash": "350adedf9190f02794469f8b389a75e279c3fa29d27160f2cebeaae99ca25f1c",

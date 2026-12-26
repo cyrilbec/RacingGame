@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "sebring",
   "vehicleId": "porsche_992_gt3_cup",
-  "sourceHash": "a5a90f8deab7bc1b139a192646ca8fd96d63333d23207982daf67f328bb4e80e",
+  "sourceHash": "a0bb1c6a88021f6383a3bb38b150719885537e6b11846fbc53d60d5cff97c101",
   "modelSignature": "m23|opp=550|porsche_992_gt3_cup:1",
   "learned": true,
   "limits": "Curbs",
@@ -2464,7 +2464,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "2b5a5bb35828429e63878c41600009e785a36e126eb1c5f63dfcdecf7f13e67d",
+    "physicsHash": "1f209db78b8397464b7cd838a795f6e4752152bbb4adb02bae15a234843131f3",
     "modelSignature": "m23|opp=550|porsche_992_gt3_cup:1",
     "courseHash": "27a52a039fe290b6e988a24f01f15b6d4d296e8aa3f7f4e9b764900fb0361f1a",
     "envelopeHash": "d600c0cb7029967888cf91baf53bc5a0a036f857a26af93b603ecd69940dad2b",

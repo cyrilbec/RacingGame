@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "road_atlanta",
   "vehicleId": "indycar_2026_road",
-  "sourceHash": "eb4d5e838caeb99dca6f8d3a65c808b78a52a05ec8219a8e8a63a13747d5c452",
+  "sourceHash": "c0f2e39c3495a64add0aea60218aaad1d76e2d22277c87e2ec06b4fd0126fb42",
   "modelSignature": "m23|opp=550|indycar_2026_road:1",
   "learned": true,
   "limits": "Curbs",
@@ -1760,7 +1760,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "bea181e4529294cb540cf9a3b8970af92923a9bce92a02f953cc6ae6962e4b0f",
+    "physicsHash": "978b80a52560c88802b0f05d7841c8286368eedc7379c6fe53054d8f5711e5e6",
     "modelSignature": "m23|opp=550|indycar_2026_road:1",
     "courseHash": "b5e60318cda8a1f447b0b32aa982407635312a90c7f276c4ac596f6a504a5054",
     "envelopeHash": "7c1f21454cb5b29b48fcbab8089aa66894be69997a75c67f2bc54f338afda31a",

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "daytona",
   "vehicleId": "porsche_992_gt3_cup",
-  "sourceHash": "388c4641d750b1348f48f018ea72a33d51292219cfc38412b829ca2dcc3718ca",
+  "sourceHash": "f011c8be0c7f0497a23cdf664510824a9c7160fca0ab02ec06ac0dd2e5482690",
   "modelSignature": "m23|opp=550|porsche_992_gt3_cup:1",
   "learned": false,
   "limits": "Curbs",
@@ -2414,7 +2414,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "2b5a5bb35828429e63878c41600009e785a36e126eb1c5f63dfcdecf7f13e67d",
+    "physicsHash": "1f209db78b8397464b7cd838a795f6e4752152bbb4adb02bae15a234843131f3",
     "modelSignature": "m23|opp=550|porsche_992_gt3_cup:1",
     "courseHash": "ea02f0c7cdb8df7a049c9e77e9e6dceac79236eaf4f45fb4a19694184db7e3b9",
     "envelopeHash": "d600c0cb7029967888cf91baf53bc5a0a036f857a26af93b603ecd69940dad2b",

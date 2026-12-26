@@ -4,7 +4,7 @@
   "vehicleId": "mercedes_amg_gt3",
   "compound": "slick",
   "massKg": 1409,
-  "physicsHash": "e72aba425fbe5b9f4b97299d2e59b69d4d8047ad2fe509e66e7d5b68f01c4715",
+  "physicsHash": "d982094de5a0750f4410ff871f08ca289746bc2371667bcad07e925834598277",
   "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
   "slipTarget": 0.08,
   "data": {

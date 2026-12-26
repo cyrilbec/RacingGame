@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stageId": "road_atlanta",
   "vehicleId": "mercedes_amg_gt3",
-  "sourceHash": "e691ded5e4c24b9c489a8ad3328089e91bb9c0e36ee7543758a815a95a7755d5",
+  "sourceHash": "2e2506cc90b869d20242162220c286d04de0d2292b8bbc583b5e49c83045c9a4",
   "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
   "learned": true,
   "limits": "Curbs",
@@ -1760,7 +1760,7 @@
       "pilot": 6
     },
     "kind": "Refined",
-    "physicsHash": "e72aba425fbe5b9f4b97299d2e59b69d4d8047ad2fe509e66e7d5b68f01c4715",
+    "physicsHash": "d982094de5a0750f4410ff871f08ca289746bc2371667bcad07e925834598277",
     "modelSignature": "m23|opp=550|mercedes_amg_gt3:1",
     "courseHash": "0c3760683bb8e6310ebc90493c4ee0fbdac0008454ca73ed5d87e0d823f3fc45",
     "envelopeHash": "350adedf9190f02794469f8b389a75e279c3fa29d27160f2cebeaae99ca25f1c",
