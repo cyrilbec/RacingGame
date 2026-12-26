@@ -62,6 +62,34 @@ public sealed class StageSceneDescription
         }
     }
 
+    /// <summary>
+    /// Aspect seul (<see cref="Look"/>, <see cref="Vocabulary"/>, <see cref="Values"/>, <see cref="Roles"/>, <see cref="Families"/>,
+    /// <see cref="Underpasses"/>), sans relire le reste du contenu : aperçu d'un <c>materials_look.json</c> en cours de réglage.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Autre version ou hors vocabulaire.</exception>
+    internal static StageSceneDescription DescribeLook(IContentStore store, string stageId, GlbInfo? model)
+    {
+        SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, stageId);
+        string[] materials = model is null ? [] : [.. model.MaterialNames().Distinct()];
+        Dictionary<string, SurfaceFamily> families = [];
+        foreach (string material in materials)
+            if (rules.Classify(material) is { } family) families[material] = family;
+        return new StageSceneDescription
+        {
+            Families = families,
+            Look = StageLookSettings.Read(store, stageId),
+            Underpasses = Underpass.Read(store, stageId),
+            Grass = GrassLayout.Default, Plants = [], Trackside = [], Ribbons = [], ReplacedMaterials = [],
+            Roles = model is null ? StageRoles.Empty : StageRoles.Read(store, stageId, model),
+            Vocabulary = StageVocabulary.Read(store, stageId, materials, model is null ? [] : [.. model.MeshNodeNames()]),
+            Values = StageValues.Read(store, stageId),
+        };
+    }
+
+    /// <summary>Partie JSON du GLB de la spéciale ; null si absent ou illisible.</summary>
+    internal static GlbInfo? ReadModel(IContentStore store, string stageId) =>
+        GlbInfo.Read(store, VisualGlb(store, stageId, StageCatalog.PackageDirectory(stageId)));
+
     /// <summary>Lit tout le contenu de la spéciale. Familles : matériaux du GLB de la spéciale (<c>&lt;id&gt;.glb</c>) classés par les règles.</summary>
     /// <exception cref="NotSupportedException"><c>materials_look.json</c> d'une autre version ou hors vocabulaire.</exception>
     public static StageSceneDescription Describe(IContentStore store, string stageId)

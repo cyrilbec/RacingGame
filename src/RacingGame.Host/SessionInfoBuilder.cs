@@ -100,6 +100,25 @@ internal static class SessionInfoBuilder
 
     internal static StageSceneInfo? StageScene(IContentStore store, string stageId) => StageScene(store, stageId, out _);
 
+    /// <summary>Aspect seul (<see cref="StageLookPreview"/>), par les mêmes copies que la description complète.</summary>
+    internal static StageSceneInfo StageLook(StageSceneDescription d) => new()
+    {
+        SurfaceFamilies = d.Families.ToDictionary(pair => pair.Key, pair => (int)pair.Value),
+        Exposure = d.Look.Exposure, SsaoIntensity = d.Look.SsaoIntensity, ContactShadows = d.Look.ContactShadows, ShadowAtlasHaut = d.Look.ShadowAtlasHaut,
+        RenderLooks = RenderLooks(d.Look), Underpasses = Underpasses(d), Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
+        Grass = new GrassInfo(d.Grass.ChunkMeters, d.Grass.RadiusMeters, d.Grass.MarginMeters, d.Grass.ShadowMeters, d.Grass.PointsPerSide, d.Grass.BladesPerTuft,
+            d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters, d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, []),
+        Plants = [], Trackside = [], Ribbons = [], ReplacedMaterials = [],
+    };
+
+    private static Dictionary<string, RenderLookInfo> RenderLooks(StageLookSettings look) =>
+        look.RenderByEngine.ToDictionary(p => p.Key, p => new RenderLookInfo(p.Value.ExposureEv, p.Value.SkyLuminance, p.Value.ToneSlope, p.Value.ToneToe,
+            p.Value.Contrast, p.Value.ShadowContrast, p.Value.Vignette, p.Value.Saturation, p.Value.Warmth, p.Value.SunIntensity, p.Value.AmbientIntensity,
+            p.Value.FogDensity, p.Value.Glow));
+
+    private static UnderpassInfo[] Underpasses(StageSceneDescription d) => [.. d.Underpasses.Select(u => new UnderpassInfo(u.Station, u.CenterMeters,
+        u.Forward, u.LengthMeters, u.WidthMeters, u.CeilingMeters, u.SkewMeters, u.Ambient))];
+
     private static StageSceneInfo? StageScene(IContentStore store, string stageId, out StageSceneDescription? description)
     {
         description = null;
@@ -112,10 +131,8 @@ internal static class SessionInfoBuilder
                 SurfaceFamilies = d.Families.ToDictionary(pair => pair.Key, pair => (int)pair.Value),
                 Exposure = d.Look.Exposure, SsaoIntensity = d.Look.SsaoIntensity, ContactShadows = d.Look.ContactShadows,
                 ShadowAtlasHaut = d.Look.ShadowAtlasHaut,
-                RenderLooks = d.Look.RenderByEngine.ToDictionary(p => p.Key, p => new RenderLookInfo(p.Value.ExposureEv, p.Value.SkyLuminance,
-                    p.Value.ToneSlope, p.Value.ToneToe, p.Value.Contrast, p.Value.ShadowContrast, p.Value.Vignette)),
-                Underpasses = [.. d.Underpasses.Select(u => new UnderpassInfo(u.Station, u.CenterMeters, u.Forward, u.LengthMeters, u.WidthMeters,
-                    u.CeilingMeters, u.SkewMeters, u.Ambient))],
+                RenderLooks = RenderLooks(d.Look),
+                Underpasses = Underpasses(d),
                 Grass = new GrassInfo(d.Grass.ChunkMeters, d.Grass.RadiusMeters, d.Grass.MarginMeters, d.Grass.ShadowMeters,
                     d.Grass.PointsPerSide, d.Grass.BladesPerTuft, d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters,
                     d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, d.Grass.CoverProbes())
@@ -182,7 +199,7 @@ internal static class SessionInfoBuilder
         {
             Match = m.Match, AlphaMode = m.AlphaMode is { } a ? Enum.Parse<GltfAlphaMode>(a) : null, AlphaCutoff = m.AlphaCutoff,
             RoughnessFactor = m.RoughnessFactor, SpecularFactor = m.SpecularFactor, DoubleSided = m.DoubleSided,
-            Shadows = m.Shadows is { } s ? Enum.Parse<ShadowMode>(s) : null, Anisotropic = m.Anisotropic,
+            Shadows = m.Shadows is { } s ? Enum.Parse<ShadowMode>(s) : null, Anisotropic = m.Anisotropic, ColorFactor = m.ColorFactor,
         })],
         Layers = [.. v.Layers.Select(l => new SurfaceLayer
         {

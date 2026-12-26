@@ -26,7 +26,7 @@ public static class VocabulaireScenarios
 
     public static void VerifyEquivalence()
     {
-        IContentStore store = new DirectoryContentStore(GameHostScenarios.FindClientRoot());
+        IContentStore store = new FrozenLookStore(GameHostScenarios.FindClientRoot());
         System.Reflection.PropertyInfo property = typeof(StageSceneInfo).GetProperty("Look")
             ?? throw new InvalidOperationException("StageSceneInfo.Look absent : la description ne publie pas le vocabulaire générique");
         List<string> errors = [];
@@ -201,7 +201,7 @@ public static class VocabulaireScenarios
     private static string Diagonal(string? factor) => factor is null ? "-" : factor.Contains(',') ? factor : string.Join(",", Enumerable.Range(0, 9).Select(i => i % 4 == 0 ? factor : "0"));
 
     /// <summary>Clés omises du JSON natif quand elles sont nulles (matrices de couleur).</summary>
-    private static readonly string[] OmittedWhenNull = ["Color", "Grass", "Foliage"];
+    private static readonly string[] OmittedWhenNull = ["Color", "Grass", "Foliage", "ColorFactor"];
 
     private static object? Get(object target, string name)
     {

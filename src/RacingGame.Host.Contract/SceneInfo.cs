@@ -115,11 +115,13 @@ public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNorm
 public readonly record struct TracksideModelInfo(string File, float? Lod0EndMeters, float? Lod1EndMeters, TracksideBehaviorKind Behavior = TracksideBehaviorKind.None);
 
 /// <summary>
-/// Sept réglages d'image d'un moteur pour une spéciale (<c>look.render.&lt;moteur&gt;</c>), dans l'unité de ce moteur : compensation d'exposition (EV),
-/// facteur d'éclat du ciel, pente et pied de la courbe de tons, contraste d'étalonnage, contraste des ombres, vignettage (0 à 1). Nul : valeur par défaut du client.
+/// Réglages d'image d'un moteur pour une spéciale (<c>look.render.&lt;moteur&gt;</c>), dans l'unité de ce moteur : compensation d'exposition (EV),
+/// facteur d'éclat du ciel, pente et pied de la courbe de tons, contraste d'étalonnage, contraste des ombres, vignettage (0 à 1),
+/// puis saturation, chaleur (-1 froid à 1 chaud) et facteurs du soleil, de l'ambiance, de la brume et du halo. Nul : valeur par défaut du client.
 /// </summary>
 public readonly record struct RenderLookInfo(float? ExposureEv, float? SkyLuminance, float? ToneSlope, float? ToneToe, float? Contrast,
-    float? ShadowContrast, float? Vignette);
+    float? ShadowContrast, float? Vignette, float? Saturation = null, float? Warmth = null, float? SunIntensity = null,
+    float? AmbientIntensity = null, float? FogDensity = null, float? Glow = null);
 
 public sealed record StageSceneInfo
 {

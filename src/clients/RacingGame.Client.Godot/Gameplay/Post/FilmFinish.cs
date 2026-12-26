@@ -10,6 +10,8 @@ internal sealed partial class FilmFinish : CanvasLayer
 {
     private static readonly StringName FrameName = "frame";
 
+    private const float DefaultVignette = 0.15f; // défaut de l'uniforme ci-dessous
+
     private const string Code = """
         shader_type canvas_item;
         uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_nearest;
@@ -44,11 +46,14 @@ internal sealed partial class FilmFinish : CanvasLayer
     public override void _Ready()
     {
         _material = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        if (StageLook.Vignette is { } vignette) _material.SetShaderParameter("vignette", vignette);
+        ApplyVignette();
         ColorRect rect = new() { Material = _material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(rect);
     }
+
+    /// <summary>Vignettage du circuit, valeur du shader à défaut.</summary>
+    internal void ApplyVignette() => _material?.SetShaderParameter("vignette", StageLook.Vignette ?? DefaultVignette);
 
     public override void _Process(double delta)
     {

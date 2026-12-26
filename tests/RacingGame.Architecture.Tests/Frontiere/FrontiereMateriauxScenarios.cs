@@ -32,7 +32,7 @@ internal static class FrontiereMateriauxScenarios
     private static readonly string[] Tokens =
         ["materials_look", "SurfaceFamilies.FileName", "ReadLookObject", "materials.json", "road_materials.json", "species.json", "assets.json"];
 
-    private static IContentStore Store() => new DirectoryContentStore(TestPaths.Content);
+    private static IContentStore Store() => new FrozenLookStore(TestPaths.Content);
 
     // ---- A ----
 

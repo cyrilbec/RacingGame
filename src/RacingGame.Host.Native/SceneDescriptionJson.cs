@@ -90,10 +90,21 @@ internal sealed record RenderLookJson(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? ToneToe,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Contrast,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? ShadowContrast,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Vignette);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Vignette,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Saturation,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Warmth,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? SunIntensity,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? AmbientIntensity,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? FogDensity,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Glow);
 
 internal sealed record MaterialOverrideJson(string[] Match, string? AlphaMode, float? AlphaCutoff, float? RoughnessFactor, float? SpecularFactor,
-    bool? DoubleSided, string? Shadows, bool? Anisotropic);
+    bool? DoubleSided, string? Shadows, bool? Anisotropic)
+{
+    /// <summary>Facteur linéaire de la couleur de base (r, v, b) ; clé omise si <c>null</c>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float[]? ColorFactor { get; init; }
+}
 
 internal sealed record SurfaceLayerJson(string Kind, string[] Match, string MinQuality, float? Strength, float? Tint, float[]? Cells,
     float? AlbedoMax, float? JointSpacing, float? Top, float? Wear, float? Tile, float? Relief, float? Pebble, float? TintScale,
@@ -248,9 +259,11 @@ internal static class SceneDescriptionJson
     private static LookJson Look(StageSceneInfo s) => new(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut)
     {
         Render = s.RenderLooks.ToDictionary(p => p.Key, p => new RenderLookJson(p.Value.ExposureEv, p.Value.SkyLuminance, p.Value.ToneSlope,
-            p.Value.ToneToe, p.Value.Contrast, p.Value.ShadowContrast, p.Value.Vignette)),
+            p.Value.ToneToe, p.Value.Contrast, p.Value.ShadowContrast, p.Value.Vignette, p.Value.Saturation, p.Value.Warmth,
+            p.Value.SunIntensity, p.Value.AmbientIntensity, p.Value.FogDensity, p.Value.Glow)),
         Materials = [.. s.Look.Materials.Select(m => new MaterialOverrideJson([.. m.Match], m.AlphaMode?.ToString(), m.AlphaCutoff,
-            m.RoughnessFactor, m.SpecularFactor, m.DoubleSided, m.Shadows?.ToString(), m.Anisotropic))],
+            m.RoughnessFactor, m.SpecularFactor, m.DoubleSided, m.Shadows?.ToString(), m.Anisotropic)
+        { ColorFactor = m.ColorFactor is { } f ? [f.X, f.Y, f.Z] : null })],
         Layers = [.. s.Look.Layers.Select(l => new SurfaceLayerJson(l.Kind.ToString(), [.. l.Match], l.MinQuality.ToString(), l.Strength, l.Tint,
             l.Cells is { } c ? [c.X, c.Y] : null, l.AlbedoMax, l.JointSpacing, l.Top, l.Wear, l.Tile, l.Relief, l.Pebble, l.TintScale,
             l.Roughness) { Color = l.Color is { } color ? Nine(color) : null })],

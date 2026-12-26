@@ -7,7 +7,7 @@ namespace RacingGame.Frontend.Scene;
 
 /// <summary>Entrée <c>materials</c> : réglage glTF des matériaux nommés.</summary>
 public sealed record LookMaterial(IReadOnlyList<string> Match, string? AlphaMode, float? AlphaCutoff, float? RoughnessFactor,
-    float? SpecularFactor, bool? DoubleSided, string? Shadows, bool? Anisotropic);
+    float? SpecularFactor, bool? DoubleSided, string? Shadows, bool? Anisotropic, Vector3? ColorFactor = null);
 
 /// <summary>Entrée <c>layers</c> : calque de surface ; paramètres des autres types nuls.</summary>
 public sealed record LookLayer(string Kind, IReadOnlyList<string> Match, string MinQuality)
@@ -133,7 +133,8 @@ public sealed record StageVocabulary
 
     private static LookMaterial Material(JsonElement e, string[] materials) => new(Select(e, "match", materials),
         OptionalName(e, "alphaMode", "Opaque", "Mask", "Blend"), Number(e, "alphaCutoff"), Number(e, "roughnessFactor"), Number(e, "specularFactor"),
-        Flag(e, "doubleSided"), OptionalName(e, "shadows", "Default", "TwoSided", "Off"), Flag(e, "anisotropic"));
+        Flag(e, "doubleSided"), OptionalName(e, "shadows", "Default", "TwoSided", "Off"), Flag(e, "anisotropic"),
+        ColorTone.Factor(Number(e, "albedo"), Tint3(e)));
 
     private static LookLayer Layer(JsonElement e, string[] materials)
     {

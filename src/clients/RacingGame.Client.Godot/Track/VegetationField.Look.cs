@@ -36,6 +36,14 @@ internal sealed partial class VegetationField
 
     private int _seasonVersion = -1;
 
+    /// <summary>Couleur et plancher d'alpha du feuillage, réglés à chaud ; les variantes nues les recopient à la prochaine image.</summary>
+    internal void Relook(VegetationLook? look)
+    {
+        SetAlphaFloor(look?.AlphaCutoffFloor ?? 0f);
+        SetFoliageTone(look?.Foliage);
+        _seasonVersion = -1;
+    }
+
     /// <summary>
     /// Saisons (plan 91) : pose sur chaque matériau d'essence les facteurs de <see cref="SeasonLook"/> (mode 0 : neutres, rendu d'origine) et
     /// choisit la variante nue des essences dont le feuillage est sous 0,1. Variante nue absente : la variante feuillue reste, ses cartes tombent au shader.

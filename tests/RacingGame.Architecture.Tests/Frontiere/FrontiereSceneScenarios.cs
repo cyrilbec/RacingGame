@@ -34,7 +34,7 @@ internal static class FrontiereSceneScenarios
 
     public static void VerifyAppearance()
     {
-        IContentStore store = Store();
+        IContentStore store = new FrozenLookStore(TestPaths.Content);
         foreach (StageExpected expected in Stages)
         {
             string id = expected.Id;
@@ -76,12 +76,12 @@ internal static class FrontiereSceneScenarios
     }
 
     /// <summary>
-    /// <c>look.render</c> : valeurs écrites dans le contenu des quatre circuits (un bloc par moteur, mêmes sept clés), lecture bornée
+    /// <c>look.render</c> : valeurs des quatre circuits gelés (un bloc par moteur, mêmes sept clés), lecture bornée
     /// (valeur hors bornes ramenée aux bornes, clé absente nulle, moteur absent absent du dictionnaire).
     /// </summary>
     public static void VerifyRenderLook()
     {
-        IContentStore store = Store();
+        IContentStore store = new FrozenLookStore(TestPaths.Content);
         RenderLookSettings unreal = new(0f, 2.5f, 0.80f, 0.40f, 1f, 0.65f, 0.12f);
         foreach (string id in new[] { "sebring", "long_beach", "daytona", "road_atlanta" })
         {

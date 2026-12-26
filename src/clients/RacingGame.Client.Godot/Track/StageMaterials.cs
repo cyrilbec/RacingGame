@@ -152,9 +152,10 @@ internal static partial class StageMaterials
         if (texture is not null) soil.SetShaderParameter("albedo_tex", texture);
         Color tint = original.AlbedoColor;
         soil.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+        soil.SetMeta(BaseTintMeta, new Vector3(tint.R, tint.G, tint.B));
         // Texture d'origine : grain de gravier (cailloux) ; sans texture : sable procédural (ondulations).
         soil.SetShaderParameter("ripple_amp", texture is null ? 0.005f : 0f);
-        soil.SetShaderParameter("pebble_amp", texture is null ? 0f : 0.012f);
+        soil.SetShaderParameter("pebble_amp", texture is null ? 0f : DefaultPebbleMeters);
         if (register && texture is not null && MeanColor(texture) is { } mean)
             SoilPalette.Register(sand ? Host.HostSurfaceKind.Sand : Host.HostSurfaceKind.Gravel, mean * tint);
         return soil;
@@ -232,17 +233,30 @@ internal static partial class StageMaterials
             material.SetShaderParameter(layers[i], texture);
         }
         material.SetShaderParameter("layer_enabled", Vector4Of(entry, "layerEnabled", Vector4.One));
-        material.SetShaderParameter("layer_tile", Vector4Of(entry, "layerTile", Vector4.One));
         bool hasBase = SetTexture(material, "base_tex", entry, "base", packageDirectory);
         material.SetShaderParameter("use_base", hasBase);
-        material.SetShaderParameter("replace_base", !hasBase || Bool(entry, "replaceBase", true));
         material.SetShaderParameter("use_normal", SetTexture(material, "detail_normal", entry, "normal", packageDirectory));
         material.SetShaderParameter("detail_mean", Number(entry, "detailMean", .5f));
-        material.SetShaderParameter("detail_strength", Number(entry, "detailStrength", .8f));
-        material.SetShaderParameter("roughness_base", Number(entry, "roughness", .9f));
         material.SetShaderParameter("fresnel_c", Number(entry, "fresnelC", 0f));
         material.SetShaderParameter("fresnel_exp", Number(entry, "fresnelExp", 6f));
+        MultilayerValues(material, entry, hasBase);
         return material;
+    }
+
+    /// <summary>Repose les valeurs d'origine d'un matériau déjà créé (<see cref="Relook"/>).</summary>
+    private static void MultilayerValues(ShaderMaterial material, string entryJson)
+    {
+        using JsonDocument document = JsonDocument.Parse(entryJson);
+        MultilayerValues(material, document.RootElement, material.GetShaderParameter("use_base").AsBool());
+    }
+
+    /// <summary>Valeurs d'origine d'un matériau multicouche que <see cref="Override"/> peut remplacer.</summary>
+    private static void MultilayerValues(ShaderMaterial material, JsonElement entry, bool hasBase)
+    {
+        material.SetShaderParameter("layer_tile", Vector4Of(entry, "layerTile", Vector4.One));
+        material.SetShaderParameter("replace_base", !hasBase || Bool(entry, "replaceBase", true));
+        material.SetShaderParameter("detail_strength", Number(entry, "detailStrength", .8f));
+        material.SetShaderParameter("roughness_base", Number(entry, "roughness", .9f));
     }
 
     private static bool SetTexture(ShaderMaterial material, string parameter, JsonElement entry, string key, string directory)

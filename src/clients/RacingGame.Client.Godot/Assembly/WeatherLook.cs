@@ -39,8 +39,8 @@ internal sealed partial class WeatherLook : Node
         _drySunColor = sun.LightColor;
         _dryFogLightEnergy = environment.FogLightEnergy;
         _dryAmbientEnergy = environment.AmbientLightEnergy;
-        // Base sèche du ciel : éclat du circuit (look.render) inclus, donc suivi par les facteurs de la météo.
-        _dryBackground = environment.BackgroundEnergyMultiplier * StageLook.SkyLuminance;
+        // Bases sèches du moteur ; les facteurs du circuit (look.render) s'y multiplient à l'application, comme ceux de la météo.
+        _dryBackground = environment.BackgroundEnergyMultiplier;
         _drySkyAffect = environment.FogSkyAffect;
         _dryAmbientColor = environment.AmbientLightColor;
         _dryFogColor = environment.FogLightColor;
@@ -76,24 +76,25 @@ internal sealed partial class WeatherLook : Node
         _last = look; _applied = true;
         _skyRevision = SkyDriver.Revision;
         // Facteurs du ciel à l'heure choisie (1 et blanc en mode Actuel) : multipliés à ceux de la météo.
-        _sun.LightEnergy = _drySun * look.SunFactor * SkyDriver.SunEnergyScale;
+        _sun.LightEnergy = _drySun * StageLook.SunIntensity * look.SunFactor * SkyDriver.SunEnergyScale;
         _sun.LightColor = new Color(_drySunColor.R * SkyDriver.SunTint.R, _drySunColor.G * SkyDriver.SunTint.G, _drySunColor.B * SkyDriver.SunTint.B);
         _environment.FogLightEnergy = _dryFogLightEnergy * SkyDriver.SkyIlluminanceScale;
         if (Moon is { } moon)
         {
             // Énergie sèche du soleil × éclairement relatif de la lune ; la météo (nuages) l'atténue comme le soleil.
-            moon.LightEnergy = _drySun * look.SunFactor * SkyDriver.MoonEnergyScale;
+            moon.LightEnergy = _drySun * StageLook.SunIntensity * look.SunFactor * SkyDriver.MoonEnergyScale;
             moon.LightColor = SkyDriver.MoonTint;
             moon.Visible = SkyDriver.MoonEnergyScale > 0f;
         }
         _environment.AmbientLightColor = _dryAmbientColor.Lerp(CloudAmbientColor, look.AmbientColorWeight);
-        _environment.AmbientLightEnergy = _dryAmbientEnergy * look.AmbientEnergyFactor;
-        _environment.BackgroundEnergyMultiplier = _dryBackground * look.BackgroundFactor;
+        _environment.AmbientLightEnergy = _dryAmbientEnergy * StageLook.AmbientIntensity * look.AmbientEnergyFactor;
+        _environment.BackgroundEnergyMultiplier = _dryBackground * StageLook.SkyLuminance * look.BackgroundFactor;
         _environment.FogLightColor = _dryFogColor.Lerp(CloudFogColor, look.CloudWeight);
         _environment.FogSkyAffect = Mathf.Lerp(_drySkyAffect, (float)PresentationConstants.CloudSkyAffect, look.CloudWeight);
-        _environment.FogDensity = look.FogDensity;
+        float fogDensity = look.FogDensity * StageLook.FogDensity;
+        _environment.FogDensity = fogDensity;
         // Brouillard volumétrique : suit la densité de profondeur, 0,0015 pour la météo de référence (0,00053).
-        _environment.VolumetricFogDensity = 0.0015f * look.FogDensity / 0.00053f;
+        _environment.VolumetricFogDensity = 0.0015f * fogDensity / 0.00053f;
         if (RenderQualitySettings.Has(RenderFeature.ColorGrade))
         {
             // Étalonnage : la LUT reste active au sec ; la saturation de la météo ne s'applique que si elle est réglée.

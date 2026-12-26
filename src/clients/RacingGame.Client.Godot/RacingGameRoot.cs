@@ -86,7 +86,8 @@ public partial class RacingGameRoot : Node3D
         bool headless = DisplayServer.GetName() == "headless";
         bool simulated = headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal);
         nint window = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, (int)DisplayServer.MainWindowId);
-        HostLaunch launch = new(HostEngine.Godot, GodotContentStore.ContentRoot, null, window, HostAudio.Fmod, simulated, true,
+        HostLaunch launch = new(HostEngine.Godot, GodotContentStore.ContentRoot, null, window,
+            OS.GetCmdlineUserArgs().Contains("--silent", StringComparer.Ordinal) ? HostAudio.None : HostAudio.Fmod, simulated, true,
             ReadLinkName());
         SessionStart start = new(VehiclePackagePath.GetBaseDir().GetFile(), StagePackageId,
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
@@ -372,6 +373,7 @@ public partial class RacingGameRoot : Node3D
         PrepareFrame(host, car);
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
+        if (_lookPreview is not null) PresentLookPreview();
         if (_skidMarks is { } skidMarks)
         {
             // The view publishes how many points of the buffer are valid for this frame (Ground.SkidPointCount).

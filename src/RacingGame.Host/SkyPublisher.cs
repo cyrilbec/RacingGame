@@ -87,14 +87,29 @@ internal sealed class SkyPublisher : IHostFeature, IResettableFeature
             view.Sky = _published;
             return;
         }
+        _published = At(site, utc, _beta, azimuth, elevation, localMinutes);
+        view.Sky = _published;
+    }
+
+    /// <summary>Ciel du site à une date et une heure locale, sans séance ni brume matinale tirée au sort (aperçu des outils).</summary>
+    internal static SkyView At(SiteInfo site, ClimateInfo? climate, int dayNumber, float localMinutes)
+    {
+        DateOnly date = DateOnly.FromDayNumber(dayNumber);
+        DateTime utc = SiteClock.LocalToUtc(date, (int)localMinutes, SiteClock.Zone(site.TimeZoneId), out _, out _);
+        (double azimuth, double elevation) = SolarEphemeris.Position(utc, site.LatitudeDeg, site.LongitudeDeg);
+        double beta = climate is null ? SkyLightModel.DefaultTurbidity : ClimateModel.Monthly(climate.TurbidityBeta, Math.Min(date.DayOfYear, 365));
+        return At(site, utc, beta, azimuth, elevation, localMinutes);
+    }
+
+    private static SkyView At(SiteInfo site, DateTime utc, double beta, double azimuth, double elevation, float localMinutes)
+    {
         (double moonAz, double moonEl, _) = LunarEphemeris.Position(utc, site.LatitudeDeg, site.LongitudeDeg);
         (double phaseAngle, _) = LunarEphemeris.Phase(utc);
-        double beta = _beta;
         SkyLight light = NightSkyModel.ComputeLight(elevation, moonEl, phaseAngle, site.AltitudeM, beta);
         NightSky night = NightSkyModel.Compute(elevation, moonEl, phaseAngle, site.AltitudeM, beta);
         Vector3 sunDirection = SkyGeometry.WorldDirection(azimuth, elevation, site.NorthBearingOfXDeg);
         Vector3 moonDirection = SkyGeometry.WorldDirection(moonAz, moonEl, site.NorthBearingOfXDeg);
-        _published = new SkyView
+        return new SkyView
         {
             Mode = 1,
             SunDirection = sunDirection,
@@ -113,7 +128,6 @@ internal sealed class SkyPublisher : IHostFeature, IResettableFeature
             TrackLightsOn = NightSkyModel.TrackLightsOn(elevation) ? (byte)1 : (byte)0,
             LocalMinutes = localMinutes,
         };
-        view.Sky = _published;
     }
 
     /// <summary>Heure locale décimale du lever (élévation de −0,833°), 6 sans lever ce jour-là.</summary>

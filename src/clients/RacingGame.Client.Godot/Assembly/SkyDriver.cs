@@ -82,6 +82,14 @@ internal sealed class SkyDriver
         return realtime ? stepped : SlowRecapture(delta);
     }
 
+    /// <summary>Exposition du circuit réécrite en cours de partie (réglage à chaud) : elle devient la base, l'heure s'y applique aussitôt.</summary>
+    internal void Rebase()
+    {
+        if (!_active) return;
+        _baseExposure = _look.Environment.TonemapExposure;
+        ApplyScales();
+    }
+
     private bool SlowRecapture(double delta)
     {
         _sinceCapture += (float)delta;

@@ -101,6 +101,15 @@ def specular_factor(instance, material, value):
     return applied
 
 
+def color_factor(instance, material, value):
+    """Couleur du glTF fois le facteur linéaire du circuit ; sans paramètre BaseColor, le matériau est ignoré."""
+    if "BaseColor" not in {str(n) for n in MEL.get_vector_parameter_names(instance)}:
+        return False
+    base = material.get("pbrMetallicRoughness", {}).get("baseColorFactor", [1, 1, 1, 1])
+    ground.set_vector(instance, "BaseColor", [base[0] * value[0], base[1] * value[1], base[2] * value[2], base[3]])
+    return True
+
+
 def double_sided(instance, material, value):
     base_override(instance, "two_sided", bool(value))
     return True
@@ -392,6 +401,7 @@ HANDLERS = {
     ("MaterialOverride", "AlphaCutoff"): alpha_cutoff,
     ("MaterialOverride", "RoughnessFactor"): roughness_factor,
     ("MaterialOverride", "SpecularFactor"): specular_factor,
+    ("MaterialOverride", "ColorFactor"): color_factor,
     ("MaterialOverride", "DoubleSided"): double_sided,
     ("MaterialOverride", "Anisotropic"): anisotropic,
     ("SurfaceLayerKind", "Streaks"): layer_streaks,
@@ -554,9 +564,10 @@ class StageLook:
         leur re-parentage efface les paramètres, les réglages materials viennent ensuite."""
         self.layers()
         fields = (("alphaCutoff", "AlphaCutoff"), ("roughnessFactor", "RoughnessFactor"), ("specularFactor", "SpecularFactor"),
-                  ("doubleSided", "DoubleSided"), ("anisotropic", "Anisotropic"))
+                  ("colorFactor", "ColorFactor"), ("doubleSided", "DoubleSided"), ("anisotropic", "Anisotropic"))
+        colors = {}  # facteurs cumulés : les entrées d'une même matière se multiplient, comme sous Godot
         for entry in self.look["materials"]:
-            wanted = [("MaterialOverride", field, entry[key]) for key, field in fields if entry[key] is not None]
+            wanted = [("MaterialOverride", field, entry[key]) for key, field in fields if entry.get(key) is not None]
             if entry["alphaMode"]:
                 wanted.insert(0, ("GltfAlphaMode", entry["alphaMode"], None))
             for enum, value, _ in wanted:
@@ -569,6 +580,8 @@ class StageLook:
                     material = self.gltf.get(name, {})
                     if value == "Anisotropic":
                         parameter = self.material_textures(material) if parameter else []
+                    elif value == "ColorFactor":
+                        parameter = colors[name] = [a * b for a, b in zip(colors.get(name, [1, 1, 1]), parameter)]
                     if HANDLERS[(enum, value)](instance, material, parameter):
                         self.count(enum, value)
                 self.save(instance)

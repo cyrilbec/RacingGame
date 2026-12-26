@@ -115,6 +115,7 @@ internal static partial class StageMaterials
         bool roughnessTexture = original.RoughnessTexture is not null;
         road.SetShaderParameter("use_roughness_tex", roughnessTexture);
         if (roughnessTexture) road.SetShaderParameter("roughness_tex", original.RoughnessTexture!);
+        road.SetMeta(BaseRoughnessMeta, original.Roughness);
         road.SetShaderParameter("roughness_value", Math.Max(original.Roughness, roughnessFloor));
         road.SetShaderParameter("metallic_value", original.Metallic);
         road.SetShaderParameter("road_kind", kerb ? 1f : 0f);

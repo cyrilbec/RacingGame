@@ -10,14 +10,14 @@ namespace RacingGame.Harness;
 
 public static unsafe partial class NativeHostScenarios
 {
-    // Clés hors vocabulaire : les autres rôles et valeurs sont exigés sur l'objet look (VocabulaireScenarios.Differences).
+    // Clés hors vocabulaire : les autres rôles et valeurs sont dans l'objet look.
     private static readonly string[] RoleKeys = ["road", "soilLook", "hiddenNodes"];
 
     private static readonly string[] ValueKeys = ["multilayer"];
 
     /// <summary>
-    /// Plans 74 et 80 : <c>roles</c>, <c>values</c> et vocabulaire <c>look</c> du JSON de rg_content_describe_stage égaux aux listes et valeurs
-    /// en dur, version 1, libération sans fuite. Les paramètres sans attendu en dur sont exigés égaux à ceux du cœur.
+    /// Plans 74 et 80 : <c>roles</c>, <c>values</c> et vocabulaire <c>look</c> du JSON de rg_content_describe_stage égaux à ceux du cœur,
+    /// version 1, libération sans fuite. Les valeurs du cœur sont comparées aux listes en dur par le palier architecture (FrontiereMateriauxScenarios).
     /// </summary>
     public static void VerifyRolesAndValues()
     {
@@ -33,21 +33,25 @@ public static unsafe partial class NativeHostScenarios
             Require(r.GetProperty("version").GetInt32() == 1, $"{id} : version 1 attendue");
             JsonElement roles = default, values = default;
             Require(r.TryGetProperty("roles", out roles) && r.TryGetProperty("values", out values), $"{id} : clés roles et values absentes");
+            StageSceneInfo scene = SessionInfoBuilder.StageScene(store, id) ?? throw new InvalidOperationException($"{id} : description illisible");
+            Dictionary<string, IReadOnlyList<string>> coreRoles = new()
+            {
+                ["road"] = scene.Roles.Road, ["soilLook"] = scene.Roles.SoilLook, ["hiddenNodes"] = scene.Roles.HiddenNodes,
+            };
             foreach (string key in RoleKeys)
             {
                 Require(roles.TryGetProperty(key, out JsonElement list) && list.ValueKind == JsonValueKind.Array, $"{id} : roles.{key} absent");
                 string[] actual = [.. list.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object ? $"{e.GetProperty("material").GetString()}|{e.GetProperty("kind").GetString()}" : e.GetString() ?? "")];
-                Require(actual.SequenceEqual(FrontiereMateriauxAttendus.Roles[id][key]), $"{id} : roles.{key} égal à la liste en dur ({actual.Length} noms)");
+                Require(actual.SequenceEqual(coreRoles[key]), $"{id} : roles.{key} égal à la liste du cœur ({actual.Length} noms)");
             }
             foreach (string key in ValueKeys)
             {
                 Require(values.TryGetProperty(key, out JsonElement value), $"{id} : values.{key} absent");
                 string actual = CanonJson(key, value);
-                Require(actual == FrontiereMateriauxAttendus.Values[id][key], $"{id} : values.{key} « {actual} » au lieu de « {FrontiereMateriauxAttendus.Values[id][key]} »");
+                string expected = Tunings(scene.Values.Multilayer.Select(t => (t.Material, t.Values.Select(v => (v.Key, string.Join(",", v.Value.Select(MateriauxLecture.N)))))));
+                Require(actual == expected, $"{id} : values.{key} « {actual} » au lieu de « {expected} »");
             }
             JsonElement look = r.GetProperty("look");
-            errors.AddRange(VocabulaireScenarios.Differences(id, look));
-            StageSceneInfo scene = SessionInfoBuilder.StageScene(store, id) ?? throw new InvalidOperationException($"{id} : description illisible");
             foreach (System.Reflection.PropertyInfo property in typeof(StageLook).GetProperties())
                 SameAsCore(property.GetValue(scene.Look), look.GetProperty(JsonNamingPolicy.CamelCase.ConvertName(property.Name)),
                     $"{id} : look.{property.Name}", errors);
@@ -88,13 +92,14 @@ public static unsafe partial class NativeHostScenarios
 
     private static string Floats(JsonElement array) => string.Join(",", array.EnumerateArray().Select(e => MateriauxLecture.N(e.GetSingle())));
 
-    private static string Tunings(JsonElement array) => string.Join(" ", array.EnumerateArray().Select(e => e.GetProperty("material").GetString() + "{"
-        + string.Join(";", e.GetProperty("values").EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => p.Name + "=" + Floats(p.Value))) + "}"));
+    private static string Tunings(IEnumerable<(string Material, IEnumerable<(string Key, string Numbers)> Values)> entries) => string.Join(" ", entries.Select(e =>
+        e.Material + "{" + string.Join(";", e.Values.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => v.Key + "=" + v.Numbers)) + "}"));
 
     /// <summary>Même forme canonique que <c>FrontiereMateriauxScenarios.Canon</c>, lue depuis le JSON.</summary>
     private static string CanonJson(string key, JsonElement v) => key switch
     {
-        "multilayer" => Tunings(v),
+        "multilayer" => Tunings(v.EnumerateArray().Select(e => (e.GetProperty("material").GetString()!,
+            e.GetProperty("values").EnumerateObject().Select(p => (p.Name, Floats(p.Value)))))),
         _ => throw new ArgumentException(key),
     };
 }

@@ -34,12 +34,17 @@ internal static partial class StageMaterials
 
     private static void ApplyWallLook(ShaderMaterial material, WallLook walls, SurfaceLayer layer)
     {
+        ApplyWallValues(material, layer);
+        if (walls.Ground is null) return;
+        material.SetShaderParameter("wall_ground", walls.Ground);
+        material.SetShaderParameter("wall_ground_rect", walls.GroundRect);
+    }
+
+    private static void ApplyWallValues(ShaderMaterial material, SurfaceLayer layer)
+    {
         material.SetShaderParameter("wall_albedo_max", layer.AlbedoMax!.Value);
         material.SetShaderParameter("wall_joint_spacing", layer.JointSpacing!.Value);
         material.SetShaderParameter("wall_top", layer.Top!.Value);
         material.SetShaderParameter("wall_wear", layer.Wear!.Value);
-        if (walls.Ground is null) return;
-        material.SetShaderParameter("wall_ground", walls.Ground);
-        material.SetShaderParameter("wall_ground_rect", walls.GroundRect);
     }
 }

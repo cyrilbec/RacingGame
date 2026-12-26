@@ -12,12 +12,14 @@ internal static class ColorGrade
 
     /// <summary>
     /// Paramètres de l'étalonnage ; les valeurs neutres laissent la couleur inchangée. <c>Toe</c> (0 : neutre) assombrit les tons les plus sombres ;
-    /// <c>ShadowContrast</c> (1 : neutre) multiplie le contraste sous le pivot (inférieur à 1 : ombres relevées).
+    /// <c>ShadowContrast</c> (1 : neutre) multiplie le contraste sous le pivot (inférieur à 1 : ombres relevées) ; <c>Warmth</c> (0 : neutre) tire vers le chaud ou le froid.
     /// </summary>
-    internal readonly record struct Parameters(float Contrast, float Saturation, Vector3 Shadows, Vector3 Highlights, float Toe = 0f, float ShadowContrast = 1f);
+    internal readonly record struct Parameters(float Contrast, float Saturation, Vector3 Shadows, Vector3 Highlights, float Toe = 0f, float ShadowContrast = 1f, float Warmth = 0f);
 
     private const float ContrastPivot = 0.45f;
     private const float ToeRange = 0.25f;
+    /// <summary>Écart relatif du rouge et du bleu à <c>Warmth</c> = 1.</summary>
+    private const float WarmthRange = 0.12f;
 
     /// <summary>Réglage retenu.</summary>
     internal static readonly Parameters Retained = new(1.06f, 1.04f, new Vector3(0.98f, 1.00f, 1.03f), new Vector3(1.03f, 1.00f, 0.97f));
@@ -69,6 +71,7 @@ internal static class ColorGrade
         float wHighlight = Smoothstep(0.5f, 1f, lum);
         v *= Vector3.One.Lerp(p.Shadows, wShadow);
         v *= Vector3.One.Lerp(p.Highlights, wHighlight);
+        v *= new Vector3(1f + WarmthRange * p.Warmth, 1f, 1f - WarmthRange * p.Warmth);
         return new Vector3(Math.Clamp(v.X, 0f, 1f), Math.Clamp(v.Y, 0f, 1f), Math.Clamp(v.Z, 0f, 1f));
     }
 
@@ -86,6 +89,50 @@ internal static class ColorGrade
                     max = Mathf.Max(max, Mathf.Max(dx, Mathf.Max(dy, dz)));
                 }
         return max;
+    }
+
+    /// <summary>
+    /// Table 32³ qui applique <paramref name="p"/> puis <paramref name="shared"/>. Godot échantillonne la table à la couleur même, sans recentrage :
+    /// le texel j répond à la couleur (j + 0,5) / taille.
+    /// </summary>
+    internal static Texture3D Compose(in Parameters p, Texture3D shared)
+    {
+        int width = shared.GetWidth(), height = shared.GetHeight(), depth = shared.GetDepth();
+        Vector3[] source = new Vector3[width * height * depth];
+        int at = 0;
+        foreach (Image slice in shared.GetData())
+        {
+            if (slice.IsCompressed()) slice.Decompress();
+            slice.Convert(Image.Format.Rgb8);
+            byte[] bytes = slice.GetData();
+            for (int i = 0; i < width * height; i++) source[at++] = new Vector3(bytes[i * 3], bytes[i * 3 + 1], bytes[i * 3 + 2]);
+        }
+        global::Godot.Collections.Array<Image> slices = [];
+        for (int z = 0; z < Size; z++)
+        {
+            byte[] bytes = new byte[Size * Size * 3];
+            for (int y = 0, o = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++, o += 3)
+                {
+                    Vector3 c = Sample(source, width, height, depth, Grade(new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) / Size, p));
+                    bytes[o] = (byte)MathF.Round(c.X); bytes[o + 1] = (byte)MathF.Round(c.Y); bytes[o + 2] = (byte)MathF.Round(c.Z);
+                }
+            slices.Add(Image.CreateFromData(Size, Size, false, Image.Format.Rgb8, bytes));
+        }
+        ImageTexture3D lut = new();
+        lut.Create(Image.Format.Rgb8, Size, Size, Size, false, slices);
+        return lut;
+    }
+
+    /// <summary>Interpolation trilinéaire de la carte graphique, bords répétés.</summary>
+    private static Vector3 Sample(Vector3[] source, int width, int height, int depth, Vector3 c)
+    {
+        float x = Math.Clamp(c.X * width - 0.5f, 0f, width - 1), y = Math.Clamp(c.Y * height - 0.5f, 0f, height - 1), z = Math.Clamp(c.Z * depth - 0.5f, 0f, depth - 1);
+        int x0 = (int)x, y0 = (int)y, z0 = (int)z;
+        int x1 = Math.Min(x0 + 1, width - 1), y1 = Math.Min(y0 + 1, height - 1), z1 = Math.Min(z0 + 1, depth - 1);
+        Vector3 At(int i, int j, int k) => source[(k * height + j) * width + i];
+        Vector3 Row(int j, int k) => At(x0, j, k).Lerp(At(x1, j, k), x - x0);
+        return Row(y0, z0).Lerp(Row(y1, z0), y - y0).Lerp(Row(y0, z1).Lerp(Row(y1, z1), y - y0), z - z0);
     }
 
     private static Texture3D Build(Parameters p)

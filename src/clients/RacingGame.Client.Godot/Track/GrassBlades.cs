@@ -61,6 +61,12 @@ internal sealed partial class GrassBlades : Node3D
     private readonly Dictionary<string, ShaderMaterial> _byName;
     /// <summary>Matériaux de brins dans l'ordre des indices publiés (<see cref="GrassZonesInfo.Materials"/>) ; null : matériau publié absent de la scène.</summary>
     private ShaderMaterial?[] _materials = [];
+    /// <summary>Matrice de couleur de l'herbe (<c>vegetation.grass</c>) reposée sur tous les brins.</summary>
+    internal void SetTone(Basis tone)
+    {
+        foreach (ShaderMaterial material in _byName.Values) material.SetShaderParameter("color_tone", tone);
+    }
+
     /// <summary>Zones montrées (dans le rayon autour de la caméra), un nœud par matériau présent.</summary>
     private readonly Dictionary<Vector2I, List<Part>> _live = [];
     private readonly Stack<Part> _pool = [];

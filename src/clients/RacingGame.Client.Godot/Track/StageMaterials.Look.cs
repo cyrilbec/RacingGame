@@ -87,8 +87,20 @@ internal static partial class StageMaterials
         return opaque;
     }
 
+    private static readonly StringName BaseRoughnessMeta = "rg_base_roughness", BaseSpecularMeta = "rg_base_specular", BaseMetallicMeta = "rg_base_metallic";
+
+    /// <summary>Garde les valeurs du GLB avant le premier réglage : <see cref="Relook"/> en repart.</summary>
+    private static void RememberBase(BaseMaterial3D material)
+    {
+        if (material.HasMeta(BaseRoughnessMeta)) return;
+        material.SetMeta(BaseRoughnessMeta, material.Roughness);
+        material.SetMeta(BaseSpecularMeta, material.MetallicSpecular);
+        material.SetMeta(BaseMetallicMeta, material.Metallic);
+    }
+
     private static int Override(BaseMaterial3D material, MaterialOverride entry)
     {
+        RememberBase(material);
         int opaque = 0;
         if (entry.AlphaMode is { } mode)
             switch (mode)
@@ -114,6 +126,8 @@ internal static partial class StageMaterials
             material.MetallicSpecular = 0.5f * specular;
             if (specular == 0f) material.Metallic = 0f;
         }
+        // Avant les conversions en shaders du projet : elles recopient la couleur de base.
+        if (entry.ColorFactor is { } factor) material.AlbedoColor = Tinted(material.AlbedoColor, factor.X, factor.Y, factor.Z);
         if (entry.DoubleSided is { } doubleSided)
             material.CullMode = doubleSided ? BaseMaterial3D.CullModeEnum.Disabled : BaseMaterial3D.CullModeEnum.Back;
         // Nette en vue rasante (affiches).

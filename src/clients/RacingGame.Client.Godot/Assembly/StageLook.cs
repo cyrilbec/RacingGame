@@ -14,8 +14,11 @@ internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float Co
     /// <summary>Identifiant de ce moteur dans <c>look.render</c> (valeurs dans l'unité de Godot).</summary>
     private const string EngineId = "godot";
 
-    private static global::Godot.Environment? _baseEnvironment;
-    private static float _baseExposure;
+    /// <summary>Valeurs de l'environnement avant tout réglage de circuit : une nouvelle application en repart, sans composer les gains.</summary>
+    private sealed record Base(global::Godot.Environment Environment, float Exposure, float SsaoIntensity, float SsaoRadius, float SsaoPower, float SsaoDetail,
+        float SsaoLightAffect, float GlowIntensity);
+
+    private static Base? _base;
 
     internal static StageLook? Current { get; private set; }
 
@@ -26,6 +29,11 @@ internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float Co
 
     /// <summary>Facteur de l'éclat du ciel (1 : inchangé).</summary>
     internal static float SkyLuminance => Current?.Render.SkyLuminance ?? 1f;
+
+    /// <summary>Facteurs du soleil, de l'ambiance et de la brume (1 : inchangés), lus par <see cref="WeatherLook"/>.</summary>
+    internal static float SunIntensity => Current?.Render.SunIntensity ?? 1f;
+    internal static float AmbientIntensity => Current?.Render.AmbientIntensity ?? 1f;
+    internal static float FogDensity => Current?.Render.FogDensity ?? 1f;
 
     /// <summary>Vignettage de la finition ; nul : valeur par défaut du shader.</summary>
     internal static float? Vignette => Current?.Render.Vignette;
@@ -40,6 +48,22 @@ internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float Co
             Contrast = (look.Render.Contrast ?? retained.Contrast) * (look.Render.ToneSlope ?? 1f),
             Toe = look.Render.ToneToe ?? retained.Toe,
             ShadowContrast = look.Render.ShadowContrast ?? retained.ShadowContrast,
+            Saturation = retained.Saturation * (look.Render.Saturation ?? 1f),
+            Warmth = look.Render.Warmth ?? retained.Warmth,
+        };
+    }
+
+    /// <summary>
+    /// Écart de tons demandé par le circuit, appliqué avant la LUT commune (<see cref="LookGrade"/>) : <see cref="ColorGrade.Neutral"/> aux valeurs par défaut,
+    /// contraste rapporté au réglage retenu (1,06).
+    /// </summary>
+    internal static ColorGrade.Parameters ToneShift()
+    {
+        ColorGrade.Parameters grade = Grade(), retained = ColorGrade.Retained;
+        return ColorGrade.Neutral with
+        {
+            Contrast = grade.Contrast / retained.Contrast, Saturation = grade.Saturation / retained.Saturation,
+            Toe = grade.Toe, ShadowContrast = grade.ShadowContrast, Warmth = grade.Warmth,
         };
     }
 
@@ -47,22 +71,17 @@ internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float Co
     internal static void Apply(global::Godot.Environment env)
     {
         if (Current is not { } look) return;
+        if (_base is null || !ReferenceEquals(_base.Environment, env))
+            _base = new Base(env, env.TonemapExposure, env.SsaoIntensity, env.SsaoRadius, env.SsaoPower, env.SsaoDetail, env.SsaoLightAffect, env.GlowIntensity);
         float gain = look.Render.ExposureEv is { } ev ? MathF.Pow(2f, ev) : 1f;
-        if (look.Exposure is { } exposure) env.TonemapExposure = exposure * gain;
-        else if (gain != 1f)
-        {
-            // Base relevée une fois par environnement : un second appel ne compose pas le gain.
-            if (!ReferenceEquals(_baseEnvironment, env)) { _baseEnvironment = env; _baseExposure = env.TonemapExposure; }
-            env.TonemapExposure = _baseExposure * gain;
-        }
-        if (look.SsaoIntensity is { } intensity) env.SsaoIntensity = intensity;
-        if (look.ContactShadows > 0f)
-        {
-            env.SsaoRadius = Mathf.Lerp(1f, 0.45f, look.ContactShadows);
-            env.SsaoPower = Mathf.Lerp(1f, 1.6f, look.ContactShadows);
-            env.SsaoDetail = Mathf.Lerp(0.5f, 1f, look.ContactShadows);
-            env.SsaoLightAffect = Mathf.Lerp(0.08f, 0.02f, look.ContactShadows);
-        }
+        env.TonemapExposure = (look.Exposure ?? _base.Exposure) * gain;
+        env.SsaoIntensity = look.SsaoIntensity ?? _base.SsaoIntensity;
+        bool contact = look.ContactShadows > 0f;
+        env.SsaoRadius = contact ? Mathf.Lerp(1f, 0.45f, look.ContactShadows) : _base.SsaoRadius;
+        env.SsaoPower = contact ? Mathf.Lerp(1f, 1.6f, look.ContactShadows) : _base.SsaoPower;
+        env.SsaoDetail = contact ? Mathf.Lerp(0.5f, 1f, look.ContactShadows) : _base.SsaoDetail;
+        env.SsaoLightAffect = contact ? Mathf.Lerp(0.08f, 0.02f, look.ContactShadows) : _base.SsaoLightAffect;
+        env.GlowIntensity = _base.GlowIntensity * (look.Render.Glow ?? 1f);
         if (RenderQualitySettings.Current == RenderQuality.Ultra)
             env.SsrMaxSteps = 192;
         if (RenderQualitySettings.Current == RenderQuality.Haut && look.ShadowAtlasHigh is { } atlas)

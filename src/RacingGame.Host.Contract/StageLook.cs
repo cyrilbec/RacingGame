@@ -36,6 +36,8 @@ public sealed record MaterialOverride
     public bool? DoubleSided { get; init; }
     public ShadowMode? Shadows { get; init; }
     public bool? Anisotropic { get; init; }
+    /// <summary>Facteur linéaire (r, v, b) de la couleur de base du matériau ; <c>null</c> : rien à appliquer.</summary>
+    public Vector3? ColorFactor { get; init; }
 }
 
 /// <summary>

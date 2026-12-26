@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace RacingGame.Frontend.Scene;
 
 /// <summary>Matrice 3x3 de couleur linéaire, ligne par ligne (même forme que celle du contrat d'hôte).</summary>
@@ -14,6 +16,10 @@ public static class ColorTone
 
     /// <summary>Facteur perceptuel (0,78 assombrit d'environ 22 %) converti en facteur linéaire.</summary>
     public static float Linear(float perceptual) => (float)Math.Pow(perceptual, Gamma);
+
+    /// <summary>Facteur linéaire par canal d'un gain et d'une teinte perceptuels (sans saturation, donc sans matrice) ; <c>null</c> : rien à appliquer.</summary>
+    public static Vector3? Factor(float? gain, (float R, float G, float B)? tint) =>
+        Matrix(gain, null, tint) is { } m ? new Vector3(m.M00, m.M11, m.M22) : null;
 
     /// <summary>Matrice des trois clés ; <c>null</c> si elles sont toutes absentes ou à leur défaut (rien à appliquer).</summary>
     public static ColorMatrix? Matrix(float? gain, float? saturation, (float R, float G, float B)? tint)

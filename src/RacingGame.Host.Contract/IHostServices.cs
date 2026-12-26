@@ -54,6 +54,19 @@ public interface IHostDescriptions
     /// <exception cref="InvalidDataException">Contenu illisible.</exception>
     [NativeExport("rg_content_describe_vehicle")]
     VehicleSceneInfo Vehicle(string contentRoot, string vehicleId);
+    /// <summary>
+    /// Aspect seul de la spéciale si <paramref name="lookJson"/> remplaçait <c>materials_look.json</c> (rien n'est écrit) : réglages d'image, vocabulaire,
+    /// rôles, valeurs, familles et passages ; les autres champs restent vides. Assez court pour suivre un curseur de réglage.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Texte illisible, d'une autre version ou hors vocabulaire.</exception>
+    [NativeExport("rg_content_describe_stage")]
+    StageSceneInfo StageLookPreview(string contentRoot, string stageId, string lookJson);
+    /// <summary>Ciel de la spéciale à une date (<c>DateOnly.DayNumber</c>) et une heure locale (minutes) ; mode 0 sans site.</summary>
+    [NativeExport("rg_host_tick")]
+    SkyView SkyPreview(string contentRoot, string stageId, int dayNumber, float localMinutes);
+    /// <summary>Aspect de la météo pour une couverture nuageuse et une pluie de 0 à 1, sans lissage.</summary>
+    [NativeExport("rg_host_tick")]
+    WeatherLookView WeatherPreview(float cloudCover01, float rain01);
     /// <summary>Nom de la famille de matériaux (minuscules, sans accent) ; ce que lit <c>materials_look.json</c>.</summary>
     [NativeExport("rg_content_describe_stage")]
     string FamilyName(int family);

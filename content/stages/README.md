@@ -168,6 +168,8 @@ Fichier facultatif `content/stages/<id>/night_lights.json` (`schemaVersion` 1) :
 
 ## materials_look.json (version 2)
 
+Réglage à l'œil, dans le vrai rendu : [atelier image](../../tools/godot/README-atelier-image.md) (double-clic sur `tools/atelier-image.cmd`), qui écrit ce fichier.
+
 Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I tools/content/migrate_materials_look.py [fichier]`). Toutes les clés hors `version` sont facultatives. Les rubriques par circuit ci-dessus gardent les noms de la version 1 : la dernière colonne donne la correspondance.
 
 `match` et `nodes` : une expression appliquée aux noms du GLB de la spéciale, ou une liste de noms exacts. Positions en repère Godot (l'hôte les convertit). Les valeurs de `kind`, `alphaMode`, `shadows`, `style` et `minQuality` sont celles des énumérations du contrat (`RacingGame.Host.Contract/StageLook.cs`) : **un nouvel effet = un nouveau type du contrat**, traité par les deux clients, jamais une clé propre à une spéciale.
@@ -177,7 +179,7 @@ Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I to
 | `families` | `family`, `match` : familles de matériaux, première règle gagnante ([familles](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage)) | inchangée |
 | `road`, `soil.match`, `hiddenNodes` | surfaces en dur, sols meubles, nœuds masqués | inchangées |
 | `multilayer`, `look` (dont `render`, [ci-dessous](#lookrender--réglages-dimage-par-moteur)), `underpasses`, `vegetation.haut` | réglages multicouches, environnement, passages couverts, arbres en Haut | inchangées |
-| `materials` | `match` et `alphaMode`, `alphaCutoff`, `roughnessFactor`, `specularFactor`, `doubleSided`, `shadows`, `anisotropic` | `opaque`, `grass.matte` (`roughnessFactor` 1 et `specularFactor` 0), `walls.posters`, `underpassCasters` |
+| `materials` | `match` et `alphaMode`, `alphaCutoff`, `roughnessFactor`, `specularFactor`, `doubleSided`, `shadows`, `anisotropic`, `albedo` (0,3 à 1,5) et `tint` `[r, v, b]` (0,5 à 1,5) : facteur sur la couleur du matériau ; les entrées d'un même matériau se multiplient | `opaque`, `grass.matte` (`roughnessFactor` 1 et `specularFactor` 0), `walls.posters`, `underpassCasters` |
 | `layers` | `kind`, `match`, `minQuality` et : `Streaks` (`strength`), `SlabTint` (`tint`, `cells`), `WallBlocks` (`albedoMax`, `jointSpacing`, `top`, `wear`), `SoilDetail` (`tile`, `relief`, `pebble`, `tintScale`), `RoadTone` (`albedo`, `saturation`, `tint`, `roughness`) | `streaks`, `slabs`, `walls`, `soil.overrides`, `roadLook` ; `familiesMinQuality` devient le `minQuality` des calques `Streaks` et `WallBlocks` |
 | `ground` | `style` (`Classic`, `Varied`), `tint`, `maxLuma`, `backlight`, `names` (regex de matériaux d'herbe sans « grass » dans le nom) | `grass` |
 | `vegetation.alphaCutoffFloor` | alpha sous lequel le feuillage est effacé (0 à 0,45) | `vegetation.alphaFloor` |
@@ -191,7 +193,7 @@ Couleur (plan 124) : `albedo` de `RoadTone` sert de gain ; `saturation` et `tint
 
 ### `look.render` : réglages d'image par moteur
 
-`look.render` porte un bloc par moteur (`"godot"`, `"unreal"`), avec les mêmes sept clés facultatives. **Les valeurs de chaque bloc sont dans l'unité du moteur concerné** : chaque client lit seulement son bloc, par le contrat (`StageSceneInfo.RenderLooks`, objet `look.render` du JSON de description). Clé ou bloc absent : le client garde sa valeur par défaut. Valeur hors bornes : ramenée aux bornes par le cœur (`RenderLookSettings`).
+`look.render` porte un bloc par moteur (`"godot"`, `"unreal"`), avec les mêmes clés facultatives (les six dernières du tableau sont lues par Godot seul). **Les valeurs de chaque bloc sont dans l'unité du moteur concerné** : chaque client lit seulement son bloc, par le contrat (`StageSceneInfo.RenderLooks`, objet `look.render` du JSON de description). Clé ou bloc absent : le client garde sa valeur par défaut. Valeur hors bornes : ramenée aux bornes par le cœur (`RenderLookSettings`).
 
 | Clé | Bornes | Godot (défaut) | Unreal (défaut) |
 |---|---|---|---|
@@ -202,6 +204,14 @@ Couleur (plan 124) : `albedo` de `RoadTone` sert de gain ; `saturation` et `tint
 | `contrast` | 0,5 à 2 | contraste de la LUT d'étalonnage (1,06) | `ColorContrast`, étalonnage actif seulement (1) |
 | `shadowContrast` | 0,3 à 1,5 | contraste sous le pivot de la LUT, inférieur à 1 relève les ombres (1) | `LocalExposureShadowContrastScale` (0,65) |
 | `vignette` | 0 à 1 | intensité du vignettage de la finition (0,15) | `VignetteIntensity`, réglage et finition actifs seulement (0,12) |
+| `saturation` | 0 à 2 | multiplie la saturation de l'étalonnage (1) | non lu |
+| `warmth` | -1 à 1 | négatif : froid, positif : chaud ; ±12 % sur le rouge et le bleu (0) | non lu |
+| `sunIntensity` | 0 à 4 | facteur du soleil (1) | non lu |
+| `ambientIntensity` | 0 à 4 | facteur de la lumière ambiante (1) | non lu |
+| `fogDensity` | 0 à 10 | facteur de la densité de la brume (1) | non lu |
+| `glow` | 0 à 4 | facteur du halo des hautes lumières (1) | non lu |
+
+Godot : `toneSlope`, `toneToe`, `contrast`, `shadowContrast`, `saturation` et `warmth` s'appliquent avant la LUT commune (`content/look/grading.json`), dans une LUT composée (`Look/LookGrade.cs`). Aux valeurs par défaut, la LUT commune est posée telle quelle ; option « sans table » : ces clés n'ont pas d'effet.
 
 Les quatre circuits portent les valeurs par défaut ci-dessus : l'image ne change pas tant qu'un circuit ne s'en écarte pas.
 
